@@ -2,10 +2,10 @@ name: API (Laravel)
 on:
   push:
     branches: [main]
-    paths: ['apps/api/**']
+    paths: ['apps/api/**', '.github/workflows/api.yml']
   pull_request:
     branches: [main]
-    paths: ['apps/api/**']
+    paths: ['apps/api/**', '.github/workflows/api.yml']
 
 jobs:
   test:
@@ -30,7 +30,7 @@ jobs:
 
       - uses: shivammathur/setup-php@v2
         with:
-          php-version: "8.3"
+          php-version: '8.3'
           extensions: mbstring, pdo, pdo_pgsql, xml, bcmath, tokenizer, ctype
           coverage: none
 
@@ -48,6 +48,8 @@ jobs:
         run: |
           cp .env.example .env
           php artisan key:generate
+          mkdir -p public/build
+          echo '{"resources/js/app.js":{"file":"assets/app.js","src":"resources/js/app.js","isEntry":true},"resources/css/app.css":{"file":"assets/app.css","src":"resources/css/app.css","isEntry":true}}' > public/build/manifest.json
 
       - name: Run Migrations
         run: php artisan migrate --force
