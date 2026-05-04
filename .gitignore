@@ -1,1 +1,53 @@
+# Environment
+.env
+.env.local
+!.env.example
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Editor
+.idea/
+.vscode/
+*.swp
+
+# Laravel (apps/api)
 apps/api/database/database.sqlite
+apps/api/storage/framework/cache/
+apps/api/storage/framework/sessions/
+apps/api/storage/framework/views/
+apps/api/storage/logs/
+apps/api/bootstrap/cache/
+apps/api/vendor/
+apps/api/node_modules/
+apps/api/.env
+apps/api/public/hot
+apps/api/public/storage
+
+# React Native (apps/mobile)
+apps/mobile/node_modules/
+apps/mobile/.expo/
+apps/mobile/dist/
+apps/mobile/.env
+apps/mobile/android/app/debug/
+apps/mobile/android/app/release/
+apps/mobile/ios/Pods/
+
+# AI service (apps/ai)
+apps/ai/__pycache__/
+apps/ai/.venv/
+apps/ai/.env
+
+# Packages
+packages/*/node_modules/
+packages/*/dist/
+
+# Infra
+infra/terraform/.terraform/
+infra/terraform/*.tfstate
+infra/terraform/*.tfvars
+!infra/terraform/*.tfvars.example
+
+# Docker local override
+docker-compose.override.yml
