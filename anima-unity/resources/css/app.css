@@ -1,0 +1,24 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+/* Opsional: Untuk smooth scroll native */
+html {
+    scroll-behavior: smooth;
+}
+
+/* Opsional: Agar transisi Alpine tidak loncat saat loading */
+[x-cloak] { 
+    display: none !important; 
+}
+
+
+/* Styling NProgress - sesuaikan warna sesuai brand Anda */
+#nprogress .bar {
+    background: #ef4444 !important; /* Ganti warna sesuai keinginan */
+    height: 2px !important;
+}
+
+#nprogress .peg {
+    box-shadow: 0 0 10px #ef4444, 0 0 5px #ef4444 !important;
+}
