@@ -22,3 +22,7 @@ Route::get('/pawhelp/donation/finished', function () {
 // routes/web.php
 /*Route::get('/test-403', fn() => abort(403, 'Testing halaman forbidden Anima Unity!'))->name('test.403');
 */
+// Alias route 'dashboard' untuk kompatibilitas dengan test bawaan Laravel
+Route::get('/dashboard', function () {
+    return redirect()->route('home');
+})->middleware('auth')->name('dashboard');

@@ -45,3 +45,12 @@ function something()
 {
     // ..
 }
+
+/*
+|--------------------------------------------------------------------------
+| Global Aliases
+|--------------------------------------------------------------------------
+*/
+uses()->beforeEach(function () {
+    // User model ada di Domain, bukan App\Models
+})->in('Feature');
