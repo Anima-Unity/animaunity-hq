@@ -157,6 +157,150 @@ Authorization: Bearer {token}
 
 ---
 
+### GET `/verify-email/{id}/{hash}` (DEPRECATED - gunakan frontend redirect)
+
+Verifikasi email via signed URL. Tidak butuh token (menggunakan signed URL).
+
+> **Catatan:** Endpoint iniDipanggil dari frontend setelah redirect dari link email.
+> Link yang dikirim ke email sudah signed otomatis oleh Laravel.
+
+**Response `200`** — Berhasil verifikasi
+```json
+{
+  "success": true,
+  "message": "Email berhasil diverifikasi",
+  "data": {
+    "user": {
+      "id": "019df2ae-ad46-735d-...",
+      "name": "Test User",
+      "email": "user@mail.com",
+      "email_verified_at": "2026-05-06T01:30:00+00:00",
+      "role": "user",
+      "created_at": "2026-05-04T11:10:27+00:00"
+    }
+  }
+}
+```
+
+**Response `200`** — Sudah terverifikasi sebelumnya
+```json
+{
+  "success": true,
+  "message": "Email sudah terverifikasi sebelumnya",
+  "data": {
+    "user": { ... }
+  }
+}
+```
+
+**Response `422`** — Link tidak valid
+```json
+{
+  "success": false,
+  "message": "Invalid verification link",
+  "errors": {
+    "verification": ["Link verifikasi tidak valid atau sudah expired"]
+  }
+}
+```
+
+---
+
+### GET `/verification-status/{id}`
+
+Cek status verifikasi email user (public, tidak perlu token).
+
+**Response `200`**
+```json
+{
+  "success": true,
+  "message": "Status verifikasi email",
+  "data": {
+    "id": "019df2ae-ad46-735d-...",
+    "email": "user@mail.com",
+    "is_verified": true,
+    "verified_at": "2026-05-06T01:30:00+00:00"
+  }
+}
+```
+
+---
+
+### GET `/verification-notice`
+
+Ambil info status verifikasi untuk user yang sedang login. **Butuh token.**
+
+**Headers**
+```
+Authorization: Bearer {token}
+```
+
+**Response `200`** — Belum terverifikasi
+```json
+{
+  "success": true,
+  "message": "Status verifikasi email",
+  "data": {
+    "user": {
+      "id": "019df2ae-ad46-735d-...",
+      "name": "Test User",
+      "email": "user@mail.com",
+      "email_verified_at": null,
+      "role": "user",
+      "created_at": "2026-05-04T11:10:27+00:00"
+    },
+    "needs_verification": true
+  }
+}
+```
+
+**Response `200`** — Sudah terverifikasi
+```json
+{
+  "success": true,
+  "message": "Status verifikasi email",
+  "data": {
+    "user": { ... },
+    "needs_verification": false
+  }
+}
+```
+
+---
+
+### POST `/verification-resend`
+
+Kirim ulang email verifikasi. **Butuh token.**
+
+**Headers**
+```
+Authorization: Bearer {token}
+```
+
+**Response `200`** — Berhasil dikirim
+```json
+{
+  "success": true,
+  "message": "Email verifikasi telah dikirim ulang",
+  "data": {
+    "expires_in": 3600
+  }
+}
+```
+
+**Response `422`** — Email sudah terverifikasi
+```json
+{
+  "success": false,
+  "message": "Email already verified",
+  "errors": {
+    "email": ["Email Anda sudah terverifikasi"]
+  }
+}
+```
+
+---
+
 ## Status
 
 | Domain    | Status      |
