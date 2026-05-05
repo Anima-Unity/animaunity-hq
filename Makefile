@@ -13,7 +13,7 @@ dev-api: ## Jalankan Laravel dev server
 	cd apps/api && php artisan serve
 
 dev-mobile: ## Jalankan React Native Metro
-	cd apps/mobile && npx react-native start
+	cd apps/mobile && npx expo start -c
 
 test: ## Jalankan semua tests
 	cd apps/api && php artisan test
