@@ -206,9 +206,54 @@ Verifikasi email via signed URL. Tidak butuh token (menggunakan signed URL).
 
 ---
 
-### GET `/verification-status/{id}`
+### POST `/verify-email`
 
-Cek status verifikasi email user (public, tidak perlu token).
+Verifikasi email via POST (alternatif tanpa signed URL). Tidak butuh token.
+
+**Request Body**
+```json
+{
+  "id": "019df2ae-ad46-735d-...",
+  "hash": "a1b2c3d4e5f6..."
+}
+```
+
+**Response `200`** — Berhasil verifikasi
+```json
+{
+  "success": true,
+  "message": "Email berhasil diverifikasi",
+  "data": {
+    "user": {
+      "id": "019df2ae-ad46-735d-...",
+      "name": "Test User",
+      "email": "user@mail.com",
+      "email_verified_at": "2026-05-06T01:30:00+00:00",
+      "role": "user",
+      "created_at": "2026-05-04T11:10:27+00:00"
+    }
+  }
+}
+```
+
+---
+
+### POST `/verification-status`
+
+Cek status verifikasi email user (public, tidak perlu token). Menggunakan POST untuk menghindari konflik dengan Folio.
+
+**Request Body** (pilih salah satu)
+```json
+{
+  "user_id": "019df2ae-ad46-735d-..."
+}
+```
+atau
+```json
+{
+  "email": "user@mail.com"
+}
+```
 
 **Response `200`**
 ```json
@@ -220,6 +265,17 @@ Cek status verifikasi email user (public, tidak perlu token).
     "email": "user@mail.com",
     "is_verified": true,
     "verified_at": "2026-05-06T01:30:00+00:00"
+  }
+}
+```
+
+**Response `404`** — User tidak ditemukan
+```json
+{
+  "success": false,
+  "message": "User tidak ditemukan",
+  "errors": {
+    "user": ["User dengan ID atau email tersebut tidak ditemukan"]
   }
 }
 ```

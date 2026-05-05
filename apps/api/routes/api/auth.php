@@ -32,8 +32,14 @@ Route::get('verify-email/{id}/{hash}', [VerifyEmailController::class, '__invoke'
     ->middleware('signed')
     ->name('api.verification.verify');
 
+// Alternative verification tanpa signed URL (untuk testing atau custom flow)
+// Gunakan ini jika signed URL tidak bisa digunakan
+Route::post('verify-email', [VerifyEmailController::class, 'verify'])
+    ->name('api.verification.verify.post');
+
 // Cek status verifikasi (public - tidak perlu login)
-Route::get('verification-status/{id}', [VerifyEmailController::class, 'status'])
+// Menggunakan POST untuk menghindari konflik dengan Folio
+Route::post('verification-status', [VerifyEmailController::class, 'status'])
     ->name('api.verification.status');
 
 /*
