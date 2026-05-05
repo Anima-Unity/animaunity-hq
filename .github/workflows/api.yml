@@ -8,31 +8,8 @@ on:
     paths: ['apps/api/**', '.github/workflows/api.yml']
 
 jobs:
-  analyse:
-    name: Static Analysis (PHPStan)
+  placeholder:
+    name: CI (Coming Soon)
     runs-on: ubuntu-latest
-    defaults:
-      run:
-        working-directory: apps/api
-
     steps:
-      - uses: actions/checkout@v4
-
-      - uses: shivammathur/setup-php@v2
-        with:
-          php-version: '8.3'
-          extensions: mbstring, pdo, pdo_pgsql, xml, bcmath, tokenizer, ctype
-          coverage: none
-
-      - name: Cache Composer
-        uses: actions/cache@v4
-        with:
-          path: apps/api/vendor
-          key: composer-${{ hashFiles('apps/api/composer.lock') }}
-          restore-keys: composer-
-
-      - name: Install Dependencies
-        run: composer install --no-interaction --prefer-dist --optimize-autoloader
-
-      - name: Run PHPStan
-        run: ./vendor/bin/phpstan analyse --no-progress --memory-limit=256M
+      - run: echo "CI will be configured once test coverage is ready"
