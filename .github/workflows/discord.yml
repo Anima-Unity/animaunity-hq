@@ -91,13 +91,17 @@ jobs:
               username: "Anima Unity CI",
               avatar_url: "https://cdn.discordapp.com/embed/avatars/0.png",
               embeds: [{
+                author: {
+                  name: $author,
+                  url: ("https://github.com/" + $author),
+                  icon_url: ("https://github.com/" + $author + ".png")
+                },
                 title: $title,
                 url: $pr_url,
                 description: $description,
                 color: $color,
                 fields: [
                   { name: "📋 Message", value: $message, inline: false },
-                  { name: "👤 Author", value: ("`" + $author + "`"), inline: true },
                   { name: "🌿 Branch", value: ("`" + $branch + "`"), inline: true },
                   { name: "🔖 Commit", value: ("[`" + $short_sha + "`](" + $pr_url + ")"), inline: true }
                 ],
