@@ -1,0 +1,119 @@
+name: Discord Notification
+
+on:
+  pull_request:
+    types: [opened, closed, merged]
+  push:
+    branches:
+      - main
+      - staging
+
+jobs:
+  notify:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Determine event type
+        id: event
+        run: |
+          if [ "${{ github.event_name }}" = "pull_request" ]; then
+            if [ "${{ github.event.action }}" = "opened" ]; then
+              echo "type=pr_opened" >> $GITHUB_OUTPUT
+            elif [ "${{ github.event.action }}" = "closed" ] && [ "${{ github.event.pull_request.merged }}" = "true" ]; then
+              echo "type=pr_merged" >> $GITHUB_OUTPUT
+            else
+              echo "type=pr_closed" >> $GITHUB_OUTPUT
+            fi
+          else
+            echo "type=push" >> $GITHUB_OUTPUT
+          fi
+
+      - name: Send Discord Notification
+        run: |
+          # Get event type
+          EVENT_TYPE=${{ steps.event.outputs.type }}
+
+          # Prepare variables
+          AUTHOR="${{ github.actor }}"
+          REPO="${{ github.repository }}"
+          SHORT_SHA=$(echo "${{ github.sha }}" | cut -c1-7)
+          TIMESTAMP=$(date -u +"%Y-%m-%dT%H:%M:%SZ")
+
+          # Build message based on event type
+          if [ "$EVENT_TYPE" = "pr_opened" ]; then
+            TITLE="📝 PR Dibuka — $REPO"
+            DESCRIPTION="**${{ github.actor }}** membuka Pull Request baru"
+            COLOR=3447003  # Blue
+            PR_URL="${{ github.event.pull_request.html_url }}"
+            PR_NUMBER="${{ github.event.pull_request.number }}"
+            BRANCH="${{ github.event.pull_request.head.ref }}"
+            MESSAGE="${{ github.event.pull_request.title }}"
+          elif [ "$EVENT_TYPE" = "pr_merged" ]; then
+            TITLE="✅ PR Dimerge — $REPO"
+            DESCRIPTION="**${{ github.actor }}** telah merge Pull Request"
+            COLOR=3066993  # Green
+            PR_URL="${{ github.event.pull_request.html_url }}"
+            PR_NUMBER="${{ github.event.pull_request.number }}"
+            BRANCH="${{ github.event.pull_request.head.ref }}"
+            MESSAGE="${{ github.event.pull_request.title }}"
+          elif [ "$EVENT_TYPE" = "pr_closed" ]; then
+            TITLE="❌ PR Ditutup — $REPO"
+            DESCRIPTION="**${{ github.actor }}** menutup Pull Request"
+            COLOR=15158332  # Red
+            PR_URL="${{ github.event.pull_request.html_url }}"
+            PR_NUMBER="${{ github.event.pull_request.number }}"
+            BRANCH="${{ github.event.pull_request.head.ref }}"
+            MESSAGE="${{ github.event.pull_request.title }}"
+          else
+            # Push to main/staging
+            BRANCH="${{ github.ref_name }}"
+            COMMIT_MSG="${{ github.event.head_commit.message }}"
+            COMMIT_URL="${{ github.event.head_commit.url }}"
+            TITLE="🚀 Deploy — $REPO"
+            DESCRIPTION="**$AUTHOR** push ke branch `$BRANCH`"
+            COLOR=3066993
+            PR_URL="$COMMIT_URL"
+            MESSAGE="$COMMIT_MSG"
+          fi
+
+          # Build JSON payload
+          jq -n \
+            --arg author "$AUTHOR" \
+            --arg branch "$BRANCH" \
+            --arg title "$TITLE" \
+            --arg description "$DESCRIPTION" \
+            --arg message "$MESSAGE" \
+            --arg repo "$REPO" \
+            --arg short_sha "$SHORT_SHA" \
+            --arg timestamp "$TIMESTAMP" \
+            --argjson color "$COLOR" \
+            --arg pr_url "$PR_URL" \
+            '{
+              username: "Anima Unity CI",
+              avatar_url: "https://cdn.discordapp.com/embed/avatars/0.png",
+              embeds: [{
+                title: $title,
+                url: $pr_url,
+                description: $description,
+                color: $color,
+                fields: [
+                  { name: "📋 Message", value: $message, inline: false },
+                  { name: "👤 Author", value: ("`" + $author + "`"), inline: true },
+                  { name: "🌿 Branch", value: ("`" + $branch + "`"), inline: true },
+                  { name: "🔖 Commit", value: ("[`" + $short_sha + "`](" + $pr_url + ")"), inline: true }
+                ],
+                footer: {
+                  text: "Anima Unity · CI Pipeline",
+                  icon_url: "https://github.com/Anima-Unity.png"
+                },
+                timestamp: $timestamp
+              }]
+            }' > payload.json
+
+          # Send to Discord
+          HTTP_CODE=$(curl -s -o /dev/null -w "%{http_code}" \
+            -H "Content-Type: application/json" \
+            -d @payload.json \
+            ${{ secrets.DISCORD_WEBHOOK }})
+
+          echo "HTTP Response: $HTTP_CODE"
+          rm payload.json
