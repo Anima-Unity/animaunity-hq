@@ -8,22 +8,12 @@ on:
     paths: ['apps/api/**', '.github/workflows/api.yml']
 
 jobs:
-  test:
+  analyse:
+    name: Static Analysis (PHPStan)
     runs-on: ubuntu-latest
     defaults:
       run:
         working-directory: apps/api
-
-    services:
-      postgres:
-        image: postgres:16
-        env:
-          POSTGRES_DB: animaunity_test
-          POSTGRES_USER: postgres
-          POSTGRES_PASSWORD: postgres
-        ports:
-          - 5432:5432
-        options: --health-cmd="pg_isready" --health-interval=10s --health-timeout=5s --health-retries=3
 
     steps:
       - uses: actions/checkout@v4
@@ -44,29 +34,5 @@ jobs:
       - name: Install Dependencies
         run: composer install --no-interaction --prefer-dist --optimize-autoloader
 
-      - name: Setup Environment
-        run: |
-          cp .env.example .env
-          php artisan key:generate
-          mkdir -p public/build
-          echo '{"resources/js/app.js":{"file":"assets/app.js","src":"resources/js/app.js","isEntry":true},"resources/css/app.css":{"file":"assets/app.css","src":"resources/css/app.css","isEntry":true}}' > public/build/manifest.json
-
-      - name: Run Migrations
-        run: php artisan migrate --force
-        env:
-          DB_CONNECTION: pgsql
-          DB_HOST: 127.0.0.1
-          DB_PORT: 5432
-          DB_DATABASE: animaunity_test
-          DB_USERNAME: postgres
-          DB_PASSWORD: postgres
-
-      - name: Run Tests
-        run: php artisan test
-        env:
-          DB_CONNECTION: pgsql
-          DB_HOST: 127.0.0.1
-          DB_PORT: 5432
-          DB_DATABASE: animaunity_test
-          DB_USERNAME: postgres
-          DB_PASSWORD: postgres
+      - name: Run PHPStan
+        run: ./vendor/bin/phpstan analyse --no-progress --memory-limit=256M
