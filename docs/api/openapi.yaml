@@ -1,0 +1,346 @@
+openapi: 3.0.3
+info:
+  title: AnimaUnity HQ API
+  description: |
+    Platform adopsi dan kesejahteraan hewan berbasis komunitas.
+    
+    ## Authentication
+    API menggunakan Laravel Sanctum dengan Bearer token.
+    Token didapat dari endpoint `/login` atau `/register`.
+  version: 1.0.0
+  contact:
+    name: AnimaUnity Team
+    email: support@animaunity.com
+
+servers:
+  - url: http://localhost:8000/api/v1
+    description: Local Development
+  - url: https://api.animaunity.com/v1
+    description: Production (Coming Soon)
+
+tags:
+  - name: Auth
+    description: Authentication endpoints
+
+paths:
+  /register:
+    post:
+      tags:
+        - Auth
+      summary: Register new user
+      operationId: register
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+                - name
+                - email
+                - password
+                - password_confirmation
+              properties:
+                name:
+                  type: string
+                  example: John Doe
+                email:
+                  type: string
+                  format: email
+                  example: john@example.com
+                password:
+                  type: string
+                  format: password
+                  example: password123
+                password_confirmation:
+                  type: string
+                  format: password
+                  example: password123
+      responses:
+        '201':
+          description: Registration successful
+          content:
+            application/json:
+              example:
+                message: Registration successful
+                token: "1|3BBVVV632jWQQE414Lyf..."
+                user:
+                  id: "019df2ae-ad46-735d-..."
+                  name: John Doe
+                  email: john@example.com
+                  role: user
+        '422':
+          description: Validation error
+          content:
+            application/json:
+              example:
+                message: The email has already been taken.
+                errors:
+                  email:
+                    - The email has already been taken.
+
+  /login:
+    post:
+      tags:
+        - Auth
+      summary: Login user
+      operationId: login
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+                - email
+                - password
+              properties:
+                email:
+                  type: string
+                  format: email
+                  example: john@example.com
+                password:
+                  type: string
+                  format: password
+                  example: password123
+      responses:
+        '200':
+          description: Login successful
+          content:
+            application/json:
+              example:
+                message: Login successful
+                token: "2|EAvVOrT7wUQc6QvW2Ilc..."
+                user:
+                  id: "019df2ae-ad46-735d-..."
+                  name: John Doe
+                  email: john@example.com
+                  role: user
+        '422':
+          description: Invalid credentials
+          content:
+            application/json:
+              example:
+                message: These credentials do not match our records.
+                errors:
+                  email:
+                    - These credentials do not match our records.
+
+  /me:
+    get:
+      tags:
+        - Auth
+      summary: Get current authenticated user
+      operationId: me
+      security:
+        - bearerAuth: []
+      responses:
+        '200':
+          description: User data
+          content:
+            application/json:
+              example:
+                user:
+                  id: "019df2ae-ad46-735d-..."
+                  name: John Doe
+                  email: john@example.com
+                  role: user
+                  email_verified_at: null
+                  created_at: "2026-05-04T11:10:27.000000Z"
+        '401':
+          description: Unauthenticated
+          content:
+            application/json:
+              example:
+                message: Unauthenticated.
+
+  /logout:
+    post:
+      tags:
+        - Auth
+      summary: Logout user
+      operationId: logout
+      security:
+        - bearerAuth: []
+      responses:
+        '200':
+          description: Logout successful
+          content:
+            application/json:
+              example:
+                message: Logged out successfully
+        '401':
+          description: Unauthenticated
+          content:
+            application/json:
+              example:
+                message: Unauthenticated.
+
+  /verification-notice:
+    get:
+      tags:
+        - Auth
+      summary: Get email verification status for authenticated user
+      operationId: verificationNotice
+      security:
+        - bearerAuth: []
+      responses:
+        '200':
+          description: Verification status
+          content:
+            application/json:
+              example:
+                success: true
+                message: Status verifikasi email
+                data:
+                  user:
+                    id: "019df2ae-ad46-735d-..."
+                    name: John Doe
+                    email: john@example.com
+                    email_verified_at: null
+                    role: user
+                    created_at: "2026-05-04T11:10:27+00:00"
+                  needs_verification: true
+
+  /verification-resend:
+    post:
+      tags:
+        - Auth
+      summary: Resend verification email
+      operationId: verificationResend
+      security:
+        - bearerAuth: []
+      responses:
+        '200':
+          description: Email sent
+          content:
+            application/json:
+              example:
+                success: true
+                message: Email verifikasi telah dikirim ulang
+                data:
+                  expires_in: 3600
+        '422':
+          description: Already verified
+          content:
+            application/json:
+              example:
+                success: false
+                message: Email already verified
+                errors:
+                  email:
+                    - Email Anda sudah terverifikasi
+
+  /verification-status:
+    post:
+      tags:
+        - Auth
+      summary: Check email verification status (public)
+      operationId: verificationStatus
+      requestBody:
+        content:
+          application/json:
+            schema:
+              oneOf:
+                - type: object
+                  properties:
+                    user_id:
+                      type: string
+                      example: "019df2ae-ad46-735d-..."
+                - type: object
+                  properties:
+                    email:
+                      type: string
+                      format: email
+                      example: john@example.com
+      responses:
+        '200':
+          description: Verification status
+          content:
+            application/json:
+              example:
+                success: true
+                message: Status verifikasi email
+                data:
+                  id: "019df2ae-ad46-735d-..."
+                  email: john@example.com
+                  is_verified: true
+                  verified_at: "2026-05-06T01:30:00+00:00"
+        '404':
+          description: User not found
+          content:
+            application/json:
+              example:
+                success: false
+                message: User tidak ditemukan
+                errors:
+                  user:
+                    - User dengan ID atau email tersebut tidak ditemukan
+        '422':
+          description: Missing parameter
+          content:
+            application/json:
+              example:
+                success: false
+                message: Parameter tidak lengkap
+                errors:
+                  user_id:
+                    - user_id atau email harus disediakan
+
+  /verify-email:
+    post:
+      tags:
+        - Auth
+      summary: Verify email using hash token (alternative to signed URL)
+      operationId: verifyEmail
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+                - id
+                - hash
+              properties:
+                id:
+                  type: string
+                  description: User UUID
+                  example: "019df2ae-ad46-735d-..."
+                hash:
+                  type: string
+                  description: Email verification hash
+                  example: a1b2c3d4e5f6...
+      responses:
+        '200':
+          description: Email verified successfully
+          content:
+            application/json:
+              example:
+                success: true
+                message: Email berhasil diverifikasi
+                data:
+                  user:
+                    id: "019df2ae-ad46-735d-..."
+                    name: John Doe
+                    email: john@example.com
+                    email_verified_at: "2026-05-06T01:30:00+00:00"
+                    role: user
+                    created_at: "2026-05-04T11:10:27+00:00"
+        '422':
+          description: Invalid token
+          content:
+            application/json:
+              example:
+                success: false
+                message: Invalid verification token
+                errors:
+                  verification:
+                    - Token verifikasi tidak valid
+
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: Sanctum
