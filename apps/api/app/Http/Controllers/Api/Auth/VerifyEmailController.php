@@ -167,7 +167,7 @@ class VerifyEmailController extends Controller
                 'id'           => $user->id,
                 'email'        => $user->email,
                 'is_verified'  => $user->hasVerifiedEmail(),
-                'verified_at'  => $user->email_verified_at?->toIso8601String(),
+                'verified_at' => $user->email_verified_at?->toIso8601String(),
             ],
         ], 200);
     }
@@ -184,7 +184,7 @@ class VerifyEmailController extends Controller
             'success' => true,
             'message' => 'Status verifikasi email',
             'data'    => [
-                'user'             => $this->formatUser($user),
+                'user'               => $this->formatUser($user),
                 'needs_verification' => !$user->hasVerifiedEmail(),
             ],
         ], 200);
