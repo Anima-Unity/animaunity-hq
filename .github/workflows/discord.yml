@@ -69,7 +69,7 @@ jobs:
             COMMIT_MSG="${{ github.event.head_commit.message }}"
             COMMIT_URL="${{ github.event.head_commit.url }}"
             TITLE="🚀 Deploy — $REPO"
-            DESCRIPTION="**$AUTHOR** push ke branch `$BRANCH`"
+            DESCRIPTION="$AUTHOR push ke branch $BRANCH"
             COLOR=3066993
             PR_URL="$COMMIT_URL"
             MESSAGE="$COMMIT_MSG"
