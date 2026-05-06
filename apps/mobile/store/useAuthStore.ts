@@ -1,6 +1,7 @@
 import { create } from 'zustand';
 import * as SecureStore from 'expo-secure-store';
 import { api } from '@/utils/api';
+import { checkVerificationStatus } from '@/services/verification';
 
 interface User {
   id: string;
@@ -15,16 +16,19 @@ interface AuthState {
   user: User | null;
   token: string | null;
   isLoading: boolean;
-  login: (email: string, password: string) => Promise<void>;
-  register: (name: string, email: string, password: string, passwordConfirmation: string) => Promise<void>;
+  isEmailVerified: boolean | null;
+  login: (email: string, password: string) => Promise<{ needsVerification: boolean }>;
+  register: (name: string, email: string, password: string, passwordConfirmation: string) => Promise<{ needsVerification: boolean }>;
   logout: () => Promise<void>;
   checkAuth: () => Promise<void>;
+  checkEmailVerification: () => Promise<boolean>;
 }
 
 export const useAuthStore = create<AuthState>((set) => ({
   user: null,
   token: null,
   isLoading: false,
+  isEmailVerified: null,
 
   login: async (email, password) => {
     set({ isLoading: true });
@@ -34,6 +38,12 @@ export const useAuthStore = create<AuthState>((set) => ({
 
       await SecureStore.setItemAsync('auth_token', token);
       set({ token, user, isLoading: false });
+
+      // Cek apakah email sudah terverifikasi
+      const isVerified = user.email_verified_at ? true : false;
+      set({ isEmailVerified: isVerified });
+
+      return { needsVerification: !isVerified };
     } catch (error: any) {
       set({ isLoading: false });
       throw error.response?.data?.message || 'Gagal terhubung ke server.';
@@ -53,7 +63,10 @@ export const useAuthStore = create<AuthState>((set) => ({
       const { token, user } = response.data;
 
       await SecureStore.setItemAsync('auth_token', token);
-      set({ token, user, isLoading: false });
+      set({ token, user, isLoading: false, isEmailVerified: false });
+
+      // Setelah register, email belum terverifikasi
+      return { needsVerification: true };
     } catch (error: any) {
       set({ isLoading: false });
 
@@ -83,14 +96,28 @@ export const useAuthStore = create<AuthState>((set) => ({
     if (token) {
       try {
         const response = await api.get('/me');
-        set({ token, user: response.data.user, isLoading: false });
+        const user = response.data.user;
+        const isVerified = user.email_verified_at ? true : false;
+        set({ token, user, isLoading: false, isEmailVerified: isVerified });
       } catch {
         // Token invalid atau expired
         await SecureStore.deleteItemAsync('auth_token');
-        set({ token: null, user: null, isLoading: false });
+        set({ token: null, user: null, isLoading: false, isEmailVerified: null });
       }
     } else {
       set({ isLoading: false });
+    }
+  },
+
+  checkEmailVerification: async () => {
+    try {
+      const response = await api.get('/verification-notice');
+      const data = response.data.data;
+      const isVerified = !data.needs_verification;
+      set({ isEmailVerified: isVerified, user: data.user });
+      return isVerified;
+    } catch (error) {
+      return false;
     }
   },
 }));

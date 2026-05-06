@@ -45,7 +45,12 @@ export default function RegisterScreen() {
     try {
       await register(name, email, password, passwordConfirm);
       Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
-      router.replace('/(tabs)');
+      
+      // Navigate ke verification screen (belum verifikasi email)
+      router.replace({
+        pathname: '/(auth)/verification',
+        params: { email }
+      });
     } catch (error: any) {
       Haptics.notificationAsync(Haptics.NotificationFeedbackType.Error);
       showModal('REGISTRATION FAILED', typeof error === 'string' ? error : 'Gagal terhubung ke server.', 'error');
