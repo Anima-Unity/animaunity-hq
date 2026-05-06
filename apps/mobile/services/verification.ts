@@ -27,8 +27,34 @@ interface VerificationResponse {
   };
 }
 
+interface UserResponse {
+  user: {
+    id: string;
+    name: string;
+    email: string;
+    email_verified_at: string | null;
+    role: string;
+  };
+}
+
 /**
- * Cek status verifikasi email user
+ * Cek status verifikasi email user menggunakan /me endpoint
+ * GET /api/v1/me - returns email_verified_at field
+ */
+export const checkVerificationStatusByMe = async (): Promise<VerificationStatus> => {
+  const response = await api.get<UserResponse>('/me');
+  const user = response.data.user;
+  
+  return {
+    id: user.id,
+    email: user.email,
+    is_verified: !!user.email_verified_at,
+    verified_at: user.email_verified_at,
+  };
+};
+
+/**
+ * Cek status verifikasi email user (public)
  * POST /api/v1/verification-status
  */
 export const checkVerificationStatus = async (userId?: string, email?: string): Promise<VerificationStatus> => {
@@ -68,4 +94,13 @@ export const verifyEmail = async (userId: string, hash: string): Promise<Verific
 export const getVerificationNotice = async (): Promise<{ user: any; needs_verification: boolean }> => {
   const response = await api.get('/verification-notice');
   return response.data.data;
+};
+
+/**
+ * Verifikasi email - combine check + verify dalam satu fungsi
+ */
+export const processVerification = async (userId: string, hash: string): Promise<boolean> => {
+  // Pertama, coba verify
+  const result = await verifyEmail(userId, hash);
+  return result.success;
 };

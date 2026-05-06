@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Api\Auth;
 
 use App\Domain\Shared\Models\User;
 use App\Http\Controllers\Controller;
+use App\Notifications\VerifyEmail;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\URL;
@@ -47,9 +48,8 @@ class ResendVerificationController extends Controller
             ]
         );
 
-        // TODO: Send email dengan $verificationUrl
-        // Gunakan Mail facade atau notification class
-        // Contoh: $user->sendEmailVerificationNotification($verificationUrl);
+        // Kirim email verifikasi menggunakan notification
+        $user->notify(new VerifyEmail($user));
 
         return response()->json([
             'success' => true,

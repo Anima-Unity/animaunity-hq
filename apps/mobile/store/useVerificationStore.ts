@@ -1,7 +1,6 @@
 // store/useVerificationStore.ts
 import { create } from 'zustand';
-import * as SecureStore from 'expo-secure-store';
-import { checkVerificationStatus, resendVerificationEmail, verifyEmail } from '@/services/verification';
+import { checkVerificationStatusByMe, resendVerificationEmail, verifyEmail, checkVerificationStatus } from '@/services/verification';
 
 interface VerificationState {
   isVerified: boolean | null;
@@ -9,8 +8,9 @@ interface VerificationState {
   isResending: boolean;
   error: string | null;
   
-  // Actions
-  checkStatus: (userId?: string, email?: string) => Promise<boolean>;
+  // Actions - menggunakan /me endpoint untuk cek status terbaru
+  checkStatus: () => Promise<boolean>;
+  checkStatusById: (userId?: string, email?: string) => Promise<boolean>;
   resendEmail: () => Promise<void>;
   verify: (userId: string, hash: string) => Promise<boolean>;
   reset: () => void;
@@ -22,7 +22,24 @@ export const useVerificationStore = create<VerificationState>((set) => ({
   isResending: false,
   error: null,
 
-  checkStatus: async (userId?: string, email?: string) => {
+  // Cek status verifikasi menggunakan /me endpoint (paling reliable)
+  checkStatus: async () => {
+    set({ isLoading: true, error: null });
+    try {
+      const status = await checkVerificationStatusByMe();
+      set({ isVerified: status.is_verified, isLoading: false });
+      return status.is_verified;
+    } catch (error: any) {
+      set({ 
+        isLoading: false, 
+        error: error.response?.data?.message || 'Gagal cek status verifikasi' 
+      });
+      return false;
+    }
+  },
+
+  // Cek status menggunakan public endpoint (by userId atau email)
+  checkStatusById: async (userId?: string, email?: string) => {
     set({ isLoading: true, error: null });
     try {
       const status = await checkVerificationStatus(userId, email);
@@ -56,12 +73,6 @@ export const useVerificationStore = create<VerificationState>((set) => ({
     try {
       const response = await verifyEmail(userId, hash);
       set({ isVerified: response.data?.user?.email_verified_at ? true : false, isLoading: false });
-      
-      // Update user verification status in secure store if needed
-      if (response.data?.user?.email_verified_at) {
-        await SecureStore.setItemAsync('email_verified', 'true');
-      }
-      
       return response.success;
     } catch (error: any) {
       set({ 

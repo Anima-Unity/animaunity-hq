@@ -14,16 +14,16 @@ import { useAuthStore } from '@/store/useAuthStore';
 import { useVerificationStore } from '@/store/useVerificationStore';
 
 export default function VerificationScreen() {
-  const { email } = useLocalSearchParams<{ email: string }>();
+  const { email, userId: urlUserId, hash: urlHash } = useLocalSearchParams<{ email?: string; userId?: string; hash?: string }>();
   
   const [modalVisible, setModalVisible] = useState(false);
   const [modalConfig, setModalConfig] = useState({ title: '', message: '', type: 'error' as any });
 
   const user = useAuthStore((state) => state.user);
-  const { isVerified, isLoading, isResending, error, checkStatus, resendEmail, reset } = useVerificationStore();
+  const { isVerified, isLoading, isResending, error, checkStatus, resendEmail, verify, reset } = useVerificationStore();
 
   const userEmail = email || user?.email || '';
-  const userId = user?.id || '';
+  const userId = user?.id || urlUserId || '';
 
   const showModal = (title: string, message: string, type: any = 'error') => {
     setModalConfig({ title, message, type });
@@ -33,9 +33,58 @@ export default function VerificationScreen() {
   // Cek status verifikasi saat screen mount
   useEffect(() => {
     if (userId) {
-      checkStatus(userId);
+      checkStatus();
     }
   }, [userId]);
+
+  // Handle deep link dari email verification
+  useEffect(() => {
+    const handleDeepLink = async (event: { url: string }) => {
+      const url = event.url;
+      console.log('Deep link received:', url);
+      
+      // Parse URL
+      const parsed = Linking.parse(url);
+      console.log('Parsed:', parsed);
+      
+      if (parsed.queryParams) {
+        const params = parsed.queryParams as Record<string, string>;
+        const uid = params.id || params.userId;
+        const verificationHash = params.hash;
+        
+        if (uid && verificationHash) {
+          Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
+          
+          // Trigger verification
+          const success = await verify(uid, verificationHash);
+          
+          if (success) {
+            Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
+            showModal('SUCCESS', 'Email berhasil diverifikasi!', 'success');
+            
+            // Navigate ke tabs setelah delay
+            setTimeout(() => {
+              router.replace('/(tabs)');
+            }, 1500);
+          } else {
+            Haptics.notificationAsync(Haptics.NotificationFeedbackType.Error);
+            showModal('FAILED', 'Verifikasi gagal. Silakan coba lagi.', 'error');
+          }
+        }
+      }
+    };
+
+    const subscription = Linking.addEventListener('url', handleDeepLink);
+    
+    // Check if app was opened via deep link
+    Linking.getInitialURL().then(url => {
+      if (url) {
+        handleDeepLink({ url });
+      }
+    });
+
+    return () => subscription.remove();
+  }, []);
 
   // Navigate ke home jika sudah terverifikasi
   useEffect(() => {
@@ -49,16 +98,16 @@ export default function VerificationScreen() {
       Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
       await resendEmail();
       Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
-      showModal('EMAIL SENT', 'Link verifikasi telah dikirim ulang ke email kamu.', 'success');
+      showModal('EMAIL SENT', 'Link verifikasi telah dikirim ulang ke email kamu.\n\nCek inbox atau folder spam.', 'success');
     } catch (error: any) {
       Haptics.notificationAsync(Haptics.NotificationFeedbackType.Error);
-      showModal('SEND FAILED', typeof error === 'string' ? error : 'Gagal kirim email verifikasi.', 'error');
+      showModal('SEND FAILED', typeof error === 'string' ? error : 'Gagal kirim email verifikasi.\n\nPastikan kamu sudah login.', 'error');
     }
   };
 
   const handleCheckNow = async () => {
     Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
-    await checkStatus(userId);
+    await checkStatus();
   };
 
   const handleGoToLogin = () => {
@@ -66,24 +115,6 @@ export default function VerificationScreen() {
     useAuthStore.getState().logout();
     router.replace('/(auth)/login');
   };
-
-  // Handle deep link dari email verification
-  useEffect(() => {
-    const handleDeepLink = async (event: { url: string }) => {
-      const url = event.url;
-      // Parse URL untuk get hash
-      // Format: appschema://verify-email?userId=xxx&hash=xxx
-      const parsed = Linking.parse(url);
-      if (parsed.queryParams?.hash && parsed.queryParams?.userId) {
-        const { userId: uid, hash } = parsed.queryParams as { userId: string; hash: string };
-        Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
-        // Trigger verification
-      }
-    };
-
-    const subscription = Linking.addEventListener('url', handleDeepLink);
-    return () => subscription.remove();
-  }, []);
 
   return (
     <SafeAreaView style={styles.container}>
@@ -165,6 +196,13 @@ export default function VerificationScreen() {
         {error && (
           <View style={styles.errorSection}>
             <Text style={styles.errorText}>{error}</Text>
+          </View>
+        )}
+
+        {/* STATUS */}
+        {isVerified === false && (
+          <View style={styles.statusSection}>
+            <Text style={styles.statusText}>⚠️ Email belum terverifikasi</Text>
           </View>
         )}
       </View>
@@ -251,6 +289,20 @@ const styles = StyleSheet.create({
   errorText: { 
     fontFamily: THEME.font.mono, 
     fontSize: 12, 
+    color: PALETTE.ink,
+    textAlign: 'center'
+  },
+  statusSection: {
+    marginTop: 16,
+    padding: 12,
+    backgroundColor: PALETTE.yellow,
+    borderRadius: 12,
+    borderWidth: 2,
+    borderColor: PALETTE.ink
+  },
+  statusText: {
+    fontFamily: THEME.font.monoBold,
+    fontSize: 12,
     color: PALETTE.ink,
     textAlign: 'center'
   },
