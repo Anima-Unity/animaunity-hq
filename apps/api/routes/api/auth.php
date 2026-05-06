@@ -14,7 +14,6 @@ use Illuminate\Support\Facades\Route;
 |--------------------------------------------------------------------------
 |
 | Semua route ini di-prefix dengan /api/v1 via routes/api.php
-| Web routes tidak tersentuh sama sekali.
 |
 */
 
@@ -26,25 +25,22 @@ use Illuminate\Support\Facades\Route;
 Route::post('register', RegisterController::class)->name('api.register');
 Route::post('login', LoginController::class)->name('api.login');
 
-// Email verification (dengan signed URL untuk keamanan)
-// Route ini dipanggil dari frontend setelah user klik link di email
+// Email verification - GET dengan signed URL
 Route::get('verify-email/{id}/{hash}', [VerifyEmailController::class, '__invoke'])
     ->middleware('signed')
     ->name('api.verification.verify');
 
-// Alternative verification tanpa signed URL (untuk testing atau custom flow)
-// Gunakan ini jika signed URL tidak bisa digunakan
+// Email verification - POST tanpa signed URL
 Route::post('verify-email', [VerifyEmailController::class, 'verify'])
     ->name('api.verification.verify.post');
 
-// Cek status verifikasi (public - tidak perlu login)
-// Menggunakan POST untuk menghindari konflik dengan Folio
+// Cek status verifikasi (public - tanpa login)
 Route::post('verification-status', [VerifyEmailController::class, 'status'])
     ->name('api.verification.status');
 
-// Resend verification email (public - tanpa login)
+// Resend verification email (public - TANPA login)
 Route::post('verification-resend', [ResendVerificationController::class, 'resendPublic'])
-    ->name('api.verification.resend.public');
+    ->name('api.verification.resend');
 
 /*
 |--------------------------------------------------------------------------
@@ -56,10 +52,7 @@ Route::middleware('auth:sanctum')->group(function () {
     Route::get('me', MeController::class)->name('api.me');
     Route::post('logout', LogoutController::class)->name('api.logout');
 
-    // Email verification - untuk user yang sudah login
+    // Email verification notice (butuh login)
     Route::get('verification-notice', [VerifyEmailController::class, 'notice'])
         ->name('api.verification.notice');
-    
-    Route::post('verification-resend', [ResendVerificationController::class, '__invoke'])
-        ->name('api.verification.resend');
 });
