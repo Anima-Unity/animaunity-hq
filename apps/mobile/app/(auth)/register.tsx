@@ -53,6 +53,7 @@ export default function RegisterScreen() {
       setTimeout(() => {
         router.replace({
           pathname: '/(auth)/verification',
+          params: { email: email }
         });
       }, 2000);
     } catch (error: any) {

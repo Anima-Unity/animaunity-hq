@@ -53,7 +53,7 @@ export default function LoginScreen() {
         setTimeout(() => {
           router.replace({
             pathname: '/(auth)/verification',
-            params: { userId: error.userId }
+            params: { userId: error.userId, email: email }
           });
         }, 2000);
         return;

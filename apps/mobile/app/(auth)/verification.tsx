@@ -26,7 +26,9 @@ export default function VerificationScreen() {
   const user = useAuthStore((state) => state.user);
   const { isVerified, isLoading, isResending, error, checkStatus, resendEmail, verify, reset } = useVerificationStore();
 
-  const userEmail = user?.email || '';
+  // Ambil email dari params DULU, baru dari store
+  // Karena setelah login belum verified, user di store bisa null
+  const userEmail = email || user?.email || '';
   const userId = user?.id || urlUserId || '';
 
   const showModal = (title: string, message: string, type: 'error' | 'success' | 'warning' = 'error') => {
