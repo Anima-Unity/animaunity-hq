@@ -6,7 +6,6 @@ use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Notifications\Messages\MailMessage;
 use Illuminate\Notifications\Notification;
-use Illuminate\Support\Facades\URL;
 
 class VerifyEmail extends Notification
 {
@@ -14,8 +13,6 @@ class VerifyEmail extends Notification
 
     /**
      * Get the notification's delivery channels.
-     *
-     * @return array<int, string>
      */
     public function via(object $notifiable): array
     {
@@ -27,28 +24,24 @@ class VerifyEmail extends Notification
      */
     public function toMail(object $notifiable): MailMessage
     {
-        // Generate signed URL untuk verifikasi
-        $signedUrl = URL::temporarySignedRoute(
-            'api.verification.verify',
-            now()->addMinutes(60),
-            [
-                'id'   => $notifiable->getKey(),
-                'hash' => sha1($notifiable->getEmailForVerification()),
-            ]
-        );
-
-        // Mobile deep link URL
-        // Format: animaunitymobile://verify-email?id=xxx&hash=xxx
-        // Ini akan membuka mobile app untuk verifikasi
+        // Generate parameters untuk verifikasi
         $userId = $notifiable->getKey();
         $hash = sha1($notifiable->getEmailForVerification());
-        $mobileUrl = "animaunitymobile://verify-email?id={$userId}&hash={$hash}";
+        $expires = now()->addMinutes(60)->timestamp;
+        
+        // Generate HMAC signature untuk keamanan
+        $signature = hash_hmac('sha256', $userId . $hash . $expires, config('app.key'));
+
+        // Mobile deep link URL dengan semua parameter
+        // Format: animaunitymobile://verify-email?id=xxx&hash=xxx&expires=xxx&signature=xxx
+        $mobileUrl = "animaunitymobile://verify-email?id={$userId}&hash={$hash}&expires={$expires}&signature={$signature}";
 
         return (new MailMessage)
             ->subject('Verifikasi Email - AnimaUnity')
             ->greeting('Halo, ' . $notifiable->name . '!')
-            ->line('Terima kasih telah mendaftar di AnimaUnity. Klik tombol di bawah untuk verifikasi email Anda.')
-            ->action('Verifikasi Email', $mobileUrl)
+            ->line('Terima kasih telah mendaftar di AnimaUnity.')
+            ->line('Klik tombol di bawah untuk verifikasi email Anda dan membuka aplikasi.')
+            ->action('BUKA APLIKASI', $mobileUrl)
             ->line('Link ini akan kedaluwarsa dalam 60 menit.')
             ->line('Jika Anda tidak meminta verifikasi ini, abaikan email ini.')
             ->salutation('Salam, Tim AnimaUnity');
@@ -56,13 +49,9 @@ class VerifyEmail extends Notification
 
     /**
      * Get the array representation of the notification.
-     *
-     * @return array<string, mixed>
      */
     public function toArray(object $notifiable): array
     {
-        return [
-            //
-        ];
+        return [];
     }
 }

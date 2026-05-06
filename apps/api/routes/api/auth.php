@@ -26,10 +26,10 @@ use Illuminate\Support\Facades\Route;
 Route::post('register', RegisterController::class)->name('api.register');
 Route::post('login', LoginController::class)->name('api.login');
 
-// Email verification (dengan signed URL untuk keamanan)
-// Route ini dipanggil dari frontend setelah user klik link di email
+// Email verification (GET - redirect ke mobile deep link)
+// Format: /verify-email/{id}/{hash}?expires={timestamp}&signature={hmac}
+// Redirect ke: animaunitymobile://verify-email?id=xxx&hash=xxx&expires=xxx&signature=xxx
 Route::get('verify-email/{id}/{hash}', [VerifyEmailController::class, '__invoke'])
-    ->middleware('signed')
     ->name('api.verification.verify');
 
 // Alternative verification tanpa signed URL (untuk testing atau custom flow)

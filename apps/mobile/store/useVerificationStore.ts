@@ -8,7 +8,7 @@ interface VerificationState {
   isResending: boolean;
   error: string | null;
   
-  // Actions - menggunakan /me endpoint untuk cek status terbaru
+  // Actions
   checkStatus: () => Promise<boolean>;
   checkStatusById: (userId?: string, email?: string) => Promise<boolean>;
   resendEmail: () => Promise<void>;
@@ -22,7 +22,7 @@ export const useVerificationStore = create<VerificationState>((set) => ({
   isResending: false,
   error: null,
 
-  // Cek status verifikasi menggunakan /me endpoint (paling reliable)
+  // Cek status verifikasi menggunakan /me endpoint
   checkStatus: async () => {
     set({ isLoading: true, error: null });
     try {
@@ -38,7 +38,7 @@ export const useVerificationStore = create<VerificationState>((set) => ({
     }
   },
 
-  // Cek status menggunakan public endpoint (by userId atau email)
+  // Cek status menggunakan public endpoint
   checkStatusById: async (userId?: string, email?: string) => {
     set({ isLoading: true, error: null });
     try {
@@ -72,7 +72,13 @@ export const useVerificationStore = create<VerificationState>((set) => ({
     set({ isLoading: true, error: null });
     try {
       const response = await verifyEmail(userId, hash);
-      set({ isVerified: response.data?.user?.email_verified_at ? true : false, isLoading: false });
+      
+      if (response.success) {
+        set({ isVerified: true, isLoading: false });
+      } else {
+        set({ isVerified: false, isLoading: false, error: response.message });
+      }
+      
       return response.success;
     } catch (error: any) {
       set({ 

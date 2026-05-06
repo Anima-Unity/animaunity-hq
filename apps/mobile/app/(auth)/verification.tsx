@@ -14,7 +14,19 @@ import { useAuthStore } from '@/store/useAuthStore';
 import { useVerificationStore } from '@/store/useVerificationStore';
 
 export default function VerificationScreen() {
-  const { email, userId: urlUserId, hash: urlHash } = useLocalSearchParams<{ email?: string; userId?: string; hash?: string }>();
+  const { 
+    email, 
+    userId: urlUserId, 
+    hash: urlHash, 
+    status: urlStatus,
+    error: urlError 
+  } = useLocalSearchParams<{ 
+    email?: string; 
+    userId?: string; 
+    hash?: string; 
+    status?: string;
+    error?: string;
+  }>();
   
   const [modalVisible, setModalVisible] = useState(false);
   const [modalConfig, setModalConfig] = useState({ title: '', message: '', type: 'error' as any });
@@ -30,6 +42,26 @@ export default function VerificationScreen() {
     setModalVisible(true);
   };
 
+  // Handle URL params (from deep link)
+  useEffect(() => {
+    // Handle status from deep link redirect
+    if (urlStatus === 'success') {
+      showModal('SUCCESS', 'Email berhasil diverifikasi!', 'success');
+      setTimeout(() => router.replace('/(tabs)'), 1500);
+    } else if (urlStatus === 'already_verified') {
+      showModal('INFO', 'Email sudah terverifikasi sebelumnya.', 'success');
+    } else if (urlError) {
+      showModal('ERROR', `Verifikasi gagal: ${urlError}`, 'error');
+    }
+  }, [urlStatus, urlError]);
+
+  // Handle deep link params (id & hash)
+  useEffect(() => {
+    if (urlHash && urlUserId) {
+      handleVerification(urlUserId, urlHash);
+    }
+  }, [urlHash, urlUserId]);
+
   // Cek status verifikasi saat screen mount
   useEffect(() => {
     if (userId) {
@@ -37,61 +69,26 @@ export default function VerificationScreen() {
     }
   }, [userId]);
 
-  // Handle deep link dari email verification
-  useEffect(() => {
-    const handleDeepLink = async (event: { url: string }) => {
-      const url = event.url;
-      console.log('Deep link received:', url);
-      
-      // Parse URL
-      const parsed = Linking.parse(url);
-      console.log('Parsed:', parsed);
-      
-      if (parsed.queryParams) {
-        const params = parsed.queryParams as Record<string, string>;
-        const uid = params.id || params.userId;
-        const verificationHash = params.hash;
-        
-        if (uid && verificationHash) {
-          Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
-          
-          // Trigger verification
-          const success = await verify(uid, verificationHash);
-          
-          if (success) {
-            Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
-            showModal('SUCCESS', 'Email berhasil diverifikasi!', 'success');
-            
-            // Navigate ke tabs setelah delay
-            setTimeout(() => {
-              router.replace('/(tabs)');
-            }, 1500);
-          } else {
-            Haptics.notificationAsync(Haptics.NotificationFeedbackType.Error);
-            showModal('FAILED', 'Verifikasi gagal. Silakan coba lagi.', 'error');
-          }
-        }
-      }
-    };
-
-    const subscription = Linking.addEventListener('url', handleDeepLink);
-    
-    // Check if app was opened via deep link
-    Linking.getInitialURL().then(url => {
-      if (url) {
-        handleDeepLink({ url });
-      }
-    });
-
-    return () => subscription.remove();
-  }, []);
-
   // Navigate ke home jika sudah terverifikasi
   useEffect(() => {
     if (isVerified === true) {
       router.replace('/(tabs)');
     }
   }, [isVerified]);
+
+  const handleVerification = async (uid: string, hash: string) => {
+    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
+    const success = await verify(uid, hash);
+    
+    if (success) {
+      Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
+      showModal('SUCCESS', 'Email berhasil diverifikasi!', 'success');
+      setTimeout(() => router.replace('/(tabs)'), 1500);
+    } else {
+      Haptics.notificationAsync(Haptics.NotificationFeedbackType.Error);
+      showModal('FAILED', 'Verifikasi gagal. Silakan coba lagi.', 'error');
+    }
+  };
 
   const handleResendEmail = async () => {
     try {
@@ -116,6 +113,13 @@ export default function VerificationScreen() {
     router.replace('/(auth)/login');
   };
 
+  // Default icon: PENDING (mail-unlock) - bukan checklist
+  // Hanya ganti ke CHECKLIST kalau isVerified = true
+  const displayIcon = isVerified === true ? 'checkmark-circle' : 'mail-unlock';
+  const iconColor = isVerified === true ? PALETTE.green : PALETTE.yellow;
+  const iconBg = isVerified === true ? PALETTE.green : PALETTE.yellow;
+  const iconShadow = isVerified === true ? PALETTE.ink : PALETTE.coral;
+
   return (
     <SafeAreaView style={styles.container}>
       <BrutalistModal
@@ -129,68 +133,92 @@ export default function VerificationScreen() {
       <Stack.Screen options={{ headerShown: false }} />
 
       <View style={styles.content}>
-        {/* ICON */}
+        {/* ICON - Default PENDING, only CHECKLIST when verified */}
         <View style={styles.iconSection}>
-          <BentoCard bg={PALETTE.yellow} shadowBg={PALETTE.coral} radius={48} style={styles.iconBox}>
-            <Ionicons name="mail-unlock" size={56} color={PALETTE.ink} />
+          <BentoCard 
+            bg={iconBg} 
+            shadowBg={iconShadow} 
+            radius={48} 
+            style={styles.iconBox}
+          >
+            <Ionicons name={displayIcon as any} size={56} color={PALETTE.ink} />
           </BentoCard>
         </View>
 
         {/* TITLES */}
         <View style={styles.titleSection}>
-          <Text style={styles.headerTitle}>VERIFY EMAIL</Text>
-          <Text style={styles.headerSub}>CHECK YOUR INBOX</Text>
+          {isVerified === true ? (
+            <>
+              <Text style={styles.headerTitle}>VERIFIED!</Text>
+              <Text style={styles.headerSub}>EMAIL AKTIF</Text>
+            </>
+          ) : (
+            <>
+              <Text style={styles.headerTitle}>VERIFY EMAIL</Text>
+              <Text style={styles.headerSub}>CHECK YOUR INBOX</Text>
+            </>
+          )}
         </View>
 
         {/* MESSAGE */}
         <View style={styles.messageSection}>
-          <Text style={styles.messageText}>
-            Kami telah mengirim link verifikasi ke:
-          </Text>
-          <Text style={styles.emailText}>{userEmail}</Text>
-          <Text style={styles.messageText}>
-            Klik link tersebut untuk aktivasi akun.
-          </Text>
+          {isVerified === true ? (
+            <Text style={styles.successText}>
+              Email kamu sudah terverifikasi!
+            </Text>
+          ) : (
+            <>
+              <Text style={styles.messageText}>
+                Kami telah mengirim link verifikasi ke:
+              </Text>
+              <Text style={styles.emailText}>{userEmail}</Text>
+              <Text style={styles.messageText}>
+                Klik link tersebut untuk aktivasi akun.
+              </Text>
+            </>
+          )}
         </View>
 
         {/* ACTIONS */}
-        <View style={styles.actionSection}>
-          {/* Resend Button */}
-          <BentoCard 
-            bg={PALETTE.card} 
-            shadowBg={PALETTE.teal} 
-            radius={20} 
-            onPress={handleResendEmail}
-            style={styles.actionBtn}
-          >
-            {isResending ? (
-              <Text style={styles.actionBtnText}>SENDING...</Text>
-            ) : (
-              <>
-                <Ionicons name="refresh" size={20} color={PALETTE.ink} style={{ marginRight: 8 }} />
-                <Text style={styles.actionBtnText}>RESEND EMAIL</Text>
-              </>
-            )}
-          </BentoCard>
+        {isVerified !== true && (
+          <View style={styles.actionSection}>
+            {/* Resend Button */}
+            <BentoCard 
+              bg={PALETTE.card} 
+              shadowBg={PALETTE.teal} 
+              radius={20} 
+              onPress={handleResendEmail}
+              style={styles.actionBtn}
+            >
+              {isResending ? (
+                <Text style={styles.actionBtnText}>SENDING...</Text>
+              ) : (
+                <>
+                  <Ionicons name="refresh" size={20} color={PALETTE.ink} style={{ marginRight: 8 }} />
+                  <Text style={styles.actionBtnText}>RESEND EMAIL</Text>
+                </>
+              )}
+            </BentoCard>
 
-          {/* Check Status Button */}
-          <BentoCard 
-            bg={PALETTE.secondary} 
-            shadowBg={PALETTE.ink} 
-            radius={20} 
-            onPress={handleCheckNow}
-            style={styles.actionBtn}
-          >
-            {isLoading ? (
-              <Text style={styles.actionBtnText}>CHECKING...</Text>
-            ) : (
-              <>
-                <Ionicons name="checkmark-circle" size={20} color={PALETTE.ink} style={{ marginRight: 8 }} />
-                <Text style={styles.actionBtnText}>CHECK STATUS</Text>
-              </>
-            )}
-          </BentoCard>
-        </View>
+            {/* Check Status Button */}
+            <BentoCard 
+              bg={PALETTE.secondary} 
+              shadowBg={PALETTE.ink} 
+              radius={20} 
+              onPress={handleCheckNow}
+              style={styles.actionBtn}
+            >
+              {isLoading ? (
+                <Text style={styles.actionBtnText}>CHECKING...</Text>
+              ) : (
+                <>
+                  <Ionicons name="refresh-circle" size={20} color={PALETTE.ink} style={{ marginRight: 8 }} />
+                  <Text style={styles.actionBtnText}>CHECK STATUS</Text>
+                </>
+              )}
+            </BentoCard>
+          </View>
+        )}
 
         {/* ERROR MESSAGE */}
         {error && (
@@ -199,10 +227,11 @@ export default function VerificationScreen() {
           </View>
         )}
 
-        {/* STATUS */}
+        {/* STATUS INDICATOR */}
         {isVerified === false && (
           <View style={styles.statusSection}>
-            <Text style={styles.statusText}>⚠️ Email belum terverifikasi</Text>
+            <Ionicons name="alert-circle" size={16} color={PALETTE.ink} />
+            <Text style={styles.statusText}>Email belum terverifikasi</Text>
           </View>
         )}
       </View>
@@ -265,6 +294,12 @@ const styles = StyleSheet.create({
     color: PALETTE.teal,
     marginBottom: 16
   },
+  successText: {
+    fontFamily: THEME.font.bold,
+    fontSize: 18,
+    color: PALETTE.green,
+    marginBottom: 16
+  },
   actionSection: { width: '100%', gap: 16 },
   actionBtn: { 
     flexDirection: 'row', 
@@ -294,6 +329,9 @@ const styles = StyleSheet.create({
   },
   statusSection: {
     marginTop: 16,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
     padding: 12,
     backgroundColor: PALETTE.yellow,
     borderRadius: 12,
@@ -303,8 +341,7 @@ const styles = StyleSheet.create({
   statusText: {
     fontFamily: THEME.font.monoBold,
     fontSize: 12,
-    color: PALETTE.ink,
-    textAlign: 'center'
+    color: PALETTE.ink
   },
   footerSection: { alignItems: 'center', marginTop: 24 },
   linkBtn: { paddingVertical: 8 },

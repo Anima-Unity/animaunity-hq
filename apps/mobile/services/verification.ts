@@ -39,7 +39,6 @@ interface UserResponse {
 
 /**
  * Cek status verifikasi email user menggunakan /me endpoint
- * GET /api/v1/me - returns email_verified_at field
  */
 export const checkVerificationStatusByMe = async (): Promise<VerificationStatus> => {
   const response = await api.get<UserResponse>('/me');
@@ -55,7 +54,6 @@ export const checkVerificationStatusByMe = async (): Promise<VerificationStatus>
 
 /**
  * Cek status verifikasi email user (public)
- * POST /api/v1/verification-status
  */
 export const checkVerificationStatus = async (userId?: string, email?: string): Promise<VerificationStatus> => {
   const payload: { user_id?: string; email?: string } = {};
@@ -69,7 +67,6 @@ export const checkVerificationStatus = async (userId?: string, email?: string): 
 
 /**
  * Resend verification email
- * POST /api/v1/verification-resend
  */
 export const resendVerificationEmail = async (): Promise<void> => {
   await api.post('/verification-resend');
@@ -77,7 +74,6 @@ export const resendVerificationEmail = async (): Promise<void> => {
 
 /**
  * Verify email dengan hash token
- * POST /api/v1/verify-email
  */
 export const verifyEmail = async (userId: string, hash: string): Promise<VerificationResponse> => {
   const response = await api.post('/verify-email', {
@@ -89,18 +85,8 @@ export const verifyEmail = async (userId: string, hash: string): Promise<Verific
 
 /**
  * Ambil info verifikasi untuk user yang login
- * GET /api/v1/verification-notice
  */
 export const getVerificationNotice = async (): Promise<{ user: any; needs_verification: boolean }> => {
   const response = await api.get('/verification-notice');
   return response.data.data;
-};
-
-/**
- * Verifikasi email - combine check + verify dalam satu fungsi
- */
-export const processVerification = async (userId: string, hash: string): Promise<boolean> => {
-  // Pertama, coba verify
-  const result = await verifyEmail(userId, hash);
-  return result.success;
 };
