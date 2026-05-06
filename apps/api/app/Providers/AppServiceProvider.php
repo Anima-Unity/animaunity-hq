@@ -3,6 +3,7 @@
 namespace App\Providers;
 
 use Illuminate\Support\ServiceProvider;
+use Illuminate\Support\Facades\URL;
 
 class AppServiceProvider extends ServiceProvider
 {
@@ -13,6 +14,12 @@ class AppServiceProvider extends ServiceProvider
 
     public function boot(): void
     {
-        //
+        // Force HTTPS for all URLs (required for ngrok universal links)
+        URL::forceScheme('https');
+        
+        // Force root URL from config
+        if ($url = config('app.url')) {
+            URL::forceRootUrl($url);
+        }
     }
 }

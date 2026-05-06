@@ -32,6 +32,18 @@
             }
           ],
           "category": ["BROWSABLE", "DEFAULT"]
+        },
+        {
+          "action": "VIEW",
+          "autoVerify": true,
+          "data": [
+            {
+              "scheme": "https",
+              "host": "b0c0-118-137-136-25.ngrok-free.app",
+              "pathPrefix": "/verify-email"
+            }
+          ],
+          "category": ["BROWSABLE", "DEFAULT"]
         }
       ]
     },
@@ -65,7 +77,7 @@
       "eas": {
         "projectId": "49b6fe75-6900-4bf1-8ad6-c2d6953b74d3"
       },
-      "apiUrl": "http://localhost:8000/api/v1"
+      "apiUrl": "https://b0c0-118-137-136-25.ngrok-free.app/api/v1"
     }
   }
 }

@@ -32,17 +32,22 @@ class VerifyEmail extends Notification
         // Generate HMAC signature untuk keamanan
         $signature = hash_hmac('sha256', $userId . $hash . $expires, config('app.key'));
 
-        // Mobile deep link URL dengan semua parameter
-        // Format: animaunitymobile://verify-email?id=xxx&hash=xxx&expires=xxx&signature=xxx
-        $mobileUrl = "animaunitymobile://verify-email?id={$userId}&hash={$hash}&expires={$expires}&signature={$signature}";
+        // Universal Link via ngrok (works on both iOS and Android)
+        $appUrl = config('app.url'); // https://b0c0-118-137-136-25.ngrok-free.app
+        $universalLink = "{$appUrl}/verify-email?id={$userId}&hash={$hash}&expires={$expires}&signature={$signature}";
+
+        // Fallback ke custom scheme jika universal link tidak work
+        $mobileScheme = "animaunitymobile://verify-email?id={$userId}&hash={$hash}&expires={$expires}&signature={$signature}";
 
         return (new MailMessage)
             ->subject('Verifikasi Email - AnimaUnity')
             ->greeting('Halo, ' . $notifiable->name . '!')
             ->line('Terima kasih telah mendaftar di AnimaUnity.')
-            ->line('Klik tombol di bawah untuk verifikasi email Anda dan membuka aplikasi.')
-            ->action('BUKA APLIKASI', $mobileUrl)
+            ->line('Klik tombol di bawah untuk verifikasi email Anda.')
+            ->action('BUKA APLIKASI', $universalLink)
             ->line('Link ini akan kedaluwarsa dalam 60 menit.')
+            ->line('Jika tidak bisa membuka aplikasi, coba klik link ini:')
+            ->line($mobileScheme)
             ->line('Jika Anda tidak meminta verifikasi ini, abaikan email ini.')
             ->salutation('Salam, Tim AnimaUnity');
     }

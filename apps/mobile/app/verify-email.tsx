@@ -1,8 +1,7 @@
 import { useEffect, useState } from 'react';
-import { View, Text, StyleSheet, ActivityIndicator } from 'react-native';
+import { View, Text, StyleSheet, ActivityIndicator, TouchableOpacity } from 'react-native';
 import { useLocalSearchParams, useRouter, Stack } from 'expo-router';
 import * as Haptics from 'expo-haptics';
-import * as Linking from 'expo-linking';
 import { Ionicons } from '@expo/vector-icons';
 
 import { PALETTE } from '@/constants/Colors';
@@ -14,13 +13,14 @@ import { useAuthStore } from '@/store/useAuthStore';
 /**
  * Deep Link Verification Screen
  * 
- * Handle incoming deep link: animaunitymobile://verify-email?id=xxx&hash=xxx&expires=xxx&signature=xxx
+ * Handle incoming universal link: 
+ * https://b0c0-118-137-136-25.ngrok-free.app/verify-email?id=xxx&hash=xxx
  * 
  * Flow:
- * 1. Get params from deep link
+ * 1. Get params from URL
  * 2. Call POST /verify-email with id & hash
- * 3. On success → navigate to home
- * 4. On error → show error and redirect to verification screen
+ * 3. On success → update auth state → navigate to home
+ * 4. On error → show error + resend button
  */
 export default function VerifyEmailScreen() {
   const { id, hash, expires, signature, status, error } = useLocalSearchParams<{
@@ -33,11 +33,13 @@ export default function VerifyEmailScreen() {
   }>();
   
   const router = useRouter();
-  const [processing, setProcessing] = useState(true);
   const [message, setMessage] = useState('Memproses verifikasi...');
+  const [errorMsg, setErrorMsg] = useState<string | null>(null);
   
   const { verify, isVerified, isLoading } = useVerificationStore();
   const { checkAuth } = useAuthStore();
+
+  const isProcessing = !status && !error && id && hash;
 
   useEffect(() => {
     // Handle redirect status from API
@@ -45,27 +47,28 @@ export default function VerifyEmailScreen() {
       handleSuccess();
     } else if (status === 'already_verified') {
       setMessage('Email sudah terverifikasi sebelumnya');
-      setProcessing(false);
       setTimeout(() => router.replace('/(tabs)'), 1500);
+    } else if (status === 'expired') {
+      setMessage('Link verifikasi sudah expired');
+      setErrorMsg('Silakan klik "Kirim Ulang" untuk mendapat link baru');
     } else if (error) {
       setMessage(`Error: ${error}`);
-      setProcessing(false);
-      setTimeout(() => router.replace('/(auth)/verification'), 2000);
+      setErrorMsg(error);
     } else if (id && hash) {
       // Process verification
       handleVerification(id, hash);
     } else {
       // No params, redirect to verification screen
       setMessage('Parameter tidak lengkap');
-      setProcessing(false);
-      setTimeout(() => router.replace('/(auth)/verification'), 1500);
+      setErrorMsg('Silakan verifikasi melalui aplikasi');
+      setTimeout(() => router.replace('/(auth)/verification'), 2000);
     }
   }, [id, hash, status, error]);
 
   const handleVerification = async (userId: string, verificationHash: string) => {
     try {
-      setProcessing(true);
       setMessage('Memverifikasi email...');
+      setErrorMsg(null);
       
       const success = await verify(userId, verificationHash);
       
@@ -79,15 +82,13 @@ export default function VerifyEmailScreen() {
         setTimeout(() => router.replace('/(tabs)'), 1500);
       } else {
         Haptics.notificationAsync(Haptics.NotificationFeedbackType.Error);
-        setMessage('Verifikasi gagal. Silakan coba lagi.');
-        setProcessing(false);
-        setTimeout(() => router.replace('/(auth)/verification'), 2000);
+        setMessage('Verifikasi gagal');
+        setErrorMsg('Silakan coba lagi atau klik "Kirim Ulang"');
       }
     } catch (err: any) {
       Haptics.notificationAsync(Haptics.NotificationFeedbackType.Error);
-      setMessage(err?.message || 'Terjadi kesalahan saat verifikasi.');
-      setProcessing(false);
-      setTimeout(() => router.replace('/(auth)/verification'), 2000);
+      setMessage('Terjadi kesalahan');
+      setErrorMsg(err?.message || 'Silakan coba lagi');
     }
   };
 
@@ -95,10 +96,17 @@ export default function VerifyEmailScreen() {
     Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
     setMessage('Email berhasil diverifikasi!');
     
-    // Refresh auth state
     await checkAuth();
     
     setTimeout(() => router.replace('/(tabs)'), 1500);
+  };
+
+  const handleResend = () => {
+    router.replace('/(auth)/verification');
+  };
+
+  const handleGoHome = () => {
+    router.replace('/(tabs)');
   };
 
   return (
@@ -106,20 +114,55 @@ export default function VerifyEmailScreen() {
       <Stack.Screen options={{ headerShown: false }} />
       
       <View style={styles.content}>
+        {/* ICON */}
         <BentoCard 
-          bg={processing ? PALETTE.yellow : PALETTE.green} 
+          bg={isProcessing ? PALETTE.yellow : errorMsg ? PALETTE.coral : PALETTE.green} 
           shadowBg={PALETTE.ink} 
           radius={48} 
           style={styles.iconBox}
         >
-          {processing ? (
+          {isProcessing ? (
             <ActivityIndicator size="large" color={PALETTE.ink} />
+          ) : errorMsg ? (
+            <Ionicons name="close-circle" size={56} color={PALETTE.ink} />
           ) : (
             <Ionicons name="checkmark-circle" size={56} color={PALETTE.ink} />
           )}
         </BentoCard>
 
+        {/* MESSAGE */}
         <Text style={styles.message}>{message}</Text>
+
+        {/* ERROR */}
+        {errorMsg && (
+          <Text style={styles.errorText}>{errorMsg}</Text>
+        )}
+
+        {/* ACTIONS */}
+        {errorMsg && (
+          <View style={styles.actions}>
+            <BentoCard 
+              bg={PALETTE.teal} 
+              shadowBg={PALETTE.ink} 
+              radius={20} 
+              onPress={handleResend}
+              style={styles.actionBtn}
+            >
+              <Ionicons name="refresh" size={20} color={PALETTE.ink} style={{ marginRight: 8 }} />
+              <Text style={styles.actionBtnText}>KIRIM ULANG</Text>
+            </BentoCard>
+
+            <BentoCard 
+              bg={PALETTE.card} 
+              shadowBg={PALETTE.gray} 
+              radius={20} 
+              onPress={handleGoHome}
+              style={styles.actionBtn}
+            >
+              <Text style={styles.actionBtnText}>KE HALAMAN UTAMA</Text>
+            </BentoCard>
+          </View>
+        )}
       </View>
     </View>
   );
@@ -129,10 +172,13 @@ const styles = StyleSheet.create({
   container: {
     flex: 1,
     backgroundColor: PALETTE.paper,
-    justifyContent: 'center',
-    alignItems: 'center',
+    paddingHorizontal: 24,
+    paddingTop: 60,
+    paddingBottom: 40,
   },
   content: {
+    flex: 1,
+    justifyContent: 'center',
     alignItems: 'center',
   },
   iconBox: {
@@ -144,8 +190,32 @@ const styles = StyleSheet.create({
   },
   message: {
     fontFamily: THEME.font.bold,
-    fontSize: 18,
+    fontSize: 24,
     color: PALETTE.ink,
     textAlign: 'center',
+    marginBottom: 16,
+  },
+  errorText: {
+    fontFamily: THEME.font.sans,
+    fontSize: 14,
+    color: PALETTE.gray,
+    textAlign: 'center',
+    marginBottom: 24,
+  },
+  actions: {
+    width: '100%',
+    gap: 16,
+  },
+  actionBtn: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    paddingVertical: 16,
+  },
+  actionBtnText: {
+    fontFamily: THEME.font.bold,
+    fontSize: 14,
+    color: PALETTE.ink,
+    letterSpacing: 1,
   },
 });
