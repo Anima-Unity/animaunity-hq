@@ -45,6 +45,20 @@ export default function LoginScreen() {
       router.replace('/(tabs)');
     } catch (error: any) {
       Haptics.notificationAsync(Haptics.NotificationFeedbackType.Error);
+      
+      // Cek jika error karena belum verifikasi email
+      if (error?.needsVerification === true) {
+        showModal('EMAIL NOT VERIFIED', error.message || 'Silakan verifikasi email terlebih dahulu.', 'warning');
+        // Redirect ke verification screen setelah 2 detik
+        setTimeout(() => {
+          router.replace({
+            pathname: '/(auth)/verification',
+            params: { userId: error.userId }
+          });
+        }, 2000);
+        return;
+      }
+      
       showModal('ACCESS DENIED', typeof error === 'string' ? error : 'Gagal terhubung ke server.', 'error');
     }
   };

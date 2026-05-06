@@ -1,5 +1,6 @@
 import { create } from 'zustand';
 import * as SecureStore from 'expo-secure-store';
+import { router } from 'expo-router';
 import { api } from '@/utils/api';
 
 interface User {
@@ -36,6 +37,24 @@ export const useAuthStore = create<AuthState>((set) => ({
       set({ token, user, isLoading: false });
     } catch (error: any) {
       set({ isLoading: false });
+      
+      // Cek jika error karena belum verifikasi email
+      const responseData = error.response?.data;
+      if (responseData?.success === false && responseData?.data?.needs_verification === true) {
+        // Redirect ke verification screen dengan user_id
+        const userId = responseData.data.user_id;
+        throw { 
+          needsVerification: true, 
+          userId: userId,
+          message: responseData?.message || 'Email belum terverifikasi'
+        };
+      }
+      
+      // Ambil pesan error pertama dari Laravel Validator
+      if (error.response?.data?.errors) {
+        const firstKey = Object.keys(error.response.data.errors)[0];
+        throw error.response.data.errors[firstKey][0];
+      }
       throw error.response?.data?.message || 'Gagal terhubung ke server.';
     }
   },
