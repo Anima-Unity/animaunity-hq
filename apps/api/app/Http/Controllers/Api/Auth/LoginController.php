@@ -12,7 +12,8 @@ class LoginController extends Controller
 {
     /**
      * Handle an incoming API authentication request.
-     * Reuses the same LoginRequest as the web controller.
+     * 
+     * Verifikasi: User wajib verified email sebelum bisa login.
      */
     public function __invoke(LoginRequest $request): JsonResponse
     {
@@ -20,12 +21,34 @@ class LoginController extends Controller
 
         $user = Auth::user();
 
+        // CEK: Apakah email sudah terverifikasi?
+        if (!$user->hasVerifiedEmail()) {
+            // Logout user yang baru login
+            Auth::logout();
+            
+            // Revoke token yang baru dibuat (jika ada)
+            $user->tokens()->delete();
+
+            return response()->json([
+                'success' => false,
+                'message' => 'Email belum terverifikasi',
+                'errors' => [
+                    'email' => ['Silakan verifikasi email terlebih dahulu sebelum login.'],
+                ],
+                'data' => [
+                    'needs_verification' => true,
+                    'user_id' => $user->id,
+                ],
+            ], 403);
+        }
+
         // Revoke previous tokens (optional: single session per user)
         // $user->tokens()->delete();
 
         $token = $user->createToken('mobile')->plainTextToken;
 
         return response()->json([
+            'success' => true,
             'message' => 'Login successful',
             'token'   => $token,
             'user'    => [
