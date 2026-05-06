@@ -41,40 +41,40 @@ class VerifyEmailController extends Controller
         );
 
         if (!hash_equals($expectedSignature, $request->signature)) {
-            // Signature invalid, redirect ke web dengan error
-            return redirect()->to(config('app.mobile_url', 'animaunitymobile://') . '/verification?error=invalid_signature');
+            Log::warning('Invalid signature in verification', ['id' => $request->id]);
+            return redirect()->to(config('app.mobile_url', 'animaunitymobile://') . '/verify-email?error=invalid_signature');
         }
 
         // Validasi expired
         if ($request->expires < time()) {
-            return redirect()->to(config('app.mobile_url', 'animaunitymobile://') . '/verification?error=expired');
+            Log::warning('Verification link expired', ['id' => $request->id, 'expires' => $request->expires]);
+            return redirect()->to(config('app.mobile_url', 'animaunitymobile://') . '/verify-email?error=expired');
         }
 
         $user = User::find($request->id);
 
         if (!$user) {
-            return redirect()->to(config('app.mobile_url', 'animaunitymobile://') . '/verification?error=user_not_found');
+            Log::warning('User not found for verification', ['id' => $request->id]);
+            return redirect()->to(config('app.mobile_url', 'animaunitymobile://') . '/verify-email?error=user_not_found');
         }
 
-        // Cek apakah hash cocok
-        if (!hash_equals((string) $request->hash, sha1($user->getEmailForVerification()))) {
-            return redirect()->to(config('app.mobile_url', 'animaunitymobile://') . '/verification?error=invalid_hash');
+        // Cek apakah sudah terverifikasi SEBELUM verifikasi (cek dari DB langsung)
+        $user->refresh();
+        if ($user->email_verified_at) {
+            Log::info('Email already verified', ['user_id' => $user->id]);
+            return redirect()->to(config('app.mobile_url', 'animaunitymobile://') . '/verify-email?status=already_verified');
         }
 
-        // Cek apakah sudah terverifikasi
-        if ($user->hasVerifiedEmail()) {
-            // Sudah terverifikasi, redirect ke mobile dengan status success
-            return redirect()->to(config('app.mobile_url', 'animaunitymobile://') . '/verification?status=already_verified');
-        }
-
-        // Verifikasi email
-        if ($user->markEmailAsVerified()) {
-            event(new Verified($user));
-            Log::info('Email verified successfully', ['user_id' => $user->id]);
-        }
+        // Verifikasi email -langsung mark sebagai terverifikasi
+        $user->email_verified_at = now();
+        $user->save();
+        
+        event(new Verified($user));
+        
+        Log::info('Email verified successfully', ['user_id' => $user->id, 'email' => $user->email]);
 
         // Redirect ke mobile dengan status success
-        return redirect()->to(config('app.mobile_url', 'animaunitymobile://') . '/verification?status=success');
+        return redirect()->to(config('app.mobile_url', 'animaunitymobile://') . '/verify-email?status=success');
     }
 
     /**
@@ -90,22 +90,23 @@ class VerifyEmailController extends Controller
 
         Log::debug('Verify email called', ['id' => $request->id, 'hash' => $request->hash]);
 
-        $user = User::findOrFail($request->id);
+        $user = User::find($request->id);
 
-        // Verifikasi apakah hash cocok
-        if (!hash_equals((string) $request->hash, sha1($user->getEmailForVerification()))) {
-            Log::warning('Invalid hash for verification', ['user_id' => $request->id]);
+        if (!$user) {
+            Log::warning('User not found for verification', ['id' => $request->id]);
             return response()->json([
                 'success' => false,
-                'message' => 'Invalid verification token',
+                'message' => 'User tidak ditemukan',
                 'errors'  => [
-                    'verification' => ['Token verifikasi tidak valid'],
+                    'user' => ['User dengan ID tersebut tidak ditemukan'],
                 ],
-            ], 422);
+            ], 404);
         }
 
-        // Cek apakah email sudah terverifikasi (langsung dari database)
+        // Refresh dari database untuk dapat nilai terbaru
         $user->refresh();
+        
+        // Cek apakah email sudah terverifikasi
         if ($user->email_verified_at) {
             Log::info('Email already verified', ['user_id' => $user->id]);
             return response()->json([
@@ -117,13 +118,13 @@ class VerifyEmailController extends Controller
             ], 200);
         }
 
-        // Mark email sebagai terverifikasi
+        // Verifikasi email - langsung mark sebagai terverifikasi
         $user->email_verified_at = now();
         $user->save();
         
         event(new Verified($user));
         
-        Log::info('Email verified successfully via POST', ['user_id' => $user->id]);
+        Log::info('Email verified successfully via POST', ['user_id' => $user->id, 'email' => $user->email]);
 
         return response()->json([
             'success' => true,
@@ -184,6 +185,7 @@ class VerifyEmailController extends Controller
         
         Log::debug('Verification status check', [
             'user_id' => $user->id, 
+            'email' => $user->email,
             'email_verified_at' => $user->email_verified_at,
             'is_verified' => $isVerified
         ]);

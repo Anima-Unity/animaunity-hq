@@ -1,10 +1,23 @@
 // services/verification.ts
-import { api } from '@/utils/api';
+import axios from 'axios';
 
 /**
  * Verification Service
  * Handle email verification flow untuk mobile app
+ * 
+ * Note: Beberapa endpoint tidak memerlukan auth token karena
+ * user belum login saat klik link verifikasi
  */
+
+const api = axios.create({
+  baseURL: process.env.EXPO_PUBLIC_API_URL || 'https://b0c0-118-137-136-25.ngrok-free.app/api/v1',
+  timeout: 15000,
+  headers: {
+    'Content-Type': 'application/json',
+    'Accept': 'application/json',
+  },
+  // Tidak ada auth token - verification bisa dilakukan tanpa login
+});
 
 interface VerificationStatus {
   id: string;
@@ -39,6 +52,7 @@ interface UserResponse {
 
 /**
  * Cek status verifikasi email user menggunakan /me endpoint
+ * MEMERLUKAN auth token
  */
 export const checkVerificationStatusByMe = async (): Promise<VerificationStatus> => {
   const response = await api.get<UserResponse>('/me');
@@ -53,7 +67,8 @@ export const checkVerificationStatusByMe = async (): Promise<VerificationStatus>
 };
 
 /**
- * Cek status verifikasi email user (public)
+ * Cek status verifikasi email user (public - tanpa auth)
+ * GUNAKAN INI untuk verifikasi dari deep link
  */
 export const checkVerificationStatus = async (userId?: string, email?: string): Promise<VerificationStatus> => {
   const payload: { user_id?: string; email?: string } = {};
@@ -67,13 +82,15 @@ export const checkVerificationStatus = async (userId?: string, email?: string): 
 
 /**
  * Resend verification email
+ * MEMERLUKAN auth token
  */
 export const resendVerificationEmail = async (): Promise<void> => {
   await api.post('/verification-resend');
 };
 
 /**
- * Verify email dengan hash token
+ * Verify email dengan hash token (tanpa auth - dari deep link)
+ * GUNAKAN INI untuk verifikasi dari deep link
  */
 export const verifyEmail = async (userId: string, hash: string): Promise<VerificationResponse> => {
   const response = await api.post('/verify-email', {
@@ -85,6 +102,7 @@ export const verifyEmail = async (userId: string, hash: string): Promise<Verific
 
 /**
  * Ambil info verifikasi untuk user yang login
+ * MEMERLUKAN auth token
  */
 export const getVerificationNotice = async (): Promise<{ user: any; needs_verification: boolean }> => {
   const response = await api.get('/verification-notice');

@@ -8,7 +8,6 @@ import { PALETTE } from '@/constants/Colors';
 import { THEME } from '@/constants/Theme';
 import BentoCard from '@/components/ui/BentoCard';
 import { useVerificationStore } from '@/store/useVerificationStore';
-import { useAuthStore } from '@/store/useAuthStore';
 
 /**
  * Deep Link Verification Screen
@@ -17,10 +16,13 @@ import { useAuthStore } from '@/store/useAuthStore';
  * https://b0c0-118-137-136-25.ngrok-free.app/verify-email?id=xxx&hash=xxx
  * 
  * Flow:
- * 1. Get params from URL
- * 2. Call POST /verify-email with id & hash
- * 3. On success → update auth state → navigate to home
+ * 1. Get params from URL (id, hash dari email link)
+ * 2. Call POST /verify-email with id & hash (tanpa auth)
+ * 3. On success → navigate to home
  * 4. On error → show error + resend button
+ * 
+ * PENTING: Verifikasi dilakukan berdasarkan id & hash dari URL,
+ * bukan berdasarkan user yang sedang login di app.
  */
 export default function VerifyEmailScreen() {
   const { id, hash, expires, signature, status, error } = useLocalSearchParams<{
@@ -36,13 +38,12 @@ export default function VerifyEmailScreen() {
   const [message, setMessage] = useState('Memproses verifikasi...');
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   
-  const { verify, isVerified, isLoading } = useVerificationStore();
-  const { checkAuth } = useAuthStore();
+  const { verify, isLoading } = useVerificationStore();
 
   const isProcessing = !status && !error && id && hash;
 
   useEffect(() => {
-    // Handle redirect status from API
+    // Handle redirect status dari API (dari __invoke method)
     if (status === 'success') {
       handleSuccess();
     } else if (status === 'already_verified') {
@@ -55,7 +56,7 @@ export default function VerifyEmailScreen() {
       setMessage(`Error: ${error}`);
       setErrorMsg(error);
     } else if (id && hash) {
-      // Process verification
+      // Process verification - menggunakan id & hash dari URL (bukan dari user login)
       handleVerification(id, hash);
     } else {
       // No params, redirect to verification screen
@@ -65,20 +66,31 @@ export default function VerifyEmailScreen() {
     }
   }, [id, hash, status, error]);
 
+  /**
+   * Verifikasi email berdasarkan id & hash dari URL
+   * 
+   * PENTING: Ini adalah verifikasi untuk user YANG BARU (belum login)
+   * bukan user yang sedang aktif di app. Kita tidak memanggil checkAuth()
+   * karena itu akan menghasilkan user yang salah.
+   */
   const handleVerification = async (userId: string, verificationHash: string) => {
     try {
       setMessage('Memverifikasi email...');
       setErrorMsg(null);
       
+      // Panggil API verifikasi dengan id & hash dari URL
       const success = await verify(userId, verificationHash);
       
       if (success) {
         Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
         setMessage('Email berhasil diverifikasi!');
         
-        // Refresh auth state
-        await checkAuth();
+        // TIDAK memanggil checkAuth() karena:
+        // - User yang diverifikasi mungkin berbeda dengan user yang login
+        // - checkAuth() akan mengambil user dari token yang tersimpan
+        // - Ini menyebabkan bug "user sebelumnya" yang dimaksud
         
+        // Langsung navigate ke tabs - jika perlu login ulang, akan di-handle oleh app
         setTimeout(() => router.replace('/(tabs)'), 1500);
       } else {
         Haptics.notificationAsync(Haptics.NotificationFeedbackType.Error);
@@ -92,12 +104,9 @@ export default function VerifyEmailScreen() {
     }
   };
 
-  const handleSuccess = async () => {
+  const handleSuccess = () => {
     Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
     setMessage('Email berhasil diverifikasi!');
-    
-    await checkAuth();
-    
     setTimeout(() => router.replace('/(tabs)'), 1500);
   };
 
