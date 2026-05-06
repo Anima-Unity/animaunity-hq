@@ -4,7 +4,6 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
 import { router, useLocalSearchParams, Stack } from 'expo-router';
 import * as Haptics from 'expo-haptics';
-import * as Linking from 'expo-linking';
 
 import { PALETTE } from '@/constants/Colors';
 import { THEME } from '@/constants/Theme';
@@ -44,7 +43,6 @@ export default function VerificationScreen() {
 
   // Handle URL params (from deep link)
   useEffect(() => {
-    // Handle status from deep link redirect
     if (urlStatus === 'success') {
       showModal('SUCCESS', 'Email berhasil diverifikasi!', 'success');
       setTimeout(() => router.replace('/(tabs)'), 1500);
@@ -55,7 +53,7 @@ export default function VerificationScreen() {
     }
   }, [urlStatus, urlError]);
 
-  // Handle deep link params (id & hash)
+  // Handle deep link params (id & hash) - verifikasi dari URL
   useEffect(() => {
     if (urlHash && urlUserId) {
       handleVerification(urlUserId, urlHash);
@@ -96,9 +94,9 @@ export default function VerificationScreen() {
       await resendEmail();
       Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
       showModal('EMAIL SENT', 'Link verifikasi telah dikirim ulang ke email kamu.\n\nCek inbox atau folder spam.', 'success');
-    } catch (error: any) {
+    } catch (err: any) {
       Haptics.notificationAsync(Haptics.NotificationFeedbackType.Error);
-      showModal('SEND FAILED', typeof error === 'string' ? error : 'Gagal kirim email verifikasi.\n\nPastikan kamu sudah login.', 'error');
+      showModal('SEND FAILED', typeof err === 'string' ? err : 'Gagal kirim email verifikasi.\n\nPastikan kamu sudah login.', 'error');
     }
   };
 
@@ -113,12 +111,48 @@ export default function VerificationScreen() {
     router.replace('/(auth)/login');
   };
 
-  // Default icon: PENDING (mail-unlock) - bukan checklist
-  // Hanya ganti ke CHECKLIST kalau isVerified = true
-  const displayIcon = isVerified === true ? 'checkmark-circle' : 'mail-unlock';
-  const iconColor = isVerified === true ? PALETTE.green : PALETTE.yellow;
-  const iconBg = isVerified === true ? PALETTE.green : PALETTE.yellow;
-  const iconShadow = isVerified === true ? PALETTE.ink : PALETTE.coral;
+  // ========== UI STATES ==========
+  
+  // State: BELUM TERVERIFIKASI (pending) - kuning
+  const isPending = isVerified === false || isVerified === null;
+  
+  // State: SUDAH TERVERIFIKASI - hijau + checklist
+  const isVerifiedState = isVerified === true;
+
+  // ========== UI COLORS ==========
+  
+  // Icon config based on state
+  const iconName = isVerifiedState ? 'checkmark-circle' : (isLoading ? 'hourglass' : 'mail-unlock');
+  const iconBg = isVerifiedState ? PALETTE.green : (isLoading ? PALETTE.yellow : PALETTE.yellow);
+  const iconShadow = isVerifiedState ? PALETTE.ink : PALETTE.coral;
+
+  // Title config
+  const titleText = isVerifiedState ? 'TERVERIFIKASI!' : 'VERIFY EMAIL';
+  const subtitleText = isVerifiedState ? 'EMAIL AKTIF' : 'CHECK YOUR INBOX';
+
+  // Message config
+  const messageContent = isVerifiedState ? (
+    <Text style={styles.successText}>Email kamu sudah terverifikasi! ✅</Text>
+  ) : (
+    <>
+      <Text style={styles.messageText}>Kami telah mengirim link verifikasi ke:</Text>
+      <Text style={styles.emailText}>{userEmail}</Text>
+      <Text style={styles.messageText}>Klik link tersebut untuk aktivasi akun.</Text>
+    </>
+  );
+
+  // Status indicator
+  const statusIndicator = isVerifiedState ? (
+    <View style={styles.statusVerified}>
+      <Ionicons name="checkmark-circle" size={16} color={PALETTE.green} />
+      <Text style={styles.statusVerifiedText}>Email terverifikasi</Text>
+    </View>
+  ) : isPending && !isLoading ? (
+    <View style={styles.statusPending}>
+      <Ionicons name="alert-circle" size={16} color={PALETTE.ink} />
+      <Text style={styles.statusPendingText}>Email belum terverifikasi</Text>
+    </View>
+  ) : null;
 
   return (
     <SafeAreaView style={styles.container}>
@@ -133,7 +167,7 @@ export default function VerificationScreen() {
       <Stack.Screen options={{ headerShown: false }} />
 
       <View style={styles.content}>
-        {/* ICON - Default PENDING, only CHECKLIST when verified */}
+        {/* ICON - kuning (pending) atau hijau (verified) */}
         <View style={styles.iconSection}>
           <BentoCard 
             bg={iconBg} 
@@ -141,46 +175,23 @@ export default function VerificationScreen() {
             radius={48} 
             style={styles.iconBox}
           >
-            <Ionicons name={displayIcon as any} size={56} color={PALETTE.ink} />
+            <Ionicons name={iconName as any} size={56} color={PALETTE.ink} />
           </BentoCard>
         </View>
 
         {/* TITLES */}
         <View style={styles.titleSection}>
-          {isVerified === true ? (
-            <>
-              <Text style={styles.headerTitle}>VERIFIED!</Text>
-              <Text style={styles.headerSub}>EMAIL AKTIF</Text>
-            </>
-          ) : (
-            <>
-              <Text style={styles.headerTitle}>VERIFY EMAIL</Text>
-              <Text style={styles.headerSub}>CHECK YOUR INBOX</Text>
-            </>
-          )}
+          <Text style={styles.headerTitle}>{titleText}</Text>
+          <Text style={styles.headerSub}>{subtitleText}</Text>
         </View>
 
         {/* MESSAGE */}
         <View style={styles.messageSection}>
-          {isVerified === true ? (
-            <Text style={styles.successText}>
-              Email kamu sudah terverifikasi!
-            </Text>
-          ) : (
-            <>
-              <Text style={styles.messageText}>
-                Kami telah mengirim link verifikasi ke:
-              </Text>
-              <Text style={styles.emailText}>{userEmail}</Text>
-              <Text style={styles.messageText}>
-                Klik link tersebut untuk aktivasi akun.
-              </Text>
-            </>
-          )}
+          {messageContent}
         </View>
 
-        {/* ACTIONS */}
-        {isVerified !== true && (
+        {/* ACTIONS - hanya tampil jika belum verified */}
+        {isPending && (
           <View style={styles.actionSection}>
             {/* Resend Button */}
             <BentoCard 
@@ -228,12 +239,7 @@ export default function VerificationScreen() {
         )}
 
         {/* STATUS INDICATOR */}
-        {isVerified === false && (
-          <View style={styles.statusSection}>
-            <Ionicons name="alert-circle" size={16} color={PALETTE.ink} />
-            <Text style={styles.statusText}>Email belum terverifikasi</Text>
-          </View>
-        )}
+        {statusIndicator}
       </View>
 
       {/* FOOTER */}
@@ -327,7 +333,7 @@ const styles = StyleSheet.create({
     color: PALETTE.ink,
     textAlign: 'center'
   },
-  statusSection: {
+  statusPending: {
     marginTop: 16,
     flexDirection: 'row',
     alignItems: 'center',
@@ -338,7 +344,23 @@ const styles = StyleSheet.create({
     borderWidth: 2,
     borderColor: PALETTE.ink
   },
-  statusText: {
+  statusPendingText: {
+    fontFamily: THEME.font.monoBold,
+    fontSize: 12,
+    color: PALETTE.ink
+  },
+  statusVerified: {
+    marginTop: 16,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+    padding: 12,
+    backgroundColor: PALETTE.green,
+    borderRadius: 12,
+    borderWidth: 2,
+    borderColor: PALETTE.ink
+  },
+  statusVerifiedText: {
     fontFamily: THEME.font.monoBold,
     fontSize: 12,
     color: PALETTE.ink
