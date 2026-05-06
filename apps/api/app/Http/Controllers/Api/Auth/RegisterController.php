@@ -15,8 +15,12 @@ class RegisterController extends Controller
 {
     /**
      * Handle an incoming API registration request.
-     * Same validation & logic as RegisteredUserController,
-     * but returns JSON + Sanctum token instead of redirect.
+     * 
+     * Flow:
+     * 1. Create user
+     * 2. Send verification email (otomatis via event)
+     * 3. Return token + needs_verification flag
+     * 4. User WAJIB verifikasi email sebelum bisa login penuh
      */
     public function __invoke(Request $request): JsonResponse
     {
@@ -33,18 +37,27 @@ class RegisterController extends Controller
             'role'     => 'user',
         ]);
 
+        // Trigger pengiriman email verifikasi
+        // Laravel otomatis mengirim email verifikasi via event Registered
         event(new Registered($user));
 
+        // Generate token tapi user belum bisa akses penuh
+        // Karena email belum terverifikasi
         $token = $user->createToken('mobile')->plainTextToken;
 
         return response()->json([
-            'message' => 'Registration successful',
+            'success' => true,
+            'message' => 'Registration successful. Silakan verifikasi email Anda.',
             'token'   => $token,
             'user'    => [
                 'id'    => $user->id,
                 'name'  => $user->name,
                 'email' => $user->email,
                 'role'  => $user->role,
+            ],
+            'data' => [
+                'needs_verification' => true,
+                'email_verified' => false,
             ],
         ], 201);
     }
