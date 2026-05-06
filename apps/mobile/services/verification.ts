@@ -60,9 +60,17 @@ export const verifyEmail = async (userId: string, hash: string): Promise<Verific
 };
 
 /**
- * Resend verification email (requires auth)
+ * Resend verification email (tanpa auth - public)
  */
 export const resendVerificationEmail = async (): Promise<void> => {
   const response = await api.post('/verification-resend');
+  return response.data;
+};
+
+/**
+ * Resend verification email by email (tanpa auth - public)
+ */
+export const resendVerificationEmailByEmail = async (email: string): Promise<void> => {
+  const response = await api.post('/verification-resend', { email });
   return response.data;
 };

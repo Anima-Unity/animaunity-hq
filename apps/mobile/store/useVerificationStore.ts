@@ -1,5 +1,5 @@
 import { create } from 'zustand';
-import { verifyEmail, checkVerificationStatus, resendVerificationEmail } from '@/services/verification';
+import { verifyEmail, checkVerificationStatus, resendVerificationEmailByEmail } from '@/services/verification';
 
 interface VerificationState {
   isVerified: boolean | null;
@@ -10,7 +10,7 @@ interface VerificationState {
   // Actions
   checkStatus: (userId?: string) => Promise<boolean>;
   verify: (userId: string, hash: string) => Promise<boolean>;
-  resendEmail: () => Promise<void>;
+  resendEmail: (email?: string) => Promise<void>;
   reset: () => void;
 }
 
@@ -58,11 +58,16 @@ export const useVerificationStore = create<VerificationState>((set) => ({
     }
   },
 
-  // Resend verification email
-  resendEmail: async () => {
+  // Resend verification email (public - tanpa auth)
+  resendEmail: async (email?: string) => {
     set({ isResending: true, error: null });
     try {
-      await resendVerificationEmail();
+      if (email) {
+        await resendVerificationEmailByEmail(email);
+      } else {
+        // Jika tidak ada email, coba dari auth store
+        throw new Error('Email diperlukan untuk pengiriman ulang');
+      }
       set({ isResending: false });
     } catch (error: any) {
       set({ 

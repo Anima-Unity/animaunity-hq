@@ -82,14 +82,19 @@ export default function VerificationScreen() {
   };
 
   const handleResendEmail = async () => {
+    if (!userEmail) {
+      showModal('ERROR', 'Email tidak ditemukan. Silakan login terlebih dahulu.', 'error');
+      return;
+    }
+    
     try {
       Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
-      await resendEmail();
+      await resendEmail(userEmail);
       Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
       showModal('EMAIL SENT', 'Link verifikasi telah dikirim ulang ke email kamu.\n\nCek inbox atau folder spam.', 'success');
     } catch (err: any) {
       Haptics.notificationAsync(Haptics.NotificationFeedbackType.Error);
-      showModal('SEND FAILED', typeof err === 'string' ? err : 'Gagal kirim email verifikasi.\n\nPastikan kamu sudah login.', 'error');
+      showModal('SEND FAILED', typeof err === 'string' ? err : 'Gagal kirim email verifikasi.', 'error');
     }
   };
 

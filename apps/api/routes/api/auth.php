@@ -42,6 +42,10 @@ Route::post('verify-email', [VerifyEmailController::class, 'verify'])
 Route::post('verification-status', [VerifyEmailController::class, 'status'])
     ->name('api.verification.status');
 
+// Resend verification email (public - tanpa login)
+Route::post('verification-resend', [ResendVerificationController::class, 'resendPublic'])
+    ->name('api.verification.resend.public');
+
 /*
 |--------------------------------------------------------------------------
 | Protected Routes (butuh Bearer token)
