@@ -59,7 +59,7 @@ export const useAuthStore = create<AuthState>((set) => ({
     }
   },
 
-  // Register action — konsisten dengan login, pakai set() dari dalam store
+  // Register action
   register: async (name, email, password, passwordConfirmation) => {
     set({ isLoading: true });
     try {
@@ -69,8 +69,10 @@ export const useAuthStore = create<AuthState>((set) => ({
         password,
         password_confirmation: passwordConfirmation,
       });
-      const { token, user } = response.data;
+      const { token, user, data } = response.data;
 
+      // Simpan token DAN user ke store
+      // User bisa akses verification screen meski belum verified
       await SecureStore.setItemAsync('auth_token', token);
       set({ token, user, isLoading: false });
     } catch (error: any) {
