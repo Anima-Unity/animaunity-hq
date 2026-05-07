@@ -7,7 +7,7 @@ plugins {
 
 group = "com.animaunity"
 version = "0.0.1-SNAPSHOT"
-description = "Demo project for Anima Unity "
+description = "AnimaUnity Backend API"
 
 java {
 	toolchain {
@@ -20,16 +20,31 @@ repositories {
 }
 
 dependencies {
+	// Spring Boot Starters
 	implementation("org.springframework.boot:spring-boot-starter-web")
 	implementation("org.springframework.boot:spring-boot-starter-data-jpa")
-	implementation("org.springframework.boot:spring-boot-starter-thymeleaf")
-	implementation("com.fasterxml.jackson.module:jackson-module-kotlin")
-	implementation("org.jetbrains.kotlin:kotlin-reflect")
+	implementation("org.springframework.boot:spring-boot-starter-validation")
+	implementation("org.springframework.boot:spring-boot-starter-security")
+	
+	// Kotlin
+	implementation(kotlin("reflect"))
+	implementation(kotlin("stdlib-jdk8"))
+	
+	// Database
+	runtimeOnly("org.postgresql:postgresql:42.7.7")
+	
+	// JWT
+	implementation("io.jsonwebtoken:jjwt-api:0.12.6")
+	runtimeOnly("io.jsonwebtoken:jjwt-impl:0.12.6")
+	runtimeOnly("io.jsonwebtoken:jjwt-jackson:0.12.6")
+	
+	// Dev Tools
 	developmentOnly("org.springframework.boot:spring-boot-devtools")
-	implementation ("org.postgresql:postgresql:42.7.7")
+	
+	// Testing
 	testImplementation("org.springframework.boot:spring-boot-starter-test")
+	testImplementation("org.springframework.security:spring-security-test")
 	testImplementation("org.jetbrains.kotlin:kotlin-test-junit5")
-	testRuntimeOnly("org.junit.platform:junit-platform-launcher")
 }
 
 kotlin {
@@ -40,8 +55,4 @@ kotlin {
 
 tasks.withType<Test> {
 	useJUnitPlatform()
-}
-
-tasks.withType<org.springframework.boot.gradle.tasks.run.BootRun> {
-    sourceResources(sourceSets["main"])
 }
