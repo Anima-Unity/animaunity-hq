@@ -8,6 +8,12 @@ setup: ## Setup seluruh project
 	cp -n .env.example .env || true
 	cd apps/backend-kotlin && ./gradlew build -x test || true
 	cd apps/mobile && npm install
+	
+infra-up: ## Jalankan Docker Compose
+	cd infra/docker && docker-compose up -d
+
+infra-down: ## Matikan Docker Compose
+	cd infra/docker && docker-compose down
 
 dev-api: ## Jalankan Kotlin Spring Boot dev server
 	cd apps/backend-kotlin && ./gradlew bootRun
