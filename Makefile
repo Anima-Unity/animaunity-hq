@@ -22,7 +22,7 @@ dev-mobile: ## Jalankan React Native Metro
 	cd apps/mobile && npx expo start -c
 
 dev-api-build: ## Build Kotlin Spring Boot JAR
-	cd apps/backend-kotlin && ./gradlew clean build
+	cd apps/backend-kotlin && ./gradlew clean build -x test
 
 test: ## Jalankan semua tests
 	cd apps/backend-kotlin && ./gradlew test
@@ -31,8 +31,8 @@ test: ## Jalankan semua tests
 lint: ## Lint semua project
 	cd apps/mobile && npx eslint .
 
-db-migrate: ## Run Kotlin migrations
-	cd apps/backend-kotlin && ./gradlew bootRun --args="--spring.jpa.hibernate.ddl-auto=update"
+db-info: ## Cek status Flyway migration
+	cd apps/backend-kotlin && ./gradlew flywayInfo
 
 clean: ## Bersihkan cache & build artifacts
 	cd apps/backend-kotlin && ./gradlew clean
