@@ -1,12 +1,6 @@
 # Anima Unity — API Reference
 
-> **Last Updated:** 13 Mei 2026
-> **Status:** Backend verification tidak dapat dilakukan karena service tidak running.
-> **Note:** Backend Laravel belum start. Kotlin/Spring Boot dalam pengembangan (membutuhkan PostgreSQL).
-
-**Base URL:** 
-- Laravel: `http://localhost:8000/api/v1`
-- Kotlin (development): `http://localhost:8080/api/v1` (belum live)
+Base URL: `http://localhost:8080/api/v1`
 
 Selalu sertakan header berikut di setiap request:
 ```
@@ -18,7 +12,7 @@ Accept: application/json
 
 ## Authentication
 
-API menggunakan **Laravel Sanctum** dengan Bearer token. Token didapat dari endpoint `/login` atau `/register`.
+API menggunakan **JWT** (JSON Web Token). Token didapat dari endpoint `/auth/login` atau `/auth/register`.
 
 ```
 Authorization: Bearer {token}

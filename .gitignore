@@ -12,20 +12,16 @@ Thumbs.db
 .vscode/
 *.swp
 
-# Laravel (apps/api)
-apps/api/database/database.sqlite
-apps/api/storage/framework/cache/
-apps/api/storage/framework/sessions/
-apps/api/storage/framework/views/
-apps/api/storage/logs/
-apps/api/bootstrap/cache/
-apps/api/vendor/
-apps/api/node_modules/
-apps/api/.env
-apps/api/public/hot
-apps/api/public/storage
+# Kotlin/Spring Boot (apps/backend-kotlin)
+apps/backend-kotlin/build/
+apps/backend-kotlin/.gradle/
+apps/backend-kotlin/.idea/
+apps/backend-kotlin/out/
+apps/backend-kotlin/*.iml
+apps/backend-kotlin/src/main/resources/application-local.properties
+apps/backend-kotlin/src/test/
 
-# React Native (apps/mobile)
+# React Native + Expo (apps/mobile)
 apps/mobile/node_modules/
 apps/mobile/.expo/
 apps/mobile/dist/
@@ -51,3 +47,6 @@ infra/terraform/*.tfvars
 
 # Docker local override
 docker-compose.override.yml
+
+# Gradle wrapper
+gradle/wrapper/gradle-wrapper.jar
