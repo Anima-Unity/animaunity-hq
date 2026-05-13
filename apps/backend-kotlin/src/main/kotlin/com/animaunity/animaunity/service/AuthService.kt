@@ -1,0 +1,100 @@
+package com.animaunity.animaunity.service
+
+import com.animaunity.animaunity.dto.*
+import com.animaunity.animaunity.model.User
+import com.animaunity.animaunity.repository.UserRepository
+import org.springframework.security.crypto.password.PasswordEncoder
+import org.springframework.stereotype.Service
+import java.time.LocalDateTime
+import java.util.UUID
+
+@Service
+class AuthService(
+    private val userRepository: UserRepository,
+    private val jwtService: JwtService,
+    private val passwordEncoder: PasswordEncoder
+) {
+
+    fun register(request: RegisterRequest): Result<AuthResponse> {
+        // Validate password match
+        if (request.password != request.passwordConfirmation) {
+            return Result.failure(Exception("Passwords do not match"))
+        }
+
+        // Check if email exists
+        if (userRepository.existsByEmail(request.email)) {
+            return Result.failure(Exception("Email already taken"))
+        }
+
+        // Create new user
+        val user = User(
+            name = request.name,
+            email = request.email,
+            password = passwordEncoder.encode(request.password),
+            role = "user"
+        )
+
+        val savedUser = userRepository.save(user)
+
+        // Generate token
+        val token = jwtService.generateToken(savedUser.id!!, savedUser.email, savedUser.role)
+
+        return Result.success(
+            AuthResponse(
+                message = "Registration successful",
+                token = token,
+                user = UserDto(
+                    id = savedUser.id.toString(),
+                    name = savedUser.name,
+                    email = savedUser.email,
+                    role = savedUser.role,
+                    emailVerifiedAt = savedUser.emailVerifiedAt?.toString(),
+                    createdAt = savedUser.createdAt.toString()
+                )
+            )
+        )
+    }
+
+    fun login(request: LoginRequest): Result<AuthResponse> {
+        val user = userRepository.findByEmail(request.email)
+            ?: return Result.failure(Exception("Invalid credentials"))
+
+        if (!passwordEncoder.matches(request.password, user.password)) {
+            return Result.failure(Exception("Invalid credentials"))
+        }
+
+        val token = jwtService.generateToken(user.id!!, user.email, user.role)
+
+        return Result.success(
+            AuthResponse(
+                message = "Login successful",
+                token = token,
+                user = UserDto(
+                    id = user.id.toString(),
+                    name = user.name,
+                    email = user.email,
+                    role = user.role,
+                    emailVerifiedAt = user.emailVerifiedAt?.toString(),
+                    createdAt = user.createdAt.toString()
+                )
+            )
+        )
+    }
+
+    fun getCurrentUser(userId: UUID): Result<UserDto> {
+        val user = userRepository.findById(userId)
+            .orElse(null)
+            ?: return Result.failure(Exception("User not found"))
+
+        return Result.success(
+            UserDto(
+                id = user.id.toString(),
+                name = user.name,
+                email = user.email,
+                role = user.role,
+                emailVerifiedAt = user.emailVerifiedAt?.toString(),
+                createdAt = user.createdAt.toString()
+            )
+        )
+    }
+}
