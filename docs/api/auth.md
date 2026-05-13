@@ -1,7 +1,7 @@
 # Anima Unity — API Reference
 
 > **Last Updated:** 13 Mei 2026
-> **Status:** Kotlin/Spring Boot ready. Semua Auth endpoints working di local (Ozi's machine).
+> **Status:** Kotlin/Spring Boot ready. Auth & Health endpoints working.
 > **Base URL:** `http://localhost:8080/api/v1`
 
 **Base URL:** 
