@@ -46,6 +46,7 @@ export default function RootLayout() {
     <>
       <StatusBar style="dark" backgroundColor="#FFF8F0" translucent={false} />
       <Stack screenOptions={{ headerShown: false }}>
+        <Stack.Screen name="index" />
         <Stack.Screen name="(auth)" />
         <Stack.Screen name="(tabs)" />
       </Stack>
