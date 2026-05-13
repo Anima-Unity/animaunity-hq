@@ -1,6 +1,12 @@
 # Anima Unity — API Reference
 
-Base URL: `http://localhost:8000/api/v1`
+> **Last Updated:** 13 Mei 2026
+> **Status:** Backend verification tidak dapat dilakukan karena service tidak running.
+> **Note:** Backend Laravel belum start. Kotlin/Spring Boot dalam pengembangan (membutuhkan PostgreSQL).
+
+**Base URL:** 
+- Laravel: `http://localhost:8000/api/v1`
+- Kotlin (development): `http://localhost:8080/api/v1` (belum live)
 
 Selalu sertakan header berikut di setiap request:
 ```
