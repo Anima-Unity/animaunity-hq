@@ -1,12 +1,12 @@
 # Anima Unity — API Reference
 
 > **Last Updated:** 13 Mei 2026
-> **Status:** Backend verification tidak dapat dilakukan karena service tidak running.
-> **Note:** Backend Laravel belum start. Kotlin/Spring Boot dalam pengembangan (membutuhkan PostgreSQL).
+> **Status:** Kotlin/Spring Boot ready. Auth & Health endpoints working.
+> **Base URL:** `http://localhost:8080/api/v1`
 
 **Base URL:** 
-- Laravel: `http://localhost:8000/api/v1`
-- Kotlin (development): `http://localhost:8080/api/v1` (belum live)
+- Kotlin: `http://localhost:8080/api/v1`
+- Laravel: deprecated (sedang di-migrate ke Kotlin)
 
 Selalu sertakan header berikut di setiap request:
 ```
@@ -363,11 +363,41 @@ Authorization: Bearer {token}
 
 ---
 
+---
+
+## Health Check
+
+### GET `/health`
+
+Public endpoint (no auth required).
+
+**Response `200` (OK):**
+```json
+{
+  "status": "ok",
+  "database": "connected",
+  "timestamp": "2026-05-13T15:03:00Z"
+}
+```
+
+**Response `503` (Degraded):**
+```json
+{
+  "status": "degraded",
+  "database": "disconnected",
+  "timestamp": "2026-05-13T15:03:00Z",
+  "error": "Connection refused"
+}
+```
+
+---
+
 ## Status
 
 | Domain    | Status      |
 |-----------|-------------|
 | Auth      | ✅ Live     |
+| Health    | ✅ Live     |
 | Shelter   | 🔜 Coming soon |
 | Vet       | 🔜 Coming soon |
 | Report    | 🔜 Coming soon |
