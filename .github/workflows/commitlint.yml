@@ -1,0 +1,36 @@
+name: Commit Lint
+
+on:
+  pull_request:
+    branches:
+      - develop
+      - staging
+      - main
+
+jobs:
+  validate-commit:
+    name: Validate Commit Message
+    runs-on: ubuntu-latest
+    
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+        
+      - name: Setup Node.js 20
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+          
+      - name: Install commitlint
+        run: npm install @commitlint/cli @commitlint/config-conventional
+        
+      - name: Create commitlint config
+        run: |
+          echo "module.exports = { extends: ['@commitlint/config-conventional'] }" > commitlint.config.js
+          
+      - name: Validate PR title
+        run: |
+          echo "${{ github.event.pull_request.title }}" > /tmp/commit-msg
+          npx commitlint --edit /tmp/commit-msg --config commitlint.config.js
