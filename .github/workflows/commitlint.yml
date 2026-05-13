@@ -24,33 +24,13 @@ jobs:
           node-version: '20'
           
       - name: Install commitlint
-        run: npm install -g @commitlint/cli @commitlint/config-conventional
+        run: npm install @commitlint/cli @commitlint/config-conventional
         
       - name: Create commitlint config
         run: |
           echo "module.exports = { extends: ['@commitlint/config-conventional'] }" > commitlint.config.js
           
       - name: Validate PR title
-        uses: actions/github-script@v7
-        with:
-          script: |
-            const prTitle = context.payload.pull_request.title;
-            const { execSync } = require('child_process');
-            
-            try {
-              // Create a temporary commit with PR title
-              execSync(`echo "${prTitle}" | npx commitlint --stdin`, { stdio: 'inherit' });
-              console.log('✅ PR title follows conventional commits format');
-              core.setOutput('valid', 'true');
-            } catch (error) {
-              console.error('❌ PR title does not follow conventional commits format');
-              console.error('Valid formats:');
-              console.error('  feat(scope): deskripsi');
-              console.error('  fix(scope): deskripsi');
-              console.error('  docs(scope): deskripsi');
-              console.error('  refactor(scope): deskripsi');
-              console.error('  test(scope): deskripsi');
-              console.error('  ci(scope): deskripsi');
-              console.error('  chore(scope): deskripsi');
-              core.setFailed('PR title does not follow conventional commits format');
-            }
+        run: |
+          echo "${{ github.event.pull_request.title }}" > /tmp/commit-msg
+          npx commitlint --edit /tmp/commit-msg --config commitlint.config.js
