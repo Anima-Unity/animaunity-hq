@@ -1,0 +1,34 @@
+package com.animaunity.animaunity.model
+
+import jakarta.persistence.*
+import java.time.LocalDateTime
+import java.util.UUID
+
+@Entity
+@Table(name = "users")
+data class User(
+    @Id
+    @GeneratedValue(strategy = GenerationType.UUID)
+    val id: UUID? = null,
+
+    @Column(nullable = false)
+    var name: String = "",
+
+    @Column(nullable = false, unique = true)
+    var email: String = "",
+
+    @Column(nullable = false)
+    var password: String = "",
+
+    @Column(nullable = false)
+    var role: String = "user",
+
+    @Column(name = "email_verified_at")
+    var emailVerifiedAt: LocalDateTime? = null,
+
+    @Column(name = "created_at")
+    var createdAt: LocalDateTime = LocalDateTime.now(),
+
+    @Column(name = "updated_at")
+    var updatedAt: LocalDateTime = LocalDateTime.now()
+)

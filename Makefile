@@ -6,25 +6,36 @@ help:
 
 setup: ## Setup seluruh project
 	cp -n .env.example .env || true
-	cd apps/api && composer install && cp -n .env.example .env || true && php artisan key:generate
+	cd apps/backend-kotlin && ./gradlew build -x test || true
 	cd apps/mobile && npm install
+	
+infra-up: ## Jalankan Docker Compose
+	cd infra/docker && docker-compose up -d
 
-dev-api: ## Jalankan Laravel dev server
-	cd apps/api && php artisan serve
+infra-down: ## Matikan Docker Compose
+	cd infra/docker && docker-compose down
+
+dev-api: ## Jalankan Kotlin Spring Boot dev server
+	cd apps/backend-kotlin && ./gradlew bootRun
 
 dev-mobile: ## Jalankan React Native Metro
 	cd apps/mobile && npx expo start -c
 
+dev-api-build: ## Build Kotlin Spring Boot JAR
+	cd apps/backend-kotlin && ./gradlew clean build -x test
+
 test: ## Jalankan semua tests
-	cd apps/api && php artisan test
+	cd apps/backend-kotlin && ./gradlew test
 	cd apps/mobile && npx jest
 
 lint: ## Lint semua project
-	cd apps/api && ./vendor/bin/phpstan analyse
 	cd apps/mobile && npx eslint .
 
-db-fresh: ## Reset & seed database
-	cd apps/api && php artisan migrate:fresh --seed
+db-info: ## Cek status Flyway migration
+	cd apps/backend-kotlin && ./gradlew flywayInfo
 
-clean: ## Bersihkan cache Laravel
-	cd apps/api && php artisan cache:clear && php artisan config:clear && php artisan route:clear && php artisan view:clear
+clean: ## Bersihkan cache & build artifacts
+	cd apps/backend-kotlin && ./gradlew clean
+
+clean-mobile: ## Bersihkan cache React Native
+	cd apps/mobile && npx expo start -c --clear
