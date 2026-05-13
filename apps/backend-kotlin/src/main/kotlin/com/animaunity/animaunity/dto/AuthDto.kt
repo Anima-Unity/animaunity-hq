@@ -1,10 +1,11 @@
 package com.animaunity.animaunity.dto
 
+import com.fasterxml.jackson.annotation.JsonProperty
 import jakarta.validation.constraints.Email
 import jakarta.validation.constraints.NotBlank
 import jakarta.validation.constraints.Size
 
-// Register Request
+// Register Request - support both camelCase and snake_case
 data class RegisterRequest(
     @NotBlank(message = "Name is required")
     val name: String,
@@ -18,6 +19,7 @@ data class RegisterRequest(
     val password: String,
 
     @NotBlank(message = "Password confirmation is required")
+    @JsonProperty("password_confirmation")
     val passwordConfirmation: String
 )
 
@@ -44,7 +46,9 @@ data class UserDto(
     val name: String,
     val email: String,
     val role: String,
+    @JsonProperty("email_verified_at")
     val emailVerifiedAt: String?,
+    @JsonProperty("created_at")
     val createdAt: String
 )
 
