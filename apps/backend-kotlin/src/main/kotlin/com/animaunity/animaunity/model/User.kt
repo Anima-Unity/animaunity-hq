@@ -26,6 +26,12 @@ data class User(
     @Column(name = "email_verified_at")
     var emailVerifiedAt: LocalDateTime? = null,
 
+    @Column(name = "locked_until")
+    var lockedUntil: LocalDateTime? = null,
+
+    @Column(name = "failed_attempts")
+    var failedAttempts: Int = 0,
+
     @Column(name = "created_at")
     var createdAt: LocalDateTime = LocalDateTime.now(),
 
