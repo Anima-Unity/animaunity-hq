@@ -97,4 +97,11 @@ class AuthService(
             )
         )
     }
+
+    fun getUserByEmail(email: String): Result<User> {
+        val user = userRepository.findByEmail(email)
+            ?: return Result.failure(Exception("User not found"))
+
+        return Result.success(user)
+    }
 }
