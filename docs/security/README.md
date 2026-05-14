@@ -35,9 +35,9 @@ Dokumen ini menjelaskan security measures yang diimplementasikan dan yang akan d
 ## In Progress 🚧
 
 ### 1. Rate Limiting
-- **Target:** 10 requests/minute per IP
-- **Implementation:** Bucket4j or custom filter
-- **Status:** 🔜 Planned
+- **Target:** 60 requests/minute per IP
+- **Implementation:** Custom filter with in-memory storage
+- **Status:** ✅ Done (PR #35)
 
 ### 2. Account Lockout
 - **Max attempts:** 5
