@@ -58,7 +58,7 @@ Dokumen ini menjelaskan security measures yang diimplementasikan dan yang akan d
 - **Endpoints:**
   - POST `/auth/password/forgot` - Request reset link
   - POST `/auth/password/reset` - Reset password
-- **Status:** 🔜 Planned
+- **Status:** ✅ Done (PR #36)
 
 ### 5. Refresh Token Rotation
 - **Lifetime:** 7 days
