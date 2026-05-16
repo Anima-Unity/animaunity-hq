@@ -1,6 +1,7 @@
 # ADR-006 - API-First Architecture Migration
 
-## Status: Proposed
+## Status
+**Accepted** - In Progress
 
 ## Tanggal: 2026-05-07
 
@@ -117,19 +118,18 @@ Beberapa masalah teridentifikasi:
 
 ## Implementation Plan
 
-### Phase 1: Auth APIs (Week 1-2)
-- [x] POST /api/v1/register
-- [x] POST /api/v1/login  
-- [x] POST /api/v1/logout
-- [x] GET /api/v1/me
-- [x] GET /api/v1/verify-email/{id}/{hash}
-- [x] POST /api/v1/verify-email
-- [x] POST /api/v1/verification-status
-- [x] POST /api/v1/verification-resend
-- [ ] POST /api/v1/forgot-password
-- [ ] POST /api/v1/reset-password
-- [ ] GET /api/v1/confirm-password
-- [ ] PUT /api/v1/password
+### Phase 1: Auth APIs (Week 1-2) - ✅ Kotlin Implementation Complete
+- [x] POST /api/v1/auth/register
+- [x] POST /api/v1/auth/login
+- [x] POST /api/v1/auth/logout
+- [x] GET /api/v1/auth/me
+- [x] POST /api/v1/auth/email/verify
+- [x] POST /api/v1/auth/email/resend
+- [x] GET /api/v1/auth/email/status
+- [x] POST /api/v1/auth/password/forgot
+- [x] POST /api/v1/auth/password/reset
+- [x] POST /api/v1/auth/refresh
+- [x] POST /api/v1/auth/revoke
 
 ### Phase 2: User APIs (Week 2-3)
 - [ ] GET /api/v1/home
@@ -175,12 +175,10 @@ Beberapa masalah teridentifikasi:
 
 ## Notes
 
-- Token: Laravel Sanctum (already in use)
+- Token: JWT (Kotlin/Spring Boot implementation) - Migrated from Laravel Sanctum
 - Mobile: Bearer token
-- Web: Cookie-based sanctum
-- Error handling: Consistent JSON
+- Error handling: Consistent JSON with RFC 7807 format
+- Security: Rate limiting, account lockout, password strength validation
 
----
-
-**Author:** Delix
-**Last Updated:** 2026-05-07
+## Last Updated
+May 16, 2026 - Phase 1 (Auth APIs) complete in Kotlin, updated route mapping

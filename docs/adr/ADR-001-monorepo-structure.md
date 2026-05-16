@@ -1,20 +1,31 @@
 # ADR-001 — Monorepo Structure
 
 ## Status
-Accepted
+**Accepted** - Still valid
 
 ## Context
-Project AnimaUnity HQ terdiri dari multiple applications dengan stack berbeda: Laravel (PHP), React Native (JavaScript), dan AI Service (Python). Perlu menentukan struktur repository yang sesuai.
+Project AnimaUnity HQ consists of multiple applications with different stacks. Originally planned with Laravel (PHP), now migrated to Kotlin/Spring Boot.
 
 ## Decision
-Menggunakan manual monorepo tanpa tooling khusus seperti Turborepo atau Nx.
+Use manual monorepo without special tooling like Turborepo or Nx.
+
+## Tech Stack (Current)
+- **Backend:** Kotlin + Spring Boot 3.x (migrated from Laravel)
+- **Database:** PostgreSQL
+- **Auth:** JWT (not Laravel Sanctum)
+- **Mobile:** React Native + Expo
+- **CI/CD:** GitHub Actions
 
 ## Consequences
-- ✅ Satu repository untuk semua aplikasi
-- ✅ Mudah koordinasi perubahan lintas app
-- ✅ packages/api-types di-share tanpa publish ke npm registry
-- ⚠️ CI/CD perlu path filtering per app
-- ⚠️ Tidak ada built-in caching dari tooling monorepo
+- ✅ Single repository for all applications
+- ✅ Easy coordination of cross-app changes
+- ✅ `api-types` shared without publishing to npm registry
+- ✅ CI/CD with path filtering per app
+- ⚠️ No built-in caching from monorepo tooling
+- ✅ Successful migration from Laravel to Kotlin
 
 ## Date
-2026-05
+May 2026
+
+## Last Updated
+May 16, 2026 - Updated tech stack after Laravel → Kotlin migration

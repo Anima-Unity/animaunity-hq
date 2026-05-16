@@ -1,20 +1,43 @@
 # ADR-004 — API Documentation Strategy
 
 ## Status
-Accepted
+**Accepted** - Implemented
 
 ## Context
-Perlu menentukan strategi dokumentasi API yang accessible untuk developer (internal & external).
+Need to determine API documentation strategy that is accessible for developers (internal & external).
 
 ## Decision
-Menggunakan multi-format documentation: OpenAPI 3.0, Postman Collection, dan Markdown docs.
+Use multi-format documentation: OpenAPI 3.0, Postman Collection, and Markdown docs.
+
+## Implementation (Current)
+- ✅ OpenAPI 3.0 spec (`docs/api/openapi.yaml`)
+- ✅ Postman Collection (`docs/api/postman-collection.json`)
+- ✅ Markdown docs (`docs/api/auth.md`)
+- ✅ API docs channel updates on PR merge
+- ⚠️ Swagger UI serving - not implemented yet (future consideration)
+
+## Documentation Files
+```
+docs/
+├── api/
+│   ├── auth.md           # Auth API documentation
+│   ├── openapi.yaml     # OpenAPI 3.0 spec
+│   └── postman-collection.json
+├── adr/                 # Architecture Decision Records
+├── ci-cd/               # CI/CD documentation
+├── architecture/        # Architecture overview
+└── security/             # Security documentation
+```
 
 ## Consequences
-- ✅ Developer bisa pilih format favorite
+- ✅ Developers can choose favorite format
 - ✅ Easy to generate client SDKs
 - ✅ Version control friendly
-- ⚠️ Perlu sync manual antara code dan docs
-- ⚠️ OpenAPI belum ada Swagger UI serving
+- ✅ API docs updated with each feature PR
+- ⚠️ Need manual sync between code and docs (documented in workflow)
 
 ## Date
-2026-05-06
+May 2026
+
+## Last Updated
+May 16, 2026 - Updated after Kotlin migration and multiple feature implementations

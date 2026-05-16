@@ -112,8 +112,24 @@ apps/backend-kotlin/
 - Laravel backend tetap running sampai Kotlin fully validated
 - Token-based auth tetap (JWT instead of Sanctum)
 
+## Updated Features (as of May 16, 2026)
+
+### Implemented Security Features
+- ✅ Password Strength Validation (PR #34)
+- ✅ Account Lockout (5 attempts → 15 min lockout) (PR #34)
+- ✅ Rate Limiting (60 req/min per IP) (PR #35)
+- ✅ Email Verification (PR #32)
+- ✅ Password Reset Flow (PR #36)
+- ✅ Refresh Token Rotation (PR #38)
+
+### Database Migrations
+- ✅ V1__init_users.sql
+- ✅ V2__create_email_verification_tokens.sql
+- ✅ V3__add_security_fields.sql
+- ✅ V4__create_password_reset_tokens.sql (idempotent)
+
 ---
 
 **Author:** Delix
 **Accepted by:** Ozi
-**Last Updated:** 2026-05-07
+**Last Updated:** 2026-05-16
