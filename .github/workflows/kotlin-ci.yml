@@ -21,6 +21,22 @@ jobs:
       pull-requests: write
       issues: write
 
+    # Tambah ini
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_DB: anima_unity
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: postgres
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd pg_isready
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
+
     steps:
       - name: Checkout code
         uses: actions/checkout@v4
@@ -51,6 +67,10 @@ jobs:
 
       - name: Run tests
         working-directory: apps/backend-kotlin
+        env:
+          SPRING_DATASOURCE_URL: jdbc:postgresql://localhost:5432/animaunity_test
+          SPRING_DATASOURCE_USERNAME: postgres
+          SPRING_DATASOURCE_PASSWORD: postgres
         run: ./gradlew test --no-daemon || true
 
       - name: Upload test reports
@@ -61,14 +81,24 @@ jobs:
           path: apps/backend-kotlin/build/reports/tests/test/
 
       # ==============================
-      # API Docs Lint (tambahan baru)
+      # API Docs Lint
       # ==============================
       - name: Start Spring Boot & export OpenAPI spec
         working-directory: apps/backend-kotlin
+        env:
+          SPRING_DATASOURCE_URL: jdbc:postgresql://localhost:5432/animaunity_test
+          SPRING_DATASOURCE_USERNAME: postgres
+          SPRING_DATASOURCE_PASSWORD: postgres
         run: |
-          ./gradlew bootRun --args='--spring.profiles.active=development' --no-daemon &
+          ./gradlew bootRun \
+            --args='--spring.profiles.active=development' \
+            --no-daemon &
           echo "Waiting for app to start..."
-          sleep 25
+          for i in {1..30}; do
+            curl -s http://localhost:8080/health && break
+            echo "Attempt $i — retrying in 3s..."
+            sleep 3
+          done
           curl -f http://localhost:8080/v3/api-docs -o openapi.yaml
           echo "Spec exported"
           kill %1
@@ -93,7 +123,7 @@ jobs:
           retention-days: 30
 
       # ==============================
-      # PR Comment (gabungan semua)
+      # PR Comment
       # ==============================
       - name: Comment on PR
         if: github.event_name == 'pull_request'
