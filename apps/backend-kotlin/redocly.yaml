@@ -1,0 +1,24 @@
+# redocly.yaml
+apis:
+  anima-unity@v1:
+    root: ./openapi.yaml
+
+rules:
+  # Error — wajib fix sebelum merge
+  operation-summary: error
+  no-ambiguous-paths: error
+  no-http-verbs-in-paths: error
+  path-parameters-defined: error
+  no-invalid-media-type-examples: error
+
+  # Warning — boleh merge tapi harus diperhatikan
+  operation-description: warn
+  tag-description: warn
+  response-description: warn
+  no-unused-components: warn
+  path-kebab-case: warn
+  parameter-description: warn
+
+  # Info
+  info-contact: warn
+  info-license: off
