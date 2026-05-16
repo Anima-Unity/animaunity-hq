@@ -68,7 +68,7 @@ jobs:
       - name: Run tests
         working-directory: apps/backend-kotlin
         env:
-          SPRING_DATASOURCE_URL: jdbc:postgresql://localhost:5432/animaunity_test
+          SPRING_DATASOURCE_URL: jdbc:postgresql://localhost:5432/anima_unity
           SPRING_DATASOURCE_USERNAME: postgres
           SPRING_DATASOURCE_PASSWORD: postgres
         run: ./gradlew test --no-daemon || true
@@ -86,7 +86,7 @@ jobs:
       - name: Start Spring Boot & export OpenAPI spec
         working-directory: apps/backend-kotlin
         env:
-          SPRING_DATASOURCE_URL: jdbc:postgresql://localhost:5432/animaunity_test
+          SPRING_DATASOURCE_URL: jdbc:postgresql://localhost:5432/anima_unity
           SPRING_DATASOURCE_USERNAME: postgres
           SPRING_DATASOURCE_PASSWORD: postgres
         run: |
