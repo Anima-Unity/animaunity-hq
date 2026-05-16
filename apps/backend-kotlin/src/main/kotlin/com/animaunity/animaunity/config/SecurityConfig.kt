@@ -26,13 +26,17 @@ class SecurityConfig(
             .formLogin { it.disable() }
             .sessionManagement { it.sessionCreationPolicy(SessionCreationPolicy.STATELESS) }
             .authorizeHttpRequests { auth ->
-                auth
-                    .requestMatchers("/api/v1/auth/**").permitAll()
-                    .requestMatchers("/actuator/**").permitAll()
-                    .requestMatchers("/").permitAll()
-                    .requestMatchers("/health").permitAll()
-                    .anyRequest().authenticated()
-            }
+    auth
+        .requestMatchers("/api/v1/auth/**").permitAll()
+        .requestMatchers("/actuator/**").permitAll()
+        .requestMatchers("/").permitAll()
+        .requestMatchers("/health").permitAll()
+        // Tambah ini
+        .requestMatchers("/docs").permitAll()
+        .requestMatchers("/docs/**").permitAll()
+        .requestMatchers("/v3/api-docs/**").permitAll()
+        .anyRequest().authenticated()
+}
             .addFilterBefore(rateLimitFilter, UsernamePasswordAuthenticationFilter::class.java)
             .addFilterBefore(jwtAuthenticationFilter, UsernamePasswordAuthenticationFilter::class.java)
 

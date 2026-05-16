@@ -3,6 +3,13 @@ package com.animaunity.animaunity.controller
 import com.animaunity.animaunity.dto.*
 import com.animaunity.animaunity.service.AuthService
 import com.animaunity.animaunity.service.EmailVerificationService
+import io.swagger.v3.oas.annotations.Operation
+import io.swagger.v3.oas.annotations.responses.ApiResponse
+import io.swagger.v3.oas.annotations.responses.ApiResponses
+import io.swagger.v3.oas.annotations.tags.Tag
+import io.swagger.v3.oas.annotations.security.SecurityRequirement
+import io.swagger.v3.oas.annotations.media.Content
+import io.swagger.v3.oas.annotations.media.Schema
 import jakarta.validation.Valid
 import org.springframework.http.HttpStatus
 import org.springframework.http.ResponseEntity
@@ -12,6 +19,7 @@ import java.time.LocalDateTime
 import java.time.format.DateTimeFormatter
 import java.util.UUID
 
+@Tag(name = "Email Verification", description = "Verifikasi dan kirim ulang email konfirmasi")
 @RestController
 @RequestMapping("/api/v1/auth/email")
 class EmailVerificationController(
@@ -19,15 +27,23 @@ class EmailVerificationController(
     private val authService: AuthService
 ) {
 
+    @Operation(
+        summary = "Verifikasi email dengan token",
+        description = "Memverifikasi email user menggunakan token yang dikirim ke email. Token berlaku 24 jam."
+    )
+    @ApiResponses(
+        ApiResponse(responseCode = "200", description = "Email berhasil diverifikasi",
+            content = [Content(mediaType = "application/json", schema = Schema(implementation = EmailVerificationResponse::class))]),
+        ApiResponse(responseCode = "422", description = "Token tidak valid atau sudah expired",
+            content = [Content(mediaType = "application/json", schema = Schema(implementation = Map::class))])
+    )
     @PostMapping("/verify")
     fun verifyEmail(@Valid @RequestBody request: VerifyEmailRequest): ResponseEntity<Any> {
         return try {
             val result = emailVerificationService.verifyToken(request.token)
-            
             result.fold(
                 onSuccess = { token ->
                     emailVerificationService.markEmailAsVerified(token.userId)
-                    
                     val response = EmailVerificationResponse(
                         data = mapOf("verified" to true),
                         meta = MetaResponse(
@@ -60,15 +76,24 @@ class EmailVerificationController(
         }
     }
 
+    @Operation(
+        summary = "Kirim ulang email verifikasi",
+        description = "Mengirim ulang email verifikasi ke alamat email yang terdaftar. Hanya bisa dilakukan jika email belum terverifikasi."
+    )
+    @ApiResponses(
+        ApiResponse(responseCode = "200", description = "Email verifikasi berhasil dikirim",
+            content = [Content(mediaType = "application/json", schema = Schema(implementation = ResendVerificationResponse::class))]),
+        ApiResponse(responseCode = "404", description = "User dengan email tersebut tidak ditemukan",
+            content = [Content(mediaType = "application/json", schema = Schema(implementation = Map::class))]),
+        ApiResponse(responseCode = "422", description = "Email sudah terverifikasi sebelumnya",
+            content = [Content(mediaType = "application/json", schema = Schema(implementation = Map::class))])
+    )
     @PostMapping("/resend")
     fun resendVerification(@Valid @RequestBody request: ResendVerificationRequest): ResponseEntity<Any> {
         return try {
-            // Find user by email
             val userResult = authService.getUserByEmail(request.email)
-            
             userResult.fold(
                 onSuccess = { user ->
-                    // Check if already verified
                     if (user.emailVerifiedAt != null) {
                         val errorResponse = createErrorResponse(
                             type = "https://animaunity.com/errors/email-already-verified",
@@ -79,10 +104,7 @@ class EmailVerificationController(
                         )
                         return ResponseEntity.status(HttpStatus.UNPROCESSABLE_ENTITY).body(errorResponse)
                     }
-                    
-                    // Send verification email
                     val sendResult = emailVerificationService.sendVerificationEmail(user)
-                    
                     sendResult.fold(
                         onSuccess = {
                             val response = ResendVerificationResponse(
@@ -129,12 +151,22 @@ class EmailVerificationController(
         }
     }
 
+    @Operation(
+        summary = "Cek status verifikasi email",
+        description = "Mengecek apakah email user yang sedang login sudah terverifikasi atau belum.",
+        security = [SecurityRequirement(name = "bearerAuth")]
+    )
+    @ApiResponses(
+        ApiResponse(responseCode = "200", description = "Status verifikasi berhasil diambil",
+            content = [Content(mediaType = "application/json", schema = Schema(implementation = EmailVerificationResponse::class))]),
+        ApiResponse(responseCode = "401", description = "Token tidak valid atau tidak dikirim",
+            content = [Content(mediaType = "application/json", schema = Schema(implementation = Map::class))])
+    )
     @GetMapping("/status")
     fun getVerificationStatus(authentication: Authentication): ResponseEntity<Any> {
         return try {
             val userId = UUID.fromString(authentication.principal.toString())
             val result = authService.getCurrentUser(userId)
-            
             result.fold(
                 onSuccess = { user ->
                     val isVerified = user.emailVerifiedAt != null

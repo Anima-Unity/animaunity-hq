@@ -3,11 +3,18 @@ package com.animaunity.animaunity.controller
 import com.animaunity.animaunity.dto.*
 import com.animaunity.animaunity.service.AuthService
 import com.animaunity.animaunity.service.PasswordResetService
+import io.swagger.v3.oas.annotations.Operation
+import io.swagger.v3.oas.annotations.responses.ApiResponse
+import io.swagger.v3.oas.annotations.responses.ApiResponses
+import io.swagger.v3.oas.annotations.tags.Tag
+import io.swagger.v3.oas.annotations.media.Content
+import io.swagger.v3.oas.annotations.media.Schema
 import jakarta.validation.Valid
 import org.springframework.http.HttpStatus
 import org.springframework.http.ResponseEntity
 import org.springframework.web.bind.annotation.*
 
+@Tag(name = "Password Reset", description = "Lupa password dan reset password via email")
 @RestController
 @RequestMapping("/api/v1/auth/password")
 class PasswordResetController(
@@ -15,14 +22,18 @@ class PasswordResetController(
     private val authService: AuthService
 ) {
 
+    @Operation(
+        summary = "Request link reset password",
+        description = "Mengirim link reset password ke email. Selalu return 200 untuk mencegah email enumeration attack."
+    )
+    @ApiResponse(responseCode = "200", description = "Jika email terdaftar, link reset telah dikirim",
+        content = [Content(mediaType = "application/json", schema = Schema(implementation = ForgotPasswordResponse::class))])
     @PostMapping("/forgot")
     fun forgotPassword(@Valid @RequestBody request: ForgotPasswordRequest): ResponseEntity<ForgotPasswordResponse> {
         return try {
             val userResult = authService.getUserByEmail(request.email)
-            
             userResult.fold(
-                onSuccess = { user ->
-                    // Always return success to prevent email enumeration
+                onSuccess = {
                     val response = ForgotPasswordResponse(
                         data = mapOf("message" to "Jika email terdaftar, link reset password telah dikirim"),
                         meta = MetaResponse(
@@ -32,8 +43,7 @@ class PasswordResetController(
                     )
                     ResponseEntity.ok(response)
                 },
-                onFailure = { error ->
-                    // Return success anyway to prevent email enumeration
+                onFailure = {
                     val response = ForgotPasswordResponse(
                         data = mapOf("message" to "Jika email terdaftar, link reset password telah dikirim"),
                         meta = MetaResponse(
@@ -43,14 +53,12 @@ class PasswordResetController(
                     )
                     ResponseEntity.ok(response)
                 }
-            ).also { result ->
-                // Actually try to send email if user exists
+            ).also {
                 authService.getUserByEmail(request.email).onSuccess { user ->
                     passwordResetService.sendResetEmail(user)
                 }
             }
         } catch (e: Exception) {
-            // Return success anyway to prevent email enumeration
             val response = ForgotPasswordResponse(
                 data = mapOf("message" to "Jika email terdaftar, link reset password telah dikirim"),
                 meta = MetaResponse(
@@ -62,9 +70,18 @@ class PasswordResetController(
         }
     }
 
+    @Operation(
+        summary = "Reset password dengan token",
+        description = "Mereset password user menggunakan token yang dikirim ke email. Token hanya bisa dipakai sekali."
+    )
+    @ApiResponses(
+        ApiResponse(responseCode = "200", description = "Password berhasil direset",
+            content = [Content(mediaType = "application/json", schema = Schema(implementation = ResetPasswordResponse::class))]),
+        ApiResponse(responseCode = "422", description = "Token tidak valid, expired, atau password tidak cocok",
+            content = [Content(mediaType = "application/json", schema = Schema(implementation = Map::class))])
+    )
     @PostMapping("/reset")
     fun resetPassword(@Valid @RequestBody request: ResetPasswordRequest): ResponseEntity<Any> {
-        // Validate password match
         if (request.newPassword != request.newPasswordConfirmation) {
             val errorResponse = createErrorResponse(
                 type = "https://animaunity.com/errors/password-mismatch",
@@ -75,10 +92,8 @@ class PasswordResetController(
             )
             return ResponseEntity.status(HttpStatus.UNPROCESSABLE_ENTITY).body(errorResponse)
         }
-        
         return try {
             val result = passwordResetService.resetPassword(request.token, request.newPassword)
-            
             result.fold(
                 onSuccess = {
                     val response = ResetPasswordResponse(

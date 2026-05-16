@@ -4,12 +4,20 @@ import com.animaunity.animaunity.dto.*
 import com.animaunity.animaunity.service.AuthService
 import com.animaunity.animaunity.service.JwtService
 import com.animaunity.animaunity.service.RefreshTokenService
+import io.swagger.v3.oas.annotations.Operation
+import io.swagger.v3.oas.annotations.responses.ApiResponse
+import io.swagger.v3.oas.annotations.responses.ApiResponses
+import io.swagger.v3.oas.annotations.tags.Tag
+import io.swagger.v3.oas.annotations.security.SecurityRequirement
+import io.swagger.v3.oas.annotations.media.Content
+import io.swagger.v3.oas.annotations.media.Schema
 import jakarta.validation.Valid
 import org.springframework.http.HttpStatus
 import org.springframework.http.ResponseEntity
 import org.springframework.web.bind.annotation.*
 import java.util.UUID
 
+@Tag(name = "Token Management", description = "Refresh dan revoke JWT access token")
 @RestController
 @RequestMapping("/api/v1/auth")
 class RefreshTokenController(
@@ -18,17 +26,24 @@ class RefreshTokenController(
     private val jwtService: JwtService
 ) {
 
+    @Operation(
+        summary = "Refresh access token",
+        description = "Mendapatkan access token baru menggunakan refresh token yang masih valid."
+    )
+    @ApiResponses(
+        ApiResponse(responseCode = "200", description = "Token baru berhasil digenerate",
+            content = [Content(mediaType = "application/json", schema = Schema(implementation = RefreshTokenResponse::class))]),
+        ApiResponse(responseCode = "401", description = "Refresh token tidak valid atau sudah expired",
+            content = [Content(mediaType = "application/json", schema = Schema(implementation = Map::class))])
+    )
     @PostMapping("/refresh")
     fun refreshToken(@Valid @RequestBody request: RefreshTokenRequest): ResponseEntity<Any> {
         return try {
             val result = refreshTokenService.refreshAccessToken(request.refreshToken)
-            
             result.fold(
                 onSuccess = { (accessToken, refreshToken) ->
-                    // Get user from refresh token
                     val userId = extractUserIdFromToken(request.refreshToken)
                     val userResult = authService.getCurrentUser(userId)
-                    
                     val response = RefreshTokenResponse(
                         data = TokenData(
                             accessToken = accessToken,
@@ -76,11 +91,20 @@ class RefreshTokenController(
         }
     }
 
+    @Operation(
+        summary = "Revoke refresh token",
+        description = "Mencabut refresh token agar tidak bisa digunakan lagi. Gunakan saat logout permanen.",
+        security = [SecurityRequirement(name = "bearerAuth")]
+    )
+    @ApiResponses(
+        ApiResponse(responseCode = "200", description = "Token berhasil direvoke"),
+        ApiResponse(responseCode = "400", description = "Token tidak ditemukan atau sudah direvoke",
+            content = [Content(mediaType = "application/json", schema = Schema(implementation = Map::class))])
+    )
     @PostMapping("/revoke")
     fun revokeToken(@Valid @RequestBody request: RefreshTokenRequest): ResponseEntity<Any> {
         return try {
             val result = refreshTokenService.revokeToken(request.refreshToken)
-            
             result.fold(
                 onSuccess = {
                     val response = RefreshTokenResponse(
@@ -122,12 +146,10 @@ class RefreshTokenController(
     }
 
     private fun extractUserIdFromToken(token: String): UUID {
-        // Get user from refresh token entity
         val refreshTokenRepo = refreshTokenService.javaClass.getDeclaredField("refreshTokenRepository").let {
             it.isAccessible = true
             it.get(refreshTokenService) as com.animaunity.animaunity.repository.RefreshTokenRepository
         }
-        
         val refreshToken = refreshTokenRepo.findByToken(token)
         return refreshToken?.userId ?: UUID.randomUUID()
     }
