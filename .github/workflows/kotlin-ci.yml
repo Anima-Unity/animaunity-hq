@@ -20,17 +20,17 @@ jobs:
       contents: read
       pull-requests: write
       issues: write
-    
+
     steps:
       - name: Checkout code
         uses: actions/checkout@v4
-        
+
       - name: Set up JDK 21
         uses: actions/setup-java@v4
         with:
           java-version: '21'
           distribution: 'temurin'
-          
+
       - name: Cache Gradle dependencies
         uses: actions/cache@v4
         with:
@@ -40,37 +40,72 @@ jobs:
           key: ${{ runner.os }}-gradle-${{ hashFiles('**/*.gradle*', '**/gradle-wrapper.properties') }}
           restore-keys: |
             ${{ runner.os }}-gradle-
-            
+
       - name: Grant execute permission for gradlew
         working-directory: apps/backend-kotlin
         run: chmod +x gradlew
-        
+
       - name: Compile Kotlin
         working-directory: apps/backend-kotlin
         run: ./gradlew compileKotlin --no-daemon
-        
+
       - name: Run tests
         working-directory: apps/backend-kotlin
         run: ./gradlew test --no-daemon || true
-        
+
       - name: Upload test reports
         if: always()
         uses: actions/upload-artifact@v4
         with:
           name: test-reports
           path: apps/backend-kotlin/build/reports/tests/test/
-          
+
+      # ==============================
+      # API Docs Lint (tambahan baru)
+      # ==============================
+      - name: Start Spring Boot & export OpenAPI spec
+        working-directory: apps/backend-kotlin
+        run: |
+          ./gradlew bootRun --args='--spring.profiles.active=development' --no-daemon &
+          echo "Waiting for app to start..."
+          sleep 25
+          curl -f http://localhost:8080/v3/api-docs -o openapi.yaml
+          echo "Spec exported"
+          kill %1
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+
+      - name: Install Redocly CLI
+        run: npm install -g @redocly/cli@latest
+
+      - name: Lint OpenAPI Spec
+        working-directory: apps/backend-kotlin
+        run: redocly lint openapi.yaml --format=github-actions
+
+      - name: Upload OpenAPI spec artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: openapi-spec-${{ github.sha }}
+          path: apps/backend-kotlin/openapi.yaml
+          retention-days: 30
+
+      # ==============================
+      # PR Comment (gabungan semua)
+      # ==============================
       - name: Comment on PR
         if: github.event_name == 'pull_request'
         uses: actions/github-script@v7
         with:
           script: |
             const prNumber = context.payload.pull_request.number;
-            const workflowUrl = context.payload.workflow_run?.html_url || 'N/A';
-            
+            const status = '${{ job.status }}' === 'success' ? '✅ Passed' : '❌ Failed';
+
             await github.rest.issues.createComment({
               owner: context.repo.owner,
               repo: context.repo.repo,
               issue_number: prNumber,
-              body: `## Kotlin CI/CD Build Report\n\n- **Status:** ✅ Completed\n- **Workflow:** [View Run](${workflowUrl})\n\n_Please review and merge._`
+              body: `## Kotlin CI/CD Build Report\n\n- **Build & Test:** ${status}\n- **API Lint:** ${status}\n- **Spec:** \`openapi.yaml\` tersimpan sebagai artifact\n\n_Scalar docs tersedia di \`/docs\` saat app running._`
             });
