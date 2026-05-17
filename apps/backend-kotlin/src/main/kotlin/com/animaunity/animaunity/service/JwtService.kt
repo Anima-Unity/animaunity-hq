@@ -11,10 +11,10 @@ import java.util.UUID
 @Service
 class JwtService {
 
-    @Value("\${jwt.secret:mySecretKeyForAnimaUnityJWTThatIsAtLeast256BitsLong}")
+    @Value("\${security.jwt.secret:animaunity-jwt-secret-key-minimum-256-bits-for-hs256-algorithm}")
     private lateinit var jwtSecret: String
 
-    @Value("\${jwt.expiration:86400000}")
+    @Value("\${security.jwt.expiration:3600000}")
     private lateinit var jwtExpiration: String
 
     fun generateToken(userId: UUID, email: String, role: String): String {
