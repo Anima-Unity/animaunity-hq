@@ -4,10 +4,7 @@
 **Accepted** - Implemented
 
 ## Context
-Need to determine CI/CD notification strategy to Discord to avoid redundant and confusing notifications.
-
-## Decision
-Use event-based Discord webhook with specific triggers: PR opened/merged/closed and push to main/staging.
+Need CI/CD notification strategy to avoid redundant and confusing notifications.
 
 ## Implementation
 - ✅ Event-based Discord webhook
@@ -21,6 +18,12 @@ Use event-based Discord webhook with specific triggers: PR opened/merged/closed 
 - `#standup` - Daily standup posts
 - `#tech-debt` - Tech debt reviews
 
+## Workflow
+1. Developer creates PR → Notification to #eng-general
+2. PR merged → Notification to #eng-general
+3. Docs updated → Notification to #api-docs
+4. Daily standup → Posted to #standup
+
 ## Consequences
 - ✅ No redundant notifications
 - ✅ Clear distinction between event types
@@ -31,10 +34,9 @@ Use event-based Discord webhook with specific triggers: PR opened/merged/closed 
 ## Related PRs
 - #27 - Environment Configuration
 - #31 - Documentation Updates
-- Various feature PRs
 
 ## Date
 May 2026
 
 ## Last Updated
-May 16, 2026 - Updated implementation details
+May 17, 2026 - Updated implementation details

@@ -4,7 +4,7 @@
 **Accepted** - Implemented
 
 ## Context
-Need to determine API documentation strategy that is accessible for developers (internal & external).
+Need to determine API documentation strategy that is accessible for developers (internal & external). Migrated from Laravel to Kotlin.
 
 ## Decision
 Use multi-format documentation: OpenAPI 3.0, Postman Collection, and Markdown docs.
@@ -14,7 +14,7 @@ Use multi-format documentation: OpenAPI 3.0, Postman Collection, and Markdown do
 - ✅ Postman Collection (`docs/api/postman-collection.json`)
 - ✅ Markdown docs (`docs/api/auth.md`)
 - ✅ API docs channel updates on PR merge
-- ⚠️ Swagger UI serving - not implemented yet (future consideration)
+- ⚠️ Swagger UI serving - not implemented yet
 
 ## Documentation Files
 ```
@@ -26,18 +26,20 @@ docs/
 ├── adr/                 # Architecture Decision Records
 ├── ci-cd/               # CI/CD documentation
 ├── architecture/        # Architecture overview
-└── security/             # Security documentation
+└── security/            # Security documentation
 ```
+
+## API Endpoints (Kotlin/Spring Boot)
+All documented with request/response examples and error formats.
 
 ## Consequences
 - ✅ Developers can choose favorite format
 - ✅ Easy to generate client SDKs
 - ✅ Version control friendly
 - ✅ API docs updated with each feature PR
-- ⚠️ Need manual sync between code and docs (documented in workflow)
 
 ## Date
 May 2026
 
 ## Last Updated
-May 16, 2026 - Updated after Kotlin migration and multiple feature implementations
+May 17, 2026 - Updated after Kotlin migration
