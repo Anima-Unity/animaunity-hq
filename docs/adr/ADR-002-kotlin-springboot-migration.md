@@ -131,4 +131,4 @@ apps/backend-kotlin/
 
 **Author:** Delix
 **Accepted by:** Ozi
-**Last Updated:** 2026-05-17
+**Last Updated:** 2026-05-17 - Added JWT fix (PR #42), refresh token in response
