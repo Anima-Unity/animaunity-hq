@@ -16,16 +16,30 @@ Use manual monorepo without special tooling like Turborepo or Nx.
 - **Mobile:** React Native + Expo
 - **CI/CD:** GitHub Actions
 
+## Project Structure
+```
+animaunity-hq/
+├── apps/
+│   ├── backend-kotlin/     # Kotlin Spring Boot API
+│   └── mobile/              # React Native + Expo
+├── docs/
+│   ├── adr/                 # Architecture Decision Records
+│   ├── api/                 # API Documentation
+│   ├── ci-cd/               # CI/CD Documentation
+│   └── security/            # Security Documentation
+└── .github/
+    └── workflows/           # GitHub Actions
+```
+
 ## Consequences
 - ✅ Single repository for all applications
 - ✅ Easy coordination of cross-app changes
-- ✅ `api-types` shared without publishing to npm registry
+- ✅ API types shared without publishing to npm registry
 - ✅ CI/CD with path filtering per app
-- ⚠️ No built-in caching from monorepo tooling
 - ✅ Successful migration from Laravel to Kotlin
 
 ## Date
 May 2026
 
 ## Last Updated
-May 16, 2026 - Updated tech stack after Laravel → Kotlin migration
+May 17, 2026 - Updated tech stack after Laravel → Kotlin migration

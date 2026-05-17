@@ -4,10 +4,7 @@
 **Accepted** - Implemented
 
 ## Context
-Need to implement email verification for API authentication that complies with security best practices.
-
-## Decision
-Use UUID token for email verification with POST endpoint (migrated from Laravel signed URL).
+Need to implement email verification for API authentication that complies with security best practices. Implemented in Kotlin/Spring Boot (migrated from Laravel).
 
 ## Implementation (Kotlin/Spring Boot)
 - **Token:** 64-character random string
@@ -21,6 +18,26 @@ Use UUID token for email verification with POST endpoint (migrated from Laravel 
 | POST | `/api/v1/auth/email/verify` | No |
 | POST | `/api/v1/auth/email/resend` | No |
 | GET | `/api/v1/auth/email/status` | Yes (JWT) |
+
+## Response Format
+Success:
+```json
+{
+  "data": { "verified": true },
+  "meta": { "timestamp": "2026-05-17T12:00:00", "version": "1.0" }
+}
+```
+
+Error (RFC 7807):
+```json
+{
+  "type": "https://animaunity.com/errors/invalid-token",
+  "title": "Invalid Token",
+  "status": 422,
+  "detail": "Token expired or already used",
+  "instance": "/api/v1/auth/email/verify"
+}
+```
 
 ## Related PRs
 - #32 - Email Verification Implementation
@@ -37,4 +54,4 @@ Use UUID token for email verification with POST endpoint (migrated from Laravel 
 May 2026
 
 ## Last Updated
-May 16, 2026 - Updated implementation details after Kotlin migration
+May 17, 2026 - Updated implementation details after Kotlin migration
