@@ -121,6 +121,7 @@ apps/backend-kotlin/
 - ✅ Email Verification (PR #32)
 - ✅ Password Reset Flow (PR #36)
 - ✅ Refresh Token Rotation (PR #38)
+- ✅ **NEW: Refresh token returned on register/login** (May 17, 2026)
 
 ### Database Migrations
 - ✅ V1__init_users.sql
@@ -132,4 +133,4 @@ apps/backend-kotlin/
 
 **Author:** Delix
 **Accepted by:** Ozi
-**Last Updated:** 2026-05-16
+**Last Updated:** 2026-05-17
