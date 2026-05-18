@@ -64,7 +64,7 @@ class AuthController(
     @PostMapping("/login")
     fun login(@Valid @RequestBody request: LoginRequest): ResponseEntity<Any> {
         return try {
-            val result = authService.login(request)
+            val result = authService.login(request, request.mfaCode)
             result.fold(
                 onSuccess = { ResponseEntity.ok(it) },
                 onFailure = {

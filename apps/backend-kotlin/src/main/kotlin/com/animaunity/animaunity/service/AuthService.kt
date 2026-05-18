@@ -13,7 +13,8 @@ class AuthService(
     private val userRepository: UserRepository,
     private val jwtService: JwtService,
     private val passwordEncoder: PasswordEncoder,
-    private val refreshTokenService: RefreshTokenService
+    private val refreshTokenService: RefreshTokenService,
+    private val mfaService: MfaService
 ) {
 
     fun register(request: RegisterRequest): Result<AuthResponse> {
@@ -58,7 +59,7 @@ class AuthService(
         )
     }
 
-    fun login(request: LoginRequest): Result<AuthResponse> {
+    fun login(request: LoginRequest, mfaCode: String? = null): Result<AuthResponse> {
         val user = userRepository.findByEmail(request.email)
             ?: return Result.failure(Exception("Invalid credentials"))
 
@@ -66,12 +67,24 @@ class AuthService(
             return Result.failure(Exception("Invalid credentials"))
         }
 
+        // Check if MFA is enabled for this user
+        val mfaEnabled = mfaService.getMfaStatus(user.id!!)
+        if (mfaEnabled) {
+            // If MFA is enabled, code must be provided and valid
+            if (mfaCode.isNullOrBlank()) {
+                return Result.failure(Exception("MFA code required"))
+            }
+            if (!mfaService.verifyMfaCode(user.id!!, mfaCode)) {
+                return Result.failure(Exception("Invalid MFA code"))
+            }
+        }
+
         val token = jwtService.generateToken(user.id!!, user.email, user.role)
         val refreshToken = refreshTokenService.generateRefreshToken(user.id!!)
 
         return Result.success(
             AuthResponse(
-                message = "Login successful",
+                message = if (mfaEnabled) "Login successful with MFA" else "Login successful",
                 token = token,
                 refreshToken = refreshToken,
                 user = UserDto(
