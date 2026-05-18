@@ -30,7 +30,10 @@ data class LoginRequest(
     val email: String,
 
     @NotBlank(message = "Password is required")
-    val password: String
+    val password: String,
+
+    @JsonProperty("mfa_code")
+    val mfaCode: String? = null
 )
 
 // Auth Response

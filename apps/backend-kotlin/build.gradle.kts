@@ -47,6 +47,9 @@ dependencies {
 	runtimeOnly("io.jsonwebtoken:jjwt-impl:0.12.6")
 	runtimeOnly("io.jsonwebtoken:jjwt-jackson:0.12.6")
 	
+	// TOTP (MFA)
+	implementation("dev.samstevens.totp:totp:1.7.1")
+	
 	// Dev Tools
 	developmentOnly("org.springframework.boot:spring-boot-devtools")
 	

@@ -8,6 +8,7 @@ import org.springframework.security.config.annotation.web.configuration.EnableWe
 import org.springframework.security.config.http.SessionCreationPolicy
 import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder
 import org.springframework.security.crypto.password.PasswordEncoder
+import org.springframework.context.annotation.Primary
 import org.springframework.security.web.SecurityFilterChain
 import org.springframework.security.web.authentication.UsernamePasswordAuthenticationFilter
 
@@ -27,11 +28,16 @@ class SecurityConfig(
             .sessionManagement { it.sessionCreationPolicy(SessionCreationPolicy.STATELESS) }
             .authorizeHttpRequests { auth ->
     auth
-        .requestMatchers("/api/v1/auth/**").permitAll()
+        .requestMatchers("/api/v1/auth/register").permitAll()
+        .requestMatchers("/api/v1/auth/login").permitAll()
+        .requestMatchers("/api/v1/auth/refresh").permitAll()
+        .requestMatchers("/api/v1/auth/revoke").permitAll()
+        .requestMatchers("/api/v1/auth/mfa/**").authenticated()
+        .requestMatchers("/api/v1/auth/me").authenticated()
+        .requestMatchers("/api/v1/auth/logout").authenticated()
         .requestMatchers("/actuator/**").permitAll()
         .requestMatchers("/").permitAll()
         .requestMatchers("/health").permitAll()
-        // Tambah ini
         .requestMatchers("/docs").permitAll()
         .requestMatchers("/docs/**").permitAll()
         .requestMatchers("/v3/api-docs/**").permitAll()
@@ -41,10 +47,5 @@ class SecurityConfig(
             .addFilterBefore(jwtAuthenticationFilter, UsernamePasswordAuthenticationFilter::class.java)
 
         return http.build()
-    }
-
-    @Bean
-    fun passwordEncoder(): PasswordEncoder {
-        return BCryptPasswordEncoder()
     }
 }
