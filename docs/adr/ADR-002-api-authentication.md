@@ -50,4 +50,4 @@ Laravel Sanctum with Bearer token
 May 2026
 
 ## Last Updated
-May 17, 2026 - Updated after Laravel → Kotlin migration, added JWT fix (PR #42)
+May 19, 2026 - Added MFA/2FA support (PR #45), TOTP-based
