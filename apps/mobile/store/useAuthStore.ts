@@ -1,3 +1,4 @@
+// store/useAuthStore.ts
 import { create } from 'zustand';
 import * as SecureStore from 'expo-secure-store';
 import { api } from '@/utils/api';
@@ -29,22 +30,22 @@ export const useAuthStore = create<AuthState>((set) => ({
   login: async (email, password) => {
     set({ isLoading: true });
     try {
-      const response = await api.post('/login', { email, password });
+      const response = await api.post('/auth/login', { email, password });
       const { token, user } = response.data;
 
       await SecureStore.setItemAsync('auth_token', token);
       set({ token, user, isLoading: false });
     } catch (error: any) {
       set({ isLoading: false });
-      throw error.response?.data?.message || 'Gagal terhubung ke server.';
+      // Melempar pesan error dari backend atau pesan error system internal
+      throw error.response?.data?.message || error.message || 'Gagal terhubung ke server.';
     }
   },
 
-  // Register action — konsisten dengan login, pakai set() dari dalam store
   register: async (name, email, password, passwordConfirmation) => {
     set({ isLoading: true });
     try {
-      const response = await api.post('/register', {
+      const response = await api.post('/auth/register', {
         name,
         email,
         password,
@@ -57,18 +58,17 @@ export const useAuthStore = create<AuthState>((set) => ({
     } catch (error: any) {
       set({ isLoading: false });
 
-      // Ambil pesan error pertama dari Laravel Validator
       if (error.response?.data?.errors) {
         const firstKey = Object.keys(error.response.data.errors)[0];
         throw error.response.data.errors[firstKey][0];
       }
-      throw error.response?.data?.message || 'Gagal terhubung ke server.';
+      throw error.response?.data?.message || error.message || 'Gagal terhubung ke server.';
     }
   },
 
   logout: async () => {
     try {
-      await api.post('/logout');
+      await api.post('/auth/logout');
     } catch (e) {
       console.log('Logout API error, cleaning local storage anyway.');
     } finally {
@@ -82,10 +82,9 @@ export const useAuthStore = create<AuthState>((set) => ({
     const token = await SecureStore.getItemAsync('auth_token');
     if (token) {
       try {
-        const response = await api.get('/me');
+        const response = await api.get('/auth/me');
         set({ token, user: response.data.user, isLoading: false });
       } catch {
-        // Token invalid atau expired
         await SecureStore.deleteItemAsync('auth_token');
         set({ token: null, user: null, isLoading: false });
       }

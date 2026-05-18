@@ -1,3 +1,4 @@
+// app/(auth)/login.tsx
 import React, { useState } from 'react';
 import { View, Text, StyleSheet, TouchableOpacity, KeyboardAvoidingView, Platform, ScrollView } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
@@ -9,7 +10,7 @@ import { PALETTE } from '@/constants/Colors';
 import { THEME } from '@/constants/Theme';
 import BentoCard from '@/components/ui/BentoCard';
 import BrutalistInput from '@/components/ui/BrutalistInput';
-import BrutalistModal from '@/components/ui/BrutalistModal'; // <-- IMPORT MODAL BARU KITA
+import BrutalistModal from '@/components/ui/BrutalistModal';
 
 import { useAuthStore } from '@/store/useAuthStore';
 
@@ -17,14 +18,12 @@ export default function LoginScreen() {
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   
-  // State untuk ngatur Custom Modal
   const [modalVisible, setModalVisible] = useState(false);
   const [modalConfig, setModalConfig] = useState({ title: '', message: '', type: 'error' as any });
   
   const login = useAuthStore((state) => state.login);
   const isLoading = useAuthStore((state) => state.isLoading);
 
-  // Fungsi helper buat manggil modal
   const showModal = (title: string, message: string, type: any = 'error') => {
     setModalConfig({ title, message, type });
     setModalVisible(true);
@@ -45,13 +44,19 @@ export default function LoginScreen() {
       router.replace('/(tabs)');
     } catch (error: any) {
       Haptics.notificationAsync(Haptics.NotificationFeedbackType.Error);
-      showModal('ACCESS DENIED', typeof error === 'string' ? error : 'Gagal terhubung ke server.', 'error');
+      
+      // Log detail error asli ke Metro Bundler Terminal untuk kemudahan debugging
+      console.error("LOGIN_SCREEN_ERROR_DEBUG:", error);
+
+      // Saring pesan error string hasil lemparan dari useAuthStore
+      const errorMessage = typeof error === 'string' ? error : 'Gagal terhubung ke server.';
+      
+      showModal('ACCESS DENIED', errorMessage, 'error');
     }
   };
 
   return (
     <SafeAreaView style={styles.container}>
-      {/* Pasang Custom Modal di luar ScrollView */}
       <BrutalistModal 
         visible={modalVisible}
         title={modalConfig.title}
@@ -146,7 +151,6 @@ export default function LoginScreen() {
   );
 }
 
-// ... (Sisanya styles persis sama kayak yang sebelumnya)
 const styles = StyleSheet.create({
   container: { flex: 1, backgroundColor: PALETTE.paper },
   scrollContent: { flexGrow: 1, paddingHorizontal: 24, paddingTop: 40, paddingBottom: 40, justifyContent: 'center' },
