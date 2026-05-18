@@ -51,6 +51,10 @@ class RefreshTokenService(
         return token
     }
 
+    fun findByToken(token: String): RefreshToken? {
+        return refreshTokenRepository.findByToken(token)
+    }
+
     /**
      * Refresh access token using refresh token
      * Implements token rotation: old token is revoked, new token is issued

@@ -12,7 +12,8 @@ import java.util.UUID
 class AuthService(
     private val userRepository: UserRepository,
     private val jwtService: JwtService,
-    private val passwordEncoder: PasswordEncoder
+    private val passwordEncoder: PasswordEncoder,
+    private val refreshTokenService: RefreshTokenService
 ) {
 
     fun register(request: RegisterRequest): Result<AuthResponse> {
@@ -36,13 +37,15 @@ class AuthService(
 
         val savedUser = userRepository.save(user)
 
-        // Generate token
+        // Generate tokens
         val token = jwtService.generateToken(savedUser.id!!, savedUser.email, savedUser.role)
+        val refreshToken = refreshTokenService.generateRefreshToken(savedUser.id!!)
 
         return Result.success(
             AuthResponse(
                 message = "Registration successful",
                 token = token,
+                refreshToken = refreshToken,
                 user = UserDto(
                     id = savedUser.id.toString(),
                     name = savedUser.name,
@@ -64,11 +67,13 @@ class AuthService(
         }
 
         val token = jwtService.generateToken(user.id!!, user.email, user.role)
+        val refreshToken = refreshTokenService.generateRefreshToken(user.id!!)
 
         return Result.success(
             AuthResponse(
                 message = "Login successful",
                 token = token,
+                refreshToken = refreshToken,
                 user = UserDto(
                     id = user.id.toString(),
                     name = user.name,

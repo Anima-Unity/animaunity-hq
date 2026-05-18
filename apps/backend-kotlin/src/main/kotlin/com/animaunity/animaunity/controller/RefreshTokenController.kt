@@ -146,11 +146,8 @@ class RefreshTokenController(
     }
 
     private fun extractUserIdFromToken(token: String): UUID {
-        val refreshTokenRepo = refreshTokenService.javaClass.getDeclaredField("refreshTokenRepository").let {
-            it.isAccessible = true
-            it.get(refreshTokenService) as com.animaunity.animaunity.repository.RefreshTokenRepository
-        }
-        val refreshToken = refreshTokenRepo.findByToken(token)
+        // Use the service directly instead of reflection
+        val refreshToken = refreshTokenService.findByToken(token)
         return refreshToken?.userId ?: UUID.randomUUID()
     }
 

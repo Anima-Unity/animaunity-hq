@@ -37,6 +37,8 @@ data class LoginRequest(
 data class AuthResponse(
     val message: String,
     val token: String?,
+    @JsonProperty("refresh_token")
+    val refreshToken: String?,
     val user: UserDto?
 )
 
