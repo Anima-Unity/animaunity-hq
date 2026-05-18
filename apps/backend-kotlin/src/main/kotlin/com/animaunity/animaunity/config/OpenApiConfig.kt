@@ -91,4 +91,11 @@ class OpenApiConfig {
         .displayName("System")
         .pathsToMatch("/health")
         .build()
+
+    @Bean
+    fun mfaApi(): GroupedOpenApi = GroupedOpenApi.builder()
+        .group("mfa")
+        .displayName("MFA (2FA)")
+        .pathsToMatch("/api/v1/auth/mfa/**")
+        .build()
 }
