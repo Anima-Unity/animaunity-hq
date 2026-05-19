@@ -30,6 +30,9 @@ export default function RegisterScreen() {
   };
 
   const handleRegister = async () => {
+    // Proteksi klik jika request sedang berjalan
+    if (isLoading) return;
+
     if (!name || !email || !password || !passwordConfirm) {
       Haptics.notificationAsync(Haptics.NotificationFeedbackType.Warning);
       return showModal('SYSTEM HALTED', 'Semua form registrasi wajib diisi, Rekrut.', 'warning');
@@ -43,8 +46,11 @@ export default function RegisterScreen() {
     Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
 
     try {
+      // Hit API via zustand store
       await register(name, email, password, passwordConfirm);
       Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
+      
+      // Berhasil langsung arahkan ke Dashboard (tabs)
       router.replace('/(tabs)');
     } catch (error: any) {
       Haptics.notificationAsync(Haptics.NotificationFeedbackType.Error);
@@ -91,6 +97,7 @@ export default function RegisterScreen() {
               placeholder="Enter your name"
               value={name}
               onChangeText={setName}
+              editable={!isLoading}
             />
             <BrutalistInput
               label="EMAIL ID"
@@ -100,6 +107,7 @@ export default function RegisterScreen() {
               autoCapitalize="none"
               value={email}
               onChangeText={setEmail}
+              editable={!isLoading}
             />
             <BrutalistInput
               label="ACCESS CODE"
@@ -108,6 +116,7 @@ export default function RegisterScreen() {
               isPassword={true}
               value={password}
               onChangeText={setPassword}
+              editable={!isLoading}
             />
             <BrutalistInput
               label="CONFIRM CODE"
@@ -116,12 +125,19 @@ export default function RegisterScreen() {
               isPassword={true}
               value={passwordConfirm}
               onChangeText={setPasswordConfirm}
+              editable={!isLoading}
             />
           </View>
 
           {/* BUTTONS */}
-          <View style={{ marginBottom: 24 }}>
-            <BentoCard bg={PALETTE.green} shadowBg={PALETTE.ink} radius={20} onPress={handleRegister} style={styles.actionBtnContent}>
+          <View style={{ marginBottom: 24, opacity: isLoading ? 0.6 : 1 }}>
+            <BentoCard 
+              bg={PALETTE.green} 
+              shadowBg={PALETTE.ink} 
+              radius={20} 
+              onPress={handleRegister} 
+              style={styles.actionBtnContent}
+            >
               <Text style={styles.actionBtnText}>
                 {isLoading ? 'INITIALIZING...' : 'INITIALIZE ACCOUNT'}
               </Text>
@@ -145,7 +161,7 @@ export default function RegisterScreen() {
           {/* FOOTER */}
           <View style={styles.footerSection}>
             <Text style={styles.footerText}>ALREADY IN THE NETWORK?</Text>
-            <TouchableOpacity style={styles.toggleBtn} onPress={() => router.back()}>
+            <TouchableOpacity style={styles.toggleBtn} onPress={() => router.back()} disabled={isLoading}>
               <Text style={styles.toggleBtnText}>LOGIN HERE</Text>
               <View style={[styles.squiggle, { backgroundColor: PALETTE.teal }]} />
             </TouchableOpacity>
