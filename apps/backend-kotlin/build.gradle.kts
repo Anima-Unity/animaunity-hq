@@ -50,6 +50,9 @@ dependencies {
 	// TOTP (MFA)
 	implementation("dev.samstevens.totp:totp:1.7.1")
 	
+	// OAuth2 Client (for social login)
+	implementation("org.springframework.boot:spring-boot-starter-oauth2-client")
+	
 	// Dev Tools
 	developmentOnly("org.springframework.boot:spring-boot-devtools")
 	

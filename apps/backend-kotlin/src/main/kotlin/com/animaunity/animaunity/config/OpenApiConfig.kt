@@ -182,4 +182,11 @@ class OpenApiConfig {
         .displayName("🔐 Session Management")
         .pathsToMatch("/api/v1/auth/sessions/**")
         .build()
+
+    @Bean
+    fun oauth2Api(): GroupedOpenApi = GroupedOpenApi.builder()
+        .group("oauth2")
+        .displayName("🔗 OAuth2 / Social Login")
+        .pathsToMatch("/api/v1/auth/oauth2/**")
+        .build()
 }
