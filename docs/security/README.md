@@ -80,7 +80,7 @@ Dokumen ini menjelaskan security measures yang diimplementasikan dan yang akan d
 
 ### 9. OAuth2/Social Login
 - **Providers:** Google, Apple
-- **Status:** 🔜 Planned
+- **Status:** ✅ Done (PR #51)
 
 ---
 
