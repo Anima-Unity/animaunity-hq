@@ -63,11 +63,11 @@ Dokumen ini menjelaskan security measures yang diimplementasikan dan yang akan d
 ### 5. Refresh Token Rotation
 - **Lifetime:** 7 days
 - **Rotation:** New token per request
-- **Status:** 🔜 Planned
+- **Status:** ✅ Done (PR #44)
 
 ### 6. MFA (2FA)
 - **Method:** TOTP (Google Authenticator compatible)
-- **Status:** 🔜 Planned
+- **Status:** ✅ Done (PR #45)
 
 ### 7. Audit Logging
 - **Events:** Login, logout, password change, email verification
