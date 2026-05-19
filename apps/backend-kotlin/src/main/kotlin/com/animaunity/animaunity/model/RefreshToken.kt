@@ -24,7 +24,16 @@ data class RefreshToken(
     val createdAt: LocalDateTime = LocalDateTime.now(),
 
     @Column(name = "revoked")
-    var revoked: Boolean = false
+    var revoked: Boolean = false,
+
+    @Column(name = "revoked_at")
+    var revokedAt: LocalDateTime? = null,
+
+    @Column(name = "revoked_reason")
+    var revokedReason: String? = null,
+
+    @Column(name = "device_info")
+    var deviceInfo: String? = null
 ) {
     fun isExpired(): Boolean = LocalDateTime.now().isAfter(expiresAt)
     

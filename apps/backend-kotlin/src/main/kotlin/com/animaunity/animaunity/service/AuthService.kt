@@ -15,7 +15,8 @@ class AuthService(
     private val passwordEncoder: PasswordEncoder,
     private val refreshTokenService: RefreshTokenService,
     private val mfaService: MfaService,
-    private val auditService: AuditService
+    private val auditService: AuditService,
+    private val sessionManagementService: SessionManagementService
 ) {
 
     fun register(request: RegisterRequest): Result<AuthResponse> {
@@ -87,6 +88,9 @@ class AuthService(
 
         val token = jwtService.generateToken(user.id!!, user.email, user.role)
         val refreshToken = refreshTokenService.generateRefreshToken(user.id!!)
+
+        // Check session limit - auto-revoke oldest if at limit
+        sessionManagementService.canCreateSession(user.id!!)
 
         // Audit log
         auditService.logLogin(user.id!!)
