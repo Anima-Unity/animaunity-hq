@@ -16,7 +16,8 @@ class AuthService(
     private val refreshTokenService: RefreshTokenService,
     private val mfaService: MfaService,
     private val auditService: AuditService,
-    private val sessionManagementService: SessionManagementService
+    private val sessionManagementService: SessionManagementService,
+    private val emailVerificationService: EmailVerificationService
 ) {
 
     fun register(request: RegisterRequest): Result<AuthResponse> {
@@ -39,6 +40,9 @@ class AuthService(
         )
 
         val savedUser = userRepository.save(user)
+
+        // 2. TAMBAHKAN PEMANGGILAN INI (Eksekusi generate token & send email)
+        emailVerificationService.sendVerificationEmail(savedUser)
 
         // Generate tokens
         val token = jwtService.generateToken(savedUser.id!!, savedUser.email, savedUser.role)

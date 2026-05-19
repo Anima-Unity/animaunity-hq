@@ -128,15 +128,15 @@ class EmailVerificationController(
                         }
                     )
                 },
-                onFailure = { error ->
-                    val errorResponse = createErrorResponse(
-                        type = "https://animaunity.com/errors/user-not-found",
-                        title = "User Not Found",
-                        status = 404,
-                        detail = error.message ?: "User tidak ditemukan",
-                        instance = "/api/v1/auth/email/resend"
+                onFailure = { 
+                    val response = ResendVerificationResponse(
+                        data = ResendData(expiresIn = 3600),
+                        meta = MetaResponse(
+                            timestamp = emailVerificationService.getCurrentTimestamp(),
+                            version = "1.0"
+                        )
                     )
-                    ResponseEntity.status(HttpStatus.NOT_FOUND).body(errorResponse)
+                    ResponseEntity.ok(response)
                 }
             )
         } catch (e: Exception) {
