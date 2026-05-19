@@ -42,12 +42,12 @@ Dokumen ini menjelaskan security measures yang diimplementasikan dan yang akan d
 ### 2. Account Lockout
 - **Max attempts:** 5
 - **Lockout duration:** 15 menit
-- **Status:** 🔜 Planned
+- **Status:** ✅ Done
 
 ### 3. Password Strength Validation
 - **Min length:** 8 chars
 - **Requirements:** Uppercase, lowercase, number, special char
-- **Status:** 🔜 Planned
+- **Status:** ✅ Done
 
 ---
 
