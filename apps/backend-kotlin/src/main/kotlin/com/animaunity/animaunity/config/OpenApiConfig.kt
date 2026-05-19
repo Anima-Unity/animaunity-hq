@@ -175,4 +175,11 @@ class OpenApiConfig {
         .displayName("📋 Audit Logs")
         .pathsToMatch("/api/v1/admin/audit/**")
         .build()
+
+    @Bean
+    fun sessionApi(): GroupedOpenApi = GroupedOpenApi.builder()
+        .group("sessions")
+        .displayName("🔐 Session Management")
+        .pathsToMatch("/api/v1/auth/sessions/**")
+        .build()
 }
