@@ -41,7 +41,7 @@ class AuthService(
 
         val savedUser = userRepository.save(user)
 
-        // 2. TAMBAHKAN PEMANGGILAN INI (Eksekusi generate token & send email)
+        // Eksekusi generate token & send email
         emailVerificationService.sendVerificationEmail(savedUser)
 
         // Generate tokens
@@ -72,10 +72,33 @@ class AuthService(
         val user = userRepository.findByEmail(request.email)
             ?: return Result.failure(Exception("Invalid credentials"))
 
+        // CEK APAKAH AKUN TERKUNCI (ACCOUNT LOCKOUT)
+        if (user.lockedUntil != null && user.lockedUntil!!.isAfter(LocalDateTime.now())) {
+            // Sengaja dikasih pesan spesifik biar hacker/user tau kalau dia lagi dikunci
+            return Result.failure(Exception("Account is locked due to too many failed attempts. Try again later."))
+        }
+
         if (!passwordEncoder.matches(request.password, user.password)) {
-            // Audit failed login
-            auditService.logFailedLogin(request.email, reason = "Invalid password")
+            // INCREMENT COUNTER GAGAL
+            user.failedAttempts += 1
+            
+            // KUNCI JIKA SUDAH MENCAPAI BATAS (Misal: 5x)
+            if (user.failedAttempts >= 5) {
+                user.lockedUntil = LocalDateTime.now().plusMinutes(15) // Kunci selama 15 menit
+                auditService.logFailedLogin(request.email, "Account locked out")
+            } else {
+                auditService.logFailedLogin(request.email, "Invalid password")
+            }
+            
+            userRepository.save(user) // Save ke DB biar riwayat kegagalan tercatat
             return Result.failure(Exception("Invalid credentials"))
+        }
+
+        // BERSIHKAN NAMA BAIK (RESET COUNTER) JIKA LOGIN BERHASIL
+        if (user.failedAttempts > 0 || user.lockedUntil != null) {
+            user.failedAttempts = 0
+            user.lockedUntil = null
+            userRepository.save(user)
         }
 
         // Check if MFA is enabled for this user
