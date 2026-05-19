@@ -168,4 +168,11 @@ class OpenApiConfig {
             "/actuator/**"
         )
         .build()
+
+    @Bean
+    fun auditApi(): GroupedOpenApi = GroupedOpenApi.builder()
+        .group("audit")
+        .displayName("📋 Audit Logs")
+        .pathsToMatch("/api/v1/admin/audit/**")
+        .build()
 }

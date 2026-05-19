@@ -14,7 +14,8 @@ class AuthService(
     private val jwtService: JwtService,
     private val passwordEncoder: PasswordEncoder,
     private val refreshTokenService: RefreshTokenService,
-    private val mfaService: MfaService
+    private val mfaService: MfaService,
+    private val auditService: AuditService
 ) {
 
     fun register(request: RegisterRequest): Result<AuthResponse> {
@@ -42,6 +43,9 @@ class AuthService(
         val token = jwtService.generateToken(savedUser.id!!, savedUser.email, savedUser.role)
         val refreshToken = refreshTokenService.generateRefreshToken(savedUser.id!!)
 
+        // Audit log
+        auditService.logRegister(savedUser.id!!, savedUser.email)
+
         return Result.success(
             AuthResponse(
                 message = "Registration successful",
@@ -64,6 +68,8 @@ class AuthService(
             ?: return Result.failure(Exception("Invalid credentials"))
 
         if (!passwordEncoder.matches(request.password, user.password)) {
+            // Audit failed login
+            auditService.logFailedLogin(request.email, reason = "Invalid password")
             return Result.failure(Exception("Invalid credentials"))
         }
 
@@ -81,6 +87,9 @@ class AuthService(
 
         val token = jwtService.generateToken(user.id!!, user.email, user.role)
         val refreshToken = refreshTokenService.generateRefreshToken(user.id!!)
+
+        // Audit log
+        auditService.logLogin(user.id!!)
 
         return Result.success(
             AuthResponse(

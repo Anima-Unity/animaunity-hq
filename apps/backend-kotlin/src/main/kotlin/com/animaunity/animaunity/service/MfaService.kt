@@ -16,7 +16,8 @@ import dev.samstevens.totp.time.SystemTimeProvider
 @Service
 class MfaService(
     private val mfaTokenRepository: MfaTokenRepository,
-    private val userRepository: UserRepository
+    private val userRepository: UserRepository,
+    private val auditService: AuditService
 ) {
 
     companion object {
@@ -65,6 +66,9 @@ class MfaService(
         mfaToken.verified = true
         mfaToken.verifiedAt = LocalDateTime.now()
         
+        // Audit log
+        auditService.logMfaEnable(userId)
+        
         val saved = mfaTokenRepository.save(mfaToken)
         return Result.success(saved)
     }
@@ -92,6 +96,10 @@ class MfaService(
         }
         
         mfaTokenRepository.delete(mfaToken)
+        
+        // Audit log
+        auditService.logMfaDisable(userId)
+        
         return Result.success(Unit)
     }
 
