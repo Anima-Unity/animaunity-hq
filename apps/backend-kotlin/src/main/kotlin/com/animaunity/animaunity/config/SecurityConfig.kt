@@ -1,16 +1,17 @@
 package com.animaunity.animaunity.config
 
 import com.animaunity.animaunity.service.JwtAuthenticationFilter
+import jakarta.servlet.DispatcherType
 import org.springframework.context.annotation.Bean
 import org.springframework.context.annotation.Configuration
 import org.springframework.security.config.annotation.web.builders.HttpSecurity
 import org.springframework.security.config.annotation.web.configuration.EnableWebSecurity
 import org.springframework.security.config.http.SessionCreationPolicy
-import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder
-import org.springframework.security.crypto.password.PasswordEncoder
-import org.springframework.context.annotation.Primary
 import org.springframework.security.web.SecurityFilterChain
 import org.springframework.security.web.authentication.UsernamePasswordAuthenticationFilter
+import org.springframework.web.cors.CorsConfiguration
+import org.springframework.web.cors.UrlBasedCorsConfigurationSource
+import org.springframework.web.filter.CorsFilter
 
 @Configuration
 @EnableWebSecurity
@@ -22,30 +23,35 @@ class SecurityConfig(
     @Bean
     fun securityFilterChain(http: HttpSecurity): SecurityFilterChain {
         http
+            .cors { }
             .csrf { it.disable() }
             .httpBasic { it.disable() }
             .formLogin { it.disable() }
             .sessionManagement { it.sessionCreationPolicy(SessionCreationPolicy.STATELESS) }
             .authorizeHttpRequests { auth ->
-    auth
-        .requestMatchers("/api/v1/auth/register").permitAll()
-        .requestMatchers("/api/v1/auth/login").permitAll()
-        .requestMatchers("/api/v1/auth/refresh").permitAll()
-        .requestMatchers("/api/v1/auth/revoke").permitAll()
-        .requestMatchers("/api/v1/auth/mfa/**").authenticated()
-        .requestMatchers("/api/v1/auth/me").authenticated()
-        .requestMatchers("/api/v1/auth/logout").authenticated()
-        .requestMatchers("/actuator/**").permitAll()
-        .requestMatchers("/").permitAll()
-        .requestMatchers("/health").permitAll()
-        .requestMatchers("/docs").permitAll()
-        .requestMatchers("/docs/**").permitAll()
-        .requestMatchers("/v3/api-docs/**").permitAll()
-        .anyRequest().authenticated()
-}
+                auth
+                    .dispatcherTypeMatchers(DispatcherType.ERROR).permitAll()
+                    .requestMatchers("/error").permitAll()
+                    .requestMatchers("/api/v1/auth/register", "/api/v1/auth/login", "/api/v1/auth/refresh", "/api/v1/auth/revoke").permitAll()
+                    .requestMatchers("/actuator/**", "/", "/health", "/docs/**", "/v3/api-docs/**", "/swagger-ui/**").permitAll()
+                    .requestMatchers("/api/v1/auth/mfa/**", "/api/v1/auth/me", "/api/v1/auth/logout").authenticated()
+                    .anyRequest().authenticated()
+            }
             .addFilterBefore(rateLimitFilter, UsernamePasswordAuthenticationFilter::class.java)
             .addFilterBefore(jwtAuthenticationFilter, UsernamePasswordAuthenticationFilter::class.java)
 
         return http.build()
+    }
+
+    @Bean
+    fun corsFilter(): CorsFilter {
+        val source = UrlBasedCorsConfigurationSource()
+        val config = CorsConfiguration()
+        config.allowCredentials = true
+        config.allowedOriginPatterns = listOf("*")
+        config.allowedHeaders = listOf("*")
+        config.allowedMethods = listOf("GET", "POST", "PUT", "DELETE", "OPTIONS", "PATCH")
+        source.registerCorsConfiguration("/**", config)
+        return CorsFilter(source)
     }
 }

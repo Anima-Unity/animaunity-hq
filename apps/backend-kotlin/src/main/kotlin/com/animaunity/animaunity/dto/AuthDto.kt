@@ -1,35 +1,47 @@
 package com.animaunity.animaunity.dto
 
 import com.fasterxml.jackson.annotation.JsonProperty
-import jakarta.validation.constraints.Email
 import jakarta.validation.constraints.NotBlank
+import jakarta.validation.constraints.Pattern
 import jakarta.validation.constraints.Size
+
 
 // Register Request - support both camelCase and snake_case
 data class RegisterRequest(
-    @NotBlank(message = "Name is required")
+    @field:NotBlank(message = "Name is required")
     val name: String,
 
-    @NotBlank(message = "Email is required")
-    @Email(message = "Invalid email format")
+    @field:NotBlank(message = "Email is required")
+    @field:Pattern(
+        regexp = "^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\\.[a-zA-Z]{2,}\$",
+        message = "Invalid email format (e.g., user@example.com)"
+    )
     val email: String,
 
-    @NotBlank(message = "Password is required")
-    @Size(min = 6, message = "Password must be at least 6 characters")
+    @field:NotBlank(message = "Password is required")
+    @field:Size(min = 8, max = 30, message = "Password must be between 8 and 30 characters")
+    @field:Pattern(
+        regexp = "^(?=.*[a-z])(?=.*[A-Z])(?=.*\\d)(?=.*[@$!%*?&])[A-Za-z\\d@$!%*?&]{8,}$",
+        message = "Password must contain at least one uppercase letter, one lowercase letter, one number, and one special character (@$!%*?&)"
+    )
     val password: String,
 
-    @NotBlank(message = "Password confirmation is required")
-    @JsonProperty("password_confirmation")
+    @field:NotBlank(message = "Password confirmation is required")
+    @field:JsonProperty("password_confirmation") // Tambahkan @field: di sini agar Jackson snake_case mapping-nya pas di level bytecode
     val passwordConfirmation: String
 )
 
+
 // Login Request
 data class LoginRequest(
-    @NotBlank(message = "Email is required")
-    @Email(message = "Invalid email format")
+    @field:NotBlank(message = "Email is required")
+    @field:Pattern(
+        regexp = "^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\\.[a-zA-Z]{2,}\$",
+        message = "Invalid email format (e.g., user@example.com)"
+    )
     val email: String,
 
-    @NotBlank(message = "Password is required")
+    @field:NotBlank(message = "Password is required")
     val password: String,
 
     @JsonProperty("mfa_code")

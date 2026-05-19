@@ -17,6 +17,9 @@ class JwtService {
     @Value("\${security.jwt.expiration:3600000}")
     private lateinit var jwtExpiration: String
 
+    // Helper function biar nggak nulis Keys.hmacShaKeyFor berulang-ulang
+    private fun getSigningKey() = Keys.hmacShaKeyFor(jwtSecret.toByteArray(StandardCharsets.UTF_8))
+
     fun generateToken(userId: UUID, email: String, role: String): String {
         val now = Date()
         val expiration = Date(now.time + jwtExpiration.toLong())
@@ -27,49 +30,39 @@ class JwtService {
             .claim("role", role)
             .issuedAt(now)
             .expiration(expiration)
-            .signWith(Keys.hmacShaKeyFor(jwtSecret.toByteArray(StandardCharsets.UTF_8)))
+            .signWith(getSigningKey())
             .compact()
     }
 
     fun validateToken(token: String): Boolean {
         return try {
-            Jwts.parser()
-                .verifyWith(Keys.hmacShaKeyFor(jwtSecret.toByteArray(StandardCharsets.UTF_8)))
-                .build()
-                .parseSignedClaims(token)
+            extractAllClaims(token) // Cukup panggil ini, kalau gagal akan otomatis masuk catch
             true
         } catch (e: JwtException) {
+            false
+        } catch (e: IllegalArgumentException) {
             false
         }
     }
 
-    fun getUserIdFromToken(token: String): UUID {
-        val claims = Jwts.parser()
-            .verifyWith(Keys.hmacShaKeyFor(jwtSecret.toByteArray(StandardCharsets.UTF_8)))
+    // DRY (Don't Repeat Yourself) - Parse claim cukup sekali saja
+    private fun extractAllClaims(token: String): Claims {
+        return Jwts.parser()
+            .verifyWith(getSigningKey())
             .build()
             .parseSignedClaims(token)
             .payload
+    }
 
-        return UUID.fromString(claims.subject)
+    fun getUserIdFromToken(token: String): UUID {
+        return UUID.fromString(extractAllClaims(token).subject)
     }
 
     fun getEmailFromToken(token: String): String {
-        val claims = Jwts.parser()
-            .verifyWith(Keys.hmacShaKeyFor(jwtSecret.toByteArray(StandardCharsets.UTF_8)))
-            .build()
-            .parseSignedClaims(token)
-            .payload
-
-        return claims.get("email", String::class.java)
+        return extractAllClaims(token).get("email", String::class.java)
     }
 
     fun getRoleFromToken(token: String): String {
-        val claims = Jwts.parser()
-            .verifyWith(Keys.hmacShaKeyFor(jwtSecret.toByteArray(StandardCharsets.UTF_8)))
-            .build()
-            .parseSignedClaims(token)
-            .payload
-
-        return claims.get("role", String::class.java)
+        return extractAllClaims(token).get("role", String::class.java)
     }
 }
