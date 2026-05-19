@@ -10,12 +10,9 @@ import java.util.concurrent.atomic.AtomicInteger
 class RateLimitService {
 
     @Value("\${security.rate-limit.requests-per-minute:60}")
-    private val requestsPerMinute: Int = 60
+    private val defaultRequestsPerMinute: Int = 60
 
-    @Value("\${security.rate-limit.burst-capacity:10}")
-    private val burstCapacity: Int = 10
-
-    // In-memory storage for rate limiting (for production, use Redis)
+    // In-memory storage for rate limiting (nanti saat ke production, bagusnya diganti Redis)
     private val requestCounts = ConcurrentHashMap<String, RateLimitInfo>()
 
     companion object {
@@ -34,16 +31,11 @@ class RateLimitService {
         val retryAfterSeconds: Long? = null
     )
 
-    /**
-     * Check if request is allowed for given key (IP address or user ID)
-     * @param key Identifier (IP address or user ID)
-     * @return RateLimitInfo with current count
-     */
     fun checkRateLimit(key: String): RateLimitInfo {
         val now = LocalDateTime.now()
         val info = requestCounts.getOrPut(key) { RateLimitInfo() }
 
-        // Reset counter if window expired
+        // Reset counter jika jeda waktu 60 detiknya sudah lewat
         val secondsSinceStart = java.time.Duration.between(info.windowStart, now).seconds
         if (secondsSinceStart >= WINDOW_SIZE_SECONDS) {
             info.count.set(0)
@@ -53,27 +45,23 @@ class RateLimitService {
         return info
     }
 
-    /**
-     * Try to consume a request slot
-     * @param key Identifier (IP address or user ID)
-     * @return RateLimitResult with allowed status
-     */
-    fun tryConsume(key: String): RateLimitResult {
+    // Tambahkan parameter limit opsional di sini
+    fun tryConsume(key: String, limit: Int = defaultRequestsPerMinute): RateLimitResult {
         val info = checkRateLimit(key)
         val currentCount = info.count.incrementAndGet()
-        val remaining = requestsPerMinute - currentCount
+        val remaining = limit - currentCount
 
         val now = LocalDateTime.now()
         val resetSeconds = WINDOW_SIZE_SECONDS - java.time.Duration.between(info.windowStart, now).seconds
 
-        return if (currentCount <= requestsPerMinute) {
+        return if (currentCount <= limit) {
             RateLimitResult(
                 allowed = true,
                 remaining = maxOf(0, remaining),
                 resetSeconds = resetSeconds
             )
         } else {
-            // Decrement since we counted but don't allow
+            // Jika melebihi limit, kurangi kembali hitungannya karena akses ditolak
             info.count.decrementAndGet()
             RateLimitResult(
                 allowed = false,
@@ -82,40 +70,5 @@ class RateLimitService {
                 retryAfterSeconds = resetSeconds
             )
         }
-    }
-
-    /**
-     * Get current count for a key (without consuming)
-     */
-    fun getCurrentCount(key: String): Int {
-        val info = checkRateLimit(key)
-        return info.count.get()
-    }
-
-    /**
-     * Get remaining requests for a key
-     */
-    fun getRemainingRequests(key: String): Int {
-        val count = getCurrentCount(key)
-        return maxOf(0, requestsPerMinute - count)
-    }
-
-    /**
-     * Clean up expired entries (call periodically)
-     */
-    fun cleanup() {
-        val now = LocalDateTime.now()
-        val expiredKeys = requestCounts.entries.filter { (_, info) ->
-            java.time.Duration.between(info.windowStart, now).seconds >= WINDOW_SIZE_SECONDS * 2
-        }.map { it.key }
-
-        expiredKeys.forEach { requestCounts.remove(it) }
-    }
-
-    /**
-     * Reset rate limit for a key (e.g., after successful action)
-     */
-    fun reset(key: String) {
-        requestCounts.remove(key)
     }
 }

@@ -2,13 +2,11 @@ package com.animaunity.animaunity.config
 
 import com.animaunity.animaunity.service.RateLimitService
 import jakarta.servlet.FilterChain
-import jakarta.servlet.ServletException
 import jakarta.servlet.http.HttpServletRequest
 import jakarta.servlet.http.HttpServletResponse
 import org.springframework.beans.factory.annotation.Value
 import org.springframework.stereotype.Component
 import org.springframework.web.filter.OncePerRequestFilter
-import java.io.IOException
 
 @Component
 class RateLimitFilter(
@@ -18,11 +16,13 @@ class RateLimitFilter(
     @Value("\${security.rate-limit.enabled:true}")
     private val rateLimitEnabled: Boolean = true
 
-    @Value("\${security.rate-limit.public-endpoints-only:true}")
-    private val publicEndpointsOnly: Boolean = true
-
     companion object {
-        private val AUTH_PATHS = listOf("/api/v1/auth/login", "/api/v1/auth/register")
+        // Daftarkan semua endpoint sensitif yang butuh limit ekstra ketat
+        private val AUTH_PATHS = listOf(
+            "/api/v1/auth/login", 
+            "/api/v1/auth/register", 
+            "/api/v1/auth/email/resend"
+        )
     }
 
     override fun doFilterInternal(
@@ -35,20 +35,20 @@ class RateLimitFilter(
             return
         }
 
-        // Skip rate limiting for authenticated endpoints if configured
-        if (publicEndpointsOnly && isAuthEndpoint(request)) {
-            filterChain.doFilter(request, response)
-            return
-        }
-
+        val isAuth = isAuthEndpoint(request)
         val clientIp = getClientIp(request)
-        val result = rateLimitService.tryConsume(clientIp)
 
-        // Set rate limit headers
-        response.setHeader("X-RateLimit-Limit", rateLimitService.javaClass.getDeclaredField("requestsPerMinute").let {
-            it.isAccessible = true
-            it.get(rateLimitService).toString()
-        })
+        // STRATEGI PERTAHANAN KETAT:
+        // Login/Register maksimal 5x per menit. API biasa maksimal 60x per menit.
+        val limit = if (isAuth) 5 else 60 
+        
+        // Pisahkan penyimpanan memori IP supaya limit Auth tidak mengganggu limit API lain
+        val cacheKey = if (isAuth) "AUTH_$clientIp" else "API_$clientIp"
+
+        val result = rateLimitService.tryConsume(cacheKey, limit)
+
+        // Set Headers yang bersih dan aman (Tanpa Reflection)
+        response.setHeader("X-RateLimit-Limit", limit.toString())
         response.setHeader("X-RateLimit-Remaining", result.remaining.toString())
         response.setHeader("X-RateLimit-Reset", result.resetSeconds.toString())
 
