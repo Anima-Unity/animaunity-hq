@@ -20,7 +20,8 @@ class AuthService(
     private val emailVerificationService: EmailVerificationService
 ) {
 
-    fun register(request: RegisterRequest): Result<AuthResponse> {
+    // 1. PATCH: Register sekarang tidak mengembalikan Token, hanya Map pesan sukses
+    fun register(request: RegisterRequest): Result<Map<String, Any>> {
         // Validate password match
         if (request.password != request.passwordConfirmation) {
             return Result.failure(Exception("Passwords do not match"))
@@ -31,7 +32,7 @@ class AuthService(
             return Result.failure(Exception("Email already taken"))
         }
 
-        // Create new user
+        // Create new user (status: belum diverifikasi)
         val user = User(
             name = request.name,
             email = request.email,
@@ -41,22 +42,17 @@ class AuthService(
 
         val savedUser = userRepository.save(user)
 
-        // Eksekusi generate token & send email
+        // Eksekusi send email verifikasi (tanpa ngasih token login)
         emailVerificationService.sendVerificationEmail(savedUser)
-
-        // Generate tokens
-        val token = jwtService.generateToken(savedUser.id!!, savedUser.email, savedUser.role)
-        val refreshToken = refreshTokenService.generateRefreshToken(savedUser.id!!)
 
         // Audit log
         auditService.logRegister(savedUser.id!!, savedUser.email)
 
+        // HANYA KEMBALIKAN PESAN SUKSES DAN DATA USER
         return Result.success(
-            AuthResponse(
-                message = "Registration successful",
-                token = token,
-                refreshToken = refreshToken,
-                user = UserDto(
+            mapOf(
+                "message" to "Registration successful. Please check your email to verify your account.",
+                "user" to UserDto(
                     id = savedUser.id.toString(),
                     name = savedUser.name,
                     email = savedUser.email,
@@ -71,6 +67,12 @@ class AuthService(
     fun login(request: LoginRequest, mfaCode: String? = null): Result<AuthResponse> {
         val user = userRepository.findByEmail(request.email)
             ?: return Result.failure(Exception("Invalid credentials"))
+
+        // 2. PATCH: TENDANG USER JIKA EMAIL BELUM DIVERIFIKASI
+        if (user.emailVerifiedAt == null) {
+            auditService.logFailedLogin(request.email, "Unverified email login attempt")
+            return Result.failure(Exception("Email not verified. Please check your inbox or request a new verification link."))
+        }
 
         // CEK APAKAH AKUN TERKUNCI (ACCOUNT LOCKOUT)
         if (user.lockedUntil != null && user.lockedUntil!!.isAfter(LocalDateTime.now())) {
