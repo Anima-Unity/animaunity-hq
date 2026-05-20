@@ -32,7 +32,7 @@ class SecurityConfig(
                 auth
                     .dispatcherTypeMatchers(DispatcherType.ERROR).permitAll()
                     .requestMatchers("/error").permitAll()
-                    .requestMatchers("/api/v1/auth/register", "/api/v1/auth/login", "/api/v1/auth/refresh", "/api/v1/auth/revoke", "/api/v1/auth/email/verify", "/api/v1/auth/email/resend").permitAll()
+                    .requestMatchers("/api/v1/auth/register", "/api/v1/auth/login", "/api/v1/auth/refresh", "/api/v1/auth/revoke", "/api/v1/auth/email/verify", "/api/v1/auth/email/resend", "/api/v1/auth/password/**").permitAll()
                     .requestMatchers("/actuator/**", "/", "/health", "/docs/**", "/v3/api-docs/**", "/swagger-ui/**").permitAll()
                     .requestMatchers("/api/v1/auth/mfa/**", "/api/v1/auth/me", "/api/v1/auth/logout").authenticated()
                     .anyRequest().authenticated()
