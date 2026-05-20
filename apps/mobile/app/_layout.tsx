@@ -30,7 +30,7 @@ export default function RootLayout() {
     'SpaceMono-Bold': SpaceMono_700Bold,
   });
 
-  // INITIALIZATION LIFECYCLE (Mirip onCreate / onStart di Android Native)
+  // INITIALIZATION LIFECYCLE
   useEffect(() => {
     async function prepare() {
       try {
@@ -44,31 +44,34 @@ export default function RootLayout() {
     prepare();
   }, []);
 
-  // ROUTING GUARD & SPLASH CONTROL (State Machine)
+  // ROUTING GUARD & SPLASH CONTROL
   useEffect(() => {
-    // Tahan jika data internal engine Expo Router belum siap di-mount
     if (!appIsReady || (!fontsLoaded && !fontError) || !rootNavigationState?.key) return;
 
-    const inTabsGroup = segments[0] === '(tabs)';
+    // Tentukan batasan zona publik (Hanya Onboarding dan Auth Gate)
+    const inAuthGroup = segments[0] === '(auth)';
+    const inOnboarding = segments.length === 0 || segments[0] === 'index';
+    const isPublicZone = inAuthGroup || inOnboarding;
 
     if (token) {
       // STATE: AUTHENTICATED
-      // Jika punya token tapi posisi rute belum mendarat di area (tabs)...
-      if (!inTabsGroup) {
+      // Jika sudah login, user DILARANG ke area public (login/onboarding).
+      // Jika nekat ke sana, kunci mereka ke dalam dashboard tabs.
+      if (isPublicZone) {
         router.replace('/(tabs)');
-        return; // 🛑 KUNCI UTAMA: Hentikan eksekusi di sini! Tahan Splash Screen biar tetep ngunci layar.
+        return; 
       }
+      // Jika mereka pergi ke /vet, /report/create, /shelters, BIARKAN LOLOS karena mereka punya token valid!
     } else {
       // STATE: UNAUTHENTICATED
-      // Jika tidak punya token tapi nekat mau masuk area protected (tabs)...
-      if (inTabsGroup) {
+      // Jika belum login, user DILARANG masuk area selain public zone.
+      if (!isPublicZone) {
         router.replace('/');
-        return; // 🛑 Tahan juga di sini sampai proses pemindahan rute selesai balik ke public.
+        return; 
       }
     }
     
-    // NATIVE TRANSITION FLASH REMOVAL:
-    // Splash screen HANYA BOLEH DILEPAS jika posisi rute saat ini sudah SINKRON dengan status token.
+    // Lepas Splash Screen hanya saat posisi rute sudah aman
     SplashScreen.hideAsync();
   }, [appIsReady, fontsLoaded, fontError, token, rootNavigationState?.key, segments]);
 
@@ -81,7 +84,7 @@ export default function RootLayout() {
         {/* PUBLIC ZONES */}
         <Stack.Screen name="index" />
         <Stack.Screen name="(auth)" />
-        {/* PROTECTED ZONES */}
+        {/* PROTECTED ZONES (Termasuk rute mandiri di luar folder tabs) */}
         <Stack.Screen name="(tabs)" />
       </Stack>
     </>

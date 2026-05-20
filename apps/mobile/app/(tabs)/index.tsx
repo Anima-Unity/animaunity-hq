@@ -9,12 +9,18 @@ import { PALETTE } from '@/constants/Colors';
 import { THEME } from '@/constants/Theme';
 import BentoCard from '@/components/ui/BentoCard';
 
+// IMPORT AUTH STORE
+import { useAuthStore } from '@/store/useAuthStore';
+
 const { width } = Dimensions.get('window');
 // Kalkulasi lebar kartu modul: (Lebar Layar - Padding Kiri Kanan(32) - Gap(16)) / 2
 const MOD_CARD_WIDTH = (width - 32 - 16) / 2; 
 
 export default function HomeScreen() {
   const router = useRouter();
+  
+  // 1. Panggil state user dari global store
+  const user = useAuthStore((state) => state.user);
 
   return (
     <SafeAreaView style={styles.container}>
@@ -25,19 +31,24 @@ export default function HomeScreen() {
           <View style={styles.avatarWrap}>
             <BentoCard bg={PALETTE.card} shadowBg={PALETTE.teal} radius={16} style={styles.iconCard}>
               <Image 
-                source={{ uri: 'https://api.dicebear.com/7.x/avataaars/png?seed=Akhmad&backgroundColor=FFD166' }} 
+                // 2. Buat seed avatar dinamis berdasarkan nama user
+                source={{ uri: `https://api.dicebear.com/7.x/avataaars/png?seed=${user?.name || 'Recruit'}&backgroundColor=FFD166` }} 
                 style={styles.avatar} 
               />
             </BentoCard>
           </View>
           <View style={styles.headerText}>
             <Text style={styles.sysTag}>CORE_ENGINE // STABLE</Text>
-            <Text style={styles.greeting}>AKHMAD FAUZI</Text>
+            {/* 3. Tampilkan nama user secara dinamis */}
+            <Text style={styles.greeting}>{user?.name?.toUpperCase() || 'UNKNOWN RECRUIT'}</Text>
             <View style={styles.badgeContainer}>
               <View style={styles.levelBadge}>
-                <Text style={styles.levelText}>LVL.42</Text>
+                <Text style={styles.levelText}>LVL.1</Text>
               </View>
-              <Text style={styles.roleText}>[ ELITE_RESCUER ]</Text>
+              {/* 4. Sesuaikan title role berdasarkan status admin/user */}
+              <Text style={styles.roleText}>
+                [ {user?.role === 'admin' ? 'SYSTEM_ADMIN' : 'ELITE_RESCUER'} ]
+              </Text>
             </View>
           </View>
         </View>
