@@ -2,15 +2,33 @@ import React from 'react';
 import { View, Text, StyleSheet, ScrollView, Image, TouchableOpacity, Dimensions } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
+import { router } from 'expo-router';
+import * as Haptics from 'expo-haptics';
 
 // IMPORT THEME ENGINE
 import { PALETTE } from '@/constants/Colors';
 import { THEME } from '@/constants/Theme';
 import BentoCard from '@/components/ui/BentoCard';
 
+// IMPORT AUTH STORE
+import { useAuthStore } from '@/store/useAuthStore';
+
 const { width } = Dimensions.get('window');
 
 export default function ProfileScreen() {
+  const user = useAuthStore((state) => state.user);
+  const logout = useAuthStore((state) => state.logout);
+
+  const handleLogout = async () => {
+    Haptics.notificationAsync(Haptics.NotificationFeedbackType.Warning);
+    try {
+      await logout();
+      router.replace('/(auth)/login');
+    } catch (error) {
+      console.error("LOGOUT_ERROR:", error);
+    }
+  };
+
   return (
     <SafeAreaView style={styles.container}>
       
@@ -33,20 +51,22 @@ export default function ProfileScreen() {
             <View style={styles.heroTop}>
               <View style={styles.avatarWrap}>
                 <Image 
-                  source={{ uri: 'https://api.dicebear.com/7.x/avataaars/png?seed=Akhmad&backgroundColor=FFD166' }} 
+                  source={{ uri: `https://api.dicebear.com/7.x/avataaars/png?seed=${user?.name || 'Anima'}&backgroundColor=FFD166` }} 
                   style={styles.avatar} 
                 />
                 <View style={[styles.statusDot, { backgroundColor: PALETTE.green }]} />
               </View>
               <View style={styles.heroInfo}>
-                <Text style={styles.userName}>AKHMAD FAUZI</Text>
-                <Text style={styles.userRole}>ENG_LEAD // FIELD_AGENT</Text>
+                <Text style={styles.userName}>{user?.name?.toUpperCase() || 'UNKNOWN_RECRUIT'}</Text>
+                <Text style={styles.userRole}>{user?.email?.toUpperCase() || 'NO_EMAIL_ID'}</Text>
                 <View style={styles.badgeRow}>
                   <View style={[styles.microBadge, { backgroundColor: PALETTE.purple }]}>
-                    <Text style={styles.microBadgeText}>LVL.42</Text>
+                    <Text style={styles.microBadgeText}>LVL.1</Text>
                   </View>
-                  <View style={[styles.microBadge, { backgroundColor: PALETTE.yellow }]}>
-                    <Text style={[styles.microBadgeText, { color: PALETTE.ink }]}>SYS_ADMIN</Text>
+                  <View style={[styles.microBadge, { backgroundColor: user?.role === 'admin' ? PALETTE.yellow : PALETTE.teal }]}>
+                    <Text style={[styles.microBadgeText, { color: user?.role === 'admin' ? PALETTE.ink : '#FFFFFF' }]}>
+                      {user?.role?.toUpperCase() || 'USER'}
+                    </Text>
                   </View>
                 </View>
               </View>
@@ -57,7 +77,7 @@ export default function ProfileScreen() {
             <View style={styles.heroMeta}>
               <View style={styles.metaCol}>
                 <Ionicons name="finger-print" size={12} color={PALETTE.teal} />
-                <Text style={styles.metaText}>AGE: 29_CYCLES</Text>
+                <Text style={styles.metaText}>ID: {user?.id?.substring(0, 8).toUpperCase() || 'N/A'}</Text>
               </View>
               <View style={styles.metaCol}>
                 <Ionicons name="location-sharp" size={12} color={PALETTE.coral} />
@@ -76,73 +96,77 @@ export default function ProfileScreen() {
         <View style={styles.okrGrid}>
           <View style={styles.okrCol}>
             <BentoCard bg={PALETTE.card} shadowBg={PALETTE.coral} radius={16} style={styles.okrCard}>
-              <Text style={styles.okrValue}>24</Text>
+              <Text style={styles.okrValue}>0</Text>
               <Text style={styles.okrLabel}>MISSIONS</Text>
             </BentoCard>
           </View>
           <View style={styles.okrCol}>
             <BentoCard bg={PALETTE.card} shadowBg={PALETTE.green} radius={16} style={styles.okrCard}>
-              <Text style={styles.okrValue}>8</Text>
+              <Text style={styles.okrValue}>0</Text>
               <Text style={styles.okrLabel}>ADOPTS</Text>
             </BentoCard>
           </View>
           <View style={styles.okrCol}>
             <BentoCard bg={PALETTE.card} shadowBg={PALETTE.yellow} radius={16} style={styles.okrCard}>
-              <Text style={styles.okrValue}>1.2M</Text>
+              <Text style={styles.okrValue}>0</Text>
               <Text style={styles.okrLabel}>DONATED</Text>
             </BentoCard>
           </View>
         </View>
 
         {/* ================= ADMIN CONSOLE (OVERRIDE) ================= */}
-        <View style={styles.sectionHeader}>
-          <Text style={styles.sectionTitle}>ADMIN_CONSOLE</Text>
-          <View style={[styles.authTag, { backgroundColor: PALETTE.coral }]}>
-            <Text style={styles.authText}>AUTH: GRANTED</Text>
-          </View>
-        </View>
+        {user?.role === 'admin' && (
+          <>
+            <View style={styles.sectionHeader}>
+              <Text style={styles.sectionTitle}>ADMIN_CONSOLE</Text>
+              <View style={[styles.authTag, { backgroundColor: PALETTE.coral }]}>
+                <Text style={styles.authText}>AUTH: GRANTED</Text>
+              </View>
+            </View>
 
-        <View style={styles.menuGroup}>
-          <BentoCard bg={PALETTE.card} shadowBg={PALETTE.ink} radius={20} style={styles.menuContainer}>
-            <TouchableOpacity style={styles.menuItem}>
-              <View style={[styles.menuIconBox, { backgroundColor: PALETTE.ink }]}>
-                <Ionicons name="shield" size={16} color="#FFFFFF" />
-              </View>
-              <View style={styles.menuTextWrap}>
-                <Text style={styles.menuTitle}>SYSTEM DASHBOARD</Text>
-                <Text style={styles.menuSub}>/admin/dashboard</Text>
-              </View>
-              <Ionicons name="chevron-forward" size={16} color={PALETTE.ink} />
-            </TouchableOpacity>
+            <View style={styles.menuGroup}>
+              <BentoCard bg={PALETTE.card} shadowBg={PALETTE.ink} radius={20} style={styles.menuContainer}>
+                <TouchableOpacity style={styles.menuItem}>
+                  <View style={[styles.menuIconBox, { backgroundColor: PALETTE.ink }]}>
+                    <Ionicons name="shield" size={16} color="#FFFFFF" />
+                  </View>
+                  <View style={styles.menuTextWrap}>
+                    <Text style={styles.menuTitle}>SYSTEM DASHBOARD</Text>
+                    <Text style={styles.menuSub}>/admin/dashboard</Text>
+                  </View>
+                  <Ionicons name="chevron-forward" size={16} color={PALETTE.ink} />
+                </TouchableOpacity>
 
-            <View style={styles.menuDivider} />
+                <View style={styles.menuDivider} />
 
-            <TouchableOpacity style={styles.menuItem}>
-              <View style={[styles.menuIconBox, { backgroundColor: PALETTE.purple }]}>
-                <Ionicons name="people" size={16} color="#FFFFFF" />
-              </View>
-              <View style={styles.menuTextWrap}>
-                <Text style={styles.menuTitle}>USER MANAGEMENT</Text>
-                <Text style={styles.menuSub}>/admin/users</Text>
-              </View>
-              <Ionicons name="chevron-forward" size={16} color={PALETTE.ink} />
-            </TouchableOpacity>
+                <TouchableOpacity style={styles.menuItem}>
+                  <View style={[styles.menuIconBox, { backgroundColor: PALETTE.purple }]}>
+                    <Ionicons name="people" size={16} color="#FFFFFF" />
+                  </View>
+                  <View style={styles.menuTextWrap}>
+                    <Text style={styles.menuTitle}>USER MANAGEMENT</Text>
+                    <Text style={styles.menuSub}>/admin/users</Text>
+                  </View>
+                  <Ionicons name="chevron-forward" size={16} color={PALETTE.ink} />
+                </TouchableOpacity>
 
-            <View style={styles.menuDivider} />
+                <View style={styles.menuDivider} />
 
-            <TouchableOpacity style={styles.menuItem}>
-              <View style={[styles.menuIconBox, { backgroundColor: PALETTE.teal }]}>
-                <Ionicons name="medical" size={16} color="#FFFFFF" />
-              </View>
-              <View style={styles.menuTextWrap}>
-                <Text style={styles.menuTitle}>VET APPROVALS</Text>
-                <Text style={styles.menuSub}>/admin/doctor/approve</Text>
-              </View>
-              <View style={styles.notifBadge}><Text style={styles.notifText}>3</Text></View>
-              <Ionicons name="chevron-forward" size={16} color={PALETTE.ink} />
-            </TouchableOpacity>
-          </BentoCard>
-        </View>
+                <TouchableOpacity style={styles.menuItem}>
+                  <View style={[styles.menuIconBox, { backgroundColor: PALETTE.teal }]}>
+                    <Ionicons name="medical" size={16} color="#FFFFFF" />
+                  </View>
+                  <View style={styles.menuTextWrap}>
+                    <Text style={styles.menuTitle}>VET APPROVALS</Text>
+                    <Text style={styles.menuSub}>/admin/doctor/approve</Text>
+                  </View>
+                  <View style={styles.notifBadge}><Text style={styles.notifText}>3</Text></View>
+                  <Ionicons name="chevron-forward" size={16} color={PALETTE.ink} />
+                </TouchableOpacity>
+              </BentoCard>
+            </View>
+          </>
+        )}
 
         {/* ================= USER MODULES (PARA ARCHIVE) ================= */}
         <View style={styles.sectionHeader}>
@@ -193,7 +217,7 @@ export default function ProfileScreen() {
         {/* ================= DANGER ZONE ================= */}
         <View style={styles.dangerZoneWrap}>
           <BentoCard bg={PALETTE.paper} shadowBg={PALETTE.coral} radius={20} style={styles.dangerCard}>
-            <TouchableOpacity style={styles.logoutBtn}>
+            <TouchableOpacity style={styles.logoutBtn} onPress={handleLogout}>
               <Ionicons name="power" size={18} color={PALETTE.coral} />
               <Text style={styles.logoutText}>TERMINATE_SESSION</Text>
             </TouchableOpacity>

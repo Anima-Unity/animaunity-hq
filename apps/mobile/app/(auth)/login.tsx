@@ -1,4 +1,3 @@
-// app/(auth)/login.tsx
 import React, { useState } from 'react';
 import { View, Text, StyleSheet, TouchableOpacity, KeyboardAvoidingView, Platform, ScrollView } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
@@ -30,6 +29,9 @@ export default function LoginScreen() {
   };
 
   const handleLogin = async () => {
+    // Kebiri aksi klik jika proses autentikasi sedang berjalan
+    if (isLoading) return;
+
     if (!email || !password) {
       Haptics.notificationAsync(Haptics.NotificationFeedbackType.Warning);
       showModal('SYSTEM HALTED', 'Email dan Password wajib diisi, Commander.', 'warning');
@@ -45,9 +47,6 @@ export default function LoginScreen() {
     } catch (error: any) {
       Haptics.notificationAsync(Haptics.NotificationFeedbackType.Error);
       
-      // Log detail error asli ke Metro Bundler Terminal untuk kemudahan debugging
-      console.error("LOGIN_SCREEN_ERROR_DEBUG:", error);
-
       // Saring pesan error string hasil lemparan dari useAuthStore
       const errorMessage = typeof error === 'string' ? error : 'Gagal terhubung ke server.';
       
@@ -96,6 +95,7 @@ export default function LoginScreen() {
               autoCapitalize="none" 
               value={email}
               onChangeText={setEmail}
+              editable={!isLoading} // Kunci input saat loading
             />
             <BrutalistInput 
               label="ACCESS CODE" 
@@ -104,11 +104,12 @@ export default function LoginScreen() {
               isPassword={true} 
               value={password}
               onChangeText={setPassword}
+              editable={!isLoading} // Kunci input saat loading
             />
           </View>
 
           {/* BUTTONS */}
-          <View style={{ marginBottom: 24 }}>
+          <View style={{ marginBottom: 24, opacity: isLoading ? 0.6 : 1 }}>
             <BentoCard 
               bg={PALETTE.yellow} 
               shadowBg={PALETTE.ink} 
@@ -129,8 +130,14 @@ export default function LoginScreen() {
             <View style={styles.dividerLine} />
           </View>
 
-          <View style={{ marginBottom: 40 }}>
-            <BentoCard bg={PALETTE.card} shadowBg={PALETTE.teal} radius={20} onPress={() => console.log('Login with Google')} style={styles.actionBtnContent}>
+          <View style={{ marginBottom: 40, opacity: isLoading ? 0.6 : 1 }}>
+            <BentoCard 
+              bg={PALETTE.card} 
+              shadowBg={PALETTE.teal} 
+              radius={20} 
+              onPress={() => !isLoading && console.log('Login with Google')} 
+              style={styles.actionBtnContent}
+            >
               <Ionicons name="logo-google" size={20} color={PALETTE.ink} style={{ marginRight: 10 }} />
               <Text style={styles.oauthBtnText}>SIGN IN WITH GOOGLE</Text>
             </BentoCard>
@@ -139,7 +146,7 @@ export default function LoginScreen() {
           {/* FOOTER */}
           <View style={styles.footerSection}>
             <Text style={styles.footerText}>NEW TO THE NETWORK?</Text>
-            <TouchableOpacity style={styles.toggleBtn} onPress={() => router.push('/register')}>
+            <TouchableOpacity style={styles.toggleBtn} onPress={() => router.push('/register')} disabled={isLoading}>
               <Text style={styles.toggleBtnText}>REGISTER HERE</Text>
               <View style={[styles.squiggle, { backgroundColor: PALETTE.coral }]} />
             </TouchableOpacity>
