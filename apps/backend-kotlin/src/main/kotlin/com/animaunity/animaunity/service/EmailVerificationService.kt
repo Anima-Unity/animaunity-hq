@@ -8,6 +8,7 @@ import org.springframework.beans.factory.annotation.Value
 import org.springframework.mail.SimpleMailMessage
 import org.springframework.mail.javamail.JavaMailSender
 import org.springframework.stereotype.Service
+import org.springframework.transaction.annotation.Transactional
 import java.time.LocalDateTime
 import java.time.format.DateTimeFormatter
 import java.util.UUID
@@ -30,7 +31,9 @@ class EmailVerificationService(
         private const val TOKEN_EXPIRY_MINUTES = 60
     }
 
+    @Transactional
     fun generateToken(userId: UUID): String {
+        // Harus transaksional karena ada operasi delete
         tokenRepository.deleteByUserId(userId)
         
         val token = generateSecureToken()
@@ -47,10 +50,17 @@ class EmailVerificationService(
         return token
     }
 
+    @Transactional
     fun sendVerificationEmail(user: User): Result<Unit> {
         return try {
             val token = generateToken(user.id!!)
             val verificationUrl = "$frontendUrl/verify-email/$token"
+            
+            // 🔍 [DEV LOG] - Untuk testing di Termux (Bypass SMTP / Intip Token)
+            println("\n========================================================")
+            println(" [DEV LOG] NEW USER REGISTERED: ${user.email}")
+            println(" [DEV LOG] VERIFICATION TOKEN : $token")
+            println("========================================================\n")
             
             val message = SimpleMailMessage()
             message.from = mailFrom
@@ -61,7 +71,10 @@ class EmailVerificationService(
             mailSender.send(message)
             Result.success(Unit)
         } catch (e: Exception) {
-            Result.failure(e)
+            // Safe Fallback: Kalau SMTP mati, registrasi user tetap sukses di DB.
+            println("\n[SMTP WARNING] Gagal mengirim email ke ${user.email}. Error: ${e.message}")
+            println("[SMTP WARNING] Token tetap digenerate. Gunakan DEV LOG di atas untuk verifikasi manual.\n")
+            Result.success(Unit) 
         }
     }
 
@@ -84,6 +97,7 @@ class EmailVerificationService(
         return Result.success(verificationToken)
     }
 
+    @Transactional
     fun markEmailAsVerified(userId: UUID) {
         val user = userRepository.findById(userId).orElse(null)
         user?.let {
