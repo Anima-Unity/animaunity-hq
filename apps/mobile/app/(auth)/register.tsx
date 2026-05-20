@@ -19,25 +19,37 @@ export default function RegisterScreen() {
   const [passwordConfirm, setPasswordConfirm] = useState('');
 
   const [modalVisible, setModalVisible] = useState(false);
-  const [modalConfig, setModalConfig] = useState({ title: '', message: '', type: 'error' as any });
+  const [modalConfig, setModalConfig] = useState({ 
+    title: '', 
+    message: '', 
+    type: 'error' as 'error' | 'warning' | 'success' | 'info',
+    onCloseAction: null as (() => void) | null 
+  });
 
   const register = useAuthStore((state) => state.register);
   const isLoading = useAuthStore((state) => state.isLoading);
 
-  const showModal = (title: string, message: string, type: any = 'error') => {
-    setModalConfig({ title, message, type });
+  const showModal = (
+    title: string, 
+    message: string, 
+    type: 'error' | 'warning' | 'success' | 'info' = 'error', 
+    onCloseAction: (() => void) | null = null
+  ) => {
+    setModalConfig({ title, message, type, onCloseAction });
     setModalVisible(true);
   };
 
   const handleRegister = async () => {
-    // Proteksi klik jika request sedang berjalan
+    // Proteksi klik spam saat loading
     if (isLoading) return;
 
-    if (!name || !email || !password || !passwordConfirm) {
+    // 1. Validasi Input Dasar
+    if (!name.trim() || !email.trim() || !password || !passwordConfirm) {
       Haptics.notificationAsync(Haptics.NotificationFeedbackType.Warning);
       return showModal('SYSTEM HALTED', 'Semua form registrasi wajib diisi, Rekrut.', 'warning');
     }
 
+    // 2. Validasi Keamanan Password
     if (password !== passwordConfirm) {
       Haptics.notificationAsync(Haptics.NotificationFeedbackType.Warning);
       return showModal('SECURITY ALERT', 'Access Code dan konfirmasi tidak cocok.', 'error');
@@ -46,26 +58,46 @@ export default function RegisterScreen() {
     Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
 
     try {
-      // Hit API via zustand store
-      await register(name, email, password, passwordConfirm);
+      // 3. Eksekusi API
+      const response = await register(name, email, password, passwordConfirm);
       Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
       
-      // Berhasil langsung arahkan ke Dashboard (tabs)
-      router.replace('/(tabs)');
+      // Ambil pesan dari backend atau gunakan default
+      const successMessage = response?.message || 'Registration successful. Please check your email to verify your account.';
+      
+      // 4. Siklus Sukses -> Lempar ke Login
+      showModal(
+        'REGISTRATION SUCCESS', 
+        successMessage, 
+        'success',
+        () => {
+          router.replace('/(auth)/login');
+        }
+      );
     } catch (error: any) {
       Haptics.notificationAsync(Haptics.NotificationFeedbackType.Error);
-      showModal('REGISTRATION FAILED', typeof error === 'string' ? error : 'Gagal terhubung ke server.', 'error');
+      
+      // FIX: Ambil pesan error object dengan benar
+      const errorMessage = error?.message || (typeof error === 'string' ? error : 'Gagal terhubung ke Core Engine.');
+      
+      showModal('REGISTRATION FAILED', errorMessage, 'error');
     }
   };
 
   return (
     <SafeAreaView style={styles.container}>
+      {/* MODAL GLOBAL UI */}
       <BrutalistModal
         visible={modalVisible}
         title={modalConfig.title}
         message={modalConfig.message}
         type={modalConfig.type}
-        onClose={() => setModalVisible(false)}
+        onClose={() => {
+          setModalVisible(false);
+          if (modalConfig.onCloseAction) {
+            modalConfig.onCloseAction();
+          }
+        }}
       />
 
       <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : 'height'} style={{ flex: 1 }}>

@@ -17,7 +17,8 @@ interface AuthState {
   token: string | null;
   isLoading: boolean;
   login: (email: string, password: string) => Promise<void>;
-  register: (name: string, email: string, password: string, passwordConfirmation: string) => Promise<void>;
+  // Mengembalikan Promise<any> agar data response sukses bisa dibaca di UI RegisterScreen
+  register: (name: string, email: string, password: string, passwordConfirmation: string) => Promise<any>;
   logout: () => Promise<void>;
   checkAuth: () => Promise<void>;
 }
@@ -37,7 +38,6 @@ export const useAuthStore = create<AuthState>((set) => ({
       set({ token, user, isLoading: false });
     } catch (error: any) {
       set({ isLoading: false });
-      // Melempar pesan error dari backend atau pesan error system internal
       throw error.response?.data?.message || error.message || 'Gagal terhubung ke server.';
     }
   },
@@ -51,18 +51,24 @@ export const useAuthStore = create<AuthState>((set) => ({
         password,
         password_confirmation: passwordConfirmation,
       });
-      const { token, user } = response.data;
 
-      await SecureStore.setItemAsync('auth_token', token);
-      set({ token, user, isLoading: false });
+      // FIX: Jangan coba-coba ambil token atau set SecureStore di sini!
+      // Response register saat ini tidak memberikan token karena status akun pending verification.
+      
+      set({ isLoading: false });
+      
+      // Kembalikan data response (termasuk message sukses backend) ke UI Screen
+      return response.data; 
     } catch (error: any) {
       set({ isLoading: false });
 
       if (error.response?.data?.errors) {
         const firstKey = Object.keys(error.response.data.errors)[0];
-        throw error.response.data.errors[firstKey][0];
+        throw new Error(error.response.data.errors[firstKey][0]);
       }
-      throw error.response?.data?.message || error.message || 'Gagal terhubung ke server.';
+      
+      // Bungkus dengan instance Error yang konsisten
+      throw new Error(error.response?.data?.message || error.message || 'Gagal terhubung ke server.');
     }
   },
 
