@@ -1,4 +1,3 @@
-// store/useAuthStore.ts
 import { create } from 'zustand';
 import * as SecureStore from 'expo-secure-store';
 import { api } from '@/utils/api';
@@ -12,13 +11,23 @@ interface User {
   created_at: string;
 }
 
+interface ResetPasswordPayload {
+  token: string;
+  new_password: string;
+  new_password_confirmation: string;
+}
+
 interface AuthState {
   user: User | null;
   token: string | null;
   isLoading: boolean;
-  login: (email: string, password: string) => Promise<void>;
-  // Mengembalikan Promise<any> agar data response sukses bisa dibaca di UI RegisterScreen
+  isMfaRequired: boolean;
+  login: (email: string, password: string) => Promise<{ mfaRequired: boolean }>;
+  verifyMfa: (email: string, password: string, mfaCode: string) => Promise<void>;
+  resetMfaState: () => void;
   register: (name: string, email: string, password: string, passwordConfirmation: string) => Promise<any>;
+  forgotPassword: (email: string) => Promise<any>;
+  resetPassword: (payload: ResetPasswordPayload) => Promise<any>;
   logout: () => Promise<void>;
   checkAuth: () => Promise<void>;
 }
@@ -27,19 +36,55 @@ export const useAuthStore = create<AuthState>((set) => ({
   user: null,
   token: null,
   isLoading: false,
+  isMfaRequired: false,
 
   login: async (email, password) => {
-    set({ isLoading: true });
+    set({ isLoading: true, isMfaRequired: false });
     try {
       const response = await api.post('/auth/login', { email, password });
+      
+      // Jika user tidak mengaktifkan MFA, backend langsung return token
+      const { token, user } = response.data;
+      await SecureStore.setItemAsync('auth_token', token);
+      set({ token, user, isLoading: false, isMfaRequired: false });
+      
+      return { mfaRequired: false };
+    } catch (error: any) {
+      set({ isLoading: false });
+      
+      const errorMessage = error.response?.data?.message || error.message || '';
+      if (errorMessage.toLowerCase().includes('mfa code required') || error.response?.status === 428) {
+        set({ isMfaRequired: true });
+        return { mfaRequired: true };
+      }
+      
+      throw errorMessage || 'Gagal terhubung ke server.';
+    }
+  },
+
+  verifyMfa: async (email, password, mfaCode) => {
+    set({ isLoading: true });
+    try {
+      // Mengirimkan full payload: email, password, dan mfa_code sesuai spec backend
+      const response = await api.post('/auth/login', { 
+        email, 
+        password, 
+        mfa_code: mfaCode 
+      });
+      
+      // Response terurai langsung di root object sesuai json yang kamu kirim
       const { token, user } = response.data;
 
       await SecureStore.setItemAsync('auth_token', token);
-      set({ token, user, isLoading: false });
+      set({ token, user, isLoading: false, isMfaRequired: false });
     } catch (error: any) {
       set({ isLoading: false });
-      throw error.response?.data?.message || error.message || 'Gagal terhubung ke server.';
+      throw error.response?.data?.message || error.message || 'Kode MFA tidak valid.';
     }
+  },
+
+  resetMfaState: () => {
+    set({ isMfaRequired: false });
   },
 
   register: async (name, email, password, passwordConfirmation) => {
@@ -51,24 +96,39 @@ export const useAuthStore = create<AuthState>((set) => ({
         password,
         password_confirmation: passwordConfirmation,
       });
-
-      // FIX: Jangan coba-coba ambil token atau set SecureStore di sini!
-      // Response register saat ini tidak memberikan token karena status akun pending verification.
-      
       set({ isLoading: false });
-      
-      // Kembalikan data response (termasuk message sukses backend) ke UI Screen
       return response.data; 
     } catch (error: any) {
       set({ isLoading: false });
-
       if (error.response?.data?.errors) {
         const firstKey = Object.keys(error.response.data.errors)[0];
         throw new Error(error.response.data.errors[firstKey][0]);
       }
-      
-      // Bungkus dengan instance Error yang konsisten
       throw new Error(error.response?.data?.message || error.message || 'Gagal terhubung ke server.');
+    }
+  },
+
+  forgotPassword: async (email) => {
+    set({ isLoading: true });
+    try {
+      const response = await api.post('/auth/password/forgot', { email });
+      set({ isLoading: false });
+      return response.data;
+    } catch (error: any) {
+      set({ isLoading: false });
+      throw new Error(error.response?.data?.message || error.message || 'Gagal mengirim sinyal pemulihan.');
+    }
+  },
+
+  resetPassword: async (payload) => {
+    set({ isLoading: true });
+    try {
+      const response = await api.post('/auth/password/reset', payload);
+      set({ isLoading: false });
+      return response.data;
+    } catch (error: any) {
+      set({ isLoading: false });
+      throw new Error(error.response?.data?.message || error.message || 'Gagal memperbarui access code.');
     }
   },
 
@@ -79,7 +139,7 @@ export const useAuthStore = create<AuthState>((set) => ({
       console.log('Logout API error, cleaning local storage anyway.');
     } finally {
       await SecureStore.deleteItemAsync('auth_token');
-      set({ token: null, user: null });
+      set({ token: null, user: null, isMfaRequired: false });
     }
   },
 

@@ -10,17 +10,19 @@ import { THEME } from '@/constants/Theme';
 import BentoCard from '@/components/ui/BentoCard';
 import BrutalistInput from '@/components/ui/BrutalistInput';
 import BrutalistModal from '@/components/ui/BrutalistModal';
-
 import { useAuthStore } from '@/store/useAuthStore';
 
 export default function LoginScreen() {
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
-  
+  const [mfaCode, setMfaCode] = useState('');
   const [modalVisible, setModalVisible] = useState(false);
   const [modalConfig, setModalConfig] = useState({ title: '', message: '', type: 'error' as any });
-  
+
   const login = useAuthStore((state) => state.login);
+  const verifyMfa = useAuthStore((state) => state.verifyMfa);
+  const isMfaRequired = useAuthStore((state) => state.isMfaRequired);
+  const resetMfaState = useAuthStore((state) => state.resetMfaState);
   const isLoading = useAuthStore((state) => state.isLoading);
 
   const showModal = (title: string, message: string, type: any = 'error') => {
@@ -29,9 +31,29 @@ export default function LoginScreen() {
   };
 
   const handleLogin = async () => {
-    // Kebiri aksi klik jika proses autentikasi sedang berjalan
     if (isLoading) return;
 
+    // 1. JIKA DALAM MODE VERIFIKASI MFA
+    if (isMfaRequired) {
+      if (!mfaCode.trim()) {
+        Haptics.notificationAsync(Haptics.NotificationFeedbackType.Warning);
+        showModal('MFA VERIFICATION', 'Masukkan kode MFA valid terminal Anda.', 'warning');
+        return;
+      }
+      Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
+      try {
+        // Mengirimkan email, password, dan mfaCode sekaligus ke store
+        await verifyMfa(email.trim(), password, mfaCode.trim());
+        Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
+        router.replace('/(tabs)');
+      } catch (error: any) {
+        Haptics.notificationAsync(Haptics.NotificationFeedbackType.Error);
+        showModal('VERIFICATION FAILED', error, 'error');
+      }
+      return;
+    }
+
+    // 2. LOGIN BIASA (STEP 1 / USER TANPA MFA)
     if (!email || !password) {
       Haptics.notificationAsync(Haptics.NotificationFeedbackType.Warning);
       showModal('SYSTEM HALTED', 'Email dan Password wajib diisi, Commander.', 'warning');
@@ -41,22 +63,22 @@ export default function LoginScreen() {
     Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
 
     try {
-      await login(email, password);
-      Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
-      router.replace('/(tabs)');
+      const result = await login(email.trim(), password);
+      if (result.mfaRequired) {
+        Haptics.notificationAsync(Haptics.NotificationFeedbackType.Warning);
+      } else {
+        Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
+        router.replace('/(tabs)');
+      }
     } catch (error: any) {
       Haptics.notificationAsync(Haptics.NotificationFeedbackType.Error);
-      
-      // Saring pesan error string hasil lemparan dari useAuthStore
-      const errorMessage = typeof error === 'string' ? error : 'Gagal terhubung ke server.';
-      
-      showModal('ACCESS DENIED', errorMessage, 'error');
+      showModal('ACCESS DENIED', error, 'error');
     }
   };
 
   return (
     <SafeAreaView style={styles.container}>
-      <BrutalistModal 
+      <BrutalistModal
         visible={modalVisible}
         title={modalConfig.title}
         message={modalConfig.message}
@@ -66,82 +88,126 @@ export default function LoginScreen() {
 
       <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : 'height'} style={{ flex: 1 }}>
         <ScrollView contentContainerStyle={styles.scrollContent} showsVerticalScrollIndicator={false}>
-          
+
           {/* BRANDING */}
           <View style={styles.brandSection}>
             <View style={{ marginBottom: 16, width: 96, height: 96 }}>
-              <BentoCard bg={PALETTE.yellow} shadowBg={PALETTE.coral} radius={32} style={styles.logoBox}>
-                <Ionicons name="key" size={48} color={PALETTE.ink} />
+              <BentoCard bg={isMfaRequired ? PALETTE.coral : PALETTE.yellow} shadowBg={PALETTE.ink} radius={32} style={styles.logoBox}>
+                <Ionicons name={isMfaRequired ? "shield-lock" : "key"} size={48} color={PALETTE.ink} />
               </BentoCard>
             </View>
-            <View style={[styles.sysTag, { transform: [{ rotate: '-4deg' }], backgroundColor: PALETTE.coral }]}>
-              <Text style={styles.sysTagText}>SECURE // GATEWAY</Text>
+            <View style={[styles.sysTag, { transform: [{ rotate: '-4deg' }], backgroundColor: isMfaRequired ? PALETTE.yellow : PALETTE.coral }]}>
+              <Text style={styles.sysTagText}>
+                {isMfaRequired ? 'MFA CHALLENGE // SECURE' : 'SECURE // GATEWAY'}
+              </Text>
             </View>
           </View>
 
           {/* TITLES */}
           <View style={styles.titleSection}>
-            <Text style={styles.headerTitle}>ACCESS NODE</Text>
-            <Text style={styles.headerSub}>AUTHENTICATE RESCUER ID</Text>
+            <Text style={styles.headerTitle}>{isMfaRequired ? '2FA NODE' : 'ACCESS NODE'}</Text>
+            <Text style={styles.headerSub}>
+              {isMfaRequired ? 'ENTER MULTI-FACTOR AUTH CODE' : 'AUTHENTICATE RESCUER ID'}
+            </Text>
           </View>
 
           {/* FORM */}
           <View style={styles.formSection}>
-            <BrutalistInput 
-              label="EMAIL ID" 
-              iconName="mail" 
-              placeholder="operator@anima.org" 
-              keyboardType="email-address" 
-              autoCapitalize="none" 
-              value={email}
-              onChangeText={setEmail}
-              editable={!isLoading} // Kunci input saat loading
-            />
-            <BrutalistInput 
-              label="ACCESS CODE" 
-              iconName="lock-closed" 
-              placeholder="Enter secret code" 
-              isPassword={true} 
-              value={password}
-              onChangeText={setPassword}
-              editable={!isLoading} // Kunci input saat loading
-            />
+            {!isMfaRequired ? (
+              <>
+                <BrutalistInput
+                  label="EMAIL ID"
+                  iconName="mail"
+                  placeholder="operator@anima.org"
+                  keyboardType="email-address"
+                  autoCapitalize="none"
+                  value={email}
+                  onChangeText={setEmail}
+                  editable={!isLoading}
+                />
+                <BrutalistInput
+                  label="ACCESS CODE"
+                  iconName="lock-closed"
+                  placeholder="Enter secret code"
+                  isPassword={true}
+                  value={password}
+                  onChangeText={setPassword}
+                  editable={!isLoading}
+                />
+
+                <TouchableOpacity 
+                  onPress={() => router.push('/forgot-password')} 
+                  disabled={isLoading} 
+                  style={{ alignSelf: 'flex-end', marginTop: -8, marginBottom: 8 }}
+                >
+                  <Text style={{ fontFamily: THEME.font.monoBold, fontSize: 11, color: PALETTE.ink, textDecorationLine: "underline" }}>
+                    RECOVER ACCESS CODE // LUPA?
+                  </Text>
+                </TouchableOpacity>
+              </>
+            ) : (
+              <>
+                <BrutalistInput
+                  label="MFA SECURITY CODE"
+                  iconName="phone-portrait-outline"
+                  placeholder="6-digit Authenticator Code"
+                  keyboardType="number-pad"
+                  autoCapitalize="none"
+                  value={mfaCode}
+                  onChangeText={setMfaCode}
+                  editable={!isLoading}
+                />
+                <TouchableOpacity 
+                  onPress={resetMfaState} 
+                  disabled={isLoading} 
+                  style={{ alignSelf: 'flex-start', marginTop: -8, marginBottom: 8 }}
+                >
+                  <Text style={{ fontFamily: THEME.font.monoBold, fontSize: 11, color: PALETTE.coral, textDecorationLine: "underline" }}>
+                    ← BACK TO PASSWORD NODE
+                  </Text>
+                </TouchableOpacity>
+              </>
+            )}
           </View>
 
           {/* BUTTONS */}
           <View style={{ marginBottom: 24, opacity: isLoading ? 0.6 : 1 }}>
-            <BentoCard 
-              bg={PALETTE.yellow} 
-              shadowBg={PALETTE.ink} 
-              radius={20} 
-              onPress={handleLogin} 
+            <BentoCard
+              bg={isMfaRequired ? PALETTE.coral : PALETTE.yellow}
+              shadowBg={PALETTE.ink}
+              radius={20}
+              onPress={handleLogin}
               style={styles.actionBtnContent}
             >
               <Text style={styles.actionBtnText}>
-                {isLoading ? 'AUTHENTICATING...' : 'AUTHORIZE ACCESS'}
+                {isLoading ? 'VERIFYING...' : isMfaRequired ? 'VERIFY INTEGRITY' : 'AUTHORIZE ACCESS'}
               </Text>
-              {!isLoading && <Ionicons name="log-in" size={24} color={PALETTE.ink} />}
+              {!isLoading && <Ionicons name={isMfaRequired ? "shield-checkmark" : "log-in"} size={24} color={PALETTE.ink} />}
             </BentoCard>
           </View>
 
-          <View style={styles.dividerBox}>
-            <View style={styles.dividerLine} />
-            <Text style={styles.dividerText}>OR</Text>
-            <View style={styles.dividerLine} />
-          </View>
+          {!isMfaRequired && (
+            <>
+              <View style={styles.dividerBox}>
+                <View style={styles.dividerLine} />
+                <Text style={styles.dividerText}>OR</Text>
+                <View style={styles.dividerLine} />
+              </View>
 
-          <View style={{ marginBottom: 40, opacity: isLoading ? 0.6 : 1 }}>
-            <BentoCard 
-              bg={PALETTE.card} 
-              shadowBg={PALETTE.teal} 
-              radius={20} 
-              onPress={() => !isLoading && console.log('Login with Google')} 
-              style={styles.actionBtnContent}
-            >
-              <Ionicons name="logo-google" size={20} color={PALETTE.ink} style={{ marginRight: 10 }} />
-              <Text style={styles.oauthBtnText}>SIGN IN WITH GOOGLE</Text>
-            </BentoCard>
-          </View>
+              <View style={{ marginBottom: 40, opacity: isLoading ? 0.6 : 1 }}>
+                <BentoCard
+                  bg={PALETTE.card}
+                  shadowBg={PALETTE.teal}
+                  radius={20}
+                  onPress={() => !isLoading && console.log('Login with Google')}
+                  style={styles.actionBtnContent}
+                >
+                  <Ionicons name="logo-google" size={20} color={PALETTE.ink} style={{ marginRight: 10 }} />
+                  <Text style={styles.oauthBtnText}>SIGN IN WITH GOOGLE</Text>
+                </BentoCard>
+              </View>
+            </>
+          )}
 
           {/* FOOTER */}
           <View style={styles.footerSection}>
