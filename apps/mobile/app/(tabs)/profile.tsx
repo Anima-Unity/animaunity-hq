@@ -46,6 +46,12 @@ export default function ProfileScreen() {
     }
   };
 
+  // Handler navigasi menuju panel pengaturan eksternal
+  const handleSettingsPress = () => {
+    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+    router.push('/profile/settings');
+  };
+
   return (
     <SafeAreaView style={styles.container}>
       
@@ -55,7 +61,13 @@ export default function ProfileScreen() {
           <Text style={styles.sysTag}>IDENTITY_MATRIX // SECURE</Text>
           <Text style={styles.headerTitle}>SYS_PROFILE</Text>
         </View>
-        <BentoCard bg={PALETTE.card} shadowBg={PALETTE.coral} radius={12} onPress={() => console.log('Settings')} style={styles.settingsBtn}>
+        <BentoCard 
+          bg={PALETTE.card} 
+          shadowBg={PALETTE.coral} 
+          radius={12} 
+          onPress={handleSettingsPress} 
+          style={styles.settingsBtn}
+        >
           <Ionicons name="settings-sharp" size={16} color={PALETTE.ink} />
         </BentoCard>
       </View>
