@@ -27,6 +27,9 @@ dependencies {
 	implementation("org.springframework.boot:spring-boot-starter-validation")
 	implementation("org.springframework.boot:spring-boot-starter-security")
 	implementation("org.springframework.boot:spring-boot-starter-mail")
+	// Google API Client for OAuth2 Token Verification
+implementation("com.google.api-client:google-api-client:2.2.0")
+
 	
   // api docs
   implementation("org.springdoc:springdoc-openapi-starter-webmvc-scalar:2.8.17")

@@ -1,13 +1,16 @@
 package com.animaunity.animaunity.service
 
-import com.animaunity.animaunity.dto.OAuth2UserInfo
 import com.animaunity.animaunity.dto.UserDto
 import com.animaunity.animaunity.model.User
 import com.animaunity.animaunity.repository.UserRepository
+import com.google.api.client.googleapis.auth.oauth2.GoogleIdTokenVerifier
+import com.google.api.client.http.javanet.NetHttpTransport
+import com.google.api.client.json.gson.GsonFactory
 import org.springframework.beans.factory.annotation.Value
 import org.springframework.stereotype.Service
 import org.springframework.transaction.annotation.Transactional
 import java.time.LocalDateTime
+import java.util.Collections
 import java.util.UUID
 
 @Service
@@ -18,28 +21,41 @@ class OAuth2Service(
     private val auditService: AuditService
 ) {
 
-    @Value("\${spring.security.oauth2.client.registration.google.client-id:}")
-    private lateinit var googleClientId: String
+@Value("\${google.client.id}")
+private lateinit var googleClientId: String
+
 
     /**
-     * Process OAuth2 login/registration
+     * Process OAuth2 login strictly via ID Token verification (API / Mobile friendly)
      */
     @Transactional
-    fun processOAuth2Login(
-        provider: String,
-        email: String?,
-        name: String?,
-        oauthId: String
-    ): Result<OAuth2LoginResult> {
+    fun processOAuth2Login(provider: String, idTokenString: String): Result<OAuth2LoginResult> {
         return try {
-            // Find existing user or create new one
-            val user = if (email != null) {
-                userRepository.findByEmail(email) ?: createOAuth2User(provider, email, name, oauthId)
-            } else {
-                return Result.failure(Exception("Email is required for OAuth2 login"))
+            if (provider.lowercase() != "google") {
+                return Result.failure(Exception("Currently only Google OAuth2 is supported via API"))
             }
 
-            // Generate tokens
+            if (googleClientId.isBlank()) {
+                return Result.failure(Exception("Google Client ID is not configured on the server"))
+            }
+
+            // 1. Verifikasi ID Token ke server Google
+            val verifier = GoogleIdTokenVerifier.Builder(NetHttpTransport(), GsonFactory.getDefaultInstance())
+                .setAudience(Collections.singletonList(googleClientId))
+                .build()
+
+            val idToken = verifier.verify(idTokenString) 
+                ?: return Result.failure(Exception("Invalid or expired Google ID token"))
+
+            val payload = idToken.payload
+            val email = payload.email ?: return Result.failure(Exception("Email not provided by Google"))
+            val name = payload["name"] as String?
+            val oauthId = payload.subject // Unique Google User ID
+
+            // 2. Cari di DB atau buat User Baru otomatis
+            val user = userRepository.findByEmail(email) ?: createOAuth2User(provider, email, name, oauthId)
+
+            // 3. Terbitkan JWT Internal Anima Unity
             val token = jwtService.generateToken(user.id!!, user.email, user.role)
             val refreshToken = refreshTokenService.generateRefreshToken(user.id!!)
 
@@ -61,7 +77,7 @@ class OAuth2Service(
                 )
             )
         } catch (e: Exception) {
-            Result.failure(e)
+            Result.failure(Exception("OAuth2 token verification failed: ${e.message}"))
         }
     }
 
@@ -78,42 +94,11 @@ class OAuth2Service(
         val user = User(
             name = name ?: email.substringBefore("@"),
             email = email,
-            password = "OAUTH2_${provider}_${UUID.randomUUID()}", // Placeholder - not used
+            password = "OAUTH2_${provider}_${UUID.randomUUID()}", // Random unguessable password
             role = "user",
-            emailVerifiedAt = LocalDateTime.now() // OAuth2 providers verify email
+            emailVerifiedAt = LocalDateTime.now() // OAuth2 providers inherently verify email
         )
         return userRepository.save(user)
-    }
-
-    /**
-     * Verify Google ID token (basic validation)
-     * Note: In production, use proper token verification with Google OAuth2 API
-     */
-    fun verifyGoogleToken(idToken: String): Result<OAuth2UserInfo> {
-        return try {
-            // Basic JWT parsing - in production use proper verification
-            // For now, return mock data structure
-            // Actual implementation would verify with Google OAuth2 API
-            
-            // This is a placeholder - proper implementation requires:
-            // 1. Verify JWT signature with Google's public keys
-            // 2. Check audience matches our client ID
-            // 3. Check expiration
-            Result.failure(Exception("Google token verification requires proper setup. Use OAuth2 redirect flow instead."))
-        } catch (e: Exception) {
-            Result.failure(e)
-        }
-    }
-
-    /**
-     * Get OAuth2 login URL for redirect-based flow
-     */
-    fun getAuthorizationUrl(provider: String): String {
-        return when (provider.lowercase()) {
-            "google" -> "/oauth2/authorization/google"
-            "apple" -> "/oauth2/authorization/apple"
-            else -> throw IllegalArgumentException("Unsupported provider: $provider")
-        }
     }
 
     data class OAuth2LoginResult(
