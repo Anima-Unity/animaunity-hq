@@ -19,7 +19,7 @@ import java.time.LocalDateTime
 import java.time.format.DateTimeFormatter
 import java.util.UUID
 
-@Tag(name = "Email Verification", description = "Verifikasi dan kirim ulang email konfirmasi")
+@Tag(name = "🔐 Core Auth")
 @RestController
 @RequestMapping("/api/v1/auth/email")
 class EmailVerificationController(
@@ -29,13 +29,13 @@ class EmailVerificationController(
 
     @Operation(
         summary = "Verifikasi email dengan token",
-        description = "Memverifikasi email user menggunakan token yang dikirim ke email. Token berlaku 24 jam."
+        description = "Mengonfirmasi token verifikasi akun pengguna untuk merubah status verifikasi email di database."
     )
     @ApiResponses(
-        ApiResponse(responseCode = "200", description = "Email berhasil diverifikasi",
+        ApiResponse(responseCode = "200", description = "Email sukses terverifikasi",
             content = [Content(mediaType = "application/json", schema = Schema(implementation = EmailVerificationResponse::class))]),
-        ApiResponse(responseCode = "422", description = "Token tidak valid atau sudah expired",
-            content = [Content(mediaType = "application/json", schema = Schema(implementation = Map::class))])
+        ApiResponse(responseCode = "422", description = "Token salah atau masa kadaluwarsa terlampaui",
+            content = [Content(mediaType = "application/json", schema = Schema(implementation = ErrorDetail::class))])
     )
     @PostMapping("/verify")
     fun verifyEmail(@Valid @RequestBody request: VerifyEmailRequest): ResponseEntity<Any> {
@@ -55,7 +55,7 @@ class EmailVerificationController(
                 },
                 onFailure = { error ->
                     val errorResponse = createErrorResponse(
-                        type = "https://animaunity.com/errors/invalid-token",
+                        type = "https://animaunity.id/errors/invalid-token",
                         title = "Invalid Token",
                         status = 422,
                         detail = error.message ?: "Verification failed",
@@ -66,7 +66,7 @@ class EmailVerificationController(
             )
         } catch (e: Exception) {
             val errorResponse = createErrorResponse(
-                type = "https://animaunity.com/errors/verification-failed",
+                type = "https://animaunity.id/errors/verification-failed",
                 title = "Verification Failed",
                 status = 500,
                 detail = e.message ?: "Internal server error",
@@ -78,15 +78,13 @@ class EmailVerificationController(
 
     @Operation(
         summary = "Kirim ulang email verifikasi",
-        description = "Mengirim ulang email verifikasi ke alamat email yang terdaftar. Hanya bisa dilakukan jika email belum terverifikasi."
+        description = "Memancarkan kembali token tautan verifikasi baru ke kotak surat pengguna terdaftar."
     )
     @ApiResponses(
-        ApiResponse(responseCode = "200", description = "Email verifikasi berhasil dikirim",
+        ApiResponse(responseCode = "200", description = "Email pemicu berhasil terkirim",
             content = [Content(mediaType = "application/json", schema = Schema(implementation = ResendVerificationResponse::class))]),
-        ApiResponse(responseCode = "404", description = "User dengan email tersebut tidak ditemukan",
-            content = [Content(mediaType = "application/json", schema = Schema(implementation = Map::class))]),
-        ApiResponse(responseCode = "422", description = "Email sudah terverifikasi sebelumnya",
-            content = [Content(mediaType = "application/json", schema = Schema(implementation = Map::class))])
+        ApiResponse(responseCode = "422", description = "Akun sudah berstatus terverifikasi sebelumnya",
+            content = [Content(mediaType = "application/json", schema = Schema(implementation = ErrorDetail::class))])
     )
     @PostMapping("/resend")
     fun resendVerification(@Valid @RequestBody request: ResendVerificationRequest): ResponseEntity<Any> {
@@ -96,7 +94,7 @@ class EmailVerificationController(
                 onSuccess = { user ->
                     if (user.emailVerifiedAt != null) {
                         val errorResponse = createErrorResponse(
-                            type = "https://animaunity.com/errors/email-already-verified",
+                            type = "https://animaunity.id/errors/email-already-verified",
                             title = "Email Already Verified",
                             status = 422,
                             detail = "Email sudah terverifikasi",
@@ -118,7 +116,7 @@ class EmailVerificationController(
                         },
                         onFailure = { error ->
                             val errorResponse = createErrorResponse(
-                                type = "https://animaunity.com/errors/send-failed",
+                                type = "https://animaunity.id/errors/send-failed",
                                 title = "Failed to Send Email",
                                 status = 500,
                                 detail = error.message ?: "Gagal mengirim email verifikasi",
@@ -141,7 +139,7 @@ class EmailVerificationController(
             )
         } catch (e: Exception) {
             val errorResponse = createErrorResponse(
-                type = "https://animaunity.com/errors/internal-error",
+                type = "https://animaunity.id/errors/internal-error",
                 title = "Internal Server Error",
                 status = 500,
                 detail = e.message ?: "Internal server error",
@@ -152,15 +150,15 @@ class EmailVerificationController(
     }
 
     @Operation(
-        summary = "Cek status verifikasi email",
-        description = "Mengecek apakah email user yang sedang login sudah terverifikasi atau belum.",
+        summary = "Periksa status verifikasi email akun",
+        description = "Mengecek keabsahan stempel waktu verifikasi pengguna login.",
         security = [SecurityRequirement(name = "bearerAuth")]
     )
     @ApiResponses(
-        ApiResponse(responseCode = "200", description = "Status verifikasi berhasil diambil",
+        ApiResponse(responseCode = "200", description = "Data status diambil",
             content = [Content(mediaType = "application/json", schema = Schema(implementation = EmailVerificationResponse::class))]),
-        ApiResponse(responseCode = "401", description = "Token tidak valid atau tidak dikirim",
-            content = [Content(mediaType = "application/json", schema = Schema(implementation = Map::class))])
+        ApiResponse(responseCode = "401", description = "Sesi JWT tidak valid",
+            content = [Content(mediaType = "application/json", schema = Schema(implementation = ErrorDetail::class))])
     )
     @GetMapping("/status")
     fun getVerificationStatus(authentication: Authentication): ResponseEntity<Any> {
@@ -184,7 +182,7 @@ class EmailVerificationController(
                 },
                 onFailure = { error ->
                     val errorResponse = createErrorResponse(
-                        type = "https://animaunity.com/errors/user-not-found",
+                        type = "https://animaunity.id/errors/user-not-found",
                         title = "User Not Found",
                         status = 404,
                         detail = error.message ?: "User tidak ditemukan",
@@ -195,7 +193,7 @@ class EmailVerificationController(
             )
         } catch (e: Exception) {
             val errorResponse = createErrorResponse(
-                type = "https://animaunity.com/errors/unauthorized",
+                type = "https://animaunity.id/errors/unauthorized",
                 title = "Unauthorized",
                 status = 401,
                 detail = "Authentication required",
@@ -211,13 +209,7 @@ class EmailVerificationController(
         status: Int,
         detail: String,
         instance: String
-    ): Map<String, Any> {
-        return mapOf(
-            "type" to type,
-            "title" to title,
-            "status" to status,
-            "detail" to detail,
-            "instance" to instance
-        )
+    ): ErrorDetail {
+        return ErrorDetail(type, title, status, detail, instance)
     }
 }

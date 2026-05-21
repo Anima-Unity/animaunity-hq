@@ -14,7 +14,7 @@ import org.springframework.http.HttpStatus
 import org.springframework.http.ResponseEntity
 import org.springframework.web.bind.annotation.*
 
-@Tag(name = "Password Reset", description = "Lupa password dan reset password via email")
+@Tag(name = "🔐 Core Auth")
 @RestController
 @RequestMapping("/api/v1/auth/password")
 class PasswordResetController(
@@ -23,10 +23,10 @@ class PasswordResetController(
 ) {
 
     @Operation(
-        summary = "Request link reset password",
-        description = "Mengirim link reset password ke email. Selalu return 200 untuk mencegah email enumeration attack."
+        summary = "Minta tautan setel ulang sandi (Forgot Password)",
+        description = "Mengirimkan token pemulihan sandi via email. Selalu mengembalikan HTTP 200 guna memitigasi serangan Email Enumeration."
     )
-    @ApiResponse(responseCode = "200", description = "Jika email terdaftar, link reset telah dikirim",
+    @ApiResponse(responseCode = "200", description = "Proses permintaan berhasil diproses oleh sistem",
         content = [Content(mediaType = "application/json", schema = Schema(implementation = ForgotPasswordResponse::class))])
     @PostMapping("/forgot")
     fun forgotPassword(@Valid @RequestBody request: ForgotPasswordRequest): ResponseEntity<ForgotPasswordResponse> {
@@ -71,20 +71,20 @@ class PasswordResetController(
     }
 
     @Operation(
-        summary = "Reset password dengan token",
-        description = "Mereset password user menggunakan token yang dikirim ke email. Token hanya bisa dipakai sekali."
+        summary = "Eksekusi penyetelan ulang sandi baru",
+        description = "Mengubah password lama pengguna menggunakan kombinasi token pemulihan email terverifikasi."
     )
     @ApiResponses(
-        ApiResponse(responseCode = "200", description = "Password berhasil direset",
+        ApiResponse(responseCode = "200", description = "Kata sandi akun berhasil diperbarui",
             content = [Content(mediaType = "application/json", schema = Schema(implementation = ResetPasswordResponse::class))]),
-        ApiResponse(responseCode = "422", description = "Token tidak valid, expired, atau password tidak cocok",
-            content = [Content(mediaType = "application/json", schema = Schema(implementation = Map::class))])
+        ApiResponse(responseCode = "422", description = "Validasi payload gagal atau token pemulihan kedaluwarsa",
+            content = [Content(mediaType = "application/json", schema = Schema(implementation = ErrorDetail::class))])
     )
     @PostMapping("/reset")
     fun resetPassword(@Valid @RequestBody request: ResetPasswordRequest): ResponseEntity<Any> {
         if (request.newPassword != request.newPasswordConfirmation) {
-            val errorResponse = createErrorResponse(
-                type = "https://animaunity.com/errors/password-mismatch",
+            val errorResponse = ErrorDetail(
+                type = "https://animaunity.id/errors/password-mismatch",
                 title = "Password Mismatch",
                 status = 422,
                 detail = "Password dan konfirmasi password tidak cocok",
@@ -106,8 +106,8 @@ class PasswordResetController(
                     ResponseEntity.ok(response)
                 },
                 onFailure = { error ->
-                    val errorResponse = createErrorResponse(
-                        type = "https://animaunity.com/errors/invalid-token",
+                    val errorResponse = ErrorDetail(
+                        type = "https://animaunity.id/errors/invalid-token",
                         title = "Invalid Token",
                         status = 422,
                         detail = error.message ?: "Token tidak valid atau expired",
@@ -117,8 +117,8 @@ class PasswordResetController(
                 }
             )
         } catch (e: Exception) {
-            val errorResponse = createErrorResponse(
-                type = "https://animaunity.com/errors/internal-error",
+            val errorResponse = ErrorDetail(
+                type = "https://animaunity.id/errors/internal-error",
                 title = "Internal Server Error",
                 status = 500,
                 detail = e.message ?: "Internal server error",
@@ -126,21 +126,5 @@ class PasswordResetController(
             )
             ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR).body(errorResponse)
         }
-    }
-
-    private fun createErrorResponse(
-        type: String,
-        title: String,
-        status: Int,
-        detail: String,
-        instance: String
-    ): Map<String, Any> {
-        return mapOf(
-            "type" to type,
-            "title" to title,
-            "status" to status,
-            "detail" to detail,
-            "instance" to instance
-        )
     }
 }

@@ -6,7 +6,6 @@ import io.swagger.v3.oas.models.OpenAPI
 import io.swagger.v3.oas.models.info.Contact
 import io.swagger.v3.oas.models.info.Info
 import io.swagger.v3.oas.models.info.License
-import io.swagger.v3.oas.models.security.SecurityRequirement
 import io.swagger.v3.oas.models.security.SecurityScheme
 import io.swagger.v3.oas.models.servers.Server
 import org.springdoc.core.models.GroupedOpenApi
@@ -16,14 +15,7 @@ import org.springframework.context.annotation.Configuration
 
 /**
  * OpenAPI Configuration for Anima Unity Backend API.
- *
- * Configures SpringDoc OpenAPI with:
- * - API metadata (title, version, contact, license)
- * - Environment-aware server URLs
- * - JWT Bearer authentication scheme
- * - Grouped API endpoints per domain module
- *
- * Reference: docs/adr/ADR-007-api-documentation-strategy.md
+ * Ref: docs/adr/ADR-007-api-documentation-strategy.md
  */
 @Configuration
 class OpenApiConfig {
@@ -43,85 +35,67 @@ class OpenApiConfig {
     companion object {
         private const val API_VERSION = "1.0.0"
         private const val API_TITLE = "Anima Unity API"
-        private const val API_DESCRIPTION = """
-            **Anima Unity** — Community-based animal adoption and welfare platform.
-            
-            ## Authentication
-            All protected endpoints require a valid JWT Bearer token.
-            Obtain a token via `POST /api/v1/auth/login`.
-            
-            ## Rate Limiting
-            API requests are rate-limited per IP address.
-            Exceeding limits returns `429 Too Many Requests`.
-            
-            ## Versioning
-            Current API version: `v1`. Breaking changes will increment the version.
-            
-            ## Support
-            Contact the backend team at `backend@animaunity.id`.
-        """
         private const val BEARER_AUTH = "bearerAuth"
-        private const val SERVER_LOCAL = "Local Development"
-        private const val SERVER_STAGING = "Staging"
-        private const val SERVER_PRODUCTION = "Production"
         private const val API_BASE = "/api/v1"
+        
+        private val API_DESCRIPTION = """
+            ## 📝 Anima Unity API Ecosystem
+            Selamat datang di dokumentasi API resmi platform **Anima Unity** — Ekosistem digital berbasis komunitas untuk penyelamatan, adopsi, dan manajemen kesejahteraan hewan di Indonesia.
+            
+            ### 🔐 Keamanan & Autentikasi
+            Endpoint terproteksi memerlukan token akses berbentuk **JWT (JSON Web Token) Bearer**. 
+            Langkah autentikasi:
+            1. Kirim kredensial via `POST /api/v1/auth/login`.
+            2. Ambil `token` dari response payload.
+            3. Sertakan token pada header HTTP untuk setiap request yang membutuhkan otorisasi:
+               `Authorization: Bearer <token>`
+            
+            ### 🚫 Pembatasan Akses (Rate Limiting)
+            Aplikasi ini menerapkan pembatasan lalu lintas request per IP Address demi menjaga stabilitas sistem. Jika batas terlampaui, server akan merespons dengan status code `429 Too Many Requests`.
+            
+            ### 🛠️ Standar Skema Error
+            Seluruh kegagalan request (validasi, hak akses, server error) dialirkan melalui satu pintu standar global (`GlobalExceptionHandler`) dan dibungkus menggunakan objek `ErrorResponse`.
+        """.trimIndent()
     }
-
-    // ─────────────────────────────────────────────────────────────
-    // Core OpenAPI Bean
-    // ─────────────────────────────────────────────────────────────
 
     @Bean
     fun openApi(): OpenAPI = OpenAPI()
         .info(apiInfo())
         .servers(environmentServers())
         .components(securityComponents())
-        .addSecurityItem(SecurityRequirement().addList(BEARER_AUTH))
         .externalDocs(
             ExternalDocumentation()
-                .description("Anima Unity API Documentation & ADRs")
+                .description("Anima Unity Architecture Decision Records (ADRs)")
                 .url("https://github.com/Anima-Unity/animaunity-hq/tree/main/docs")
         )
-
-    // ─────────────────────────────────────────────────────────────
-    // API Info
-    // ─────────────────────────────────────────────────────────────
 
     private fun apiInfo(): Info = Info()
         .title(API_TITLE)
         .version(API_VERSION)
-        .description(API_DESCRIPTION.trimIndent())
+        .description(API_DESCRIPTION)
         .contact(
             Contact()
-                .name("Anima Unity Backend Team")
+                .name("Anima Unity Backend Engineering Team")
                 .email("backend@animaunity.id")
                 .url("https://github.com/Anima-Unity")
         )
         .license(
             License()
-                .name("Private — All Rights Reserved")
+                .name("Proprietary — All Rights Reserved")
                 .url("https://animaunity.id")
         )
 
-    // ─────────────────────────────────────────────────────────────
-    // Environment-aware Servers
-    // ─────────────────────────────────────────────────────────────
-
     private fun environmentServers(): List<Server> {
-        val local = Server().url(localBaseUrl).description(SERVER_LOCAL)
-        val staging = Server().url(stagingBaseUrl).description(SERVER_STAGING)
-        val production = Server().url(productionBaseUrl).description(SERVER_PRODUCTION)
+        val local = Server().url(localBaseUrl).description("Local Development Environment")
+        val staging = Server().url(stagingBaseUrl).description("Staging / Pre-Release Validation")
+        val production = Server().url(productionBaseUrl).description("Production Server (Live Traffic)")
 
-        return when (activeProfile) {
+        return when (activeProfile.lowercase()) {
             "production" -> listOf(production)
             "staging"    -> listOf(staging, production)
             else         -> listOf(local, staging, production)
         }
     }
-
-    // ─────────────────────────────────────────────────────────────
-    // Security
-    // ─────────────────────────────────────────────────────────────
 
     private fun securityComponents(): Components = Components()
         .addSecuritySchemes(
@@ -131,62 +105,59 @@ class OpenApiConfig {
                 .scheme("bearer")
                 .bearerFormat("JWT")
                 .description(
-                    "JWT Bearer token. Obtain via `POST /api/v1/auth/login`. " +
-                    "Include in header: `Authorization: Bearer <token>`"
+                    "Masukkan JWT Token Anda. Format: `Bearer <token>`. " +
+                    "Token diperoleh melalui endpoint login."
                 )
         )
 
-    // ─────────────────────────────────────────────────────────────
-    // Grouped APIs — per Domain Module
-    // ─────────────────────────────────────────────────────────────
-
-    /**
-     * Module: Authentication
-     * Covers all auth sub-flows:
-     * - Core: register, login, logout, me, refresh, revoke
-     * - Email Verification: verify, resend, status
-     * - MFA (2FA): setup, verify, status, disable
-     * - Password Reset: request reset link, reset with token
-     */
     @Bean
     fun authApi(): GroupedOpenApi = GroupedOpenApi.builder()
-        .group("authentication")
-        .displayName("🔐 Authentication")
-        .pathsToMatch("$API_BASE/auth/**")
-        .build()
-
-    /**
-     * Module: System
-     * health check, actuator metrics, readiness/liveness probes.
-     */
-    @Bean
-    fun systemApi(): GroupedOpenApi = GroupedOpenApi.builder()
-        .group("system")
-        .displayName("🖥️ System")
+        .group("1-authentication")
+        .displayName("🔐 Core Auth")
         .pathsToMatch(
-            "/health",
-            "/actuator/**"
+            "$API_BASE/auth/register",
+            "$API_BASE/auth/login",
+            "$API_BASE/auth/logout",
+            "$API_BASE/auth/me",
+            "$API_BASE/auth/refresh",
+            "$API_BASE/auth/revoke",
+            "$API_BASE/auth/email/**",
+            "$API_BASE/auth/password/**"
         )
         .build()
 
     @Bean
-    fun auditApi(): GroupedOpenApi = GroupedOpenApi.builder()
-        .group("audit")
-        .displayName("📋 Audit Logs")
-        .pathsToMatch("/api/v1/admin/audit/**")
+    fun mfaApi(): GroupedOpenApi = GroupedOpenApi.builder()
+        .group("2-mfa")
+        .displayName("🛡️ Multi-Factor Auth")
+        .pathsToMatch("$API_BASE/auth/mfa/**")
         .build()
 
     @Bean
     fun sessionApi(): GroupedOpenApi = GroupedOpenApi.builder()
-        .group("sessions")
-        .displayName("🔐 Session Management")
-        .pathsToMatch("/api/v1/auth/sessions/**")
+        .group("3-sessions")
+        .displayName("💻 Session Management")
+        .pathsToMatch("$API_BASE/auth/sessions/**")
         .build()
 
     @Bean
     fun oauth2Api(): GroupedOpenApi = GroupedOpenApi.builder()
-        .group("oauth2")
-        .displayName("🔗 OAuth2 / Social Login")
-        .pathsToMatch("/api/v1/auth/oauth2/**")
+        .group("4-oauth2")
+        .displayName("🔗 Social Logins (OAuth2)")
+        .pathsToMatch("$API_BASE/auth/oauth2/**")
+        .build()
+
+    @Bean
+    fun auditApi(): GroupedOpenApi = GroupedOpenApi.builder()
+        .group("5-audit")
+        .displayName("📋 Enterprise Audit Logs")
+        .pathsToMatch("$API_BASE/admin/audit/**")
+        .build()
+
+    @Bean
+    fun systemApi(): GroupedOpenApi = GroupedOpenApi.builder()
+        .group("6-system")
+        .displayName("🖥️ Infrastructure & Health")
+        .pathsToMatch("/health", "/actuator/**")
         .build()
 }

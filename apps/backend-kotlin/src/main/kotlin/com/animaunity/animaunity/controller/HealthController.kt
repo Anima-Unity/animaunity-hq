@@ -12,20 +12,19 @@ import org.springframework.web.bind.annotation.RestController
 import java.time.Instant
 import javax.sql.DataSource
 
-@Tag(name = "System", description = "Health check dan status service")
+@Tag(name = "🖥️ Infrastructure & Health", description = "Pintu indikator pemantau detak liveness/readiness probe aplikasi")
 @RestController
 class HealthController(
     private val dataSource: DataSource
 ) {
 
     @Operation(
-        summary = "Health check",
-        description = "Mengecek status service dan koneksi database. Digunakan oleh load balancer dan monitoring."
+        summary = "Detak jantung aplikasi (Health Check)",
+        description = "Mengecek status ketersediaan service internal beserta status koneksi database pool. Sering diakses oleh Load Balancer."
     )
     @ApiResponses(
-        ApiResponse(responseCode = "200", description = "Service berjalan normal, database terhubung",
-            content = [Content(mediaType = "application/json", schema = Schema(implementation = Map::class))]),
-        ApiResponse(responseCode = "503", description = "Service degraded, database tidak dapat dihubungi",
+        ApiResponse(responseCode = "200", description = "Sistem sehat dan database terhubung penuh"),
+        ApiResponse(responseCode = "503", description = "Layanan terdegradasi akibat database putus ketersediaan",
             content = [Content(mediaType = "application/json", schema = Schema(implementation = Map::class))])
     )
     @GetMapping("/health")

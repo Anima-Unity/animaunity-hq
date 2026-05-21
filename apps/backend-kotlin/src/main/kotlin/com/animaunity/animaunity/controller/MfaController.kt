@@ -6,6 +6,7 @@ import io.swagger.v3.oas.annotations.Operation
 import io.swagger.v3.oas.annotations.tags.Tag
 import io.swagger.v3.oas.annotations.responses.ApiResponse
 import io.swagger.v3.oas.annotations.responses.ApiResponses
+import io.swagger.v3.oas.annotations.security.SecurityRequirement
 import io.swagger.v3.oas.annotations.media.Content
 import io.swagger.v3.oas.annotations.media.Schema
 import org.springframework.http.HttpStatus
@@ -15,9 +16,10 @@ import org.springframework.web.bind.annotation.*
 import java.time.format.DateTimeFormatter
 import java.util.UUID
 
-@Tag(name = "MFA (2FA)", description = "Two-factor authentication management endpoints")
+@Tag(name = "🛡️ Multi-Factor Auth", description = "Modul pengelolaan pengamanan akun lapis dua memanfaatkan algoritma TOTP Token")
 @RestController
 @RequestMapping("/api/v1/auth/mfa")
+@SecurityRequirement(name = "bearerAuth")
 class MfaController(
     private val mfaService: MfaService
 ) {
@@ -27,14 +29,14 @@ class MfaController(
     }
 
     @Operation(
-        summary = "Setup MFA",
-        description = "Generate MFA secret and QR code for authenticator app setup. Returns secret and QR code URL that can be scanned by Google Authenticator or similar apps."
+        summary = "Inisialisasi Setup MFA",
+        description = "Menerbitkan baris kunci rahasia rahasia beserta string URL QR Code terformat untuk dipindai ke Google Authenticator."
     )
     @ApiResponses(
         value = [
-            ApiResponse(responseCode = "200", description = "MFA secret generated successfully", content = [Content(schema = Schema(hidden = true))]),
-            ApiResponse(responseCode = "401", description = "Unauthorized - valid JWT token required", content = [Content(schema = Schema(hidden = true))]),
-            ApiResponse(responseCode = "500", description = "Internal server error", content = [Content(schema = Schema(hidden = true))])
+            ApiResponse(responseCode = "200", description = "Inisialisasi secret key berhasil", content = [Content(mediaType = "application/json", schema = Schema(implementation = MfaSetupResponse::class))]),
+            ApiResponse(responseCode = "401", description = "Sesi kredensial JWT tidak sah", content = [Content(mediaType = "application/json", schema = Schema(implementation = ErrorDetail::class))]),
+            ApiResponse(responseCode = "500", description = "Internal Server Error", content = [Content(mediaType = "application/json", schema = Schema(implementation = ErrorDetail::class))])
         ]
     )
     @PostMapping("/setup")
@@ -61,24 +63,24 @@ class MfaController(
                 },
                 onFailure = { e ->
                     ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR)
-                        .body(errorMap("https://animaunity.com/errors/mfa-setup-failed", "MFA Setup Failed", 500, e.message ?: "Unknown error", "/api/v1/auth/mfa/setup"))
+                        .body(errorMap("https://animaunity.id/errors/mfa-setup-failed", "MFA Setup Failed", 500, e.message ?: "Unknown error", "/api/v1/auth/mfa/setup"))
                 }
             )
         } catch (e: Exception) {
             ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR)
-                .body(errorMap("https://animaunity.com/errors/mfa-setup-failed", "MFA Setup Failed", 500, e.message ?: "Unknown error", "/api/v1/auth/mfa/setup"))
+                .body(errorMap("https://animaunity.id/errors/mfa-setup-failed", "MFA Setup Failed", 500, e.message ?: "Unknown error", "/api/v1/auth/mfa/setup"))
         }
     }
 
     @Operation(
-        summary = "Verify and enable MFA",
-        description = "Verify MFA code from authenticator app and enable 2FA for the user account."
+        summary = "Verifikasi & Aktifkan status 2FA",
+        description = "Memvalidasi kebenaran kode TOTP isian pengguna untuk meresmikan pengaktifan proteksi MFA."
     )
     @ApiResponses(
         value = [
-            ApiResponse(responseCode = "200", description = "MFA verified and enabled successfully", content = [Content(schema = Schema(hidden = true))]),
-            ApiResponse(responseCode = "401", description = "Invalid MFA code", content = [Content(schema = Schema(hidden = true))]),
-            ApiResponse(responseCode = "500", description = "Internal server error", content = [Content(schema = Schema(hidden = true))])
+            ApiResponse(responseCode = "200", description = "Fitur MFA resmi aktif melindungi akun", content = [Content(mediaType = "application/json", schema = Schema(implementation = MfaVerifyResponse::class))]),
+            ApiResponse(responseCode = "401", description = "Kode TOTP salah atau tidak sinkron", content = [Content(mediaType = "application/json", schema = Schema(implementation = ErrorDetail::class))]),
+            ApiResponse(responseCode = "500", description = "Internal Server Error", content = [Content(mediaType = "application/json", schema = Schema(implementation = ErrorDetail::class))])
         ]
     )
     @PostMapping("/verify")
@@ -103,24 +105,23 @@ class MfaController(
                 },
                 onFailure = { e ->
                     ResponseEntity.status(HttpStatus.UNAUTHORIZED)
-                        .body(errorMap("https://animaunity.com/errors/invalid-mfa-code", "Invalid MFA Code", 401, e.message ?: "Invalid code", "/api/v1/auth/mfa/verify"))
+                        .body(errorMap("https://animaunity.id/errors/invalid-mfa-code", "Invalid MFA Code", 401, e.message ?: "Invalid code", "/api/v1/auth/mfa/verify"))
                 }
             )
         } catch (e: Exception) {
             ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR)
-                .body(errorMap("https://animaunity.com/errors/mfa-verify-failed", "MFA Verify Failed", 500, e.message ?: "Unknown error", "/api/v1/auth/mfa/verify"))
+                .body(errorMap("https://animaunity.id/errors/mfa-verify-failed", "MFA Verify Failed", 500, e.message ?: "Unknown error", "/api/v1/auth/mfa/verify"))
         }
     }
 
     @Operation(
-        summary = "Get MFA status",
-        description = "Check whether MFA is enabled and verified for the current user."
+        summary = "Cek Status Keaktifan MFA akun",
+        description = "Memeriksa apakah akun bersangkutan saat ini sedang berada dalam perlindungan MFA keharusan input OTP."
     )
     @ApiResponses(
         value = [
-            ApiResponse(responseCode = "200", description = "MFA status retrieved successfully", content = [Content(schema = Schema(hidden = true))]),
-            ApiResponse(responseCode = "401", description = "Unauthorized - valid JWT token required", content = [Content(schema = Schema(hidden = true))]),
-            ApiResponse(responseCode = "500", description = "Internal server error", content = [Content(schema = Schema(hidden = true))])
+            ApiResponse(responseCode = "200", description = "Data status terambil", content = [Content(mediaType = "application/json", schema = Schema(implementation = MfaStatusResponse::class))]),
+            ApiResponse(responseCode = "401", description = "Sesi tidak sah", content = [Content(mediaType = "application/json", schema = Schema(implementation = ErrorDetail::class))])
         ]
     )
     @GetMapping("/status")
@@ -142,19 +143,18 @@ class MfaController(
             ))
         } catch (e: Exception) {
             ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR)
-                .body(errorMap("https://animaunity.com/errors/mfa-status-failed", "MFA Status Failed", 500, e.message ?: "Unknown error", "/api/v1/auth/mfa/status"))
+                .body(errorMap("https://animaunity.id/errors/mfa-status-failed", "MFA Status Failed", 500, e.message ?: "Unknown error", "/api/v1/auth/mfa/status"))
         }
     }
 
     @Operation(
-        summary = "Disable MFA",
-        description = "Disable 2FA for the user account. Requires valid MFA code for verification."
+        summary = "Deaktivasi fitur perlindungan MFA",
+        description = "Melepas pengamanan ekstra TOTP akun dengan menyertakan kode validasi OTP konfirmasi penutupan."
     )
     @ApiResponses(
         value = [
-            ApiResponse(responseCode = "200", description = "MFA disabled successfully", content = [Content(schema = Schema(hidden = true))]),
-            ApiResponse(responseCode = "401", description = "Invalid MFA code", content = [Content(schema = Schema(hidden = true))]),
-            ApiResponse(responseCode = "500", description = "Internal server error", content = [Content(schema = Schema(hidden = true))])
+            ApiResponse(responseCode = "200", description = "Fitur MFA sukses dimatikan"),
+            ApiResponse(responseCode = "401", description = "Otorisasi kode OTP salah", content = [Content(mediaType = "application/json", schema = Schema(implementation = ErrorDetail::class))])
         ]
     )
     @PostMapping("/disable")
@@ -176,22 +176,16 @@ class MfaController(
                 },
                 onFailure = { e ->
                     ResponseEntity.status(HttpStatus.UNAUTHORIZED)
-                        .body(errorMap("https://animaunity.com/errors/invalid-mfa-code", "Invalid MFA Code", 401, e.message ?: "Invalid code", "/api/v1/auth/mfa/disable"))
+                        .body(errorMap("https://animaunity.id/errors/invalid-mfa-code", "Invalid MFA Code", 401, e.message ?: "Invalid code", "/api/v1/auth/mfa/disable"))
                 }
             )
         } catch (e: Exception) {
             ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR)
-                .body(errorMap("https://animaunity.com/errors/mfa-disable-failed", "MFA Disable Failed", 500, e.message ?: "Unknown error", "/api/v1/auth/mfa/disable"))
+                .body(errorMap("https://animaunity.id/errors/mfa-disable-failed", "MFA Disable Failed", 500, e.message ?: "Unknown error", "/api/v1/auth/mfa/disable"))
         }
     }
 
-    private fun errorMap(type: String, title: String, status: Int, detail: String, instance: String): Map<String, Any> {
-        return mapOf(
-            "type" to type,
-            "title" to title,
-            "status" to status,
-            "detail" to detail,
-            "instance" to instance
-        )
+    private fun errorMap(type: String, title: String, status: Int, detail: String, instance: String): ErrorDetail {
+        return ErrorDetail(type, title, status, detail, instance)
     }
 }

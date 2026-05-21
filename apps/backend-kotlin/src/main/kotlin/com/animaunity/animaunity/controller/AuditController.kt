@@ -1,11 +1,14 @@
 package com.animaunity.animaunity.controller
 
+import com.animaunity.animaunity.dto.AuditLogDto
+import com.animaunity.animaunity.dto.ErrorDetail
 import com.animaunity.animaunity.model.AuditLog
 import com.animaunity.animaunity.service.AuditService
 import io.swagger.v3.oas.annotations.Operation
 import io.swagger.v3.oas.annotations.tags.Tag
 import io.swagger.v3.oas.annotations.responses.ApiResponse
 import io.swagger.v3.oas.annotations.responses.ApiResponses
+import io.swagger.v3.oas.annotations.security.SecurityRequirement
 import io.swagger.v3.oas.annotations.media.Content
 import io.swagger.v3.oas.annotations.media.Schema
 import org.springframework.data.domain.Page
@@ -16,25 +19,26 @@ import org.springframework.security.core.Authentication
 import org.springframework.web.bind.annotation.*
 import java.util.UUID
 
-@Tag(name = "Audit Logs", description = "Audit logging and event tracking endpoints")
+@Tag(name = "📋 Enterprise Audit Logs", description = "Audit logging and event tracking endpoints")
 @RestController
 @RequestMapping("/api/v1/admin/audit")
+@SecurityRequirement(name = "bearerAuth")
 class AuditController(
     private val auditService: AuditService
 ) {
 
     @Operation(
-        summary = "Get audit logs",
-        description = "Retrieve audit logs with optional filtering. Requires admin role."
+        summary = "Ambil jejak audit berseri (Paged)",
+        description = "Mendapatkan log pelacakan peristiwa sensitif dengan kriteria filter opsional. Membutuhkan role Admin perusahaan."
     )
     @ApiResponses(
         value = [
-            ApiResponse(responseCode = "200", description = "Audit logs retrieved successfully", content = [Content(schema = Schema(hidden = true))]),
-            ApiResponse(responseCode = "401", description = "Unauthorized", content = [Content(schema = Schema(hidden = true))]),
-            ApiResponse(responseCode = "403", description = "Forbidden - admin access required", content = [Content(schema = Schema(hidden = true))])
+            ApiResponse(responseCode = "200", description = "Jejak audit berhasil ditarik", content = [Content(mediaType = "application/json", schema = Schema(implementation = AuditLogDto::class))]),
+            ApiResponse(responseCode = "401", description = "Kredensial JWT salah", content = [Content(mediaType = "application/json", schema = Schema(implementation = ErrorDetail::class))]),
+            ApiResponse(responseCode = "403", description = "Akses ditolak, butuh hak khusus admin", content = [Content(mediaType = "application/json", schema = Schema(implementation = ErrorDetail::class))])
         ]
     )
-    @GetMapping("/logs")
+    @GetMapping("")
     fun getAuditLogs(
         @RequestParam(defaultValue = "0") page: Int,
         @RequestParam(defaultValue = "20") size: Int,

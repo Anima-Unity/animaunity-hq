@@ -9,7 +9,6 @@ import io.swagger.v3.oas.annotations.tags.Tag
 import io.swagger.v3.oas.annotations.security.SecurityRequirement
 import io.swagger.v3.oas.annotations.media.Content
 import io.swagger.v3.oas.annotations.media.Schema
-import io.swagger.v3.oas.annotations.parameters.RequestBody as ApiRequestBody
 import jakarta.validation.Valid
 import org.springframework.http.HttpStatus
 import org.springframework.http.ResponseEntity
@@ -17,7 +16,7 @@ import org.springframework.security.core.Authentication
 import org.springframework.web.bind.annotation.*
 import java.util.UUID
 
-@Tag(name = "Authentication", description = "Register, login, logout, dan profil user")
+@Tag(name = "🔐 Core Auth", description = "Kumpulan API Endpoint untuk mengelola daur hidup autentikasi pengguna (Registrasi, Sesi Login, Logout, dan Profil Sesi)")
 @RestController
 @RequestMapping("/api/v1/auth")
 class AuthController(
@@ -25,14 +24,20 @@ class AuthController(
 ) {
 
     @Operation(
-        summary = "Register user baru",
-        description = "Mendaftarkan user baru ke sistem. Email harus unik dan belum terdaftar sebelumnya."
+        summary = "Mendaftarkan pendaftaran pengguna baru (Register)",
+        description = "Menerima payload user baru dan mendaftarkannya ke dalam database. Alamat email yang dikirimkan wajib bersifat unik (belum pernah terdaftar)."
     )
     @ApiResponses(
-        ApiResponse(responseCode = "200", description = "Registrasi berhasil",
-            content = [Content(mediaType = "application/json", schema = Schema(implementation = Any::class))]),
-        ApiResponse(responseCode = "422", description = "Validasi gagal atau email sudah terdaftar",
-            content = [Content(mediaType = "application/json", schema = Schema(implementation = ErrorResponse::class))])
+        ApiResponse(
+            responseCode = "200", 
+            description = "Akun pengguna berhasil dibuat",
+            content = [Content(mediaType = "application/json", schema = Schema(implementation = AuthResponse::class))]
+        ),
+        ApiResponse(
+            responseCode = "422", 
+            description = "Validasi data gagal atau email konflik karena telah digunakan",
+            content = [Content(mediaType = "application/json", schema = Schema(implementation = ErrorResponse::class))]
+        )
     )
     @PostMapping("/register")
     fun register(@Valid @RequestBody request: RegisterRequest): ResponseEntity<Any> {
@@ -52,14 +57,20 @@ class AuthController(
     }
 
     @Operation(
-        summary = "Login user",
-        description = "Login menggunakan email dan password. Mengembalikan access token dan refresh token."
+        summary = "Melakukan autentikasi kredensial (Login)",
+        description = "Memasukkan pasangan email dan password. Jika akun telah dilindungi Multi-Factor Authentication (MFA), Anda wajib mengirimkan parameter mfa_code."
     )
     @ApiResponses(
-        ApiResponse(responseCode = "200", description = "Login berhasil, token dikembalikan",
-            content = [Content(mediaType = "application/json", schema = Schema(implementation = Any::class))]),
-        ApiResponse(responseCode = "401", description = "Email atau password salah",
-            content = [Content(mediaType = "application/json", schema = Schema(implementation = ErrorResponse::class))])
+        ApiResponse(
+            responseCode = "200", 
+            description = "Proses otentikasi berhasil, token keamanan diterbitkan",
+            content = [Content(mediaType = "application/json", schema = Schema(implementation = AuthResponse::class))]
+        ),
+        ApiResponse(
+            responseCode = "401", 
+            description = "Kredensial login tidak sah (Email atau password keliru)",
+            content = [Content(mediaType = "application/json", schema = Schema(implementation = ErrorResponse::class))]
+        )
     )
     @PostMapping("/login")
     fun login(@Valid @RequestBody request: LoginRequest): ResponseEntity<Any> {
@@ -79,15 +90,21 @@ class AuthController(
     }
 
     @Operation(
-        summary = "Ambil data user yang sedang login",
-        description = "Mengembalikan data profil user berdasarkan JWT token yang dikirim.",
+        summary = "Mendapatkan detail profil pengguna saat ini (Me)",
+        description = "Mengambil data detail identitas user berdasarkan kredensial token JWT yang disisipkan dalam otorisasi header.",
         security = [SecurityRequirement(name = "bearerAuth")]
     )
     @ApiResponses(
-        ApiResponse(responseCode = "200", description = "Data user berhasil diambil",
-            content = [Content(mediaType = "application/json", schema = Schema(implementation = Any::class))]),
-        ApiResponse(responseCode = "401", description = "Token tidak valid atau expired",
-            content = [Content(mediaType = "application/json", schema = Schema(implementation = ErrorResponse::class))])
+        ApiResponse(
+            responseCode = "200", 
+            description = "Data profil berhasil ditemukan dan diturunkan",
+            content = [Content(mediaType = "application/json", schema = Schema(implementation = AuthResponse::class))]
+        ),
+        ApiResponse(
+            responseCode = "401", 
+            description = "Token akses kedaluwarsa, tidak valid, atau tidak disertakan",
+            content = [Content(mediaType = "application/json", schema = Schema(implementation = ErrorResponse::class))]
+        )
     )
     @GetMapping("/me")
     fun getCurrentUser(authentication: Authentication): ResponseEntity<Any> {
@@ -108,11 +125,21 @@ class AuthController(
     }
 
     @Operation(
-        summary = "Logout user",
-        description = "Stateless logout. JWT dihandle di sisi client dengan menghapus token.",
+        summary = "Mengakhiri sesi autentikasi (Logout)",
+        description = "Melakukan proses penghancuran sesi token di sisi client aplikasi. Sesi JWT akan dianggap tidak sah.",
         security = [SecurityRequirement(name = "bearerAuth")]
     )
-    @ApiResponse(responseCode = "200", description = "Logout berhasil")
+    @ApiResponses(
+        ApiResponse(
+            responseCode = "200", 
+            description = "Penghapusan token berhasil diproses"
+        ),
+        ApiResponse(
+            responseCode = "401", 
+            description = "Operasi ditolak karena token tidak teridentifikasi",
+            content = [Content(mediaType = "application/json", schema = Schema(implementation = ErrorResponse::class))]
+        )
+    )
     @PostMapping("/logout")
     fun logout(): ResponseEntity<Map<String, String>> {
         return ResponseEntity.ok(mapOf("message" to "Logged out successfully"))

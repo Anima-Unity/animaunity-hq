@@ -30,12 +30,44 @@ class SecurityConfig(
             .sessionManagement { it.sessionCreationPolicy(SessionCreationPolicy.STATELESS) }
             .authorizeHttpRequests { auth ->
                 auth
+                    // Dispatcher & Error Whitelisting
                     .dispatcherTypeMatchers(DispatcherType.ERROR).permitAll()
                     .requestMatchers("/error").permitAll()
-                    .requestMatchers("/api/v1/auth/register", "/api/v1/auth/login", "/api/v1/auth/refresh", "/api/v1/auth/revoke", "/api/v1/auth/email/verify", "/api/v1/auth/email/resend", "/api/v1/auth/password/**", "/api/v1/auth/oauth2/**").permitAll()
                     
-                    .requestMatchers("/actuator/**", "/", "/health", "/docs/**", "/v3/api-docs/**", "/swagger-ui/**").permitAll()
-                    .requestMatchers("/api/v1/auth/mfa/**", "/api/v1/auth/me", "/api/v1/auth/logout").authenticated()
+                    // Public Authentication Endpoints
+                    .requestMatchers(
+                        "/api/v1/auth/register", 
+                        "/api/v1/auth/login", 
+                        "/api/v1/auth/refresh", 
+                        "/api/v1/auth/revoke", 
+                        "/api/v1/auth/email/verify", 
+                        "/api/v1/auth/email/resend", 
+                        "/api/v1/auth/password/**", 
+                        "/api/v1/auth/oauth2/**"
+                    ).permitAll()
+                    
+                    // Public System Metrics & Automated API Open Documentation (Scalar / SpringDoc)
+                    .requestMatchers(
+                        "/",
+                        "/health", 
+                        "/actuator/**", 
+                        "/docs/**", 
+                        "/v3/api-docs/**", 
+                        "/swagger-ui/**"
+                    ).permitAll()
+                    
+                    // Protected Authentication & Session Management Operations
+                    .requestMatchers(
+                        "/api/v1/auth/mfa/**", 
+                        "/api/v1/auth/me", 
+                        "/api/v1/auth/logout",
+                        "/api/v1/auth/sessions/**"
+                    ).authenticated()
+                    
+                    // Protected Administration & Audit Route
+                    .requestMatchers("/api/v1/admin/audit/**").authenticated()
+                    
+                    // Fallback Global Security Rule
                     .anyRequest().authenticated()
             }
             .addFilterBefore(rateLimitFilter, UsernamePasswordAuthenticationFilter::class.java)

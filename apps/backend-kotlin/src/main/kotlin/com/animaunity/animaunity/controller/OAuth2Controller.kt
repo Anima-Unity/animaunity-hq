@@ -11,7 +11,7 @@ import io.swagger.v3.oas.annotations.media.Schema
 import org.springframework.http.ResponseEntity
 import org.springframework.web.bind.annotation.*
 
-@Tag(name = "OAuth2 / Social Login", description = "OAuth2 social login endpoint for Mobile API")
+@Tag(name = "🔗 Social Logins (OAuth2)", description = "Pintu gerbang autentikasi instan terintegrasi dengan pihak ketiga (Mobile API)")
 @RestController
 @RequestMapping("/api/v1/auth/oauth2")
 class OAuth2Controller(
@@ -19,14 +19,14 @@ class OAuth2Controller(
 ) {
 
     @Operation(
-        summary = "Login with OAuth2 ID Token",
-        description = "Authenticate user via Google ID Token retrieved natively from the frontend SDK"
+        summary = "Otentikasi via OAuth2 ID Token",
+        description = "Menerima kiriman Google ID Token mentah dari hasil pemrosesan native SDK aplikasi Mobile Client."
     )
     @ApiResponses(
         value = [
-            ApiResponse(responseCode = "200", description = "OAuth2 login successful", content = [Content(schema = Schema(hidden = true))]),
-            ApiResponse(responseCode = "400", description = "Invalid request or missing id_token", content = [Content(schema = Schema(hidden = true))]),
-            ApiResponse(responseCode = "401", description = "OAuth2 authentication failed (Invalid Token)", content = [Content(schema = Schema(hidden = true))])
+            ApiResponse(responseCode = "200", description = "Proses login sosial berhasil dijalankan", content = [Content(mediaType = "application/json", schema = Schema(implementation = OAuth2Response::class))]),
+            ApiResponse(responseCode = "400", description = "Request malformed atau id_token absen", content = [Content(mediaType = "application/json", schema = Schema(implementation = ErrorDetail::class))]),
+            ApiResponse(responseCode = "401", description = "Kredensial token sosial cacat atau kedaluwarsa", content = [Content(mediaType = "application/json", schema = Schema(implementation = ErrorDetail::class))])
         ]
     )
     @PostMapping("/login")

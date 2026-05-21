@@ -17,7 +17,7 @@ import org.springframework.http.ResponseEntity
 import org.springframework.web.bind.annotation.*
 import java.util.UUID
 
-@Tag(name = "Token Management", description = "Refresh dan revoke JWT access token")
+@Tag(name = "🔐 Core Auth")
 @RestController
 @RequestMapping("/api/v1/auth")
 class RefreshTokenController(
@@ -27,14 +27,14 @@ class RefreshTokenController(
 ) {
 
     @Operation(
-        summary = "Refresh access token",
-        description = "Mendapatkan access token baru menggunakan refresh token yang masih valid."
+        summary = "Segarkan token akses kedaluwarsa (Refresh Token)",
+        description = "Menukarkan objek Refresh Token yang valid untuk mendapatkan JWT Access Token baru agar sesi tetap terjaga."
     )
     @ApiResponses(
-        ApiResponse(responseCode = "200", description = "Token baru berhasil digenerate",
+        ApiResponse(responseCode = "200", description = "Sesi token baru berhasil diterbitkan",
             content = [Content(mediaType = "application/json", schema = Schema(implementation = RefreshTokenResponse::class))]),
-        ApiResponse(responseCode = "401", description = "Refresh token tidak valid atau sudah expired",
-            content = [Content(mediaType = "application/json", schema = Schema(implementation = Map::class))])
+        ApiResponse(responseCode = "401", description = "Refresh token cacat, kedaluwarsa, atau tidak sah",
+            content = [Content(mediaType = "application/json", schema = Schema(implementation = TokenErrorResponse::class))])
     )
     @PostMapping("/refresh")
     fun refreshToken(@Valid @RequestBody request: RefreshTokenRequest): ResponseEntity<Any> {
@@ -69,8 +69,8 @@ class RefreshTokenController(
                     ResponseEntity.ok(response)
                 },
                 onFailure = { error ->
-                    val errorResponse = createErrorResponse(
-                        type = "https://animaunity.com/errors/invalid-token",
+                    val errorResponse = TokenErrorResponse(
+                        type = "https://animaunity.id/errors/unauthorized",
                         title = "Invalid Refresh Token",
                         status = 401,
                         detail = error.message ?: "Refresh token invalid or expired",
@@ -80,8 +80,8 @@ class RefreshTokenController(
                 }
             )
         } catch (e: Exception) {
-            val errorResponse = createErrorResponse(
-                type = "https://animaunity.com/errors/internal-error",
+            val errorResponse = TokenErrorResponse(
+                type = "https://animaunity.id/errors/internal-error",
                 title = "Internal Server Error",
                 status = 500,
                 detail = e.message ?: "Internal server error",
@@ -92,14 +92,15 @@ class RefreshTokenController(
     }
 
     @Operation(
-        summary = "Revoke refresh token",
-        description = "Mencabut refresh token agar tidak bisa digunakan lagi. Gunakan saat logout permanen.",
+        summary = "Batalkan status hak akses token (Revoke)",
+        description = "Mencabut dan menghancurkan validitas objek refresh token agar tidak dapat dipergunakan kembali.",
         security = [SecurityRequirement(name = "bearerAuth")]
     )
     @ApiResponses(
-        ApiResponse(responseCode = "200", description = "Token berhasil direvoke"),
-        ApiResponse(responseCode = "400", description = "Token tidak ditemukan atau sudah direvoke",
-            content = [Content(mediaType = "application/json", schema = Schema(implementation = Map::class))])
+        ApiResponse(responseCode = "200", description = "Token berhasil dimusnahkan secara permanen",
+            content = [Content(mediaType = "application/json", schema = Schema(implementation = RefreshTokenResponse::class))]),
+        ApiResponse(responseCode = "400", description = "Permintaan ditolak, token tidak dikenali",
+            content = [Content(mediaType = "application/json", schema = Schema(implementation = TokenErrorResponse::class))])
     )
     @PostMapping("/revoke")
     fun revokeToken(@Valid @RequestBody request: RefreshTokenRequest): ResponseEntity<Any> {
@@ -123,8 +124,8 @@ class RefreshTokenController(
                     ResponseEntity.ok(response)
                 },
                 onFailure = { error ->
-                    val errorResponse = createErrorResponse(
-                        type = "https://animaunity.com/errors/invalid-token",
+                    val errorResponse = TokenErrorResponse(
+                        type = "https://animaunity.id/errors/bad-request",
                         title = "Invalid Token",
                         status = 400,
                         detail = error.message ?: "Failed to revoke token",
@@ -134,8 +135,8 @@ class RefreshTokenController(
                 }
             )
         } catch (e: Exception) {
-            val errorResponse = createErrorResponse(
-                type = "https://animaunity.com/errors/internal-error",
+            val errorResponse = TokenErrorResponse(
+                type = "https://animaunity.id/errors/internal-error",
                 title = "Internal Server Error",
                 status = 500,
                 detail = e.message ?: "Internal server error",
@@ -146,24 +147,7 @@ class RefreshTokenController(
     }
 
     private fun extractUserIdFromToken(token: String): UUID {
-        // Use the service directly instead of reflection
         val refreshToken = refreshTokenService.findByToken(token)
         return refreshToken?.userId ?: UUID.randomUUID()
-    }
-
-    private fun createErrorResponse(
-        type: String,
-        title: String,
-        status: Int,
-        detail: String,
-        instance: String
-    ): Map<String, Any> {
-        return mapOf(
-            "type" to type,
-            "title" to title,
-            "status" to status,
-            "detail" to detail,
-            "instance" to instance
-        )
     }
 }
