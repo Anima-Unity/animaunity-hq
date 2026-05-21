@@ -16,7 +16,7 @@ import org.springframework.web.bind.annotation.*
 import java.time.format.DateTimeFormatter
 import java.util.UUID
 
-@Tag(name = "🛡️ Multi-Factor Auth", description = "Modul pengelolaan pengamanan akun lapis dua memanfaatkan algoritma TOTP Token")
+@Tag(name = "3. 🛡️ Account Security & Recovery", description = "Modul pengelolaan pengamanan akun lapis dua memanfaatkan algoritma TOTP Token")
 @RestController
 @RequestMapping("/api/v1/auth/mfa")
 @SecurityRequirement(name = "bearerAuth")
@@ -45,21 +45,22 @@ class MfaController(
             val userId = authentication.principal.toString()
             val uuid = UUID.fromString(userId)
             val result = mfaService.generateMfaSecret(uuid)
-            
+
             result.fold(
                 onSuccess = { mfaToken ->
                     val qrCodeUrl = "otpauth://totp/$MFA_ISSUER:${userId}?secret=${mfaToken.secret}&issuer=$MFA_ISSUER"
-                    ResponseEntity.ok(mapOf(
-                        "data" to mapOf(
-                            "secret" to mfaToken.secret,
-                            "qr_code_url" to qrCodeUrl,
-                            "enabled" to false
+                    val response = MfaSetupResponse(
+                        data = MfaSetupData(
+                            secret = mfaToken.secret,
+                            qrCodeUrl = qrCodeUrl,
+                            enabled = false
                         ),
-                        "meta" to mapOf(
-                            "timestamp" to mfaService.getCurrentTimestamp(),
-                            "version" to "1.0"
+                        meta = MetaResponse(
+                            timestamp = mfaService.getCurrentTimestamp(),
+                            version = "1.0"
                         )
-                    ))
+                    )
+                    ResponseEntity.ok(response)
                 },
                 onFailure = { e ->
                     ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR)
@@ -89,19 +90,20 @@ class MfaController(
             val userId = authentication.principal.toString()
             val uuid = UUID.fromString(userId)
             val result = mfaService.verifyAndEnableMfa(uuid, request.code)
-            
+
             result.fold(
                 onSuccess = { mfaToken ->
-                    ResponseEntity.ok(mapOf(
-                        "data" to mapOf(
-                            "enabled" to mfaToken.enabled,
-                            "verified_at" to mfaToken.verifiedAt?.format(DateTimeFormatter.ISO_DATE_TIME)
+                    val response = MfaVerifyResponse(
+                        data = MfaVerifyData(
+                            enabled = mfaToken.enabled,
+                            verifiedAt = mfaToken.verifiedAt?.format(DateTimeFormatter.ISO_DATE_TIME)
                         ),
-                        "meta" to mapOf(
-                            "timestamp" to mfaService.getCurrentTimestamp(),
-                            "version" to "1.0"
+                        meta = MetaResponse(
+                            timestamp = mfaService.getCurrentTimestamp(),
+                            version = "1.0"
                         )
-                    ))
+                    )
+                    ResponseEntity.ok(response)
                 },
                 onFailure = { e ->
                     ResponseEntity.status(HttpStatus.UNAUTHORIZED)
@@ -121,7 +123,8 @@ class MfaController(
     @ApiResponses(
         value = [
             ApiResponse(responseCode = "200", description = "Data status terambil", content = [Content(mediaType = "application/json", schema = Schema(implementation = MfaStatusResponse::class))]),
-            ApiResponse(responseCode = "401", description = "Sesi tidak sah", content = [Content(mediaType = "application/json", schema = Schema(implementation = ErrorDetail::class))])
+            ApiResponse(responseCode = "401", description = "Sesi tidak sah", content = [Content(mediaType = "application/json", schema = Schema(implementation = ErrorDetail::class))]),
+            ApiResponse(responseCode = "500", description = "Internal Server Error", content = [Content(mediaType = "application/json", schema = Schema(implementation = ErrorDetail::class))])
         ]
     )
     @GetMapping("/status")
@@ -130,17 +133,18 @@ class MfaController(
             val userId = authentication.principal.toString()
             val uuid = UUID.fromString(userId)
             val enabled = mfaService.getMfaStatus(uuid)
-            
-            ResponseEntity.ok(mapOf(
-                "data" to mapOf(
-                    "enabled" to enabled,
-                    "verified" to enabled
+
+            val response = MfaStatusResponse(
+                data = MfaStatusData(
+                    enabled = enabled,
+                    verified = enabled
                 ),
-                "meta" to mapOf(
-                    "timestamp" to mfaService.getCurrentTimestamp(),
-                    "version" to "1.0"
+                meta = MetaResponse(
+                    timestamp = mfaService.getCurrentTimestamp(),
+                    version = "1.0"
                 )
-            ))
+            )
+            ResponseEntity.ok(response)
         } catch (e: Exception) {
             ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR)
                 .body(errorMap("https://animaunity.id/errors/mfa-status-failed", "MFA Status Failed", 500, e.message ?: "Unknown error", "/api/v1/auth/mfa/status"))
@@ -153,8 +157,9 @@ class MfaController(
     )
     @ApiResponses(
         value = [
-            ApiResponse(responseCode = "200", description = "Fitur MFA sukses dimatikan"),
-            ApiResponse(responseCode = "401", description = "Otorisasi kode OTP salah", content = [Content(mediaType = "application/json", schema = Schema(implementation = ErrorDetail::class))])
+            ApiResponse(responseCode = "200", description = "Fitur MFA sukses dimatikan", content = [Content(mediaType = "application/json", schema = Schema(implementation = MfaDisableResponse::class))]),
+            ApiResponse(responseCode = "401", description = "Otorisasi kode OTP salah", content = [Content(mediaType = "application/json", schema = Schema(implementation = ErrorDetail::class))]),
+            ApiResponse(responseCode = "500", description = "Internal Server Error", content = [Content(mediaType = "application/json", schema = Schema(implementation = ErrorDetail::class))])
         ]
     )
     @PostMapping("/disable")
@@ -163,16 +168,17 @@ class MfaController(
             val userId = authentication.principal.toString()
             val uuid = UUID.fromString(userId)
             val result = mfaService.disableMfa(uuid, request.code)
-            
+
             result.fold(
                 onSuccess = {
-                    ResponseEntity.ok(mapOf(
-                        "data" to mapOf("enabled" to false),
-                        "meta" to mapOf(
-                            "timestamp" to mfaService.getCurrentTimestamp(),
-                            "version" to "1.0"
+                    val response = MfaDisableResponse(
+                        data = MfaDisableData(enabled = false),
+                        meta = MetaResponse(
+                            timestamp = mfaService.getCurrentTimestamp(),
+                            version = "1.0"
                         )
-                    ))
+                    )
+                    ResponseEntity.ok(response)
                 },
                 onFailure = { e ->
                     ResponseEntity.status(HttpStatus.UNAUTHORIZED)

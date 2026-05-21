@@ -2,7 +2,6 @@ package com.animaunity.animaunity.dto
 
 import com.fasterxml.jackson.annotation.JsonProperty
 import io.swagger.v3.oas.annotations.media.Schema
-import jakarta.validation.constraints.NotBlank
 
 @Schema(description = "Payload inisialisasi MFA (Tidak membutuhkan parameter, diidentifikasi lewat JWT Session)")
 class SetupMfaRequest
@@ -26,7 +25,7 @@ data class MfaSetupResponse(
     @JsonProperty("data")
     @field:Schema(description = "Detail payload data inisialisasi MFA")
     val data: MfaSetupData?,
-    
+
     @JsonProperty("meta")
     @field:Schema(description = "Metadata informasi API")
     val meta: MetaResponse?
@@ -37,11 +36,11 @@ data class MfaSetupData(
     @JsonProperty("secret")
     @field:Schema(description = "Secret key format Base32 untuk dimasukkan manual jika kamera bermasalah", example = "ORSXG5BRGIZTINJWG4======")
     val secret: String,
-    
+
     @JsonProperty("qr_code_url")
     @field:Schema(name = "qr_code_url", description = "Tautan string URL skema QR Code otpauth untuk di-generate menjadi gambar", example = "otpauth://totp/AnimaUnity:akhmad.fauzi@animaunity.id?secret=ORSXG...")
     val qrCodeUrl: String,
-    
+
     @JsonProperty("enabled")
     @field:Schema(description = "Status aktifasi awal fitur", example = "false")
     val enabled: Boolean = false
@@ -52,7 +51,7 @@ data class MfaVerifyResponse(
     @JsonProperty("data")
     @field:Schema(description = "Payload data hasil verifikasi")
     val data: MfaVerifyData?,
-    
+
     @JsonProperty("meta")
     @field:Schema(description = "Metadata informasi API")
     val meta: MetaResponse?
@@ -63,7 +62,7 @@ data class MfaVerifyData(
     @JsonProperty("enabled")
     @field:Schema(description = "Menandakan status perlindungan akun saat ini sudah aktif", example = "true")
     val enabled: Boolean,
-    
+
     @JsonProperty("verified_at")
     @field:Schema(name = "verified_at", description = "Stempel waktu pemrosesan verifikasi (ISO-8601 format)", example = "2026-05-21T15:20:00Z", nullable = true)
     val verifiedAt: String?
@@ -74,7 +73,7 @@ data class MfaStatusResponse(
     @JsonProperty("data")
     @field:Schema(description = "Payload informasi pemeriksaan status perlindungan")
     val data: MfaStatusData?,
-    
+
     @JsonProperty("meta")
     @field:Schema(description = "Metadata informasi API")
     val meta: MetaResponse?
@@ -85,8 +84,26 @@ data class MfaStatusData(
     @JsonProperty("enabled")
     @field:Schema(description = "Apakah akun ini sudah mewajibkan input OTP saat login", example = "true")
     val enabled: Boolean,
-    
+
     @JsonProperty("verified")
     @field:Schema(description = "Apakah sesi koneksi saat ini sudah melewati verifikasi OTP", example = "true")
     val verified: Boolean
+)
+
+@Schema(description = "Respons sukses penonaktifan fitur perlindungan MFA")
+data class MfaDisableResponse(
+    @JsonProperty("data")
+    @field:Schema(description = "Payload data pasca deaktivasi")
+    val data: MfaDisableData?,
+
+    @JsonProperty("meta")
+    @field:Schema(description = "Metadata informasi API")
+    val meta: MetaResponse?
+)
+
+@Schema(description = "Payload detail data penonaktifan MFA")
+data class MfaDisableData(
+    @JsonProperty("enabled")
+    @field:Schema(description = "Menandakan status keaktifan fitur perlindungan terkini", example = "false")
+    val enabled: Boolean = false
 )

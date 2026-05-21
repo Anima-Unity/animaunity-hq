@@ -61,7 +61,8 @@ class SecurityConfig(
                         "/api/v1/auth/mfa/**", 
                         "/api/v1/auth/me", 
                         "/api/v1/auth/logout",
-                        "/api/v1/auth/sessions/**"
+                        "/api/v1/auth/sessions/**",
+                        "/api/v1/auth/mfa/**"
                     ).authenticated()
                     
                     // Protected Administration & Audit Route
