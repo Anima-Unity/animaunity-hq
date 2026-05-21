@@ -1,3 +1,4 @@
+// file: apps/mobile/app/_layout.tsx
 import { Stack, useRouter, useSegments, useRootNavigationState } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
 import { useEffect, useState } from 'react';
@@ -18,6 +19,8 @@ export default function RootLayout() {
   
   const checkAuth = useAuthStore((state) => state.checkAuth);
   const token = useAuthStore((state) => state.token);
+  const mfaEnabled = useAuthStore((state) => state.mfaEnabled);   // Flag status enabled dari backend
+  const mfaVerified = useAuthStore((state) => state.mfaVerified); // Flag status verified dari backend
   
   const router = useRouter();
   const segments = useSegments();
@@ -48,23 +51,34 @@ export default function RootLayout() {
   useEffect(() => {
     if (!appIsReady || (!fontsLoaded && !fontError) || !rootNavigationState?.key) return;
 
-    // Tentukan batasan zona publik (Hanya Onboarding dan Auth Gate)
     const inAuthGroup = segments[0] === '(auth)';
     const inOnboarding = segments.length === 0 || segments[0] === 'index';
-    const isPublicZone = inAuthGroup || inOnboarding;
+    
+    // ✅ FIX: Deteksi spesifik dan whitelist halaman mfa-setup, mfa-verify, dan mfa-disable
+    const isAtMfaPage = 
+      segments[1] === 'mfa-setup' || 
+      segments[1] === 'mfa-verify' || 
+      segments[1] === 'mfa-disable';
 
     if (token) {
-      // STATE: AUTHENTICATED
-      // Jika sudah login, user DILARANG ke area public (login/onboarding).
-      // Jika nekat ke sana, kunci mereka ke dalam dashboard tabs.
-      if (isPublicZone) {
-        router.replace('/(tabs)');
-        return; 
+      // KONDISI A: MFA SUDAH AKTIF TAPI BELUM VERIFIKASI OTP DI SESI INI
+      if (mfaEnabled && !mfaVerified) {
+        if (!isAtMfaPage) {
+          router.replace('/(auth)/mfa-setup'); 
+          return;
+        }
+      } else {
+        // KONDISI B: MFA MATI ATAU MFA SUDAH AKTIF & LOLOS VERIFIKASI
+        // Jangan tendang user jika mereka berniat masuk halaman MFA secara sukarela dari profil
+        const isAtOutsideAuthPage = inAuthGroup && !isAtMfaPage;
+        if (inOnboarding || isAtOutsideAuthPage) {
+          router.replace('/(tabs)');
+          return; 
+        }
       }
-      // Jika mereka pergi ke /vet, /report/create, /shelters, BIARKAN LOLOS karena mereka punya token valid!
     } else {
-      // STATE: UNAUTHENTICATED
-      // Jika belum login, user DILARANG masuk area selain public zone.
+      // KONDISI C: BELUM LOGIN (UNAUTHENTICATED)
+      const isPublicZone = inAuthGroup || inOnboarding;
       if (!isPublicZone) {
         router.replace('/');
         return; 
@@ -73,7 +87,7 @@ export default function RootLayout() {
     
     // Lepas Splash Screen hanya saat posisi rute sudah aman
     SplashScreen.hideAsync();
-  }, [appIsReady, fontsLoaded, fontError, token, rootNavigationState?.key, segments]);
+  }, [appIsReady, fontsLoaded, fontError, token, mfaEnabled, mfaVerified, rootNavigationState?.key, segments]);
 
   if (!appIsReady || (!fontsLoaded && !fontError)) return null;
 
@@ -84,7 +98,7 @@ export default function RootLayout() {
         {/* PUBLIC ZONES */}
         <Stack.Screen name="index" />
         <Stack.Screen name="(auth)" />
-        {/* PROTECTED ZONES (Termasuk rute mandiri di luar folder tabs) */}
+        {/* PROTECTED ZONES */}
         <Stack.Screen name="(tabs)" />
       </Stack>
     </>

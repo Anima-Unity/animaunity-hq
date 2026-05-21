@@ -42,13 +42,14 @@ export default function LoginScreen() {
       }
       Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
       try {
-        // Mengirimkan email, password, dan mfaCode sekaligus ke store
         await verifyMfa(email.trim(), password, mfaCode.trim());
         Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
         router.replace('/(tabs)');
       } catch (error: any) {
         Haptics.notificationAsync(Haptics.NotificationFeedbackType.Error);
-        showModal('VERIFICATION FAILED', error, 'error');
+        // ✅ AMAN: Ekstrak string message agar tidak melempar objek mentah
+        const errMsg = error?.message || String(error) || "MFA token verification failed.";
+        showModal('VERIFICATION FAILED', errMsg, 'error');
       }
       return;
     }
@@ -64,7 +65,7 @@ export default function LoginScreen() {
 
     try {
       const result = await login(email.trim(), password);
-      if (result.mfaRequired) {
+      if (result?.mfaRequired) {
         Haptics.notificationAsync(Haptics.NotificationFeedbackType.Warning);
       } else {
         Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
@@ -72,7 +73,9 @@ export default function LoginScreen() {
       }
     } catch (error: any) {
       Haptics.notificationAsync(Haptics.NotificationFeedbackType.Error);
-      showModal('ACCESS DENIED', error, 'error');
+      // ✅ AMAN: Ekstrak string message agar tidak melempar objek mentah
+      const errMsg = error?.message || String(error) || "Invalid credentials or node access rejected.";
+      showModal('ACCESS DENIED', errMsg, 'error');
     }
   };
 

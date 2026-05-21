@@ -1,3 +1,4 @@
+// app/(tabs)/profile.tsx
 import React from 'react';
 import { View, Text, StyleSheet, ScrollView, Image, TouchableOpacity, Dimensions } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
@@ -18,6 +19,9 @@ const { width } = Dimensions.get('window');
 export default function ProfileScreen() {
   const user = useAuthStore((state) => state.user);
   const logout = useAuthStore((state) => state.logout);
+  
+  // Ambil state MFA dari core store lo
+  const mfaEnabled = useAuthStore((state) => state.mfaEnabled);
 
   const handleLogout = async () => {
     Haptics.notificationAsync(Haptics.NotificationFeedbackType.Warning);
@@ -26,6 +30,19 @@ export default function ProfileScreen() {
       router.replace('/(auth)/login');
     } catch (error) {
       console.error("LOGOUT_ERROR:", error);
+    }
+  };
+
+  // Handler navigasi ketika menu MFA ditekan (Sesuai State Akun)
+  const handleMfaMenuPress = () => {
+    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+    
+    if (mfaEnabled) {
+      // 🔓 Jalur absolut resmi menuju mfa-disable di dalam grup (auth)
+      router.push('/(auth)/mfa-disable'); 
+    } else {
+      // 🔐 Jalur absolut resmi menuju mfa-setup di dalam grup (auth)
+      router.push('/(auth)/mfa-setup');
     }
   };
 
@@ -175,6 +192,23 @@ export default function ProfileScreen() {
 
         <View style={styles.menuGroup}>
           <BentoCard bg={PALETTE.card} shadowBg={PALETTE.ink} radius={20} style={styles.menuContainer}>
+            
+            {/* TWO-FACTOR AUTH (MFA) ROW */}
+            <TouchableOpacity style={styles.menuItem} onPress={handleMfaMenuPress}>
+              <View style={[styles.menuIconBox, { backgroundColor: mfaEnabled ? PALETTE.green : PALETTE.yellow }]}>
+                <Ionicons name={mfaEnabled ? "shield-checkmark" : "shield-outline"} size={16} color={mfaEnabled ? "#FFFFFF" : PALETTE.ink} />
+              </View>
+              <View style={styles.menuTextWrap}>
+                <Text style={styles.menuTitle}>TWO-FACTOR AUTH (MFA)</Text>
+                <Text style={[styles.menuSub, { color: mfaEnabled ? PALETTE.green : PALETTE.gray }]}>
+                  {mfaEnabled ? 'STATUS: ACTIVE // SECURED' : 'STATUS: UNPROTECTED // TAP TO SETUP'}
+                </Text>
+              </View>
+              <Ionicons name="chevron-forward" size={16} color={PALETTE.ink} />
+            </TouchableOpacity>
+
+            <View style={styles.menuDivider} />
+
             <TouchableOpacity style={styles.menuItem}>
               <View style={[styles.menuIconBox, { backgroundColor: PALETTE.yellow }]}>
                 <Ionicons name="calendar" size={16} color={PALETTE.ink} />
@@ -229,56 +263,40 @@ export default function ProfileScreen() {
   );
 }
 
-// ─────────────────────────────────────────────────────────────────────────────
-// STYLES 
-// ─────────────────────────────────────────────────────────────────────────────
 const styles = StyleSheet.create({
   container: { flex: 1, backgroundColor: PALETTE.paper },
   scrollContent: { padding: 16, paddingBottom: 140 },
-
-  // --- HEADER ---
   header: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', paddingHorizontal: 16, paddingTop: 8, paddingBottom: 16 },
   headerTitleWrap: { flex: 1 },
   sysTag: { fontFamily: THEME.font.monoBold, fontSize: 9, color: PALETTE.purple, letterSpacing: 1, marginBottom: 2 },
   headerTitle: { fontFamily: THEME.font.bold, fontSize: 24, color: PALETTE.ink, letterSpacing: -0.5 },
   settingsBtn: { width: 40, height: 40, justifyContent: 'center', alignItems: 'center' },
-
-  // --- HERO CARD ---
   heroWrap: { marginBottom: 24 },
   heroCard: { padding: 20 },
   heroTop: { flexDirection: 'row', alignItems: 'center', marginBottom: 16 },
   avatarWrap: { width: 64, height: 64, borderRadius: 16, borderWidth: 2, borderColor: '#FFFFFF', backgroundColor: PALETTE.card, marginRight: 16 },
   avatar: { width: '100%', height: '100%', borderRadius: 14 },
   statusDot: { position: 'absolute', bottom: -4, right: -4, width: 14, height: 14, borderRadius: 7, borderWidth: 2, borderColor: PALETTE.ink },
-  
   heroInfo: { flex: 1 },
   userName: { fontFamily: THEME.font.bold, fontSize: 20, color: '#FFFFFF', letterSpacing: 0.5, marginBottom: 4 },
   userRole: { fontFamily: THEME.font.monoBold, fontSize: 10, color: PALETTE.teal, letterSpacing: 1, marginBottom: 8 },
   badgeRow: { flexDirection: 'row', gap: 8 },
   microBadge: { paddingHorizontal: 6, paddingVertical: 2, borderRadius: 4 },
   microBadgeText: { fontFamily: THEME.font.monoBold, fontSize: 8, color: '#FFFFFF', letterSpacing: 0.5 },
-  
   heroDivider: { height: 1, backgroundColor: '#FFFFFF', opacity: 0.2, marginBottom: 12 },
-  
   heroMeta: { flexDirection: 'row', justifyContent: 'space-between' },
   metaCol: { flexDirection: 'row', alignItems: 'center' },
   metaText: { fontFamily: THEME.font.monoBold, fontSize: 9, color: '#FFFFFF', opacity: 0.8, marginLeft: 6, letterSpacing: 1 },
-
-  // --- SECTION HEADERS ---
   sectionHeader: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 12, marginTop: 8 },
   sectionTitle: { fontFamily: THEME.font.monoBold, color: PALETTE.ink, fontSize: 12, letterSpacing: 1 },
   sectionLink: { fontFamily: THEME.font.monoBold, color: PALETTE.teal, fontSize: 10 },
   authTag: { paddingHorizontal: 6, paddingVertical: 2, borderRadius: 4, borderWidth: 1, borderColor: PALETTE.ink },
   authText: { fontFamily: THEME.font.monoBold, fontSize: 8, color: '#FFFFFF', letterSpacing: 0.5 },
-
-  // --- OKR GRID ---
   okrGrid: { flexDirection: 'row', gap: 12, marginBottom: 28 },
   okrCol: { flex: 1 },
   okrCard: { paddingVertical: 16, alignItems: 'center', justifyContent: 'center' },
   okrValue: { fontFamily: THEME.font.bold, fontSize: 20, color: PALETTE.ink, marginBottom: 4 },
   okrLabel: { fontFamily: THEME.font.monoBold, fontSize: 9, color: PALETTE.gray, letterSpacing: 1 },
-
-  // --- MENU LISTS ---
   menuGroup: { marginBottom: 24 },
   menuContainer: { padding: 8 },
   menuItem: { flexDirection: 'row', alignItems: 'center', padding: 12 },
@@ -289,8 +307,6 @@ const styles = StyleSheet.create({
   menuDivider: { height: 1, backgroundColor: PALETTE.ink, opacity: 0.1, marginHorizontal: 12 },
   notifBadge: { backgroundColor: PALETTE.coral, paddingHorizontal: 6, paddingVertical: 2, borderRadius: 10, marginRight: 8 },
   notifText: { fontFamily: THEME.font.monoBold, fontSize: 10, color: '#FFFFFF' },
-
-  // --- DANGER ZONE ---
   dangerZoneWrap: { marginBottom: 32 },
   dangerCard: { padding: 0, overflow: 'hidden', borderWidth: 2, borderColor: PALETTE.coral },
   logoutBtn: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', paddingVertical: 16 },
