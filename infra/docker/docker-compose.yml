@@ -17,5 +17,20 @@ services:
       timeout: 5s
       retries: 5
 
+  redis:
+    image: redis:alpine
+    container_name: anima-redis
+    restart: unless-stopped
+    ports:
+      - "6379:6379"
+
+  mailhog:
+    image: mailhog/mailhog:latest
+    container_name: anima-mailhog
+    restart: unless-stopped
+    ports:
+      - "1025:1025" # Port SMTP untuk kirim email
+      - "8025:8025" # Port HTTP untuk dashboard MailHog
+
 volumes:
   postgres_data:

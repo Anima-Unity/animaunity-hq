@@ -24,8 +24,9 @@ class EmailVerificationService(
     @Value("\${app.frontend-url:https://animaunity.com}")
     lateinit var frontendUrl: String
 
-    @Value("\${spring.mail.username:noreply@animaunity.com}")
+    @Value("\${app.mail.from:noreply@animaunity.com}")
     lateinit var mailFrom: String
+
 
     companion object {
         private const val TOKEN_EXPIRY_MINUTES = 60
