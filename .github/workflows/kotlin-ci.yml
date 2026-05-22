@@ -12,6 +12,11 @@ on:
       - staging
       - main
 
+# Membatalkan build yang sedang berjalan jika ada push baru pada PR/branch yang sama
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
 jobs:
   build-and-test:
     name: Build and Test
@@ -21,7 +26,6 @@ jobs:
       pull-requests: write
       issues: write
 
-    # Tambah ini
     services:
       postgres:
         image: postgres:16
@@ -47,15 +51,11 @@ jobs:
           java-version: '21'
           distribution: 'temurin'
 
-      - name: Cache Gradle dependencies
-        uses: actions/cache@v4
+      # Menggunakan official Gradle action untuk manajemen cache & state yang lebih cerdas
+      - name: Setup Gradle
+        uses: gradle/actions/setup-gradle@v4
         with:
-          path: |
-            ~/.gradle/caches
-            ~/.gradle/wrapper
-          key: ${{ runner.os }}-gradle-${{ hashFiles('**/*.gradle*', '**/gradle-wrapper.properties') }}
-          restore-keys: |
-            ${{ runner.os }}-gradle-
+          gradle-version: wrapper
 
       - name: Grant execute permission for gradlew
         working-directory: apps/backend-kotlin
@@ -63,15 +63,16 @@ jobs:
 
       - name: Compile Kotlin
         working-directory: apps/backend-kotlin
-        run: ./gradlew compileKotlin --no-daemon
+        run: ./gradlew compileKotlin
 
+      # BUG FIXED: Menghapus '|| true'. Sekarang CI akan gagal jika ada unit/integration test yang gagal.
       - name: Run tests
         working-directory: apps/backend-kotlin
         env:
           SPRING_DATASOURCE_URL: jdbc:postgresql://localhost:5432/anima_unity
           SPRING_DATASOURCE_USERNAME: postgres
           SPRING_DATASOURCE_PASSWORD: postgres
-        run: ./gradlew test --no-daemon || true
+        run: ./gradlew test
 
       - name: Upload test reports
         if: always()
@@ -91,8 +92,7 @@ jobs:
           SPRING_DATASOURCE_PASSWORD: postgres
         run: |
           ./gradlew bootRun \
-            --args='--spring.profiles.active=development' \
-            --no-daemon &
+            --args='--spring.profiles.active=development' &
           echo "Waiting for app to start..."
           for i in {1..30}; do
             curl -s http://localhost:8080/health && break
