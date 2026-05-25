@@ -238,5 +238,39 @@ export const useAuthStore = create<AuthState>((set) => ({
       throw new Error(error.response?.data?.message || error.message || 'Gagal mengirim ulang email verifikasi.');
     }
   },
+  
+  // 8. FORGOT PASSWORD FLOW
+  forgotPassword: async (email: string) => {
+    set({ isLoading: true });
+    try {
+      // Nembak endpoint POST /api/v1/auth/password/forgot
+      const response = await api.post('/auth/password/forgot', { email });
+      set({ isLoading: false });
+      return response.data;
+    } catch (error: any) {
+      set({ isLoading: false });
+      // Karena backend di set selalu balikin 200 (mencegah enumerasi),
+      // catch block ini cuma jalan kalau server bener-bener mati/timeout
+      throw new Error(error.response?.data?.message || error.message || 'Gagal menghubungi server.');
+    }
+  },
+
+  // 9. RESET PASSWORD FLOW
+  resetPassword: async (payload: { token: string; new_password: string; new_password_confirmation: string }) => {
+    set({ isLoading: true });
+    try {
+      // Nembak endpoint POST /api/v1/auth/password/reset
+      const response = await api.post('/auth/password/reset', payload);
+      set({ isLoading: false });
+      return response.data;
+    } catch (error: any) {
+      set({ isLoading: false });
+      // Menangkap error 422 Unprocessable Entity dari controller
+      if (error.response?.data?.detail) {
+        throw new Error(error.response.data.detail);
+      }
+      throw new Error(error.response?.data?.message || error.message || 'Gagal mengeksekusi override password.');
+    }
+  },
 
 }));

@@ -27,7 +27,8 @@ class PasswordResetService(
     @Value("\${app.frontend-url:https://animaunity.com}")
     lateinit var frontendUrl: String
 
-    @Value("\${spring.mail.username:noreply@animaunity.com}")
+    // Disamakan dengan EmailVerificationService agar tidak error auth SMTP
+    @Value("\${app.mail.from:noreply@animaunity.com}")
     lateinit var mailFrom: String
 
     companion object {
@@ -53,31 +54,41 @@ class PasswordResetService(
     }
 
     fun sendResetEmail(user: User): Result<Unit> {
-        // 1. Generate token terpisah dari pengiriman email agar tersimpan ke DB duluan
         val token = generateToken(user.id!!)
-        val resetUrl = "$frontendUrl/reset-password/$token"
+        
+        // 🔍 [DEV LOG] - Langsung cetak token ke konsol Termux lo
+        println("\n========================================================")
+        println(" [DEV LOG] PASSWORD RESET REQUEST FOR: ${user.email}")
+        println(" [DEV LOG] RESET TOKEN (OTP)         : $token")
+        println("========================================================\n")
         
         return try {
             val message = SimpleMailMessage()
             message.from = mailFrom
             message.setTo(user.email)
             message.subject = "Reset Password - AnimaUnity"
-            message.text = buildEmailText(user.name, resetUrl)
+            message.text = buildEmailText(user.name, token)
             
             mailSender.send(message)
+            println("[DEV LOG] Email OTP sukses terkirim ke MailHog!")
             Result.success(Unit)
         } catch (e: Exception) {
-            // Safe fallback: jika SMTP fail, proses database tidak di-rollback
-            // Token tetap valid di DB untuk keperluan pengujian lokal
+            // 🚨 Buka kedok error SMTP-nya di sini biar lo tau masalahnya apa
+            println("\n[SMTP ERROR] Gagal mengirim email ke MailHog!")
+            println("[SMTP ERROR] Pesan: ${e.message}")
+            e.printStackTrace()
+            println("\n")
+            
+            // Safe fallback: token tetap tersimpan di DB, hacker tetap dapat 200 OK
             Result.success(Unit)
         }
     }
 
-    private fun buildEmailText(name: String, url: String): String {
+    private fun buildEmailText(name: String, token: String): String {
         return "Halo $name,\n\n" +
-            "Klik tautan berikut untuk reset password Anda:\n" +
-            "$url\n\n" +
-            "Tautan ini akan expires dalam $TOKEN_EXPIRY_MINUTES menit.\n\n" +
+            "Gunakan kode keamanan (Token) berikut untuk menyetel ulang password Anda di aplikasi:\n\n" +
+            ">>>  $token  <<<\n\n" +
+            "Kode ini akan expires dalam $TOKEN_EXPIRY_MINUTES menit.\n\n" +
             "Jika Anda tidak meminta reset password, abaikan email ini.\n\n" +
             "--\nTim AnimaUnity"
     }
@@ -125,9 +136,10 @@ class PasswordResetService(
         )
     }
 
+    // UBAH: Dari 64 karakter alphanumeric menjadi 6 digit angka aja (OTP)
     private fun generateSecureToken(): String {
-        val chars = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789"
-        return (1..64).map { chars[Random.nextInt(chars.length)] }.joinToString("")
+        val chars = "0123456789"
+        return (1..6).map { chars[Random.nextInt(chars.length)] }.joinToString("")
     }
 
     fun getCurrentTimestamp(): String {
