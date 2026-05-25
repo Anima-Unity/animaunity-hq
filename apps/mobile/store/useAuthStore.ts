@@ -40,6 +40,9 @@ interface AuthState {
   
   // verifyMfa BISA MENERIMA 1 ARGUMEN (SETUP) ATAU 3 ARGUMEN (LOGIN)
   verifyMfa: (arg1: string, arg2?: string, arg3?: string) => Promise<any>;
+
+  // RESEND EMAIL VERIFICATION
+  resendEmailVerification: (email: string) => Promise<any>;
 }
 
 export const useAuthStore = create<AuthState>((set) => ({
@@ -182,7 +185,6 @@ export const useAuthStore = create<AuthState>((set) => ({
   },
 
   // 6. MFA VERIFY FLOW (FUNGSI GANDA: SETUP & LOGIN)
-    // 6. MFA VERIFY FLOW (FUNGSI GANDA: SETUP & LOGIN)
   verifyMfa: async (arg1, arg2, arg3) => {
     set({ isLoading: true });
     try {
@@ -222,6 +224,18 @@ export const useAuthStore = create<AuthState>((set) => ({
     } catch (error: any) {
       set({ isLoading: false });
       throw new Error(error.response?.data?.message || error.message || 'Kode otentikasi tidak valid.');
+    }
+  },
+
+  // 7. RESEND EMAIL VERIFICATION FLOW
+  resendEmailVerification: async (email: string) => {
+    // Tidak set isLoading global agar tidak mengganggu UI lain jika dibutuhkan,
+    // biarkan UI verify-email.tsx yang mengatur loading isResending-nya.
+    try {
+      const response = await api.post('/auth/email/resend', { email });
+      return response.data;
+    } catch (error: any) {
+      throw new Error(error.response?.data?.message || error.message || 'Gagal mengirim ulang email verifikasi.');
     }
   },
 

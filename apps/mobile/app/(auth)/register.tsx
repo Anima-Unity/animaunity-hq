@@ -71,7 +71,10 @@ export default function RegisterScreen() {
         successMessage, 
         'success',
         () => {
-          router.replace('/(auth)/login');
+          router.replace({
+            pathname: '/(auth)/verify-email',
+            params: { email: email }
+         });
         }
       );
     } catch (error: any) {
