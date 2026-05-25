@@ -41,6 +41,8 @@ class SecurityConfig(
                         "/api/v1/auth/refresh", 
                         "/api/v1/auth/revoke", 
                         "/api/v1/auth/email/verify", 
+                        "/api/v1/auth/email/verify-link", // <-- DITAMBAHKAN UNTUK HTML REDIRECT
+                        "/api/v1/auth/email/check",       // <-- DITAMBAHKAN UNTUK RADAR POLLING
                         "/api/v1/auth/email/resend", 
                         "/api/v1/auth/password/**", 
                         "/api/v1/auth/oauth2/**"
@@ -61,8 +63,7 @@ class SecurityConfig(
                         "/api/v1/auth/mfa/**", 
                         "/api/v1/auth/me", 
                         "/api/v1/auth/logout",
-                        "/api/v1/auth/sessions/**",
-                        "/api/v1/auth/mfa/**"
+                        "/api/v1/auth/sessions/**"
                     ).authenticated()
                     
                     // Protected Administration & Audit Route

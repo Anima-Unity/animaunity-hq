@@ -21,8 +21,9 @@ class EmailVerificationService(
     private val mailSender: JavaMailSender
 ) {
 
-    @Value("\${app.frontend-url:https://animaunity.com}")
-    lateinit var frontendUrl: String
+    // URL Backend lo (default ke localhost:8080 kalau di application.yml belum diset)
+    @Value("\${app.backend-url:http://localhost:8080}")
+    lateinit var backendUrl: String
 
     @Value("\${app.mail.from:noreply@animaunity.com}")
     lateinit var mailFrom: String
@@ -55,12 +56,15 @@ class EmailVerificationService(
     fun sendVerificationEmail(user: User): Result<Unit> {
         return try {
             val token = generateToken(user.id!!)
-            val verificationUrl = "$frontendUrl/verify-email/$token"
+            
+            // UBAH DI SINI: URL sekarang mengarah ke endpoint GET di Spring Boot lo
+            val verificationUrl = "$backendUrl/api/v1/auth/email/verify-link?token=$token"
             
             // 🔍 [DEV LOG] - Untuk testing di Termux (Bypass SMTP / Intip Token)
             println("\n========================================================")
             println(" [DEV LOG] NEW USER REGISTERED: ${user.email}")
             println(" [DEV LOG] VERIFICATION TOKEN : $token")
+            println(" [DEV LOG] URL TARGET         : $verificationUrl")
             println("========================================================\n")
             
             val message = SimpleMailMessage()

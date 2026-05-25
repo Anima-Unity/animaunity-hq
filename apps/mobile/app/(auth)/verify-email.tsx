@@ -10,6 +10,7 @@ import { THEME } from '@/constants/Theme';
 import BentoCard from '@/components/ui/BentoCard';
 import BrutalistModal from '@/components/ui/BrutalistModal';
 import { useAuthStore } from '@/store/useAuthStore';
+import { api } from '@/utils/api'; // Pastikan import api ditambahkan
 
 export default function VerifyEmailScreen() {
   const { email } = useLocalSearchParams(); 
@@ -26,6 +27,7 @@ export default function VerifyEmailScreen() {
 
   const resendEmailVerification = useAuthStore((state) => state.resendEmailVerification);
 
+  // 1. Logika Hitung Mundur (Cooldown Timer)
   useEffect(() => {
     let timer: NodeJS.Timeout;
     if (countdown > 0) {
@@ -36,20 +38,51 @@ export default function VerifyEmailScreen() {
     return () => clearInterval(timer);
   }, [countdown]);
 
+  // 2. RADAR ENTERPRISE: Background Polling Status Verifikasi
+  useEffect(() => {
+    // Jalankan pengecekan setiap 5 detik
+    const pollingInterval = setInterval(async () => {
+      if (!email) return;
+
+      try {
+        // Catatan: Pastikan endpoint ini bisa diakses publik menggunakan query email
+        // ATAU ubah ke endpoint khusus jika /check membutuhkan Bearer Token
+        const response = await api.get(`/auth/email/check?email=${email}`);
+        
+        // Jika backend merespon verified: true
+        if (response.data?.data?.verified === true) {
+          clearInterval(pollingInterval);
+          Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
+          
+          showModal('VERIFICATION DETECTED', 'Sistem mendeteksi email telah terverifikasi.', 'success');
+          
+          // Jeda 2 detik agar user bisa membaca modal, lalu lempar ke login
+          setTimeout(() => {
+            setModalVisible(false);
+            router.replace('/(auth)/login');
+          }, 2000);
+        }
+      } catch (error) {
+        // Silent error: abaikan jika mengembalikan 404 (belum verified) atau error jaringan
+      }
+    }, 5000);
+
+    // Cleanup interval saat komponen di-unmount atau user pindah halaman
+    return () => clearInterval(pollingInterval);
+  }, [email]);
+
   const showModal = (title: string, message: string, type: 'error' | 'warning' | 'success' | 'info') => {
     setModalConfig({ title, message, type });
     setModalVisible(true);
   };
 
   const handleResendEmail = async () => {
-    // 1. Validasi untuk mencegah multiple requests atau jika parameter email kosong
     if (countdown > 0 || isResending || !email) return;
 
     Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
     setIsResending(true);
 
     try {
-      // 2. Memanggil fungsi dari store yang sudah diperbarui
       await resendEmailVerification(email as string);
       
       Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);

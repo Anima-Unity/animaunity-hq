@@ -75,6 +75,81 @@ class EmailVerificationController(
             ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR).body(errorResponse)
         }
     }
+    
+    @Operation(
+        summary = "Verifikasi email via klik link (Browser)",
+        description = "Endpoint GET untuk diklik langsung dari email. Mengembalikan halaman HTML dan me-redirect ke aplikasi."
+    )
+    @GetMapping("/verify-link", produces = [org.springframework.http.MediaType.TEXT_HTML_VALUE])
+    fun verifyEmailFromLink(@RequestParam("token") token: String): ResponseEntity<String> {
+        return try {
+            val result = emailVerificationService.verifyToken(token)
+            result.fold(
+                onSuccess = { verifiedToken ->
+                    // Update database jadi verified
+                    emailVerificationService.markEmailAsVerified(verifiedToken.userId)
+                    
+                    // Return UI Neo-Brutalist Sukses
+                    val successHtml = """
+                        <!DOCTYPE html>
+                        <html lang="en">
+                        <head>
+                            <meta charset="viewport" content="width=device-width, initial-scale=1.0">
+                            <title>Anima Unity // System</title>
+                            <style>
+                                body { background-color: #E6E1D8; color: #111418; font-family: monospace; display: flex; flex-direction: column; align-items: center; justify-content: center; height: 100vh; margin: 0; }
+                                .box { background-color: #A3E635; border: 4px solid #111418; padding: 32px; box-shadow: 8px 8px 0px #111418; text-align: center; max-width: 80%; }
+                                h1 { font-size: 24px; text-transform: uppercase; margin-bottom: 8px; }
+                                p { font-size: 14px; font-weight: bold; }
+                            </style>
+                        </head>
+                        <body>
+                            <div class="box">
+                                <h1>ACCESS GRANTED</h1>
+                                <p>Identity verified. Redirecting to Core Engine...</p>
+                            </div>
+                            <script>
+                                setTimeout(() => {
+                                    window.location.href = "exp://127.0.0.1:8082/--/(auth)/login";
+                                }, 2500);
+                            </script>
+                        </body>
+                        </html>
+                    """.trimIndent()
+                    
+                    ResponseEntity.ok(successHtml)
+                },
+                onFailure = { 
+                    // Return UI Neo-Brutalist Error
+                    val errorHtml = """
+                        <!DOCTYPE html>
+                        <html lang="en">
+                        <head>
+                            <meta charset="viewport" content="width=device-width, initial-scale=1.0">
+                            <title>Anima Unity // Error</title>
+                            <style>
+                                body { background-color: #E6E1D8; color: #111418; font-family: monospace; display: flex; flex-direction: column; align-items: center; justify-content: center; height: 100vh; margin: 0; }
+                                .box { background-color: #FF6B6B; border: 4px solid #111418; padding: 32px; box-shadow: 8px 8px 0px #111418; text-align: center; max-width: 80%; }
+                                h1 { font-size: 24px; text-transform: uppercase; margin-bottom: 8px; }
+                                p { font-size: 14px; font-weight: bold; }
+                            </style>
+                        </head>
+                        <body>
+                            <div class="box">
+                                <h1>SYSTEM HALTED</h1>
+                                <p>Invalid or expired token.</p>
+                            </div>
+                        </body>
+                        </html>
+                    """.trimIndent()
+                    ResponseEntity.status(HttpStatus.UNPROCESSABLE_ENTITY).body(errorHtml)
+                }
+            )
+        } catch (e: Exception) {
+            ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR).body("<h1>CORE ERROR</h1>")
+        }
+    }
+
 
     @Operation(
         summary = "Kirim ulang email verifikasi",
@@ -150,7 +225,53 @@ class EmailVerificationController(
     }
 
     @Operation(
-        summary = "Periksa status verifikasi email akun",
+        summary = "Periksa status verifikasi email (Public Polling)",
+        description = "Mengecek status verifikasi berdasarkan parameter email tanpa JWT. Digunakan oleh frontend radar."
+    )
+    @GetMapping("/check")
+    fun checkVerificationStatusPublic(@RequestParam("email") email: String): ResponseEntity<Any> {
+        return try {
+            val result = authService.getUserByEmail(email)
+            result.fold(
+                onSuccess = { user ->
+                    val isVerified = user.emailVerifiedAt != null
+                    val response = EmailVerificationResponse(
+                        data = mapOf(
+                            "verified" to isVerified,
+                            "email_verified_at" to user.emailVerifiedAt
+                        ),
+                        meta = MetaResponse(
+                            timestamp = LocalDateTime.now().format(DateTimeFormatter.ISO_DATE_TIME),
+                            version = "1.0"
+                        )
+                    )
+                    ResponseEntity.ok(response)
+                },
+                onFailure = { error ->
+                    val errorResponse = createErrorResponse(
+                        type = "https://animaunity.id/errors/user-not-found",
+                        title = "User Not Found",
+                        status = 404,
+                        detail = error.message ?: "User tidak ditemukan",
+                        instance = "/api/v1/auth/email/check"
+                    )
+                    ResponseEntity.status(HttpStatus.NOT_FOUND).body(errorResponse)
+                }
+            )
+        } catch (e: Exception) {
+            val errorResponse = createErrorResponse(
+                type = "https://animaunity.id/errors/internal-error",
+                title = "Internal Error",
+                status = 500,
+                detail = e.message ?: "Server error",
+                instance = "/api/v1/auth/email/check"
+            )
+            ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR).body(errorResponse)
+        }
+    }
+
+    @Operation(
+        summary = "Periksa status verifikasi email akun (JWT Auth)",
         description = "Mengecek keabsahan stempel waktu verifikasi pengguna login.",
         security = [SecurityRequirement(name = "bearerAuth")]
     )
