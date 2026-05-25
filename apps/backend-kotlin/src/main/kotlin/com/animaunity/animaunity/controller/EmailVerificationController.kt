@@ -86,10 +86,16 @@ class EmailVerificationController(
             val result = emailVerificationService.verifyToken(token)
             result.fold(
                 onSuccess = { verifiedToken ->
-                    // Update database jadi verified
+                    // 1. Update database jadi verified
                     emailVerificationService.markEmailAsVerified(verifiedToken.userId)
                     
-                    // Return UI Neo-Brutalist Sukses
+                    // 2. Ambil email user untuk dilempar balik ke parameter URL Expo
+                    val userEmail = authService.getCurrentUser(verifiedToken.userId).fold(
+                        onSuccess = { it.email },
+                        onFailure = { "" }
+                    )
+                    
+                    // 3. Return UI Neo-Brutalist Sukses dengan parameter email
                     val successHtml = """
                         <!DOCTYPE html>
                         <html lang="en">
@@ -110,7 +116,7 @@ class EmailVerificationController(
                             </div>
                             <script>
                                 setTimeout(() => {
-                                    window.location.href = "exp://127.0.0.1:8082/--/(auth)/login";
+                                    window.location.href = "exp://127.0.0.1:8082/--/verify-email?email=$userEmail";
                                 }, 2500);
                             </script>
                         </body>
