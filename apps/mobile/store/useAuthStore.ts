@@ -9,6 +9,7 @@ interface User {
   role: string;
   email_verified_at: string | null;
   created_at: string;
+  avatar_url?: string | null;
 }
 
 interface MfaSetupResponse {
@@ -41,6 +42,8 @@ interface AuthState {
   // 🛡️ JALUR DARURAT
   requestMfaReset: () => Promise<any>;
   verifyMfaReset: (otpCode: string) => Promise<any>;
+  
+  updateAvatar: (imageUri: string) => Promise<void>;
 }
 
 export const useAuthStore = create<AuthState>((set, get) => ({ // <-- TAMBAH get()
@@ -191,6 +194,44 @@ export const useAuthStore = create<AuthState>((set, get) => ({ // <-- TAMBAH get
       throw new Error(error.response?.data?.message || 'OTP tidak valid atau sudah hangus.');
     }
   },
+  
+    updateAvatar: async (imageUri: string) => {
+    set({ isLoading: true });
+    try {
+      // 1. Ekstrak nama file dan tipe dari URI (Penting buat form-data!)
+      const filename = imageUri.split('/').pop() || 'avatar.jpg';
+      const match = /\.(\w+)$/.exec(filename);
+      const type = match ? `image/${match[1]}` : 'image/jpeg';
+
+      // 2. Rakit bungkusan FormData
+      const formData = new FormData();
+      // Perhatikan casting as any karena TypeScript bawaan kadang rewel sama FormData React Native
+      formData.append('avatar', {
+        uri: imageUri,
+        name: filename,
+        type: type,
+      } as any);
+
+      // 3. Tembak API pake axios dengan header khusus (menimpa default JSON lo)
+      const response = await api.post('/auth/me/avatar', formData, {
+        headers: {
+          'Content-Type': 'multipart/form-data',
+        },
+      });
+
+      // 4. Update data state secara instan tanpa perlu reload
+      const newAvatarUrl = response.data.avatar_url; // Atau response.data.data.avatar_url tergantung struktur balikannya
+      
+      const currentUser = get().user;
+      if (currentUser) {
+        set({ user: { ...currentUser, avatar_url: newAvatarUrl }, isLoading: false });
+      }
+    } catch (error: any) {
+      set({ isLoading: false });
+      throw new Error(error.response?.data?.message || error.message || 'Gagal mengunggah foto profil.');
+    }
+  },
+
 
   resendEmailVerification: async (email: string) => {
     try { const response = await api.post('/auth/email/resend', { email }); return response.data; } 

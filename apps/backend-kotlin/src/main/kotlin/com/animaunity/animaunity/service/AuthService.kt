@@ -58,7 +58,8 @@ class AuthService(
                     email = savedUser.email,
                     role = savedUser.role,
                     emailVerifiedAt = savedUser.emailVerifiedAt?.toString(),
-                    createdAt = savedUser.createdAt.toString()
+                    createdAt = savedUser.createdAt.toString(),
+                    avatarUrl = savedUser.profilePhotoPath // 🔥 MAPPING FOTO PROFIL
                 )
             )
         )
@@ -135,7 +136,8 @@ class AuthService(
                     email = user.email,
                     role = user.role,
                     emailVerifiedAt = user.emailVerifiedAt?.toString(),
-                    createdAt = user.createdAt.toString()
+                    createdAt = user.createdAt.toString(),
+                    avatarUrl = user.profilePhotoPath // 🔥 MAPPING FOTO PROFIL
                 )
             )
         )
@@ -153,7 +155,8 @@ class AuthService(
                 email = user.email,
                 role = user.role,
                 emailVerifiedAt = user.emailVerifiedAt?.toString(),
-                createdAt = user.createdAt.toString()
+                createdAt = user.createdAt.toString(),
+                avatarUrl = user.profilePhotoPath // 🔥 MAPPING FOTO PROFIL
             )
         )
     }

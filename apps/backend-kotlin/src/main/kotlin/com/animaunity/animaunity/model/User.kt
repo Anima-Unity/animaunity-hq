@@ -19,6 +19,10 @@ data class User(
 
     @Column(nullable = false)
     var password: String = "",
+    
+    @Column(name = "profile_photo_path")
+    var profilePhotoPath: String? = null,
+
 
     @Column(nullable = false)
     var role: String = "user",

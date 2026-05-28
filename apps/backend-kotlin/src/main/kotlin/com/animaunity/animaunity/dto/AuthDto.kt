@@ -96,8 +96,14 @@ data class UserDto(
     
     @JsonProperty("created_at")
     @field:Schema(name = "created_at", description = "Tanggal pendaftaran akun (ISO-8601 format)", example = "2026-05-16T07:12:45Z")
-    val createdAt: String
+    val createdAt: String,
+
+    // 🔥 TAMBAHKAN BARIS INI:
+    @JsonProperty("avatar_url")
+    @field:Schema(name = "avatar_url", description = "URL publik foto profil pengguna di Supabase S3", example = "https://ounngcz...supabase.co/storage/v1/object/public/media/avatars/...", nullable = true)
+    val avatarUrl: String? = null
 )
+
 
 @Schema(description = "Struktur standardisasi respons penanganan kesalahan (RFC 7807 Pattern)")
 data class ErrorResponse(

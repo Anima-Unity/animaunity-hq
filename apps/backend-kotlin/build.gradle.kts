@@ -28,7 +28,7 @@ dependencies {
 	implementation("org.springframework.boot:spring-boot-starter-security")
 	implementation("org.springframework.boot:spring-boot-starter-mail")
 	// Google API Client for OAuth2 Token Verification
-implementation("com.google.api-client:google-api-client:2.2.0")
+  implementation("com.google.api-client:google-api-client:2.2.0")
 
 	
   // api docs
@@ -52,6 +52,9 @@ implementation("com.google.api-client:google-api-client:2.2.0")
 	
 	// TOTP (MFA)
 	implementation("dev.samstevens.totp:totp:1.7.1")
+	
+	// 🛡️ AWS S3 SDK untuk integrasi Object Storage
+  implementation("software.amazon.awssdk:s3:2.25.20")
 	
 	// OAuth2 Client (for social login)
 	implementation("org.springframework.boot:spring-boot-starter-oauth2-client")

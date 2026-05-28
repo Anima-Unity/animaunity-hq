@@ -16,11 +16,26 @@ const { width } = Dimensions.get('window');
 // Kalkulasi lebar kartu modul: (Lebar Layar - Padding Kiri Kanan(32) - Gap(16)) / 2
 const MOD_CARD_WIDTH = (width - 32 - 16) / 2; 
 
+// ─────────────────────────────────────────────
+// Helper: resolve avatar URI
+// Priority: user.avatar_url → DiceBear fallback
+// ─────────────────────────────────────────────
+function resolveAvatarUri(user: { name?: string | null; avatar_url?: string | null } | null): string {
+  if (user?.avatar_url && user.avatar_url.trim() !== '') {
+    return user.avatar_url;
+  }
+  const seed = encodeURIComponent(user?.name || 'Recruit');
+  return `https://api.dicebear.com/7.x/avataaars/png?seed=${seed}&backgroundColor=FFD166`;
+}
+
 export default function HomeScreen() {
   const router = useRouter();
   
   // 1. Panggil state user dari global store
   const user = useAuthStore((state) => state.user);
+
+  // 2. Resolve avatar URI (real photo atau DiceBear fallback)
+  const avatarUri = resolveAvatarUri(user);
 
   return (
     <SafeAreaView style={styles.container}>
@@ -31,8 +46,7 @@ export default function HomeScreen() {
           <View style={styles.avatarWrap}>
             <BentoCard bg={PALETTE.card} shadowBg={PALETTE.teal} radius={16} style={styles.iconCard}>
               <Image 
-                // 2. Buat seed avatar dinamis berdasarkan nama user
-                source={{ uri: `https://api.dicebear.com/7.x/avataaars/png?seed=${user?.name || 'Recruit'}&backgroundColor=FFD166` }} 
+                source={{ uri: avatarUri }} 
                 style={styles.avatar} 
               />
             </BentoCard>
