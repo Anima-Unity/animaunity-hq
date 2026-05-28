@@ -160,15 +160,27 @@ export default function LoginScreen() {
                   onChangeText={setMfaCode}
                   editable={!isLoading}
                 />
-                <TouchableOpacity 
-                  onPress={resetMfaState} 
-                  disabled={isLoading} 
-                  style={{ alignSelf: 'flex-start', marginTop: -8, marginBottom: 8 }}
-                >
-                  <Text style={{ fontFamily: THEME.font.monoBold, fontSize: 11, color: PALETTE.coral, textDecorationLine: "underline" }}>
-                    ← BACK TO PASSWORD NODE
-                  </Text>
-                </TouchableOpacity>
+                
+                {/* 🛡️ EMERGENCY BYPASS BUTTON & BACK BUTTON */}
+                <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginTop: -8, marginBottom: 8 }}>
+                  <TouchableOpacity 
+                    onPress={resetMfaState} 
+                    disabled={isLoading} 
+                  >
+                    <Text style={{ fontFamily: THEME.font.monoBold, fontSize: 11, color: PALETTE.coral, textDecorationLine: "underline" }}>
+                      ← BACK
+                    </Text>
+                  </TouchableOpacity>
+
+                  <TouchableOpacity 
+                    onPress={() => router.push('/mfa-recovery')} 
+                    disabled={isLoading} 
+                  >
+                    <Text style={{ fontFamily: THEME.font.monoBold, fontSize: 11, color: PALETTE.ink, textDecorationLine: "underline" }}>
+                      LOST ACCESS? EMERGENCY BYPASS
+                    </Text>
+                  </TouchableOpacity>
+                </View>
               </>
             )}
           </View>

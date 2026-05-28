@@ -2,6 +2,7 @@ package com.animaunity.animaunity.dto
 
 import com.fasterxml.jackson.annotation.JsonProperty
 import io.swagger.v3.oas.annotations.media.Schema
+import jakarta.validation.constraints.NotBlank
 
 @Schema(description = "Payload inisialisasi MFA (Tidak membutuhkan parameter, diidentifikasi lewat JWT Session)")
 class SetupMfaRequest
@@ -106,4 +107,29 @@ data class MfaDisableData(
     @JsonProperty("enabled")
     @field:Schema(description = "Menandakan status keaktifan fitur perlindungan terkini", example = "false")
     val enabled: Boolean = false
+)
+
+// ==========================================
+// 🛡️ DTO JALUR DARURAT (PUBLIK TANPA JWT)
+// ==========================================
+
+@Schema(description = "Payload pengajuan request reset MFA")
+data class MfaResetRequest(
+    @field:NotBlank(message = "Email tidak boleh kosong")
+    @JsonProperty("email")
+    @field:Schema(description = "Alamat email akun yang terkunci", example = "operator@animaunity.id", requiredMode = Schema.RequiredMode.REQUIRED)
+    val email: String
+)
+
+@Schema(description = "Payload eksekusi reset MFA via Email OTP")
+data class MfaEmailResetRequest(
+    @field:NotBlank(message = "Email tidak boleh kosong")
+    @JsonProperty("email")
+    @field:Schema(description = "Alamat email akun yang terkunci", example = "operator@animaunity.id", requiredMode = Schema.RequiredMode.REQUIRED)
+    val email: String,
+
+    @field:NotBlank(message = "Kode OTP tidak boleh kosong")
+    @JsonProperty("otp_code")
+    @field:Schema(description = "6 digit kode OTP yang dikirim ke email user", example = "829102", requiredMode = Schema.RequiredMode.REQUIRED)
+    val otpCode: String
 )

@@ -41,14 +41,16 @@ class SecurityConfig(
                         "/api/v1/auth/refresh", 
                         "/api/v1/auth/revoke", 
                         "/api/v1/auth/email/verify", 
-                        "/api/v1/auth/email/verify-link", // <-- DITAMBAHKAN UNTUK HTML REDIRECT
-                        "/api/v1/auth/email/check",       // <-- DITAMBAHKAN UNTUK RADAR POLLING
+                        "/api/v1/auth/email/verify-link", 
+                        "/api/v1/auth/email/check",       
                         "/api/v1/auth/email/resend", 
                         "/api/v1/auth/password/**", 
-                        "/api/v1/auth/oauth2/**"
+                        "/api/v1/auth/oauth2/**",
+                        // 🛡️ DUA ENDPOINT INI SEKARANG JADI JALUR PUBLIK
+                        "/api/v1/auth/mfa/reset-request",
+                        "/api/v1/auth/mfa/reset-verify"
                     ).permitAll()
                     
-                    // Public System Metrics & Automated API Open Documentation (Scalar / SpringDoc)
                     .requestMatchers(
                         "/",
                         "/health", 
@@ -58,7 +60,6 @@ class SecurityConfig(
                         "/swagger-ui/**"
                     ).permitAll()
                     
-                    // Protected Authentication & Session Management Operations
                     .requestMatchers(
                         "/api/v1/auth/mfa/**", 
                         "/api/v1/auth/me", 
@@ -66,10 +67,8 @@ class SecurityConfig(
                         "/api/v1/auth/sessions/**"
                     ).authenticated()
                     
-                    // Protected Administration & Audit Route
                     .requestMatchers("/api/v1/admin/audit/**").authenticated()
                     
-                    // Fallback Global Security Rule
                     .anyRequest().authenticated()
             }
             .addFilterBefore(rateLimitFilter, UsernamePasswordAuthenticationFilter::class.java)
