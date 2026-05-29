@@ -57,18 +57,18 @@ export default function ResetPasswordScreen() {
     try {
       let successMessage = 'Access Code berhasil di-overwrite.';
 
-      if (resetPassword) {
-        // Eksekusi API dengan payload sesuai spec backend (snake_case)
-        const response = await resetPassword({
-          token: token.trim(),
-          new_password: newPassword,
-          new_password_confirmation: confirmPassword
-        });
+        if (resetPassword) {
+        const response = await resetPassword(
+          token.trim(),
+          newPassword,
+          confirmPassword
+        );
         // Ambil data.message dari spec: "Password berhasil direset"
         successMessage = response?.data?.message || successMessage;
       } else {
         console.warn('Fungsi resetPassword belum diimplementasikan di useAuthStore');
       }
+
 
       Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
 

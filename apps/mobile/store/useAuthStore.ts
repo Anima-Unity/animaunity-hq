@@ -22,38 +22,38 @@ interface AuthState {
   user: User | null;
   token: string | null;
   isLoading: boolean;
-  
-  mfaEnabled: boolean;  
-  mfaVerified: boolean; 
+
+  mfaEnabled: boolean;
+  mfaVerified: boolean;
   isMfaRequired: boolean;
-  
-  // 🛡️ STATE BARU: Simpan email sementara pas nyangkut di 2FA
-  pendingEmail: string | null; 
-  
+  pendingEmail: string | null;
+
   resetMfaState: () => void;
   login: (email: string, password: string) => Promise<any>;
   register: (name: string, email: string, password: string, passwordConfirmation: string) => Promise<any>;
   logout: () => Promise<void>;
   checkAuth: () => Promise<void>;
+  updateAvatar: (imageUri: string) => Promise<void>;
+  
+  // 🔑 PASSWORD RECOVERY MODULE
+  forgotPassword: (email: string) => Promise<any>;
+  resetPassword: (token: string, newPassword: string, newPasswordConfirmation: string) => Promise<any>;
+
   setupMfa: () => Promise<MfaSetupResponse>;
   verifyMfa: (arg1: string, arg2?: string, arg3?: string) => Promise<any>;
   resendEmailVerification: (email: string) => Promise<any>;
-  
-  // 🛡️ JALUR DARURAT
   requestMfaReset: () => Promise<any>;
   verifyMfaReset: (otpCode: string) => Promise<any>;
-  
-  updateAvatar: (imageUri: string) => Promise<void>;
 }
 
-export const useAuthStore = create<AuthState>((set, get) => ({ // <-- TAMBAH get()
+export const useAuthStore = create<AuthState>((set, get) => ({
   user: null,
   token: null,
   isLoading: false,
   mfaEnabled: false,
   mfaVerified: false,
   isMfaRequired: false,
-  pendingEmail: null, // <-- INIT STATE
+  pendingEmail: null,
 
   resetMfaState: () => set({ isMfaRequired: false, pendingEmail: null }),
 
@@ -63,14 +63,14 @@ export const useAuthStore = create<AuthState>((set, get) => ({ // <-- TAMBAH get
       const response = await api.post('/auth/login', { email, password });
       const { token, user } = response.data;
       await SecureStore.setItemAsync('auth_token', token);
-      
+
       const mfaRes = await api.get('/auth/mfa/status');
-      set({ 
-        token, 
+      set({
+        token,
         user,
         mfaEnabled: mfaRes.data.data.enabled,
         mfaVerified: mfaRes.data.data.verified,
-        isLoading: false 
+        isLoading: false
       });
 
       return { mfaRequired: false };
@@ -79,7 +79,6 @@ export const useAuthStore = create<AuthState>((set, get) => ({ // <-- TAMBAH get
       const errMsg = error.response?.data?.message || error.message;
 
       if (errMsg && errMsg.toLowerCase().includes('mfa')) {
-        // 🛡️ TANGKAP EMAILNYA DI SINI
         set({ isMfaRequired: true, pendingEmail: email });
         return { mfaRequired: true };
       }
@@ -92,7 +91,7 @@ export const useAuthStore = create<AuthState>((set, get) => ({ // <-- TAMBAH get
     try {
       const response = await api.post('/auth/register', { name, email, password, password_confirmation: passwordConfirmation });
       set({ isLoading: false });
-      return response.data; 
+      return response.data;
     } catch (error: any) {
       set({ isLoading: false });
       if (error.response?.data?.errors) {
@@ -104,7 +103,7 @@ export const useAuthStore = create<AuthState>((set, get) => ({ // <-- TAMBAH get
   },
 
   logout: async () => {
-    try { await api.post('/auth/logout'); } catch (e) { console.log('Logout API error'); } 
+    try { await api.post('/auth/logout'); } catch (e) { console.log('Logout API error'); }
     finally {
       await SecureStore.deleteItemAsync('auth_token');
       set({ token: null, user: null, mfaEnabled: false, mfaVerified: false, isMfaRequired: false, pendingEmail: null });
@@ -118,13 +117,88 @@ export const useAuthStore = create<AuthState>((set, get) => ({ // <-- TAMBAH get
       try {
         const profileResponse = await api.get('/auth/me');
         const mfaResponse = await api.get('/auth/mfa/status');
-        set({ token, user: profileResponse.data.user, mfaEnabled: mfaResponse.data.data.enabled, mfaVerified: mfaResponse.data.data.verified, isLoading: false });
+        set({ 
+            token, 
+            user: profileResponse.data.user, 
+            mfaEnabled: mfaResponse.data.data.enabled, 
+            mfaVerified: mfaResponse.data.data.verified, 
+            isLoading: false 
+        });
       } catch {
         await SecureStore.deleteItemAsync('auth_token');
         set({ token: null, user: null, mfaEnabled: false, mfaVerified: false, isLoading: false });
       }
     } else {
       set({ isLoading: false });
+    }
+  },
+
+  updateAvatar: async (imageUri: string) => {
+    set({ isLoading: true });
+    try {
+      const filename = imageUri.split('/').pop() || 'avatar.jpg';
+      const match = /\.(\w+)$/.exec(filename);
+      const type = match ? `image/${match[1]}` : 'image/jpeg';
+
+      const formData = new FormData();
+      formData.append('avatar', {
+        uri: imageUri,
+        name: filename,
+        type: type,
+      } as any);
+
+      const response = await api.post('/auth/me/avatar', formData, {
+        headers: { 'Content-Type': 'multipart/form-data' },
+      });
+
+      const newAvatarUrl = response.data.avatar_url || response.data.data?.avatar_url;
+      
+      const currentUser = get().user;
+      if (currentUser && newAvatarUrl) {
+        set({ user: { ...currentUser, avatar_url: newAvatarUrl }, isLoading: false });
+      } else {
+        set({ isLoading: false });
+      }
+    } catch (error: any) {
+      set({ isLoading: false });
+      throw new Error(error.response?.data?.message || error.message || 'Gagal mengunggah foto profil.');
+    }
+  },
+
+  // 🔑 PASSWORD RECOVERY IMPLEMENTATION
+  forgotPassword: async (email: string) => {
+    set({ isLoading: true });
+    try {
+      const response = await api.post('/auth/password/forgot', { email });
+      set({ isLoading: false });
+      return response.data;
+    } catch (error: any) {
+      set({ isLoading: false });
+      throw new Error(error.response?.data?.detail || error.message || 'Gagal mengirim email reset password.');
+    }
+  },
+
+  resetPassword: async (token: string, newPassword: string, newPasswordConfirmation: string) => {
+    set({ isLoading: true });
+    try {
+      const response = await api.post('/auth/password/reset', { 
+          token, 
+          new_password: newPassword, 
+          new_password_confirmation: newPasswordConfirmation 
+      });
+      set({ isLoading: false });
+      return response.data;
+    } catch (error: any) {
+      set({ isLoading: false });
+      
+      // Handle standard Spring Boot validation errors format
+      if (error.response?.data?.errors) {
+        const firstKey = Object.keys(error.response.data.errors)[0];
+        throw new Error(error.response.data.errors[firstKey][0]);
+      }
+      
+      // Handle custom RFC 7807 ErrorDetail format
+      throw new Error(error.response?.data?.detail || 'Gagal mereset kata sandi.');
     }
   },
 
@@ -145,7 +219,7 @@ export const useAuthStore = create<AuthState>((set, get) => ({ // <-- TAMBAH get
   verifyMfa: async (arg1, arg2, arg3) => {
     set({ isLoading: true });
     try {
-      if (arg2 && arg3) { 
+      if (arg2 && arg3) {
         const response = await api.post('/auth/login', { email: arg1, password: arg2, code: arg3, mfa_code: arg3 });
         const { token, user } = response.data;
         await SecureStore.setItemAsync('auth_token', token);
@@ -162,12 +236,10 @@ export const useAuthStore = create<AuthState>((set, get) => ({ // <-- TAMBAH get
       throw new Error(error.response?.data?.message || error.message || 'Kode otentikasi tidak valid.');
     }
   },
-  
-  // 🛡️ UPDATE: KIRIM EMAIL JUGA KE BACKEND
+
   requestMfaReset: async () => {
     const email = get().pendingEmail;
     if (!email) throw new Error("Email sesi tidak ditemukan. Harap login ulang.");
-    
     set({ isLoading: true });
     try {
       const response = await api.post('/auth/mfa/reset-request', { email });
@@ -179,11 +251,9 @@ export const useAuthStore = create<AuthState>((set, get) => ({ // <-- TAMBAH get
     }
   },
 
-  // 🛡️ UPDATE: KIRIM EMAIL & OTP KE BACKEND
   verifyMfaReset: async (otpCode: string) => {
     const email = get().pendingEmail;
     if (!email) throw new Error("Email sesi tidak ditemukan. Harap login ulang.");
-
     set({ isLoading: true });
     try {
       const response = await api.post('/auth/mfa/reset-verify', { email, otp_code: otpCode });
@@ -194,47 +264,9 @@ export const useAuthStore = create<AuthState>((set, get) => ({ // <-- TAMBAH get
       throw new Error(error.response?.data?.message || 'OTP tidak valid atau sudah hangus.');
     }
   },
-  
-    updateAvatar: async (imageUri: string) => {
-    set({ isLoading: true });
-    try {
-      // 1. Ekstrak nama file dan tipe dari URI (Penting buat form-data!)
-      const filename = imageUri.split('/').pop() || 'avatar.jpg';
-      const match = /\.(\w+)$/.exec(filename);
-      const type = match ? `image/${match[1]}` : 'image/jpeg';
-
-      // 2. Rakit bungkusan FormData
-      const formData = new FormData();
-      // Perhatikan casting as any karena TypeScript bawaan kadang rewel sama FormData React Native
-      formData.append('avatar', {
-        uri: imageUri,
-        name: filename,
-        type: type,
-      } as any);
-
-      // 3. Tembak API pake axios dengan header khusus (menimpa default JSON lo)
-      const response = await api.post('/auth/me/avatar', formData, {
-        headers: {
-          'Content-Type': 'multipart/form-data',
-        },
-      });
-
-      // 4. Update data state secara instan tanpa perlu reload
-      const newAvatarUrl = response.data.avatar_url; // Atau response.data.data.avatar_url tergantung struktur balikannya
-      
-      const currentUser = get().user;
-      if (currentUser) {
-        set({ user: { ...currentUser, avatar_url: newAvatarUrl }, isLoading: false });
-      }
-    } catch (error: any) {
-      set({ isLoading: false });
-      throw new Error(error.response?.data?.message || error.message || 'Gagal mengunggah foto profil.');
-    }
-  },
-
 
   resendEmailVerification: async (email: string) => {
-    try { const response = await api.post('/auth/email/resend', { email }); return response.data; } 
+    try { const response = await api.post('/auth/email/resend', { email }); return response.data; }
     catch (error: any) { throw new Error(error.response?.data?.message || error.message || 'Gagal mengirim ulang email verifikasi.'); }
   }
 }));
