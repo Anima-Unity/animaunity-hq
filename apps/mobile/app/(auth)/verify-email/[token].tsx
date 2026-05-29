@@ -1,38 +1,45 @@
-import { useEffect, useState } from 'react';
-import { View, Text, StyleSheet, ActivityIndicator, Pressable } from 'react-native';
-import { useLocalSearchParams, useRouter } from 'expo-router';
+import React, { useEffect, useState } from 'react';
+import { View, Text, StyleSheet, ActivityIndicator } from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
+import { useLocalSearchParams, router } from 'expo-router';
+import { Ionicons } from '@expo/vector-icons';
+import * as Haptics from 'expo-haptics';
 
-export default function VerifyEmailScreen() {
-  // 1. Ekstrak token dari URL secara otomatis
+// 🔥 IMPORT THEME ENGINE & AXIOS API
+import { PALETTE } from '@/constants/Colors';
+import { THEME } from '@/constants/Theme';
+import BentoCard from '@/components/ui/BentoCard';
+import { api } from '@/utils/api';
+
+export default function VerifyEmailTokenScreen() {
+  // 1. Ekstrak token dari URL secara otomatis (Deep Link)
   const { token } = useLocalSearchParams();
-  const router = useRouter();
   
   const [status, setStatus] = useState<'loading' | 'success' | 'error'>('loading');
   const [message, setMessage] = useState('DECRYPTING CREDENTIALS...');
 
   useEffect(() => {
-    if (!token) return;
+    if (!token) {
+      setStatus('error');
+      setMessage('NO TOKEN DETECTED IN TRANSMISSION.');
+      return;
+    }
 
     const verifyToken = async () => {
       try {
-        // 2. Tembak API Backend Kotlin lo
-        // Note: Sesuaikan URL dengan IP lokal lo atau panggil util/api.ts lo nanti
-        const response = await fetch('http://localhost:8080/api/v1/auth/email/verify', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ token }),
-        });
+        // ✅ REVISI: Tembak menggunakan instance API terpusat, bukan fetch raw
+        const response = await api.post('/auth/email/verify', { token });
 
-        if (response.ok) {
+        if (response.status === 200 || response.data) {
           setStatus('success');
           setMessage('IDENTITY CONFIRMED. WELCOME TO ANIMA UNITY.');
-        } else {
-          setStatus('error');
-          setMessage('INVALID OR EXPIRED TOKEN.');
+          Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
         }
-      } catch (error) {
+      } catch (error: any) {
         setStatus('error');
-        setMessage('NETWORK ERROR. FAILED TO VERIFY.');
+        // Tangkap pesan error dari backend jika token expired
+        setMessage(error.response?.data?.message || error.message || 'INVALID OR EXPIRED TOKEN.');
+        Haptics.notificationAsync(Haptics.NotificationFeedbackType.Error);
       }
     };
 
@@ -40,81 +47,56 @@ export default function VerifyEmailScreen() {
   }, [token]);
 
   return (
-    <View style={styles.container}>
-      {/* Dark Bento Box Style */}
-      <View style={styles.bentoBox}>
-        <Text style={styles.headerText}>SYSTEM VERIFICATION</Text>
+    <SafeAreaView style={styles.container}>
+      <View style={styles.centerWrapper}>
         
-        <View style={styles.content}>
-          {status === 'loading' && <ActivityIndicator size="large" color="#00FF41" />}
-          <Text style={styles.statusText}>{message}</Text>
-        </View>
+        {/* Dark Bento Box Style Terintegrasi */}
+        <BentoCard bg={PALETTE.card} shadowBg={PALETTE.ink} radius={24} style={styles.bentoBox}>
+          <View style={styles.header}>
+            <Ionicons 
+              name={status === 'loading' ? 'sync' : status === 'success' ? 'checkmark-circle' : 'warning'} 
+              size={32} 
+              color={status === 'success' ? PALETTE.green : status === 'error' ? PALETTE.coral : PALETTE.ink} 
+            />
+            <Text style={styles.headerText}>SYSTEM VERIFICATION</Text>
+          </View>
+          
+          <View style={styles.content}>
+            {status === 'loading' && <ActivityIndicator size="large" color={PALETTE.ink} />}
+            <Text style={styles.statusText}>{message}</Text>
+          </View>
 
-        {status !== 'loading' && (
-          <Pressable 
-            style={styles.brutalistButton} 
-            onPress={() => router.replace('/(auth)/login')}
-          >
-            <Text style={styles.buttonText}>
-              {status === 'success' ? 'PROCEED TO LOGIN' : 'BACK TO SAFETY'}
-            </Text>
-          </Pressable>
-        )}
+          {status !== 'loading' && (
+            <BentoCard 
+              bg={status === 'success' ? PALETTE.green : PALETTE.coral} 
+              shadowBg={PALETTE.ink} 
+              radius={16} 
+              onPress={() => {
+                Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+                router.replace('/(auth)/login');
+              }} 
+              style={styles.actionBtn}
+            >
+              <Text style={styles.buttonText}>
+                {status === 'success' ? 'PROCEED TO LOGIN' : 'BACK TO SAFETY'}
+              </Text>
+            </BentoCard>
+          )}
+        </BentoCard>
+
       </View>
-    </View>
+    </SafeAreaView>
   );
 }
 
 const styles = StyleSheet.create({
-  container: {
-    flex: 1,
-    backgroundColor: '#0A0A0A',
-    justifyContent: 'center',
-    padding: 24,
-  },
-  bentoBox: {
-    backgroundColor: '#121212',
-    borderWidth: 3,
-    borderColor: '#333',
-    borderBottomWidth: 8,
-    borderRightWidth: 8,
-    padding: 24,
-  },
-  headerText: {
-    color: '#FFF',
-    fontSize: 18,
-    fontWeight: '900',
-    letterSpacing: 2,
-    borderBottomWidth: 2,
-    borderColor: '#333',
-    paddingBottom: 12,
-    marginBottom: 24,
-  },
-  content: {
-    minHeight: 120,
-    justifyContent: 'center',
-    alignItems: 'center',
-    gap: 20,
-  },
-  statusText: {
-    color: '#E0E0E0',
-    fontSize: 14,
-    fontWeight: '700',
-    textAlign: 'center',
-    letterSpacing: 1,
-  },
-  brutalistButton: {
-    backgroundColor: '#00FF41', // Neon green accent
-    padding: 16,
-    borderWidth: 2,
-    borderColor: '#000',
-    marginTop: 24,
-    alignItems: 'center',
-  },
-  buttonText: {
-    color: '#000',
-    fontWeight: '900',
-    fontSize: 14,
-    letterSpacing: 1,
-  }
+  container: { flex: 1, backgroundColor: PALETTE.paper },
+  centerWrapper: { flex: 1, justifyContent: 'center', padding: 24 },
+  bentoBox: { padding: 24, borderWidth: 3, borderColor: PALETTE.ink },
+  header: { flexDirection: 'row', alignItems: 'center', borderBottomWidth: 2, borderColor: PALETTE.ink, paddingBottom: 16, marginBottom: 24, gap: 12 },
+  headerText: { fontFamily: THEME.font.bold, color: PALETTE.ink, fontSize: 18, letterSpacing: 1 },
+  content: { minHeight: 120, justifyContent: 'center', alignItems: 'center', gap: 20 },
+  statusText: { fontFamily: THEME.font.monoBold, color: PALETTE.gray, fontSize: 12, textAlign: 'center', letterSpacing: 1, lineHeight: 20 },
+  actionBtn: { paddingVertical: 16, alignItems: 'center', marginTop: 12 },
+  buttonText: { fontFamily: THEME.font.bold, color: PALETTE.ink, fontSize: 14, letterSpacing: 1 }
 });

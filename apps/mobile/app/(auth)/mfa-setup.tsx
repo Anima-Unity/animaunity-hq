@@ -14,14 +14,22 @@ import { THEME } from '@/constants/Theme';
 import BentoCard from '@/components/ui/BentoCard';
 import BrutalistInput from '@/components/ui/BrutalistInput';
 
-// IMPORT AUTH STORE
+// 🔥 IMPORT KEDUA STORE (SRP IMPLEMENTED)
 import { useAuthStore } from '@/store/useAuthStore';
+import { useSecurityStore } from '@/store/useSecurityStore';
 
 export default function MfaSetupScreen() {
-  const setupMfa = useAuthStore((state) => state.setupMfa);
-  const verifyMfa = useAuthStore((state) => state.verifyMfa);
-  const isLoadingStore = useAuthStore((state) => state.isLoading);
+  // 1. SECURITY CORE (Urusan Enkripsi MFA)
+  const setupMfa = useSecurityStore((state) => state.setupMfa);
+  const verifyMfa = useSecurityStore((state) => state.verifyMfa);
+  const isSecurityLoading = useSecurityStore((state) => state.isLoading);
+
+  // 2. SESSION CORE (Urusan Sesi Utama)
   const checkAuth = useAuthStore((state) => state.checkAuth);
+  const isAuthLoading = useAuthStore((state) => state.isLoading);
+
+  // 3. GLOBAL LOADING
+  const isLoadingStore = isSecurityLoading || isAuthLoading;
 
   const [qrUrl, setQrUrl] = useState<string>('');
   const [secretCode, setSecretCode] = useState<string>('');
@@ -30,36 +38,35 @@ export default function MfaSetupScreen() {
 
   // 1. INVENTARISASI SESI MFA DARI SERVER
   // Jalankan pengecekan status internal sebelum memicu endpoint setup
-useEffect(() => {
-  let isMounted = true;
-  
-  const initializeProtocol = async () => {
-    // TAMENG PROTEKSI: Jika store mendeteksi MFA sudah aktif, jangan tembak endpoint setup!
-    if (useAuthStore.getState().mfaEnabled) {
-      setIsInitializing(false);
-      Alert.alert('SECURITY_ALERT', 'Multi-Factor Authentication sudah aktif dan terkunci pada akun ini.', [
-        { text: 'KEMBALI', onPress: () => router.back() }
-      ]);
-      return;
-    }
-
-    try {
-      const data = await setupMfa();
-      if (isMounted) {
-        setQrUrl(data.qr_code_url);
-        setSecretCode(data.secret);
+  useEffect(() => {
+    let isMounted = true;
+    
+    const initializeProtocol = async () => {
+      // ✅ TAMENG PROTEKSI: Cek state dari Security Store
+      if (useSecurityStore.getState().mfaEnabled) {
+        setIsInitializing(false);
+        Alert.alert('SECURITY_ALERT', 'Multi-Factor Authentication sudah aktif dan terkunci pada akun ini.', [
+          { text: 'KEMBALI', onPress: () => router.back() }
+        ]);
+        return;
       }
-    } catch (error: any) {
-      Alert.alert('PROTOCOL_ERROR', error.message || 'Gagal memicu jabat tangan MFA.');
-    } finally {
-      if (isMounted) setIsInitializing(false);
-    }
-  };
 
-  initializeProtocol();
-  return () => { isMounted = false; };
-}, []);
+      try {
+        const data = await setupMfa();
+        if (isMounted) {
+          setQrUrl(data.qr_code_url);
+          setSecretCode(data.secret);
+        }
+      } catch (error: any) {
+        Alert.alert('PROTOCOL_ERROR', error.message || 'Gagal memicu jabat tangan MFA.');
+      } finally {
+        if (isMounted) setIsInitializing(false);
+      }
+    };
 
+    initializeProtocol();
+    return () => { isMounted = false; };
+  }, []);
 
   // 2. KLIKSALIN KUNCI RAHASIA MANUAL
   const handleCopySecret = async () => {

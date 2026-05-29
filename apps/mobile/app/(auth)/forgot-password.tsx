@@ -10,7 +10,9 @@ import { THEME } from '@/constants/Theme';
 import BentoCard from '@/components/ui/BentoCard';
 import BrutalistInput from '@/components/ui/BrutalistInput';
 import BrutalistModal from '@/components/ui/BrutalistModal';
-import { useAuthStore } from '@/store/useAuthStore';
+
+// 🔥 IMPORT SECURITY STORE BARU (SRP IMPLEMENTED)
+import { useSecurityStore } from '@/store/useSecurityStore';
 
 export default function ForgotPasswordScreen() {
   const [email, setEmail] = useState('');
@@ -22,9 +24,9 @@ export default function ForgotPasswordScreen() {
     onCloseAction: null as (() => void) | null
   });
 
-  // Pastikan di useAuthStore kamu sudah menyediakan fungsi forgotPassword
-  const forgotPassword = useAuthStore((state) => (state as any).forgotPassword);
-  const isLoading = useAuthStore((state) => state.isLoading); 
+  // ✅ AMBIL FUNGSI & STATE DARI SECURITY STORE (Tanpa any casting)
+  const forgotPassword = useSecurityStore((state) => state.forgotPassword);
+  const isLoading = useSecurityStore((state) => state.isLoading); 
 
   const showModal = (
     title: string,
@@ -49,14 +51,11 @@ export default function ForgotPasswordScreen() {
     try {
       let successMessage = 'Transmisi pemulihan berhasil dikirim.';
       
-      // Jika fungsi forgotPassword tersedia di store, kita eksekusi
       if (forgotPassword) {
         const response = await forgotPassword(email.trim());
-        // Mengambil message sesuai struktur response backend kamu: response.data.message
         successMessage = response?.data?.message || successMessage;
       } else {
-        // Fallback info jika kamu belum pasang fungsi ini di store aksinya
-        console.warn('Fungsi forgotPassword belum diimplementasikan di useAuthStore');
+        console.warn('Fungsi forgotPassword belum diimplementasikan di store');
       }
       
       Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
@@ -145,7 +144,8 @@ export default function ForgotPasswordScreen() {
               <Text style={styles.actionBtnText}>
                 {isLoading ? 'BROADCASTING...' : 'TRANSMIT RESET SIGNAL'}
               </Text>
-              {!isLoading && <Ionicons name="broadcast" size={24} color={PALETTE.ink} />}
+              {/* ✅ ICON FIXED: Dari broadcast menjadi radio */}
+              {!isLoading && <Ionicons name="radio" size={24} color={PALETTE.ink} />}
             </BentoCard>
           </View>
 

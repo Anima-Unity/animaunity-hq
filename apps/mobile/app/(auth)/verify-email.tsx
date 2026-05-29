@@ -97,7 +97,6 @@ export default function VerifyEmailScreen() {
       <ScrollView contentContainerStyle={styles.scrollContent} showsVerticalScrollIndicator={false}>
         
         {isVerified ? (
-          
           <View style={styles.fadeContainer}>
             <View style={styles.brandSection}>
               <View style={{ marginBottom: 24, width: 120, height: 120 }}>
@@ -140,9 +139,7 @@ export default function VerifyEmailScreen() {
               </BentoCard>
             </View>
           </View>
-
         ) : (
-          
           <View style={styles.fadeContainer}>
             <View style={styles.brandSection}>
               <View style={{ marginBottom: 24, width: 120, height: 120 }}>
@@ -151,8 +148,8 @@ export default function VerifyEmailScreen() {
                 </BentoCard>
               </View>
               <View style={[styles.sysTag, { transform: [{ rotate: '-3deg' }], backgroundColor: PALETTE.ink }]}>
-                {/* FIX WRNA TEKS DI SINI */}
-                <Text style={[styles.sysTagText, { color: PALETTE.paper }]}>AWAITING VERIFICATION</Text>
+                {/* 🔥 WARNA TEKS DIPERBAIKI MENJADI KUNING KONTRAS */}
+                <Text style={[styles.sysTagText, { color: PALETTE.yellow }]}>AWAITING VERIFICATION</Text>
               </View>
             </View>
 
@@ -196,9 +193,7 @@ export default function VerifyEmailScreen() {
               </TouchableOpacity>
             </View>
           </View>
-
         )}
-
       </ScrollView>
     </SafeAreaView>
   );

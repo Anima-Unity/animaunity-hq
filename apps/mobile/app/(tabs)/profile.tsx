@@ -23,8 +23,11 @@ import { PALETTE } from '@/constants/Colors';
 import { THEME } from '@/constants/Theme';
 import BentoCard from '@/components/ui/BentoCard';
 
-// IMPORT AUTH STORE
+// IMPORT STORE
 import { useAuthStore } from '@/store/useAuthStore';
+import { useProfileStore } from '@/store/useProfileStore';
+import { useSecurityStore } from '@/store/useSecurityStore';
+
 
 const { width } = Dimensions.get('window');
 
@@ -43,8 +46,10 @@ function resolveAvatarUri(user: { name?: string | null; avatar_url?: string | nu
 export default function ProfileScreen() {
   const user        = useAuthStore((state) => state.user);
   const logout      = useAuthStore((state) => state.logout);
-  const mfaEnabled  = useAuthStore((state) => state.mfaEnabled);
-  const updateAvatar = useAuthStore((state) => state.updateAvatar);
+  const mfaEnabled  = useSecurityStore((state) => state.mfaEnabled); 
+  const updateAvatar = useProfileStore((state) => state.updateAvatar);
+
+
 
   // Local state khusus UI upload — pisah dari isLoading global
   const [avatarUploading, setAvatarUploading] = useState(false);

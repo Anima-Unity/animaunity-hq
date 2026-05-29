@@ -10,7 +10,10 @@ import { THEME } from '@/constants/Theme';
 import BentoCard from '@/components/ui/BentoCard';
 import BrutalistInput from '@/components/ui/BrutalistInput';
 import BrutalistModal from '@/components/ui/BrutalistModal';
+
+// 🔥 IMPORT KEDUA STORE (SRP)
 import { useAuthStore } from '@/store/useAuthStore';
+import { useSecurityStore } from '@/store/useSecurityStore';
 
 export default function LoginScreen() {
   const [email, setEmail] = useState('');
@@ -19,11 +22,18 @@ export default function LoginScreen() {
   const [modalVisible, setModalVisible] = useState(false);
   const [modalConfig, setModalConfig] = useState({ title: '', message: '', type: 'error' as any });
 
+  // 1. SESSION CORE (AuthStore)
   const login = useAuthStore((state) => state.login);
-  const verifyMfa = useAuthStore((state) => state.verifyMfa);
-  const isMfaRequired = useAuthStore((state) => state.isMfaRequired);
-  const resetMfaState = useAuthStore((state) => state.resetMfaState);
-  const isLoading = useAuthStore((state) => state.isLoading);
+  const isAuthLoading = useAuthStore((state) => state.isLoading);
+
+  // 2. SECURITY CORE (SecurityStore)
+  const isMfaRequired = useSecurityStore((state) => state.isMfaRequired);
+  const verifyMfa = useSecurityStore((state) => state.verifyMfa);
+  const resetMfaState = useSecurityStore((state) => state.resetMfaState);
+  const isSecurityLoading = useSecurityStore((state) => state.isLoading);
+
+  // 3. GLOBAL LOADING STATE
+  const isLoading = isAuthLoading || isSecurityLoading;
 
   const showModal = (title: string, message: string, type: any = 'error') => {
     setModalConfig({ title, message, type });
@@ -47,7 +57,6 @@ export default function LoginScreen() {
         router.replace('/(tabs)');
       } catch (error: any) {
         Haptics.notificationAsync(Haptics.NotificationFeedbackType.Error);
-        // ✅ AMAN: Ekstrak string message agar tidak melempar objek mentah
         const errMsg = error?.message || String(error) || "MFA token verification failed.";
         showModal('VERIFICATION FAILED', errMsg, 'error');
       }
@@ -73,7 +82,6 @@ export default function LoginScreen() {
       }
     } catch (error: any) {
       Haptics.notificationAsync(Haptics.NotificationFeedbackType.Error);
-      // ✅ AMAN: Ekstrak string message agar tidak melempar objek mentah
       const errMsg = error?.message || String(error) || "Invalid credentials or node access rejected.";
       showModal('ACCESS DENIED', errMsg, 'error');
     }

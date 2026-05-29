@@ -10,7 +10,9 @@ import { THEME } from '@/constants/Theme';
 import BentoCard from '@/components/ui/BentoCard';
 import BrutalistInput from '@/components/ui/BrutalistInput';
 import BrutalistModal from '@/components/ui/BrutalistModal';
-import { useAuthStore } from '@/store/useAuthStore';
+
+// 🔥 IMPORT SECURITY STORE BARU (SRP IMPLEMENTED)
+import { useSecurityStore } from '@/store/useSecurityStore';
 
 export default function ResetPasswordScreen() {
   const [token, setToken] = useState('');
@@ -25,9 +27,9 @@ export default function ResetPasswordScreen() {
     onCloseAction: null as (() => void) | null
   });
 
-  // Ambil fungsi resetPassword dari zustand store jika tersedia
-  const resetPassword = useAuthStore((state) => (state as any).resetPassword);
-  const isLoading = useAuthStore((state) => state.isLoading);
+  // ✅ AMBIL FUNGSI & STATE DARI SECURITY STORE
+  const resetPassword = useSecurityStore((state) => state.resetPassword);
+  const isLoading = useSecurityStore((state) => state.isLoading);
 
   const showModal = (
     title: string,
@@ -57,18 +59,16 @@ export default function ResetPasswordScreen() {
     try {
       let successMessage = 'Access Code berhasil di-overwrite.';
 
-        if (resetPassword) {
+      if (resetPassword) {
         const response = await resetPassword(
           token.trim(),
           newPassword,
           confirmPassword
         );
-        // Ambil data.message dari spec: "Password berhasil direset"
         successMessage = response?.data?.message || successMessage;
       } else {
-        console.warn('Fungsi resetPassword belum diimplementasikan di useAuthStore');
+        console.warn('Fungsi resetPassword belum diimplementasikan di store');
       }
-
 
       Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
 
@@ -84,7 +84,6 @@ export default function ResetPasswordScreen() {
     } catch (error: any) {
       Haptics.notificationAsync(Haptics.NotificationFeedbackType.Error);
       
-      // Ambil pesan error object dari backend jika token expired/invalid
       const errorMessage = error?.response?.data?.message || error?.message || 'Gagal menembus enkripsi/token kedaluwarsa.';
       showModal('OVERWRITE FAILED', errorMessage, 'error');
     }

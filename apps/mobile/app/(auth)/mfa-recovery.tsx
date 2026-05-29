@@ -10,7 +10,9 @@ import { THEME } from '@/constants/Theme';
 import BentoCard from '@/components/ui/BentoCard';
 import BrutalistInput from '@/components/ui/BrutalistInput';
 import BrutalistModal from '@/components/ui/BrutalistModal';
-import { useAuthStore } from '@/store/useAuthStore';
+
+// 🔥 IMPORT SECURITY STORE BARU (SRP IMPLEMENTED)
+import { useSecurityStore } from '@/store/useSecurityStore';
 
 export default function MfaRecoveryScreen() {
   const [otpCode, setOtpCode] = useState('');
@@ -19,9 +21,10 @@ export default function MfaRecoveryScreen() {
   const [modalVisible, setModalVisible] = useState(false);
   const [modalConfig, setModalConfig] = useState({ title: '', message: '', type: 'error' as any });
 
-  const requestMfaReset = useAuthStore((state) => (state as any).requestMfaReset);
-  const verifyMfaReset = useAuthStore((state) => (state as any).verifyMfaReset);
-  const isLoading = useAuthStore((state) => state.isLoading);
+  // ✅ AMBIL FUNGSI & STATE DARI SECURITY STORE
+  const requestMfaReset = useSecurityStore((state) => state.requestMfaReset);
+  const verifyMfaReset = useSecurityStore((state) => state.verifyMfaReset);
+  const isLoading = useSecurityStore((state) => state.isLoading);
 
   const showModal = (title: string, message: string, type: any = 'error') => {
     setModalConfig({ title, message, type });
