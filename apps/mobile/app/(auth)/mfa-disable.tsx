@@ -123,7 +123,7 @@ export default function MfaDisableScreen() {
               <Text style={styles.actionBtnText}>
                 {isLoading ? 'TERMINATING...' : 'CONFIRM & DISABLE MFA'}
               </Text>
-              {!isLoading && <Ionicons name="shield-off" size={24} color={PALETTE.ink} />}
+              {!isLoading && <Ionicons name="shield-outline" size={24} color={PALETTE.ink} />}
             </BentoCard>
           </View>
 

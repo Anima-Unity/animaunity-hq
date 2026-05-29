@@ -1,7 +1,6 @@
 import { create } from 'zustand';
 import * as SecureStore from 'expo-secure-store'; // 👈 IMPORT DITAMBAHKAN
 import { api } from '@/utils/api';
-import { useAuthStore } from './useAuthStore'; // 👈 IMPORT DITAMBAHKAN
 
 interface MfaSetupResponse {
   secret: string;
@@ -101,7 +100,8 @@ export const useSecurityStore = create<SecurityState>((set, get) => ({
           // 1. Amankan token di brankas HP
           await SecureStore.setItemAsync('auth_token', token);
           
-          // 2. Tembakkan sesi aktif ke AuthStore agar Halaman Utama bisa baca identitas lo
+          // 2. Tembakkan sesi aktif ke AuthStore menggunakan LAZY REQUIRE
+          const { useAuthStore } = require('./useAuthStore'); // 👈 INI WAJIB ADA
           const authStore = useAuthStore.getState();
           authStore.setAuthSession(token, user);
         }
@@ -119,6 +119,7 @@ export const useSecurityStore = create<SecurityState>((set, get) => ({
       throw new Error(error.response?.data?.message || error.message || 'Kode otentikasi tidak valid.');
     }
   },
+
 
   requestMfaReset: async () => {
     const email = get().pendingEmail;

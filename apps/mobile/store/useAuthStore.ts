@@ -1,7 +1,7 @@
 import { create } from 'zustand';
 import * as SecureStore from 'expo-secure-store';
 import { api } from '@/utils/api';
-import { useSecurityStore } from './useSecurityStore';
+// ❌ IMPORT useSecurityStore DIHAPUS DARI SINI UNTUK MEMUTUS REQUIRE CYCLE
 
 export interface User {
   id: string;
@@ -40,6 +40,9 @@ export const useAuthStore = create<AuthState>((set, get) => ({
 
   login: async (email, password) => {
     set({ isLoading: true });
+    
+    // ✅ LAZY REQUIRE: Panggil SecurityStore hanya saat fungsi ini dieksekusi
+    const { useSecurityStore } = require('./useSecurityStore');
     const securityStore = useSecurityStore.getState();
     securityStore.resetMfaState();
 
@@ -63,6 +66,9 @@ export const useAuthStore = create<AuthState>((set, get) => ({
       const errMsg = error.response?.data?.message || error.message;
 
       if (errMsg && errMsg.toLowerCase().includes('mfa')) {
+        // ✅ PASTIKAN SECURITY STORE TERPANGGIL LAGI DI DALAM CATCH
+        const { useSecurityStore } = require('./useSecurityStore');
+        const securityStore = useSecurityStore.getState();
         securityStore.setSecurityState({ isMfaRequired: true, pendingEmail: email });
         return { mfaRequired: true };
       }
@@ -87,7 +93,10 @@ export const useAuthStore = create<AuthState>((set, get) => ({
   },
 
   logout: async () => {
+    // ✅ LAZY REQUIRE
+    const { useSecurityStore } = require('./useSecurityStore');
     const securityStore = useSecurityStore.getState();
+    
     try { await api.post('/auth/logout'); } catch (e) { console.log('Logout API error'); }
     finally {
       await SecureStore.deleteItemAsync('auth_token');
@@ -99,6 +108,9 @@ export const useAuthStore = create<AuthState>((set, get) => ({
   checkAuth: async () => {
     set({ isLoading: true });
     const token = await SecureStore.getItemAsync('auth_token');
+    
+    // ✅ LAZY REQUIRE
+    const { useSecurityStore } = require('./useSecurityStore');
     const securityStore = useSecurityStore.getState();
 
     if (token) {

@@ -104,7 +104,7 @@ export default function LoginScreen() {
           <View style={styles.brandSection}>
             <View style={{ marginBottom: 16, width: 96, height: 96 }}>
               <BentoCard bg={isMfaRequired ? PALETTE.coral : PALETTE.yellow} shadowBg={PALETTE.ink} radius={32} style={styles.logoBox}>
-                <Ionicons name={isMfaRequired ? "shield-lock" : "key"} size={48} color={PALETTE.ink} />
+                <Ionicons name={isMfaRequired ? "lock-closed" : "key"} size={48} color={PALETTE.ink} />
               </BentoCard>
             </View>
             <View style={[styles.sysTag, { transform: [{ rotate: '-4deg' }], backgroundColor: isMfaRequired ? PALETTE.yellow : PALETTE.coral }]}>
