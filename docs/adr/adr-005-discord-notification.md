@@ -1,4 +1,4 @@
-# ADR-005 — Discord CI Notification Strategy
+# adr-005 — Discord CI Notification Strategy
 
 ## Status
 **Accepted** - Implemented

@@ -1,4 +1,4 @@
-# ADR-001: Implementasi Neo-Brutalism UI & Atomic Component Architecture
+# adr-001: Implementasi Neo-Brutalism UI & Atomic Component Architecture
 
 **Date:** 2026-05-04  
 **Status:** Accepted  

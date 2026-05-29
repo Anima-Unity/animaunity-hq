@@ -1,4 +1,4 @@
-# ADR-003 — API Email Verification Flow
+# adr-003 — API Email Verification Flow
 
 ## Status
 **Accepted** - Implemented

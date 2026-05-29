@@ -1,4 +1,4 @@
-# ADR-008: MFA (2FA) Authentication
+# adr-008: MFA (2FA) Authentication
 
 > **Status:** `Accepted` · **Date:** 2026-05-19 · **Project:** Anima Unity Backend
 

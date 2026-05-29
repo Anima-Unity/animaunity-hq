@@ -1,4 +1,4 @@
-# ADR-007: API Documentation Strategy
+# adr-007: API Documentation Strategy
 
 > **Status:** `Accepted` · **Date:** 2026-05-16 · **Project:** Anima Unity Backend
 

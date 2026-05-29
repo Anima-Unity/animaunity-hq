@@ -1,4 +1,4 @@
-# ADR-006 - API-First Architecture Migration
+# adr-006 - API-First Architecture Migration
 
 ## Status
 **Accepted** - In Progress

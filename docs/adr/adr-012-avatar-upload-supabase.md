@@ -1,4 +1,4 @@
-# ADR-012: Avatar Upload — Supabase Storage (S3-Compatible)
+# adr-012: Avatar Upload — Supabase Storage (S3-Compatible)
 
 > **Status:** `Accepted` · **Date:** 2026-05-29 · **Project:** Anima Unity
 

@@ -1,4 +1,4 @@
-# ADR-011: OAuth2 / Social Login
+# adr-011: OAuth2 / Social Login
 
 > **Status:** `Accepted` · **Date:** 2026-05-19 · **Project:** Anima Unity Backend
 

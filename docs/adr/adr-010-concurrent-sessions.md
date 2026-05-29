@@ -1,4 +1,4 @@
-# ADR-010: Concurrent Session Limits
+# adr-010: Concurrent Session Limits
 
 > **Status:** `Accepted` · **Date:** 2026-05-19 · **Project:** Anima Unity Backend
 

@@ -1,4 +1,4 @@
-# ADR-002 — API Authentication Strategy
+# adr-002 — API Authentication Strategy
 
 ## Status
 **Accepted** - JWT Implementation Active

@@ -1,4 +1,4 @@
-# ADR-009: Audit Logging
+# adr-009: Audit Logging
 
 > **Status:** `Accepted` · **Date:** 2026-05-19 · **Project:** Anima Unity Backend
 

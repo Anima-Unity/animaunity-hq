@@ -1,4 +1,4 @@
-# ADR-004 — API Documentation Strategy
+# adr-004 — API Documentation Strategy
 
 ## Status
 **Accepted** - Implemented

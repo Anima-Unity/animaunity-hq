@@ -1,4 +1,4 @@
-# ADR-002: Implementation of Custom Floating Brutalist Tab Bar
+# adr-002: Implementation of Custom Floating Brutalist Tab Bar
 
 **Date:** 2026-05-04  
 **Status:** Accepted  

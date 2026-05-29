@@ -1,4 +1,4 @@
-# ADR-001 — Monorepo Structure
+# adr-001 — Monorepo Structure
 
 ## Status
 **Accepted** - Still valid
