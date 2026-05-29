@@ -1,0 +1,10 @@
+{
+  "ignore_dirs": [
+    "apps/backend-kotlin",
+    ".git",
+    "node_modules",
+    "build",
+    "dist",
+    ".gradle"
+  ]
+}
