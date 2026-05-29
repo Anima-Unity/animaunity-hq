@@ -11,6 +11,7 @@ import io.swagger.v3.oas.annotations.tags.Tag
 import io.swagger.v3.oas.annotations.security.SecurityRequirement
 import io.swagger.v3.oas.annotations.media.Content
 import io.swagger.v3.oas.annotations.media.Schema
+import jakarta.servlet.http.HttpServletRequest
 import jakarta.validation.Valid
 import org.springframework.http.HttpStatus
 import org.springframework.http.MediaType
@@ -46,9 +47,12 @@ class AuthController(
         )
     )
     @PostMapping("/register")
-    fun register(@Valid @RequestBody request: RegisterRequest): ResponseEntity<Any> {
+    fun register(
+        @Valid @RequestBody request: RegisterRequest,
+        httpRequest: HttpServletRequest                  // ← TAMBAH: inject request context
+    ): ResponseEntity<Any> {
         return try {
-            val result = authService.register(request)
+            val result = authService.register(request, httpRequest)   // ← PASS ke service
             result.fold(
                 onSuccess = { ResponseEntity.ok(it) },
                 onFailure = {
@@ -79,9 +83,12 @@ class AuthController(
         )
     )
     @PostMapping("/login")
-    fun login(@Valid @RequestBody request: LoginRequest): ResponseEntity<Any> {
+    fun login(
+        @Valid @RequestBody request: LoginRequest,
+        httpRequest: HttpServletRequest                  // ← TAMBAH: inject request context
+    ): ResponseEntity<Any> {
         return try {
-            val result = authService.login(request, request.mfaCode)
+            val result = authService.login(request, request.mfaCode, httpRequest)  // ← PASS ke service
             result.fold(
                 onSuccess = { ResponseEntity.ok(it) },
                 onFailure = {
@@ -175,12 +182,10 @@ class AuthController(
         return try {
             val userId = UUID.fromString(authentication.principal.toString())
 
-            // Lempar ke Supabase S3
             val uploadResult = storageService.uploadPublicFile(file, "avatars", userId.toString())
 
             uploadResult.fold(
                 onSuccess = { publicUrl ->
-                    // Simpan URL ke Database
                     val user = userRepository.findById(userId).orElseThrow { Exception("User tidak ditemukan") }
                     user.profilePhotoPath = publicUrl
                     userRepository.save(user)
