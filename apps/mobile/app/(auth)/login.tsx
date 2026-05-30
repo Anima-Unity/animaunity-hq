@@ -1,6 +1,9 @@
 import React, { useState, useEffect } from 'react';
 import { GoogleSignin } from '@react-native-google-signin/google-signin';
-import { View, Text, StyleSheet, TouchableOpacity, KeyboardAvoidingView, Platform, ScrollView } from 'react-native';
+import {
+  View, Text, StyleSheet, TouchableOpacity,
+  KeyboardAvoidingView, Platform, ScrollView,
+} from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
 import { router } from 'expo-router';
@@ -16,23 +19,21 @@ import { useAuthStore } from '@/store/useAuthStore';
 import { useSecurityStore } from '@/store/useSecurityStore';
 
 export default function LoginScreen() {
-  const [email, setEmail] = useState('');
-  const [password, setPassword] = useState('');
-  const [mfaCode, setMfaCode] = useState('');
+  const [email, setEmail]               = useState('');
+  const [password, setPassword]         = useState('');
+  const [mfaCode, setMfaCode]           = useState('');
   const [modalVisible, setModalVisible] = useState(false);
-  const [modalConfig, setModalConfig] = useState({ title: '', message: '', type: 'error' as any });
+  const [modalConfig, setModalConfig]   = useState({ title: '', message: '', type: 'error' as any });
   const [isGoogleLoading, setIsGoogleLoading] = useState(false);
-
-  // ✅ FIX: Ganti useRef dengan useState agar useEffect bisa re-trigger
-  const [shouldNavigate, setShouldNavigate] = useState(false);
+  const [isOAuthMfa, setIsOAuthMfa]     = useState(false); // ✅ track OAuth MFA flow
 
   const login          = useAuthStore((state) => state.login);
   const loginWithOAuth = useAuthStore((state) => state.loginWithOAuth);
   const isAuthLoading  = useAuthStore((state) => state.isLoading);
 
-  const isMfaRequired    = useSecurityStore((state) => state.isMfaRequired);
-  const verifyMfa        = useSecurityStore((state) => state.verifyMfa);
-  const resetMfaState    = useSecurityStore((state) => state.resetMfaState);
+  const isMfaRequired     = useSecurityStore((state) => state.isMfaRequired);
+  const verifyMfa         = useSecurityStore((state) => state.verifyMfa);
+  const resetMfaState     = useSecurityStore((state) => state.resetMfaState);
   const isSecurityLoading = useSecurityStore((state) => state.isLoading);
 
   const isLoading = isAuthLoading || isSecurityLoading || isGoogleLoading;
@@ -42,12 +43,17 @@ export default function LoginScreen() {
     setModalVisible(true);
   };
 
-  // ✅ FIX: Hanya trigger saat shouldNavigate berubah — tidak setiap render
   useEffect(() => {
-    if (shouldNavigate) {
-      router.replace('/(tabs)');
+    const clientId = process.env.EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID;
+    if (!clientId) {
+      console.warn('SYSTEM WARNING: EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID tidak ditemukan di .env');
     }
-  }, [shouldNavigate]);
+    GoogleSignin.configure({
+      webClientId: clientId || '',
+      offlineAccess: true,
+      scopes: ['profile', 'email'],
+    });
+  }, []);
 
   const handleLogin = async () => {
     if (isLoading) return;
@@ -61,13 +67,18 @@ export default function LoginScreen() {
       }
       Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
       try {
-        await verifyMfa(email.trim(), password, mfaCode.trim());
+        if (isOAuthMfa) {
+          // ✅ Google user: 1-arg → /auth/mfa/verify
+          await verifyMfa(mfaCode.trim());
+        } else {
+          // ✅ Email user: 3-arg → /auth/login + code
+          await verifyMfa(email.trim(), password, mfaCode.trim());
+        }
         Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
-        setShouldNavigate(true);
+        router.replace('/(tabs)');
       } catch (error: any) {
         Haptics.notificationAsync(Haptics.NotificationFeedbackType.Error);
-        const errMsg = error?.message || String(error) || 'MFA token verification failed.';
-        showModal('VERIFICATION FAILED', errMsg, 'error');
+        showModal('VERIFICATION FAILED', error?.message || 'MFA token verification failed.', 'error');
       }
       return;
     }
@@ -87,26 +98,13 @@ export default function LoginScreen() {
         Haptics.notificationAsync(Haptics.NotificationFeedbackType.Warning);
       } else {
         Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
-        setShouldNavigate(true);
+        router.replace('/(tabs)');
       }
     } catch (error: any) {
       Haptics.notificationAsync(Haptics.NotificationFeedbackType.Error);
-      const errMsg = error?.message || String(error) || 'Invalid credentials or node access rejected.';
-      showModal('ACCESS DENIED', errMsg, 'error');
+      showModal('ACCESS DENIED', error?.message || 'Invalid credentials or node access rejected.', 'error');
     }
   };
-
-  useEffect(() => {
-    const clientId = process.env.EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID;
-    if (!clientId) {
-      console.warn('SYSTEM WARNING: EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID tidak ditemukan di .env');
-    }
-    GoogleSignin.configure({
-      webClientId: clientId || '',
-      offlineAccess: true,
-      scopes: ['profile', 'email'],
-    });
-  }, []);
 
   const handleGoogleLogin = async () => {
     if (isLoading) return;
@@ -129,18 +127,20 @@ export default function LoginScreen() {
         return;
       }
 
-      await loginWithOAuth('google', tokens.idToken);
-      Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
-      setShouldNavigate(true);
+      const result = await loginWithOAuth('google', tokens.idToken);
 
+      // ✅ Cek apakah MFA diperlukan
+      if (result?.mfaRequired) {
+        setIsOAuthMfa(true);
+        Haptics.notificationAsync(Haptics.NotificationFeedbackType.Warning);
+        return; // UI otomatis tampilkan MFA form
+      }
+
+      Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
+      router.replace('/(tabs)');
     } catch (error: any) {
-      console.log('Google Sign-In Error:', error);
       if (error.code === 'ASYNC_OP_IN_PROGRESS') return;
-      showModal(
-        'GOOGLE AUTH FAILED',
-        error?.message || 'Gagal terhubung ke akun Google.',
-        'error'
-      );
+      showModal('GOOGLE AUTH FAILED', error?.message || 'Gagal terhubung ke akun Google.', 'error');
     } finally {
       setIsGoogleLoading(false);
     }
@@ -235,7 +235,11 @@ export default function LoginScreen() {
                   editable={!isLoading}
                 />
                 <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginTop: -8, marginBottom: 8 }}>
-                  <TouchableOpacity onPress={resetMfaState} disabled={isLoading}>
+                  {/* ✅ Reset isOAuthMfa saat BACK */}
+                  <TouchableOpacity
+                    onPress={() => { resetMfaState(); setIsOAuthMfa(false); }}
+                    disabled={isLoading}
+                  >
                     <Text style={{ fontFamily: THEME.font.monoBold, fontSize: 11, color: PALETTE.coral, textDecorationLine: 'underline' }}>
                       ← BACK
                     </Text>
@@ -263,11 +267,7 @@ export default function LoginScreen() {
                 {isLoading ? 'VERIFYING...' : isMfaRequired ? 'VERIFY INTEGRITY' : 'AUTHORIZE ACCESS'}
               </Text>
               {!isLoading && (
-                <Ionicons
-                  name={isMfaRequired ? 'shield-checkmark' : 'log-in'}
-                  size={24}
-                  color={PALETTE.ink}
-                />
+                <Ionicons name={isMfaRequired ? 'shield-checkmark' : 'log-in'} size={24} color={PALETTE.ink} />
               )}
             </BentoCard>
           </View>
@@ -292,7 +292,6 @@ export default function LoginScreen() {
                     <Text style={styles.actionBtnText}>CONNECTING...</Text>
                   ) : (
                     <>
-                      {/* ✅ FIX: Hapus duplicate style prop */}
                       <Ionicons name="logo-google" size={20} color={PALETTE.ink} style={{ marginRight: 10 }} />
                       <Text style={styles.oauthBtnText}>SIGN IN WITH GOOGLE</Text>
                     </>
@@ -318,25 +317,25 @@ export default function LoginScreen() {
 }
 
 const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: PALETTE.paper },
-  scrollContent: { flexGrow: 1, paddingHorizontal: 24, paddingTop: 40, paddingBottom: 40, justifyContent: 'center' },
-  brandSection: { alignItems: 'center', marginBottom: 40, position: 'relative' },
-  logoBox: { width: '100%', height: '100%', justifyContent: 'center', alignItems: 'center' },
-  sysTag: { position: 'absolute', bottom: 0, paddingHorizontal: 12, paddingVertical: 6, borderRadius: 8, borderWidth: 2.5, borderColor: PALETTE.ink },
-  sysTagText: { color: PALETTE.ink, fontFamily: THEME.font.monoBold, fontSize: 10, letterSpacing: 1 },
-  titleSection: { marginBottom: 32 },
-  headerTitle: { fontFamily: THEME.font.bold, fontSize: 40, color: PALETTE.ink, letterSpacing: -1, marginBottom: 8, lineHeight: 44 },
-  headerSub: { fontFamily: THEME.font.monoBold, fontSize: 12, color: PALETTE.gray, letterSpacing: 1.5 },
-  formSection: { gap: 20, marginBottom: 32 },
+  container:        { flex: 1, backgroundColor: PALETTE.paper },
+  scrollContent:    { flexGrow: 1, paddingHorizontal: 24, paddingTop: 40, paddingBottom: 40, justifyContent: 'center' },
+  brandSection:     { alignItems: 'center', marginBottom: 40, position: 'relative' },
+  logoBox:          { width: '100%', height: '100%', justifyContent: 'center', alignItems: 'center' },
+  sysTag:           { position: 'absolute', bottom: 0, paddingHorizontal: 12, paddingVertical: 6, borderRadius: 8, borderWidth: 2.5, borderColor: PALETTE.ink },
+  sysTagText:       { color: PALETTE.ink, fontFamily: THEME.font.monoBold, fontSize: 10, letterSpacing: 1 },
+  titleSection:     { marginBottom: 32 },
+  headerTitle:      { fontFamily: THEME.font.bold, fontSize: 40, color: PALETTE.ink, letterSpacing: -1, marginBottom: 8, lineHeight: 44 },
+  headerSub:        { fontFamily: THEME.font.monoBold, fontSize: 12, color: PALETTE.gray, letterSpacing: 1.5 },
+  formSection:      { gap: 20, marginBottom: 32 },
   actionBtnContent: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', paddingVertical: 18 },
-  actionBtnText: { fontFamily: THEME.font.bold, fontSize: 16, color: PALETTE.ink, letterSpacing: 1, marginRight: 12 },
-  oauthBtnText: { fontFamily: THEME.font.bold, fontSize: 14, color: PALETTE.ink, letterSpacing: 0.5 },
-  dividerBox: { flexDirection: 'row', alignItems: 'center', marginBottom: 24 },
-  dividerLine: { flex: 1, height: 3, backgroundColor: PALETTE.ink, borderRadius: 2 },
-  dividerText: { marginHorizontal: 12, fontSize: 12, color: PALETTE.ink, fontFamily: THEME.font.monoBold },
-  footerSection: { alignItems: 'center', marginTop: 'auto' },
-  footerText: { fontFamily: THEME.font.monoBold, fontSize: 12, color: PALETTE.gray, marginBottom: 8 },
-  toggleBtn: { position: 'relative', paddingVertical: 4 },
-  toggleBtnText: { fontFamily: THEME.font.bold, fontSize: 16, color: PALETTE.ink, letterSpacing: 0.5 },
-  squiggle: { position: 'absolute', bottom: 0, left: 0, width: '100%', height: 4, borderRadius: 2, transform: [{ rotate: '-2deg' }] },
+  actionBtnText:    { fontFamily: THEME.font.bold, fontSize: 16, color: PALETTE.ink, letterSpacing: 1, marginRight: 12 },
+  oauthBtnText:     { fontFamily: THEME.font.bold, fontSize: 14, color: PALETTE.ink, letterSpacing: 0.5 },
+  dividerBox:       { flexDirection: 'row', alignItems: 'center', marginBottom: 24 },
+  dividerLine:      { flex: 1, height: 3, backgroundColor: PALETTE.ink, borderRadius: 2 },
+  dividerText:      { marginHorizontal: 12, fontSize: 12, color: PALETTE.ink, fontFamily: THEME.font.monoBold },
+  footerSection:    { alignItems: 'center', marginTop: 'auto' },
+  footerText:       { fontFamily: THEME.font.monoBold, fontSize: 12, color: PALETTE.gray, marginBottom: 8 },
+  toggleBtn:        { position: 'relative', paddingVertical: 4 },
+  toggleBtnText:    { fontFamily: THEME.font.bold, fontSize: 16, color: PALETTE.ink, letterSpacing: 0.5 },
+  squiggle:         { position: 'absolute', bottom: 0, left: 0, width: '100%', height: 4, borderRadius: 2, transform: [{ rotate: '-2deg' }] },
 });

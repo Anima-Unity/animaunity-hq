@@ -1,21 +1,28 @@
 import { useEffect } from 'react';
-import { Stack } from 'expo-router';
+import { Stack, usePathname } from 'expo-router';
 import { router } from 'expo-router';
 import { useAuthStore } from '@/store/useAuthStore';
 import { useSecurityStore } from '@/store/useSecurityStore';
+
+const MFA_MANAGEMENT_SCREENS = ['mfa-setup', 'mfa-disable'];
 
 export default function AuthLayout() {
   const token       = useAuthStore((state) => state.token);
   const mfaEnabled  = useSecurityStore((state) => state.mfaEnabled);
   const mfaVerified = useSecurityStore((state) => state.mfaVerified);
+  const pathname    = usePathname();
 
   useEffect(() => {
     if (!token) return;
+
+    // ✅ Skip redirect jika user sedang manage MFA dari profile
+    if (MFA_MANAGEMENT_SCREENS.some(s => pathname.includes(s))) return;
+
     // User sudah auth penuh — tendang ke tabs
     if (!mfaEnabled || mfaVerified) {
       router.replace('/(tabs)');
     }
-  }, [token, mfaEnabled, mfaVerified]);
+  }, [token, mfaEnabled, mfaVerified, pathname]);
 
   return (
     <Stack screenOptions={{ headerShown: false }}>

@@ -71,13 +71,13 @@ export default function ProfileScreen() {
   // HANDLER: Navigasi MFA (sesuai state akun)
   // ─────────────────────────────────────────────
   const handleMfaMenuPress = () => {
-    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
-    if (mfaEnabled) {
-      router.push('/(auth)/mfa-disable');
-    } else {
-      router.push('/(auth)/mfa-setup');
-    }
-  };
+  Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+  if (mfaEnabled) {
+    router.push('/profile/mfa-disable');
+  } else {
+    router.push('/profile/mfa-setup');
+  }
+};
 
   // ─────────────────────────────────────────────
   // HANDLER: Navigasi ke Settings

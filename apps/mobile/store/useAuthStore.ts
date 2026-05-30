@@ -40,8 +40,7 @@ export const useAuthStore = create<AuthState>((set, get) => ({
 
   login: async (email, password) => {
     set({ isLoading: true });
-    
-    // ✅ LAZY REQUIRE: Panggil SecurityStore hanya saat fungsi ini dieksekusi
+
     const { useSecurityStore } = require('./useSecurityStore');
     const securityStore = useSecurityStore.getState();
     securityStore.resetMfaState();
@@ -52,8 +51,7 @@ export const useAuthStore = create<AuthState>((set, get) => ({
       await SecureStore.setItemAsync('auth_token', token);
 
       const mfaRes = await api.get('/auth/mfa/status');
-      
-      // Sinkronisasi ke Security Store
+
       securityStore.setSecurityState({
         mfaEnabled: mfaRes.data.data.enabled,
         mfaVerified: mfaRes.data.data.verified,
@@ -66,7 +64,6 @@ export const useAuthStore = create<AuthState>((set, get) => ({
       const errMsg = error.response?.data?.message || error.message;
 
       if (errMsg && errMsg.toLowerCase().includes('mfa')) {
-        // ✅ PASTIKAN SECURITY STORE TERPANGGIL LAGI DI DALAM CATCH
         const { useSecurityStore } = require('./useSecurityStore');
         const securityStore = useSecurityStore.getState();
         securityStore.setSecurityState({ isMfaRequired: true, pendingEmail: email });
@@ -75,44 +72,64 @@ export const useAuthStore = create<AuthState>((set, get) => ({
       throw new Error(errMsg || 'Gagal terhubung ke server.');
     }
   },
-  
+
   loginWithOAuth: async (provider, idToken) => {
     set({ isLoading: true });
-    
-    // ✅ LAZY REQUIRE (Mencegah Require Cycle)
+
     const { useSecurityStore } = require('./useSecurityStore');
     const securityStore = useSecurityStore.getState();
     securityStore.resetMfaState();
 
     try {
-      // Tembak endpoint yang ada di screenshot lo
-      const response = await api.post('/auth/oauth2/login', { 
-        provider: provider, 
-        id_token: idToken 
+      const response = await api.post('/auth/oauth2/login', {
+        provider,
+        id_token: idToken,
       });
-      
-      const { token, user } = response.data;
+
+      const { token } = response.data;
       await SecureStore.setItemAsync('auth_token', token);
 
-      // Sinkronisasi status keamanan (Asumsi: Google Auth sudah terverifikasi)
+      // ✅ Fetch profil lengkap dari backend (termasuk avatar_url)
+      const profileResponse = await api.get('/auth/me');
+      const user = profileResponse.data.user;
+
+      // ✅ Fetch MFA status dari backend
+      const mfaResponse = await api.get('/auth/mfa/status');
+      const mfaEnabled = mfaResponse.data.data.enabled;
+
+      // ✅ Untuk OAuth: ignore verified dari backend karena user belum
+      // pernah input kode TOTP di sesi ini — selalu false sampai diverifikasi
       securityStore.setSecurityState({
-        mfaEnabled: false, // Sesuaikan jika backend lo wajibkan MFA setelah Google Login
-        mfaVerified: true,
+        mfaEnabled,
+        mfaVerified: false,
       });
+
+      // ✅ Jika MFA aktif, selalu paksa verifikasi
+      if (mfaEnabled) {
+        set({ token, user, isLoading: false });
+        securityStore.setSecurityState({ isMfaRequired: true });
+        return { mfaRequired: true };
+      }
 
       set({ token, user, isLoading: false });
       return { mfaRequired: false };
     } catch (error: any) {
       set({ isLoading: false });
-      throw new Error(error.response?.data?.message || error.message || 'Gagal otentikasi dengan Google.');
+      throw new Error(
+        error.response?.data?.message || error.message || 'Gagal otentikasi dengan Google.'
+      );
     }
   },
-
 
   register: async (name, email, password, passwordConfirmation) => {
     set({ isLoading: true });
     try {
-      const response = await api.post('/auth/register', { name, email, password, password_confirmation: passwordConfirmation });
+      const response = await api.post('/auth/register', {
+        name,
+        email,
+        password,
+        password_confirmation: passwordConfirmation,
+      });
       set({ isLoading: false });
       return response.data;
     } catch (error: any) {
@@ -121,28 +138,33 @@ export const useAuthStore = create<AuthState>((set, get) => ({
         const firstKey = Object.keys(error.response.data.errors)[0];
         throw new Error(error.response.data.errors[firstKey][0]);
       }
-      throw new Error(error.response?.data?.message || error.message || 'Gagal terhubung ke server.');
+      throw new Error(
+        error.response?.data?.message || error.message || 'Gagal terhubung ke server.'
+      );
     }
   },
 
   logout: async () => {
-    // ✅ LAZY REQUIRE
     const { useSecurityStore } = require('./useSecurityStore');
     const securityStore = useSecurityStore.getState();
-    
+
     try { await api.post('/auth/logout'); } catch (e) { console.log('Logout API error'); }
     finally {
       await SecureStore.deleteItemAsync('auth_token');
       set({ token: null, user: null });
-      securityStore.setSecurityState({ mfaEnabled: false, mfaVerified: false, isMfaRequired: false, pendingEmail: null });
+      securityStore.setSecurityState({
+        mfaEnabled: false,
+        mfaVerified: false,
+        isMfaRequired: false,
+        pendingEmail: null,
+      });
     }
   },
 
   checkAuth: async () => {
     set({ isLoading: true });
     const token = await SecureStore.getItemAsync('auth_token');
-    
-    // ✅ LAZY REQUIRE
+
     const { useSecurityStore } = require('./useSecurityStore');
     const securityStore = useSecurityStore.getState();
 
@@ -152,8 +174,8 @@ export const useAuthStore = create<AuthState>((set, get) => ({
         const mfaResponse = await api.get('/auth/mfa/status');
 
         securityStore.setSecurityState({
-            mfaEnabled: mfaResponse.data.data.enabled,
-            mfaVerified: mfaResponse.data.data.verified,
+          mfaEnabled: mfaResponse.data.data.enabled,
+          mfaVerified: mfaResponse.data.data.verified,
         });
 
         set({ token, user: profileResponse.data.user, isLoading: false });
@@ -168,7 +190,13 @@ export const useAuthStore = create<AuthState>((set, get) => ({
   },
 
   resendEmailVerification: async (email: string) => {
-    try { const response = await api.post('/auth/email/resend', { email }); return response.data; }
-    catch (error: any) { throw new Error(error.response?.data?.message || error.message || 'Gagal mengirim ulang email verifikasi.'); }
-  }
+    try {
+      const response = await api.post('/auth/email/resend', { email });
+      return response.data;
+    } catch (error: any) {
+      throw new Error(
+        error.response?.data?.message || error.message || 'Gagal mengirim ulang email verifikasi.'
+      );
+    }
+  },
 }));

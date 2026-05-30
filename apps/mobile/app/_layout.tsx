@@ -56,6 +56,8 @@ export default function RootLayout() {
         <Stack.Screen name="index" />
         <Stack.Screen name="onboarding" />
         <Stack.Screen name="(auth)" />
+        <Stack.Screen name="profile/mfa-setup" />
+        <Stack.Screen name="profile/mfa-disable" />
         <Stack.Screen name="(tabs)" />
         <Stack.Screen name="notifications" />
       </Stack>

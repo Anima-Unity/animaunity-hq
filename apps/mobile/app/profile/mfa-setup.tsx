@@ -31,9 +31,7 @@ export default function MfaSetupScreen() {
   const [secretCode, setSecretCode]     = useState('');
   const [otpToken, setOtpToken]         = useState('');
   const [isInitializing, setIsInitializing] = useState(true);
-  const [shouldNavigate, setShouldNavigate] = useState(false);
 
-  // ✅ Modal state — ganti semua Alert
   const [modalVisible, setModalVisible] = useState(false);
   const [modalConfig, setModalConfig]   = useState({ title: '', message: '', type: 'error' as any });
 
@@ -42,14 +40,6 @@ export default function MfaSetupScreen() {
     setModalVisible(true);
   };
 
-  // ✅ Navigasi aman — tidak dari dalam Alert/async callback
-  useEffect(() => {
-    if (shouldNavigate) {
-      router.replace('/(tabs)');
-    }
-  }, [shouldNavigate]);
-
-  // Init MFA setup
   useEffect(() => {
     let isMounted = true;
 
@@ -97,11 +87,9 @@ export default function MfaSetupScreen() {
 
     try {
       await verifyMfa(otpToken);
-      // ✅ checkAuth dulu untuk sinkron state, lalu flag navigasi
-      // Tidak ada Alert — navigasi via useEffect
       await checkAuth();
       Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
-      setShouldNavigate(true);
+      router.replace('/(tabs)');
     } catch (error: any) {
       Haptics.notificationAsync(Haptics.NotificationFeedbackType.Error);
       showModal('VERIFICATION FAILED', error.message || 'Kode token salah atau kadaluwarsa.', 'error');
@@ -126,7 +114,6 @@ export default function MfaSetupScreen() {
         type={modalConfig.type}
         onClose={() => {
           setModalVisible(false);
-          // Jika modal ditutup setelah MFA enabled → back
           if (mfaEnabled && modalConfig.type === 'warning') {
             router.back();
           }
@@ -136,13 +123,11 @@ export default function MfaSetupScreen() {
       <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : 'height'} style={{ flex: 1 }}>
         <ScrollView contentContainerStyle={styles.scrollContent} showsVerticalScrollIndicator={false}>
 
-          {/* HEADER */}
           <View style={styles.headerSection}>
             <Text style={styles.sysTag}>CORE_SECURITY // ENCRYPTION_NODE</Text>
             <Text style={styles.headerTitle}>MFA_SET_UP</Text>
           </View>
 
-          {/* QR CODE */}
           <View style={styles.qrContainer}>
             <BentoCard bg={PALETTE.paper} shadowBg={PALETTE.ink} radius={24} style={styles.qrCard}>
               {qrUrl ? (
@@ -156,7 +141,6 @@ export default function MfaSetupScreen() {
             </Text>
           </View>
 
-          {/* SECRET CODE */}
           <View style={styles.sectionWrap}>
             <Text style={styles.sectionLabel}>GAGAL PINDAI? INPUT SECARA MANUAL:</Text>
             <BentoCard bg={PALETTE.card} shadowBg={PALETTE.purple} radius={16} onPress={handleCopySecret} style={styles.secretBox}>
@@ -165,7 +149,6 @@ export default function MfaSetupScreen() {
             </BentoCard>
           </View>
 
-          {/* OTP INPUT */}
           <View style={styles.sectionWrap}>
             <BrutalistInput
               label="MASUKKAN 6 DIGIT KODE VERIFIKASI"
@@ -179,7 +162,6 @@ export default function MfaSetupScreen() {
             />
           </View>
 
-          {/* SUBMIT */}
           <View style={[styles.actionWrap, { opacity: isLoadingStore ? 0.6 : 1 }]}>
             <BentoCard
               bg={PALETTE.green}
