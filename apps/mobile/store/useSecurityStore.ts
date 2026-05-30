@@ -1,5 +1,5 @@
 import { create } from 'zustand';
-import * as SecureStore from 'expo-secure-store'; // 👈 IMPORT DITAMBAHKAN
+import * as SecureStore from 'expo-secure-store';
 import { api } from '@/utils/api';
 
 interface MfaSetupResponse {
@@ -48,17 +48,19 @@ export const useSecurityStore = create<SecurityState>((set, get) => ({
       return response.data;
     } catch (error: any) {
       set({ isLoading: false });
-      throw new Error(error.response?.data?.detail || error.message || 'Gagal mengirim email reset password.');
+      throw new Error(
+        error.response?.data?.detail || error.message || 'Gagal mengirim email reset password.'
+      );
     }
   },
 
   resetPassword: async (token: string, newPassword: string, newPasswordConfirmation: string) => {
     set({ isLoading: true });
     try {
-      const response = await api.post('/auth/password/reset', { 
-          token, 
-          new_password: newPassword, 
-          new_password_confirmation: newPasswordConfirmation 
+      const response = await api.post('/auth/password/reset', {
+        token,
+        new_password: newPassword,
+        new_password_confirmation: newPasswordConfirmation,
       });
       set({ isLoading: false });
       return response.data;
@@ -77,49 +79,67 @@ export const useSecurityStore = create<SecurityState>((set, get) => ({
     try {
       const response = await api.post('/auth/mfa/setup');
       const targetData = response.data.data ? response.data.data : response.data;
-      if (!targetData || !targetData.secret || !targetData.qr_code_url) throw new Error('Struktur payload error.');
+      if (!targetData || !targetData.secret || !targetData.qr_code_url)
+        throw new Error('Struktur payload error.');
       set({ isLoading: false });
-      return { secret: targetData.secret, qr_code_url: targetData.qr_code_url, enabled: targetData.enabled ?? false };
+      return {
+        secret: targetData.secret,
+        qr_code_url: targetData.qr_code_url,
+        enabled: targetData.enabled ?? false,
+      };
     } catch (error: any) {
       set({ isLoading: false });
-      throw new Error(error.response?.data?.message || error.response?.data?.error || 'Gagal memicu jabat tangan MFA.');
+      throw new Error(
+        error.response?.data?.message ||
+        error.response?.data?.error ||
+        'Gagal memicu jabat tangan MFA.'
+      );
     }
   },
 
   verifyMfa: async (arg1, arg2, arg3) => {
-  set({ isLoading: true });
-  try {
-    if (arg2 && arg3) {
-      // JALUR 1: LOGIN + VERIFIKASI MFA
-      const response = await api.post('/auth/login', {
-        email: arg1, password: arg2, code: arg3, mfa_code: arg3,
-      });
-      const { token, user } = response.data;
-      if (token && user) {
-        await SecureStore.setItemAsync('auth_token', token);
-        await SecureStore.setItemAsync('mfa_session_verified', 'true'); // ✅
-        const { useAuthStore } = require('./useAuthStore');
-        useAuthStore.getState().setAuthSession(token, user);
-      }
-      set({ mfaEnabled: true, mfaVerified: true, isMfaRequired: false, isLoading: false });
-      return response.data;
-    } else {
-      // JALUR 2: AKTIVASI / VERIFY MFA DI DALAM APP (OAuth)
-      const response = await api.post('/auth/mfa/verify', { code: arg1 });
-      await SecureStore.setItemAsync('mfa_session_verified', 'true'); // ✅
-      set({ isLoading: false, mfaEnabled: true, mfaVerified: true });
-      return response.data;
-    }
-  } catch (error: any) {
-    set({ isLoading: false });
-    throw new Error(error.response?.data?.message || error.message || 'Kode otentikasi tidak valid.');
-  }
-},
+    set({ isLoading: true });
+    try {
+      if (arg2 && arg3) {
+        // ✅ JALUR 1: LOGIN + VERIFIKASI MFA (email user)
+        const response = await api.post('/auth/login', {
+          email: arg1,
+          password: arg2,
+          code: arg3,
+          mfa_code: arg3,
+        });
 
+        const { token, refresh_token, user } = response.data;
+
+        if (token && user) {
+          await SecureStore.setItemAsync('auth_token', token);
+          await SecureStore.setItemAsync('refresh_token', refresh_token); // ✅
+          await SecureStore.setItemAsync('mfa_session_verified', 'true');
+
+          const { useAuthStore } = require('./useAuthStore');
+          useAuthStore.getState().setAuthSession(token, user);
+        }
+
+        set({ mfaEnabled: true, mfaVerified: true, isMfaRequired: false, isLoading: false });
+        return response.data;
+      } else {
+        // ✅ JALUR 2: AKTIVASI / VERIFY MFA DI DALAM APP (OAuth user)
+        const response = await api.post('/auth/mfa/verify', { code: arg1 });
+        await SecureStore.setItemAsync('mfa_session_verified', 'true'); // ✅
+        set({ isLoading: false, mfaEnabled: true, mfaVerified: true });
+        return response.data;
+      }
+    } catch (error: any) {
+      set({ isLoading: false });
+      throw new Error(
+        error.response?.data?.message || error.message || 'Kode otentikasi tidak valid.'
+      );
+    }
+  },
 
   requestMfaReset: async () => {
     const email = get().pendingEmail;
-    if (!email) throw new Error("Email sesi tidak ditemukan. Harap login ulang.");
+    if (!email) throw new Error('Email sesi tidak ditemukan. Harap login ulang.');
     set({ isLoading: true });
     try {
       const response = await api.post('/auth/mfa/reset-request', { email });
@@ -127,13 +147,15 @@ export const useSecurityStore = create<SecurityState>((set, get) => ({
       return response.data;
     } catch (error: any) {
       set({ isLoading: false });
-      throw new Error(error.response?.data?.message || 'Gagal mengirim OTP ke email server.');
+      throw new Error(
+        error.response?.data?.message || 'Gagal mengirim OTP ke email server.'
+      );
     }
   },
 
   verifyMfaReset: async (otpCode: string) => {
     const email = get().pendingEmail;
-    if (!email) throw new Error("Email sesi tidak ditemukan. Harap login ulang.");
+    if (!email) throw new Error('Email sesi tidak ditemukan. Harap login ulang.');
     set({ isLoading: true });
     try {
       const response = await api.post('/auth/mfa/reset-verify', { email, otp_code: otpCode });
@@ -141,7 +163,9 @@ export const useSecurityStore = create<SecurityState>((set, get) => ({
       return response.data;
     } catch (error: any) {
       set({ isLoading: false });
-      throw new Error(error.response?.data?.message || 'OTP tidak valid atau sudah hangus.');
+      throw new Error(
+        error.response?.data?.message || 'OTP tidak valid atau sudah hangus.'
+      );
     }
-  }
+  },
 }));
