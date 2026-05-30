@@ -27,12 +27,11 @@
       "intentFilters": [
         {
           "action": "VIEW",
-          "autoVerify": true,
+          "autoVerify": false,
           "data": [
             {
-              "scheme": "https",
-              "host": "animaunity.com",
-              "pathPrefix": "/verify-email"
+              "scheme": "AnimaUnity",
+              "host": "verify-email"
             }
           ],
           "category": [
