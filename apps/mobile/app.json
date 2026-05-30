@@ -7,11 +7,11 @@
     "icon": "./assets/images/icon.png",
     "scheme": "AnimaUnity",
     "userInterfaceStyle": "automatic",
-    "newArchEnabled": true,
+    "newArchEnabled": false,
     "ios": {
       "supportsTablet": true
     },
-      "android": {
+    "android": {
       "adaptiveIcon": {
         "backgroundColor": "#ffffff",
         "foregroundImage": "./assets/images/icon.png"
@@ -19,6 +19,11 @@
       "edgeToEdgeEnabled": true,
       "predictiveBackGestureEnabled": false,
       "package": "com.anonymous.AnimaUnity",
+      "config": {
+        "googleSignIn": {
+          "apiKey": "37160873332-47duf0hjovn9q1jqk8v8i33qauccv5ub.apps.googleusercontent.com"
+        }
+      },
       "intentFilters": [
         {
           "action": "VIEW",
@@ -37,7 +42,6 @@
         }
       ]
     },
-
     "web": {
       "output": "static",
       "favicon": "./assets/images/favicon.png"
@@ -64,7 +68,9 @@
         }
       ],
       "expo-font",
-      "expo-secure-store"
+      "expo-secure-store",
+      "@react-native-google-signin/google-signin",
+      "expo-web-browser"
     ],
     "experiments": {
       "typedRoutes": true,

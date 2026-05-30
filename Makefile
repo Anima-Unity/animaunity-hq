@@ -1,3 +1,9 @@
+# --- ENVIRONMENT INJECTION ---
+# Menyedot isi .env secara diam-diam dan meng-exportnya ke shell
+-include .env
+export
+# -----------------------------
+
 .PHONY: help setup dev-api dev-mobile test lint clean
 
 help:
@@ -20,6 +26,9 @@ dev-api: ## Jalankan Kotlin Spring Boot dev server
 
 dev-mobile: ## Jalankan React Native Metro
 	cd apps/mobile && npx expo start -c
+	
+dev-mobile-tunnel: ## Jalankan React Native Metro via Ngrok Tunnel (Bypass Firewall)
+	cd apps/mobile && npx expo start -c --tunnel
 
 dev-api-build: ## Build Kotlin Spring Boot JAR
 	cd apps/backend-kotlin && ./gradlew clean build -x test

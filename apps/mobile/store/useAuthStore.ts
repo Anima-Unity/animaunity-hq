@@ -1,7 +1,6 @@
 import { create } from 'zustand';
 import * as SecureStore from 'expo-secure-store';
 import { api } from '@/utils/api';
-// ❌ IMPORT useSecurityStore DIHAPUS DARI SINI UNTUK MEMUTUS REQUIRE CYCLE
 
 export interface User {
   id: string;
@@ -20,6 +19,7 @@ interface AuthState {
 
   // ⚙️ CORE SESSION
   login: (email: string, password: string) => Promise<any>;
+  loginWithOAuth: (provider: string, idToken: string) => Promise<any>;
   register: (name: string, email: string, password: string, passwordConfirmation: string) => Promise<any>;
   logout: () => Promise<void>;
   checkAuth: () => Promise<void>;
@@ -75,6 +75,39 @@ export const useAuthStore = create<AuthState>((set, get) => ({
       throw new Error(errMsg || 'Gagal terhubung ke server.');
     }
   },
+  
+  loginWithOAuth: async (provider, idToken) => {
+    set({ isLoading: true });
+    
+    // ✅ LAZY REQUIRE (Mencegah Require Cycle)
+    const { useSecurityStore } = require('./useSecurityStore');
+    const securityStore = useSecurityStore.getState();
+    securityStore.resetMfaState();
+
+    try {
+      // Tembak endpoint yang ada di screenshot lo
+      const response = await api.post('/auth/oauth2/login', { 
+        provider: provider, 
+        id_token: idToken 
+      });
+      
+      const { token, user } = response.data;
+      await SecureStore.setItemAsync('auth_token', token);
+
+      // Sinkronisasi status keamanan (Asumsi: Google Auth sudah terverifikasi)
+      securityStore.setSecurityState({
+        mfaEnabled: false, // Sesuaikan jika backend lo wajibkan MFA setelah Google Login
+        mfaVerified: true,
+      });
+
+      set({ token, user, isLoading: false });
+      return { mfaRequired: false };
+    } catch (error: any) {
+      set({ isLoading: false });
+      throw new Error(error.response?.data?.message || error.message || 'Gagal otentikasi dengan Google.');
+    }
+  },
+
 
   register: async (name, email, password, passwordConfirmation) => {
     set({ isLoading: true });

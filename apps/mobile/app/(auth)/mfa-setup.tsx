@@ -1,6 +1,5 @@
-// app/(auth)/mfa-setup.tsx
 import React, { useEffect, useState } from 'react';
-import { View, Text, StyleSheet, KeyboardAvoidingView, Platform, ScrollView, ActivityIndicator, Alert } from 'react-native';
+import { View, Text, StyleSheet, KeyboardAvoidingView, Platform, ScrollView, ActivityIndicator } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
 import { router } from 'expo-router';
@@ -8,46 +7,56 @@ import * as Haptics from 'expo-haptics';
 import * as Clipboard from 'expo-clipboard';
 import QRCode from 'react-native-qrcode-svg';
 
-// IMPORT PARAMETER THEME UTAMA
 import { PALETTE } from '@/constants/Colors';
 import { THEME } from '@/constants/Theme';
 import BentoCard from '@/components/ui/BentoCard';
 import BrutalistInput from '@/components/ui/BrutalistInput';
+import BrutalistModal from '@/components/ui/BrutalistModal';
 
-// 🔥 IMPORT KEDUA STORE (SRP IMPLEMENTED)
 import { useAuthStore } from '@/store/useAuthStore';
 import { useSecurityStore } from '@/store/useSecurityStore';
 
 export default function MfaSetupScreen() {
-  // 1. SECURITY CORE (Urusan Enkripsi MFA)
-  const setupMfa = useSecurityStore((state) => state.setupMfa);
-  const verifyMfa = useSecurityStore((state) => state.verifyMfa);
+  const setupMfa          = useSecurityStore((state) => state.setupMfa);
+  const verifyMfa         = useSecurityStore((state) => state.verifyMfa);
+  const mfaEnabled        = useSecurityStore((state) => state.mfaEnabled);
   const isSecurityLoading = useSecurityStore((state) => state.isLoading);
 
-  // 2. SESSION CORE (Urusan Sesi Utama)
-  const checkAuth = useAuthStore((state) => state.checkAuth);
+  const checkAuth     = useAuthStore((state) => state.checkAuth);
   const isAuthLoading = useAuthStore((state) => state.isLoading);
 
-  // 3. GLOBAL LOADING
   const isLoadingStore = isSecurityLoading || isAuthLoading;
 
-  const [qrUrl, setQrUrl] = useState<string>('');
-  const [secretCode, setSecretCode] = useState<string>('');
-  const [otpToken, setOtpToken] = useState<string>('');
-  const [isInitializing, setIsInitializing] = useState<boolean>(true);
+  const [qrUrl, setQrUrl]               = useState('');
+  const [secretCode, setSecretCode]     = useState('');
+  const [otpToken, setOtpToken]         = useState('');
+  const [isInitializing, setIsInitializing] = useState(true);
+  const [shouldNavigate, setShouldNavigate] = useState(false);
 
-  // 1. INVENTARISASI SESI MFA DARI SERVER
-  // Jalankan pengecekan status internal sebelum memicu endpoint setup
+  // ✅ Modal state — ganti semua Alert
+  const [modalVisible, setModalVisible] = useState(false);
+  const [modalConfig, setModalConfig]   = useState({ title: '', message: '', type: 'error' as any });
+
+  const showModal = (title: string, message: string, type: any = 'error') => {
+    setModalConfig({ title, message, type });
+    setModalVisible(true);
+  };
+
+  // ✅ Navigasi aman — tidak dari dalam Alert/async callback
+  useEffect(() => {
+    if (shouldNavigate) {
+      router.replace('/(tabs)');
+    }
+  }, [shouldNavigate]);
+
+  // Init MFA setup
   useEffect(() => {
     let isMounted = true;
-    
+
     const initializeProtocol = async () => {
-      // ✅ TAMENG PROTEKSI: Cek state dari Security Store
       if (useSecurityStore.getState().mfaEnabled) {
         setIsInitializing(false);
-        Alert.alert('SECURITY_ALERT', 'Multi-Factor Authentication sudah aktif dan terkunci pada akun ini.', [
-          { text: 'KEMBALI', onPress: () => router.back() }
-        ]);
+        showModal('SECURITY ALERT', 'Multi-Factor Authentication sudah aktif pada akun ini.', 'warning');
         return;
       }
 
@@ -58,7 +67,9 @@ export default function MfaSetupScreen() {
           setSecretCode(data.secret);
         }
       } catch (error: any) {
-        Alert.alert('PROTOCOL_ERROR', error.message || 'Gagal memicu jabat tangan MFA.');
+        if (isMounted) {
+          showModal('PROTOCOL ERROR', error.message || 'Gagal memicu jabat tangan MFA.', 'error');
+        }
       } finally {
         if (isMounted) setIsInitializing(false);
       }
@@ -68,41 +79,32 @@ export default function MfaSetupScreen() {
     return () => { isMounted = false; };
   }, []);
 
-  // 2. KLIKSALIN KUNCI RAHASIA MANUAL
   const handleCopySecret = async () => {
     if (!secretCode) return;
     await Clipboard.setStringAsync(secretCode);
     Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
-    Alert.alert('MATRIX_COPIED', 'Kunci rahasia manual berhasil disalin ke memori clipboard.');
+    showModal('MATRIX COPIED', 'Kunci rahasia manual berhasil disalin ke clipboard.', 'success');
   };
 
-  // 3. VERIFIKASI TOKEN 6 DIGIT KE SERVER ANIMA
   const handleVerifyMfa = async () => {
     if (!otpToken.trim() || otpToken.length < 6) {
       Haptics.notificationAsync(Haptics.NotificationFeedbackType.Warning);
-      Alert.alert('INPUT_VALIDATION_ERROR', 'Masukkan 6 digit angka token otentikasi secara lengkap.');
+      showModal('INPUT ERROR', 'Masukkan 6 digit angka token otentikasi secara lengkap.', 'warning');
       return;
     }
 
     Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
-    
+
     try {
-      // Kirim paylod JSON { code } sesuai endpoint post lo
       await verifyMfa(otpToken);
-      
+      // ✅ checkAuth dulu untuk sinkron state, lalu flag navigasi
+      // Tidak ada Alert — navigasi via useEffect
+      await checkAuth();
       Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
-      Alert.alert('SECURITY_LOCKED', 'Multi-Factor Authentication berhasil dikunci ke akun lo.', [
-        {
-          text: 'MASUK SISTEM',
-          onPress: async () => {
-            await checkAuth(); // Perbarui status state global agar sinkron dengan guard layout
-            router.replace('/(tabs)');
-          }
-        }
-      ]);
+      setShouldNavigate(true);
     } catch (error: any) {
       Haptics.notificationAsync(Haptics.NotificationFeedbackType.Error);
-      Alert.alert('VERIFICATION_FAILED', error.message || 'Kode token salah atau kadaluwarsa.');
+      showModal('VERIFICATION FAILED', error.message || 'Kode token salah atau kadaluwarsa.', 'error');
     }
   };
 
@@ -117,16 +119,30 @@ export default function MfaSetupScreen() {
 
   return (
     <SafeAreaView style={styles.container}>
+      <BrutalistModal
+        visible={modalVisible}
+        title={modalConfig.title}
+        message={modalConfig.message}
+        type={modalConfig.type}
+        onClose={() => {
+          setModalVisible(false);
+          // Jika modal ditutup setelah MFA enabled → back
+          if (mfaEnabled && modalConfig.type === 'warning') {
+            router.back();
+          }
+        }}
+      />
+
       <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : 'height'} style={{ flex: 1 }}>
         <ScrollView contentContainerStyle={styles.scrollContent} showsVerticalScrollIndicator={false}>
-          
-          {/* HEADER LAYER */}
+
+          {/* HEADER */}
           <View style={styles.headerSection}>
             <Text style={styles.sysTag}>CORE_SECURITY // ENCRYPTION_NODE</Text>
             <Text style={styles.headerTitle}>MFA_SET_UP</Text>
           </View>
 
-          {/* BRUTALIST QR BOX */}
+          {/* QR CODE */}
           <View style={styles.qrContainer}>
             <BentoCard bg={PALETTE.paper} shadowBg={PALETTE.ink} radius={24} style={styles.qrCard}>
               {qrUrl ? (
@@ -136,11 +152,11 @@ export default function MfaSetupScreen() {
               )}
             </BentoCard>
             <Text style={styles.instructionText}>
-              Pindai QR Code di atas menggunakan aplikasi otentikator lo (Google Authenticator / Aegis / 1Password).
+              Pindai QR Code di atas menggunakan aplikasi otentikator (Google Authenticator / Aegis / 1Password).
             </Text>
           </View>
 
-          {/* SECRET CODE INTERLOCK */}
+          {/* SECRET CODE */}
           <View style={styles.sectionWrap}>
             <Text style={styles.sectionLabel}>GAGAL PINDAI? INPUT SECARA MANUAL:</Text>
             <BentoCard bg={PALETTE.card} shadowBg={PALETTE.purple} radius={16} onPress={handleCopySecret} style={styles.secretBox}>
@@ -149,7 +165,7 @@ export default function MfaSetupScreen() {
             </BentoCard>
           </View>
 
-          {/* OTP FORM INPUT */}
+          {/* OTP INPUT */}
           <View style={styles.sectionWrap}>
             <BrutalistInput
               label="MASUKKAN 6 DIGIT KODE VERIFIKASI"
@@ -158,16 +174,22 @@ export default function MfaSetupScreen() {
               keyboardType="number-pad"
               maxLength={6}
               value={otpToken}
-              onChangeText={(text) => setOtpToken(text.replace(/[^0-9]/g, ''))} // FIX: State setter terpasang sempurna
+              onChangeText={(text) => setOtpToken(text.replace(/[^0-9]/g, ''))}
               editable={!isLoadingStore}
             />
           </View>
 
-          {/* SUBMIT BUTTON */}
+          {/* SUBMIT */}
           <View style={[styles.actionWrap, { opacity: isLoadingStore ? 0.6 : 1 }]}>
-            <BentoCard bg={PALETTE.green} shadowBg={PALETTE.ink} radius={20} onPress={handleVerifyMfa} style={styles.actionBtn}>
+            <BentoCard
+              bg={PALETTE.green}
+              shadowBg={PALETTE.ink}
+              radius={20}
+              onPress={handleVerifyMfa}
+              style={styles.actionBtn}
+            >
               <Text style={styles.actionBtnText}>
-                {isLoadingStore ? 'VERIFYING_TOKEN...' : 'CONCENT_&_ACTIVATE'}
+                {isLoadingStore ? 'VERIFYING_TOKEN...' : 'CONSENT_&_ACTIVATE'}
               </Text>
               <Ionicons name="lock-closed" size={18} color={PALETTE.ink} />
             </BentoCard>

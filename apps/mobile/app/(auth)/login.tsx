@@ -1,4 +1,5 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
+import { GoogleSignin } from '@react-native-google-signin/google-signin';
 import { View, Text, StyleSheet, TouchableOpacity, KeyboardAvoidingView, Platform, ScrollView } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
@@ -11,7 +12,6 @@ import BentoCard from '@/components/ui/BentoCard';
 import BrutalistInput from '@/components/ui/BrutalistInput';
 import BrutalistModal from '@/components/ui/BrutalistModal';
 
-// 🔥 IMPORT KEDUA STORE (SRP)
 import { useAuthStore } from '@/store/useAuthStore';
 import { useSecurityStore } from '@/store/useSecurityStore';
 
@@ -21,29 +21,38 @@ export default function LoginScreen() {
   const [mfaCode, setMfaCode] = useState('');
   const [modalVisible, setModalVisible] = useState(false);
   const [modalConfig, setModalConfig] = useState({ title: '', message: '', type: 'error' as any });
+  const [isGoogleLoading, setIsGoogleLoading] = useState(false);
 
-  // 1. SESSION CORE (AuthStore)
-  const login = useAuthStore((state) => state.login);
-  const isAuthLoading = useAuthStore((state) => state.isLoading);
+  // ✅ FIX: Ganti useRef dengan useState agar useEffect bisa re-trigger
+  const [shouldNavigate, setShouldNavigate] = useState(false);
 
-  // 2. SECURITY CORE (SecurityStore)
-  const isMfaRequired = useSecurityStore((state) => state.isMfaRequired);
-  const verifyMfa = useSecurityStore((state) => state.verifyMfa);
-  const resetMfaState = useSecurityStore((state) => state.resetMfaState);
+  const login          = useAuthStore((state) => state.login);
+  const loginWithOAuth = useAuthStore((state) => state.loginWithOAuth);
+  const isAuthLoading  = useAuthStore((state) => state.isLoading);
+
+  const isMfaRequired    = useSecurityStore((state) => state.isMfaRequired);
+  const verifyMfa        = useSecurityStore((state) => state.verifyMfa);
+  const resetMfaState    = useSecurityStore((state) => state.resetMfaState);
   const isSecurityLoading = useSecurityStore((state) => state.isLoading);
 
-  // 3. GLOBAL LOADING STATE
-  const isLoading = isAuthLoading || isSecurityLoading;
+  const isLoading = isAuthLoading || isSecurityLoading || isGoogleLoading;
 
   const showModal = (title: string, message: string, type: any = 'error') => {
     setModalConfig({ title, message, type });
     setModalVisible(true);
   };
 
+  // ✅ FIX: Hanya trigger saat shouldNavigate berubah — tidak setiap render
+  useEffect(() => {
+    if (shouldNavigate) {
+      router.replace('/(tabs)');
+    }
+  }, [shouldNavigate]);
+
   const handleLogin = async () => {
     if (isLoading) return;
 
-    // 1. JIKA DALAM MODE VERIFIKASI MFA
+    // JALUR MFA
     if (isMfaRequired) {
       if (!mfaCode.trim()) {
         Haptics.notificationAsync(Haptics.NotificationFeedbackType.Warning);
@@ -54,16 +63,16 @@ export default function LoginScreen() {
       try {
         await verifyMfa(email.trim(), password, mfaCode.trim());
         Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
-        router.replace('/(tabs)');
+        setShouldNavigate(true);
       } catch (error: any) {
         Haptics.notificationAsync(Haptics.NotificationFeedbackType.Error);
-        const errMsg = error?.message || String(error) || "MFA token verification failed.";
+        const errMsg = error?.message || String(error) || 'MFA token verification failed.';
         showModal('VERIFICATION FAILED', errMsg, 'error');
       }
       return;
     }
 
-    // 2. LOGIN BIASA (STEP 1 / USER TANPA MFA)
+    // JALUR LOGIN BIASA
     if (!email || !password) {
       Haptics.notificationAsync(Haptics.NotificationFeedbackType.Warning);
       showModal('SYSTEM HALTED', 'Email dan Password wajib diisi, Commander.', 'warning');
@@ -78,12 +87,62 @@ export default function LoginScreen() {
         Haptics.notificationAsync(Haptics.NotificationFeedbackType.Warning);
       } else {
         Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
-        router.replace('/(tabs)');
+        setShouldNavigate(true);
       }
     } catch (error: any) {
       Haptics.notificationAsync(Haptics.NotificationFeedbackType.Error);
-      const errMsg = error?.message || String(error) || "Invalid credentials or node access rejected.";
+      const errMsg = error?.message || String(error) || 'Invalid credentials or node access rejected.';
       showModal('ACCESS DENIED', errMsg, 'error');
+    }
+  };
+
+  useEffect(() => {
+    const clientId = process.env.EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID;
+    if (!clientId) {
+      console.warn('SYSTEM WARNING: EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID tidak ditemukan di .env');
+    }
+    GoogleSignin.configure({
+      webClientId: clientId || '',
+      offlineAccess: true,
+      scopes: ['profile', 'email'],
+    });
+  }, []);
+
+  const handleGoogleLogin = async () => {
+    if (isLoading) return;
+    setIsGoogleLoading(true);
+
+    try {
+      await GoogleSignin.hasPlayServices({ showPlayServicesUpdateDialog: true });
+
+      try {
+        await GoogleSignin.signOut();
+      } catch (_) {
+        // ignore jika belum pernah login
+      }
+
+      await GoogleSignin.signIn();
+      const tokens = await GoogleSignin.getTokens();
+
+      if (!tokens.idToken) {
+        showModal('TOKEN ERROR', 'ID Token tidak ditemukan dari Google.', 'error');
+        return;
+      }
+
+      await loginWithOAuth('google', tokens.idToken);
+      Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
+      setShouldNavigate(true);
+
+    } catch (error: any) {
+      console.log('Google Sign-In Error:', error);
+      if (error.code === 'ASYNC_OP_IN_PROGRESS') return;
+      showModal(
+        'GOOGLE AUTH FAILED',
+        error?.message || 'Gagal terhubung ke akun Google.',
+        'error'
+      );
+    } finally {
+      setIsGoogleLoading(false);
     }
   };
 
@@ -103,11 +162,19 @@ export default function LoginScreen() {
           {/* BRANDING */}
           <View style={styles.brandSection}>
             <View style={{ marginBottom: 16, width: 96, height: 96 }}>
-              <BentoCard bg={isMfaRequired ? PALETTE.coral : PALETTE.yellow} shadowBg={PALETTE.ink} radius={32} style={styles.logoBox}>
-                <Ionicons name={isMfaRequired ? "lock-closed" : "key"} size={48} color={PALETTE.ink} />
+              <BentoCard
+                bg={isMfaRequired ? PALETTE.coral : PALETTE.yellow}
+                shadowBg={PALETTE.ink}
+                radius={32}
+                style={styles.logoBox}
+              >
+                <Ionicons name={isMfaRequired ? 'lock-closed' : 'key'} size={48} color={PALETTE.ink} />
               </BentoCard>
             </View>
-            <View style={[styles.sysTag, { transform: [{ rotate: '-4deg' }], backgroundColor: isMfaRequired ? PALETTE.yellow : PALETTE.coral }]}>
+            <View style={[styles.sysTag, {
+              transform: [{ rotate: '-4deg' }],
+              backgroundColor: isMfaRequired ? PALETTE.yellow : PALETTE.coral,
+            }]}>
               <Text style={styles.sysTagText}>
                 {isMfaRequired ? 'MFA CHALLENGE // SECURE' : 'SECURE // GATEWAY'}
               </Text>
@@ -145,13 +212,12 @@ export default function LoginScreen() {
                   onChangeText={setPassword}
                   editable={!isLoading}
                 />
-
-                <TouchableOpacity 
-                  onPress={() => router.push('/forgot-password')} 
-                  disabled={isLoading} 
+                <TouchableOpacity
+                  onPress={() => router.push('/forgot-password')}
+                  disabled={isLoading}
                   style={{ alignSelf: 'flex-end', marginTop: -8, marginBottom: 8 }}
                 >
-                  <Text style={{ fontFamily: THEME.font.monoBold, fontSize: 11, color: PALETTE.ink, textDecorationLine: "underline" }}>
+                  <Text style={{ fontFamily: THEME.font.monoBold, fontSize: 11, color: PALETTE.ink, textDecorationLine: 'underline' }}>
                     RECOVER ACCESS CODE // LUPA?
                   </Text>
                 </TouchableOpacity>
@@ -168,23 +234,14 @@ export default function LoginScreen() {
                   onChangeText={setMfaCode}
                   editable={!isLoading}
                 />
-                
-                {/* 🛡️ EMERGENCY BYPASS BUTTON & BACK BUTTON */}
                 <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginTop: -8, marginBottom: 8 }}>
-                  <TouchableOpacity 
-                    onPress={resetMfaState} 
-                    disabled={isLoading} 
-                  >
-                    <Text style={{ fontFamily: THEME.font.monoBold, fontSize: 11, color: PALETTE.coral, textDecorationLine: "underline" }}>
+                  <TouchableOpacity onPress={resetMfaState} disabled={isLoading}>
+                    <Text style={{ fontFamily: THEME.font.monoBold, fontSize: 11, color: PALETTE.coral, textDecorationLine: 'underline' }}>
                       ← BACK
                     </Text>
                   </TouchableOpacity>
-
-                  <TouchableOpacity 
-                    onPress={() => router.push('/mfa-recovery')} 
-                    disabled={isLoading} 
-                  >
-                    <Text style={{ fontFamily: THEME.font.monoBold, fontSize: 11, color: PALETTE.ink, textDecorationLine: "underline" }}>
+                  <TouchableOpacity onPress={() => router.push('/mfa-recovery')} disabled={isLoading}>
+                    <Text style={{ fontFamily: THEME.font.monoBold, fontSize: 11, color: PALETTE.ink, textDecorationLine: 'underline' }}>
                       LOST ACCESS? EMERGENCY BYPASS
                     </Text>
                   </TouchableOpacity>
@@ -205,7 +262,13 @@ export default function LoginScreen() {
               <Text style={styles.actionBtnText}>
                 {isLoading ? 'VERIFYING...' : isMfaRequired ? 'VERIFY INTEGRITY' : 'AUTHORIZE ACCESS'}
               </Text>
-              {!isLoading && <Ionicons name={isMfaRequired ? "shield-checkmark" : "log-in"} size={24} color={PALETTE.ink} />}
+              {!isLoading && (
+                <Ionicons
+                  name={isMfaRequired ? 'shield-checkmark' : 'log-in'}
+                  size={24}
+                  color={PALETTE.ink}
+                />
+              )}
             </BentoCard>
           </View>
 
@@ -222,11 +285,18 @@ export default function LoginScreen() {
                   bg={PALETTE.card}
                   shadowBg={PALETTE.teal}
                   radius={20}
-                  onPress={() => !isLoading && console.log('Login with Google')}
+                  onPress={() => !isLoading && handleGoogleLogin()}
                   style={styles.actionBtnContent}
                 >
-                  <Ionicons name="logo-google" size={20} color={PALETTE.ink} style={{ marginRight: 10 }} />
-                  <Text style={styles.oauthBtnText}>SIGN IN WITH GOOGLE</Text>
+                  {isGoogleLoading ? (
+                    <Text style={styles.actionBtnText}>CONNECTING...</Text>
+                  ) : (
+                    <>
+                      {/* ✅ FIX: Hapus duplicate style prop */}
+                      <Ionicons name="logo-google" size={20} color={PALETTE.ink} style={{ marginRight: 10 }} />
+                      <Text style={styles.oauthBtnText}>SIGN IN WITH GOOGLE</Text>
+                    </>
+                  )}
                 </BentoCard>
               </View>
             </>
@@ -268,5 +338,5 @@ const styles = StyleSheet.create({
   footerText: { fontFamily: THEME.font.monoBold, fontSize: 12, color: PALETTE.gray, marginBottom: 8 },
   toggleBtn: { position: 'relative', paddingVertical: 4 },
   toggleBtnText: { fontFamily: THEME.font.bold, fontSize: 16, color: PALETTE.ink, letterSpacing: 0.5 },
-  squiggle: { position: 'absolute', bottom: 0, left: 0, width: '100%', height: 4, borderRadius: 2, transform: [{ rotate: '-2deg' }] }
+  squiggle: { position: 'absolute', bottom: 0, left: 0, width: '100%', height: 4, borderRadius: 2, transform: [{ rotate: '-2deg' }] },
 });
