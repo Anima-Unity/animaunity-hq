@@ -15,6 +15,7 @@ export interface User {
 interface AuthState {
   user: User | null;
   token: string | null;
+  authProvider: string | null; // ✅
   isLoading: boolean;
 
   // ⚙️ CORE SESSION
@@ -33,6 +34,7 @@ interface AuthState {
 export const useAuthStore = create<AuthState>((set, get) => ({
   user: null,
   token: null,
+  authProvider: null, // ✅
   isLoading: false,
 
   updateUserConfig: (updatedUser) => set({ user: updatedUser }),
@@ -57,7 +59,7 @@ export const useAuthStore = create<AuthState>((set, get) => ({
         mfaVerified: mfaRes.data.data.verified,
       });
 
-      set({ token, user, isLoading: false });
+      set({ token, user, authProvider: 'email', isLoading: false });
       return { mfaRequired: false };
     } catch (error: any) {
       set({ isLoading: false });
@@ -88,6 +90,7 @@ export const useAuthStore = create<AuthState>((set, get) => ({
 
       const { token } = response.data;
       await SecureStore.setItemAsync('auth_token', token);
+      await SecureStore.setItemAsync('auth_provider', provider); // ✅
 
       // ✅ Fetch profil lengkap dari backend (termasuk avatar_url)
       const profileResponse = await api.get('/auth/me');
@@ -97,21 +100,21 @@ export const useAuthStore = create<AuthState>((set, get) => ({
       const mfaResponse = await api.get('/auth/mfa/status');
       const mfaEnabled = mfaResponse.data.data.enabled;
 
-      // ✅ Untuk OAuth: ignore verified dari backend karena user belum
-      // pernah input kode TOTP di sesi ini — selalu false sampai diverifikasi
+      // ✅ Untuk OAuth: ignore verified dari backend — selalu false sampai diverifikasi
       securityStore.setSecurityState({
         mfaEnabled,
         mfaVerified: false,
       });
 
-      // ✅ Jika MFA aktif, selalu paksa verifikasi
+      // ✅ Jika MFA aktif, paksa verifikasi
       if (mfaEnabled) {
-        set({ token, user, isLoading: false });
+        await SecureStore.deleteItemAsync('mfa_session_verified');
+        set({ token, user, authProvider: provider, isLoading: false });
         securityStore.setSecurityState({ isMfaRequired: true });
         return { mfaRequired: true };
       }
 
-      set({ token, user, isLoading: false });
+      set({ token, user, authProvider: provider, isLoading: false });
       return { mfaRequired: false };
     } catch (error: any) {
       set({ isLoading: false });
@@ -151,7 +154,9 @@ export const useAuthStore = create<AuthState>((set, get) => ({
     try { await api.post('/auth/logout'); } catch (e) { console.log('Logout API error'); }
     finally {
       await SecureStore.deleteItemAsync('auth_token');
-      set({ token: null, user: null });
+      await SecureStore.deleteItemAsync('mfa_session_verified');
+      await SecureStore.deleteItemAsync('auth_provider'); // ✅
+      set({ token: null, user: null, authProvider: null }); // ✅
       securityStore.setSecurityState({
         mfaEnabled: false,
         mfaVerified: false,
@@ -172,16 +177,28 @@ export const useAuthStore = create<AuthState>((set, get) => ({
       try {
         const profileResponse = await api.get('/auth/me');
         const mfaResponse = await api.get('/auth/mfa/status');
+        const mfaEnabled = mfaResponse.data.data.enabled;
+        const authProvider = await SecureStore.getItemAsync('auth_provider'); // ✅
 
-        securityStore.setSecurityState({
-          mfaEnabled: mfaResponse.data.data.enabled,
-          mfaVerified: mfaResponse.data.data.verified,
-        });
+        // ✅ Jika MFA aktif, cek flag lokal — jangan percaya backend verified
+        let mfaVerified = false;
+        if (mfaEnabled) {
+          const localFlag = await SecureStore.getItemAsync('mfa_session_verified');
+          mfaVerified = localFlag === 'true';
 
-        set({ token, user: profileResponse.data.user, isLoading: false });
+          // ✅ Trigger MFA challenge jika belum diverifikasi sesi ini
+          if (!mfaVerified) {
+            securityStore.setSecurityState({ isMfaRequired: true });
+          }
+        }
+
+        securityStore.setSecurityState({ mfaEnabled, mfaVerified });
+        set({ token, user: profileResponse.data.user, authProvider, isLoading: false }); // ✅
       } catch {
         await SecureStore.deleteItemAsync('auth_token');
-        set({ token: null, user: null, isLoading: false });
+        await SecureStore.deleteItemAsync('mfa_session_verified');
+        await SecureStore.deleteItemAsync('auth_provider'); // ✅
+        set({ token: null, user: null, authProvider: null, isLoading: false }); // ✅
         securityStore.setSecurityState({ mfaEnabled: false, mfaVerified: false });
       }
     } else {

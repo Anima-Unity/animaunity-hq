@@ -87,38 +87,34 @@ export const useSecurityStore = create<SecurityState>((set, get) => ({
   },
 
   verifyMfa: async (arg1, arg2, arg3) => {
-    set({ isLoading: true });
-    try {
-      if (arg2 && arg3) {
-        // ✅ JALUR 1: LOGIN + VERIFIKASI MFA
-        const response = await api.post('/auth/login', { email: arg1, password: arg2, code: arg3, mfa_code: arg3 });
-        
-        // Ekstrak token dan data user dari response
-        const { token, user } = response.data;
-        
-        if (token && user) {
-          // 1. Amankan token di brankas HP
-          await SecureStore.setItemAsync('auth_token', token);
-          
-          // 2. Tembakkan sesi aktif ke AuthStore menggunakan LAZY REQUIRE
-          const { useAuthStore } = require('./useAuthStore'); // 👈 INI WAJIB ADA
-          const authStore = useAuthStore.getState();
-          authStore.setAuthSession(token, user);
-        }
-
-        set({ mfaEnabled: true, mfaVerified: true, isMfaRequired: false, isLoading: false });
-        return response.data; 
-      } else {
-        // ✅ JALUR 2: AKTIVASI MFA DI DALAM APLIKASI
-        const response = await api.post('/auth/mfa/verify', { code: arg1 });
-        set({ isLoading: false, mfaEnabled: true, mfaVerified: true });
-        return response.data;
+  set({ isLoading: true });
+  try {
+    if (arg2 && arg3) {
+      // JALUR 1: LOGIN + VERIFIKASI MFA
+      const response = await api.post('/auth/login', {
+        email: arg1, password: arg2, code: arg3, mfa_code: arg3,
+      });
+      const { token, user } = response.data;
+      if (token && user) {
+        await SecureStore.setItemAsync('auth_token', token);
+        await SecureStore.setItemAsync('mfa_session_verified', 'true'); // ✅
+        const { useAuthStore } = require('./useAuthStore');
+        useAuthStore.getState().setAuthSession(token, user);
       }
-    } catch (error: any) {
-      set({ isLoading: false });
-      throw new Error(error.response?.data?.message || error.message || 'Kode otentikasi tidak valid.');
+      set({ mfaEnabled: true, mfaVerified: true, isMfaRequired: false, isLoading: false });
+      return response.data;
+    } else {
+      // JALUR 2: AKTIVASI / VERIFY MFA DI DALAM APP (OAuth)
+      const response = await api.post('/auth/mfa/verify', { code: arg1 });
+      await SecureStore.setItemAsync('mfa_session_verified', 'true'); // ✅
+      set({ isLoading: false, mfaEnabled: true, mfaVerified: true });
+      return response.data;
     }
-  },
+  } catch (error: any) {
+    set({ isLoading: false });
+    throw new Error(error.response?.data?.message || error.message || 'Kode otentikasi tidak valid.');
+  }
+},
 
 
   requestMfaReset: async () => {

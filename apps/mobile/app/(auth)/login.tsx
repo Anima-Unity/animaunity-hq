@@ -25,11 +25,12 @@ export default function LoginScreen() {
   const [modalVisible, setModalVisible] = useState(false);
   const [modalConfig, setModalConfig]   = useState({ title: '', message: '', type: 'error' as any });
   const [isGoogleLoading, setIsGoogleLoading] = useState(false);
-  const [isOAuthMfa, setIsOAuthMfa]     = useState(false); // ✅ track OAuth MFA flow
+  const [isOAuthMfa, setIsOAuthMfa]     = useState(false);
 
   const login          = useAuthStore((state) => state.login);
   const loginWithOAuth = useAuthStore((state) => state.loginWithOAuth);
   const isAuthLoading  = useAuthStore((state) => state.isLoading);
+  const authProvider   = useAuthStore((state) => state.authProvider); // ✅
 
   const isMfaRequired     = useSecurityStore((state) => state.isMfaRequired);
   const verifyMfa         = useSecurityStore((state) => state.verifyMfa);
@@ -67,12 +68,13 @@ export default function LoginScreen() {
       }
       Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
       try {
-        if (isOAuthMfa) {
-          // ✅ Google user: 1-arg → /auth/mfa/verify
-          await verifyMfa(mfaCode.trim());
+        // ✅ Deteksi OAuth flow: dari tombol Google ATAU app restart dengan provider google
+        const isOAuthFlow = isOAuthMfa || authProvider === 'google';
+
+        if (isOAuthFlow) {
+          await verifyMfa(mfaCode.trim()); // 1-arg: /auth/mfa/verify
         } else {
-          // ✅ Email user: 3-arg → /auth/login + code
-          await verifyMfa(email.trim(), password, mfaCode.trim());
+          await verifyMfa(email.trim(), password, mfaCode.trim()); // 3-arg: /auth/login
         }
         Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
         router.replace('/(tabs)');
@@ -115,9 +117,7 @@ export default function LoginScreen() {
 
       try {
         await GoogleSignin.signOut();
-      } catch (_) {
-        // ignore jika belum pernah login
-      }
+      } catch (_) {}
 
       await GoogleSignin.signIn();
       const tokens = await GoogleSignin.getTokens();
@@ -133,7 +133,7 @@ export default function LoginScreen() {
       if (result?.mfaRequired) {
         setIsOAuthMfa(true);
         Haptics.notificationAsync(Haptics.NotificationFeedbackType.Warning);
-        return; // UI otomatis tampilkan MFA form
+        return;
       }
 
       Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
@@ -235,7 +235,6 @@ export default function LoginScreen() {
                   editable={!isLoading}
                 />
                 <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginTop: -8, marginBottom: 8 }}>
-                  {/* ✅ Reset isOAuthMfa saat BACK */}
                   <TouchableOpacity
                     onPress={() => { resetMfaState(); setIsOAuthMfa(false); }}
                     disabled={isLoading}

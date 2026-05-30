@@ -12,9 +12,10 @@ export default function Index() {
     return <Redirect href="/onboarding" />;
   }
 
-  // Login tapi MFA belum diverifikasi
+  // ✅ Token ada tapi MFA belum diverifikasi sesi ini
+  // → ke login screen (isMfaRequired: true sudah di-set oleh checkAuth)
   if (mfaEnabled && !mfaVerified) {
-    return <Redirect href="/(auth)/mfa-setup" />;
+    return <Redirect href="/(auth)/login" />;
   }
 
   // Authenticated penuh → tabs
