@@ -97,31 +97,52 @@ class EmailVerificationController(
                     
                     // 3. Return UI Neo-Brutalist Sukses dengan parameter email
                     val successHtml = """
-                        <!DOCTYPE html>
-                        <html lang="en">
-                        <head>
-                            <meta charset="viewport" content="width=device-width, initial-scale=1.0">
-                            <title>Anima Unity // System</title>
-                            <style>
-                                body { background-color: #E6E1D8; color: #111418; font-family: monospace; display: flex; flex-direction: column; align-items: center; justify-content: center; height: 100vh; margin: 0; }
-                                .box { background-color: #A3E635; border: 4px solid #111418; padding: 32px; box-shadow: 8px 8px 0px #111418; text-align: center; max-width: 80%; }
-                                h1 { font-size: 24px; text-transform: uppercase; margin-bottom: 8px; }
-                                p { font-size: 14px; font-weight: bold; }
-                            </style>
-                        </head>
-                        <body>
-                            <div class="box">
-                                <h1>ACCESS GRANTED</h1>
-                                <p>Identity verified. Redirecting to Core Engine...</p>
-                            </div>
-                            <script>
-                                setTimeout(() => {
-                                    window.location.href = "exp://127.0.0.1:8082/--/verify-email?email=$userEmail";
-                                }, 2500);
-                            </script>
-                        </body>
-                        </html>
-                    """.trimIndent()
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Anima Unity // System</title>
+    <style>
+        body { background-color: #E6E1D8; color: #111418; font-family: monospace; display: flex; flex-direction: column; align-items: center; justify-content: center; height: 100vh; margin: 0; }
+        .box { background-color: #A3E635; border: 4px solid #111418; padding: 32px; box-shadow: 8px 8px 0px #111418; text-align: center; max-width: 80%; }
+        h1 { font-size: 24px; text-transform: uppercase; margin-bottom: 8px; }
+        p { font-size: 14px; font-weight: bold; margin-bottom: 24px; }
+        .btn-action { 
+            display: inline-block;
+            background-color: #FFDE59;
+            color: #111418; 
+            padding: 12px 24px; 
+            text-decoration: none; 
+            font-weight: 800; 
+            border: 3px solid #111418;
+            box-shadow: 4px 4px 0px #111418;
+            transition: all 0.1s ease-in-out;
+            text-transform: uppercase;
+            cursor: pointer;
+        }
+        .btn-action:active { 
+            box-shadow: 0px 0px 0px #111418; 
+            transform: translate(4px, 4px); 
+        }
+    </style>
+</head>
+<body>
+    <div class="box">
+        <h1>ACCESS GRANTED</h1>
+        <p>Identity verified. Initializing Core Engine...</p>
+        <a href="intent://verify-email?email=$userEmail#Intent;scheme=AnimaUnity;package=com.anonymous.AnimaUnity;end" 
+           class="btn-action">LAUNCH APP</a>
+    </div>
+    <script>
+        // Android Intent URL — lebih reliable dari custom scheme langsung
+        setTimeout(() => {
+            window.location.href = "intent://verify-email?email=$userEmail#Intent;scheme=AnimaUnity;package=com.anonymous.AnimaUnity;end";
+        }, 1500);
+    </script>
+</body>
+</html>
+""".trimIndent()
+
                     
                     ResponseEntity.ok(successHtml)
                 },
