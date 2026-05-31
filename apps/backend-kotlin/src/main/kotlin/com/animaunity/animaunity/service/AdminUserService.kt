@@ -1,67 +1,56 @@
 package com.animaunity.animaunity.service
 
 import com.animaunity.animaunity.dto.AdminUserResponseDto
-import com.animaunity.animaunity.dto.PaginatedResponse
+import com.animaunity.animaunity.dto.AdminUserUpdateDto
 import com.animaunity.animaunity.repository.UserRepository
+import com.animaunity.animaunity.specification.UserSpecification
+import org.springframework.data.domain.Page
 import org.springframework.data.domain.Pageable
+import org.springframework.http.HttpStatus
 import org.springframework.stereotype.Service
 import org.springframework.transaction.annotation.Transactional
-import com.animaunity.animaunity.dto.AdminUserUpdateDto
-import org.springframework.http.HttpStatus
 import org.springframework.web.server.ResponseStatusException
 import java.util.UUID
-
 
 @Service
 class AdminUserService(
     private val userRepository: UserRepository
 ) {
 
-    @Transactional(readOnly = true)
-    fun getAllUsers(pageable: Pageable): PaginatedResponse<AdminUserResponseDto> {
-        // userRepository.findAll(pageable) secara otomatis melakukan query LIMIT/OFFSET
-        val usersPage = userRepository.findAll(pageable)
+    fun getAllUsers(
+        pageable: Pageable,
+        search: String? = null,
+        role: String? = null,
+        isVerified: Boolean? = null
+    ): Page<AdminUserResponseDto> {
+        val spec = UserSpecification.filter(search, role, isVerified)
+        val users = userRepository.findAll(spec, pageable)
 
-        val content = usersPage.content.map { user ->
+        return users.map { user ->
             AdminUserResponseDto(
-                id = user.id!!,
+                id = user.id ?: throw IllegalStateException("User ID is null"),
                 name = user.name,
                 email = user.email,
-                // Sesuaikan 'role' di bawah ini. Jika di User.kt tipe data role adalah Enum/String, gunakan user.role atau user.role.name
-                role = user.role.toString(), 
-                // Sesuaikan 'emailVerifiedAt'. Jika null, berarti belum verifikasi.
-                isEmailVerified = user.emailVerifiedAt != null, 
+                role = user.role,
                 createdAt = user.createdAt,
-                deletedAt = user.deletedAt
+                deletedAt = user.deletedAt,
+                isEmailVerified = user.emailVerifiedAt != null
             )
         }
-
-        return PaginatedResponse(
-            content = content,
-            pageNo = usersPage.number,
-            pageSize = usersPage.size,
-            totalElements = usersPage.totalElements,
-            totalPages = usersPage.totalPages,
-            last = usersPage.isLast
-        )
     }
-    
+
     @Transactional
     fun updateUser(id: UUID, request: AdminUserUpdateDto): AdminUserResponseDto {
-        // 1. Cari user atau lempar 404 jika tidak ketemu
         val user = userRepository.findById(id).orElseThrow {
             ResponseStatusException(HttpStatus.NOT_FOUND, "Pengguna dengan ID $id tidak ditemukan")
         }
 
-        // 2. Update role jika dikirim dalam request
         request.role?.let { 
             user.role = it 
         }
 
-        // 3. Simpan perubahan ke database
         val updatedUser = userRepository.save(user)
 
-        // 4. Map kembali ke Response DTO
         return AdminUserResponseDto(
             id = updatedUser.id ?: throw IllegalStateException("User ID is null"),
             name = updatedUser.name,
@@ -69,9 +58,7 @@ class AdminUserService(
             role = updatedUser.role,
             createdAt = updatedUser.createdAt,
             deletedAt = updatedUser.deletedAt,
-            isEmailVerified = updatedUser.emailVerifiedAt != null // 👈 Perbaikan nama variabel di sini
+            isEmailVerified = updatedUser.emailVerifiedAt != null
         )
     }
-
-    
 }

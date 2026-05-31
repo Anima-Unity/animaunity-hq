@@ -32,9 +32,6 @@ dependencies {
 
 	// redis
   implementation("org.springframework.boot:spring-boot-starter-data-redis")
-  
-  // devTools
-  developmentOnly("org.springframework.boot:spring-boot-devtools")
 
 	
   // api docs
