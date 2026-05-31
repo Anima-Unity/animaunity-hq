@@ -97,6 +97,16 @@ class AuthService(
                 )
                 return Result.failure(Exception("Invalid credentials"))
             }
+            
+        // Akun sudah dinonaktifkan (soft delete)
+        if (user.deletedAt != null) {
+            auditService.logFailedLogin(
+                email = request.email,
+                ipAddress = ip,
+                reason = "Login attempt on deactivated account"
+            )
+            return Result.failure(Exception("Your account has been deactivated. Please contact support to restore access."))
+        }
 
         // Email belum diverifikasi
         if (user.emailVerifiedAt == null) {
