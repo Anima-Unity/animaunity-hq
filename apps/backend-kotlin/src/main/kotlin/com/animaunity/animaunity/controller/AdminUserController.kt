@@ -18,6 +18,10 @@ import org.springframework.web.bind.annotation.GetMapping
 import org.springframework.web.bind.annotation.RequestMapping
 import org.springframework.web.bind.annotation.RestController
 import java.time.Instant
+import org.springframework.web.bind.annotation.PutMapping
+import org.springframework.web.bind.annotation.PathVariable
+import org.springframework.web.bind.annotation.RequestBody
+
 
 @Tag(name = "👥 Enterprise User Management", description = "Back-office user management and administrative endpoints")
 @RestController
@@ -74,4 +78,35 @@ class AdminUserController(
             )
         ))
     }
+    
+        @Operation(
+        summary = "Update data pengguna",
+        description = "Memperbarui peran (role) atau status pengguna spesifik. Membutuhkan role Admin perusahaan."
+    )
+    @ApiResponses(
+        value = [
+            ApiResponse(responseCode = "200", description = "Data pengguna berhasil diperbarui"),
+            ApiResponse(responseCode = "404", description = "Pengguna tidak ditemukan", content = [Content(schema = Schema(implementation = ErrorDetail::class))])
+        ]
+    )
+    @PutMapping("/{id}")
+    fun updateUser(
+        @PathVariable id: java.util.UUID,
+        @RequestBody request: com.animaunity.animaunity.dto.AdminUserUpdateDto
+    ): ResponseEntity<Any> {
+        val updatedUser = adminUserService.updateUser(id, request)
+        
+        val baseMeta = MetaResponse(
+            timestamp = Instant.now().toString()
+        )
+        
+        return ResponseEntity.ok(mapOf(
+            "data" to updatedUser,
+            "meta" to mapOf(
+                "timestamp" to baseMeta.timestamp,
+                "version" to baseMeta.version
+            )
+        ))
+    }
+    
 }

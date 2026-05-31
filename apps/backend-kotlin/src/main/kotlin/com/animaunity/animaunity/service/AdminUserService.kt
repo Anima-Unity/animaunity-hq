@@ -6,6 +6,11 @@ import com.animaunity.animaunity.repository.UserRepository
 import org.springframework.data.domain.Pageable
 import org.springframework.stereotype.Service
 import org.springframework.transaction.annotation.Transactional
+import com.animaunity.animaunity.dto.AdminUserUpdateDto
+import org.springframework.http.HttpStatus
+import org.springframework.web.server.ResponseStatusException
+import java.util.UUID
+
 
 @Service
 class AdminUserService(
@@ -40,4 +45,33 @@ class AdminUserService(
             last = usersPage.isLast
         )
     }
+    
+    @Transactional
+    fun updateUser(id: UUID, request: AdminUserUpdateDto): AdminUserResponseDto {
+        // 1. Cari user atau lempar 404 jika tidak ketemu
+        val user = userRepository.findById(id).orElseThrow {
+            ResponseStatusException(HttpStatus.NOT_FOUND, "Pengguna dengan ID $id tidak ditemukan")
+        }
+
+        // 2. Update role jika dikirim dalam request
+        request.role?.let { 
+            user.role = it 
+        }
+
+        // 3. Simpan perubahan ke database
+        val updatedUser = userRepository.save(user)
+
+        // 4. Map kembali ke Response DTO
+        return AdminUserResponseDto(
+            id = updatedUser.id ?: throw IllegalStateException("User ID is null"),
+            name = updatedUser.name,
+            email = updatedUser.email,
+            role = updatedUser.role,
+            createdAt = updatedUser.createdAt,
+            deletedAt = updatedUser.deletedAt,
+            isEmailVerified = updatedUser.emailVerifiedAt != null // 👈 Perbaikan nama variabel di sini
+        )
+    }
+
+    
 }
