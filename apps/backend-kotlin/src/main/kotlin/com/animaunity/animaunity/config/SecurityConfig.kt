@@ -67,6 +67,10 @@ class SecurityConfig(
                         "/api/v1/auth/sessions/**"
                     ).authenticated()
                     
+                    // User profile endpoints
+                    .requestMatchers("/api/v1/users/me/**").authenticated()
+                    .requestMatchers("/api/v1/users/{id}/profile").permitAll()
+                    
                     .requestMatchers("/api/v1/admin/audit/**").authenticated()
                     
                     .anyRequest().authenticated()

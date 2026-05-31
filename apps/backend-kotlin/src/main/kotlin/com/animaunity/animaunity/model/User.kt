@@ -36,6 +36,29 @@ data class User(
     @Column(name = "failed_attempts")
     var failedAttempts: Int = 0,
 
+    // Profile fields
+    var bio: String? = null,
+    
+    var phone: String? = null,
+    
+    @Column(name = "date_of_birth")
+    var dateOfBirth: LocalDateTime? = null,
+    
+    var gender: String? = null,
+    
+    var city: String? = null,
+    
+    var country: String? = null,
+    
+    @Column(name = "avatar_url")
+    var avatarUrl: String? = null,
+    
+    @Column(name = "deleted_at")
+    var deletedAt: LocalDateTime? = null,
+    
+    @Column(name = "profile_version")
+    var profileVersion: Int = 1,
+
     @Column(name = "created_at")
     var createdAt: LocalDateTime = LocalDateTime.now(),
 
