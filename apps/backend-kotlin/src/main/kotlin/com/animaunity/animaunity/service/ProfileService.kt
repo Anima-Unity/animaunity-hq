@@ -1,5 +1,8 @@
 package com.animaunity.animaunity.service
 
+import org.springframework.security.crypto.password.PasswordEncoder
+import com.animaunity.animaunity.dto.DeleteAccountRequest
+
 import com.animaunity.animaunity.dto.ProfileData
 import com.animaunity.animaunity.dto.UpdateProfileRequest
 import com.animaunity.animaunity.model.User
@@ -13,7 +16,8 @@ import java.util.UUID
 @Service
 class ProfileService(
     private val userRepository: UserRepository,
-    private val auditService: AuditService
+    private val auditService: AuditService,
+    private val passwordEncoder: PasswordEncoder
 ) {
 
     companion object {
@@ -134,13 +138,13 @@ class ProfileService(
      * Delete account (soft delete)
      */
     @Transactional
-    fun deleteAccount(userId: UUID, confirmEmail: String): String {
+    fun deleteAccount(userId: UUID, request: DeleteAccountRequest): String {
         val user = userRepository.findById(userId)
             .orElseThrow { throw IllegalArgumentException("User not found") }
         
-        // Verify email confirmation
-        if (confirmEmail != user.email) {
-            throw IllegalArgumentException("Email confirmation does not match")
+        // Verifikasi password (asumsi field di entity bernama 'password')
+        if (!passwordEncoder.matches(request.password, user.password)) {
+            throw IllegalArgumentException("Invalid password")
         }
         
         // Soft delete
@@ -148,11 +152,17 @@ class ProfileService(
         user.updatedAt = LocalDateTime.now()
         userRepository.save(user)
         
-        // Audit log
+        // Audit log mencatat reason jika diberikan
+        val auditDetails = if (!request.reason.isNullOrBlank()) {
+            "Account deleted. Reason: ${request.reason}"
+        } else {
+            "Account deleted"
+        }
+        
         auditService.log(
             action = ACTION_ACCOUNT_DELETE,
             userId = userId,
-            details = "Account deleted"
+            details = auditDetails
         )
         
         return user.deletedAt!!.format(DateTimeFormatter.ISO_DATE_TIME)

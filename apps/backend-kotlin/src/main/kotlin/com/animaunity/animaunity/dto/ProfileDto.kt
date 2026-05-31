@@ -18,9 +18,10 @@ data class UpdateProfileRequest(
 )
 
 data class DeleteAccountRequest(
-    @JsonProperty("confirm_email")
-    val confirmEmail: String
+    val password: String,
+    val reason: String? = null
 )
+
 
 // ============ Response DTOs ============
 

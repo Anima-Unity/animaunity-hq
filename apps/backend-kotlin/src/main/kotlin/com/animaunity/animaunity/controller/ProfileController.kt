@@ -166,17 +166,17 @@ class ProfileController(
     }
 
     @Operation(
-        summary = "Delete account",
-        description = "Soft delete the authenticated user's account. Requires email confirmation."
+        summary = "Deactivate account",
+        description = "Soft delete the authenticated user's account. Requires password confirmation."
     )
     @ApiResponses(
         value = [
-            ApiResponse(responseCode = "200", description = "Account deleted successfully"),
-            ApiResponse(responseCode = "400", description = "Email confirmation does not match"),
+            ApiResponse(responseCode = "200", description = "Account deactivated successfully"),
+            ApiResponse(responseCode = "400", description = "Invalid password"),
             ApiResponse(responseCode = "401", description = "Unauthorized")
         ]
     )
-    @DeleteMapping("/me/account")
+    @PostMapping("/me/account/deactivate")
     fun deleteAccount(
         authentication: Authentication,
         @RequestBody request: DeleteAccountRequest
@@ -184,12 +184,13 @@ class ProfileController(
         val userId = UUID.fromString(authentication.principal.toString())
         
         try {
-            val deletedAt = profileService.deleteAccount(userId, request.confirmEmail)
+            // Memanggil service dengan request body yang baru (berisi password & reason)
+            val deletedAt = profileService.deleteAccount(userId, request)
             
             return ResponseEntity.ok(mapOf(
                 "data" to mapOf(
                     "deleted_at" to deletedAt,
-                    "message" to "Account deleted successfully"
+                    "message" to "Account deactivated successfully"
                 ),
                 "meta" to mapOf(
                     "timestamp" to profileService.getCurrentTimestamp(),
@@ -199,14 +200,15 @@ class ProfileController(
         } catch (e: IllegalArgumentException) {
             return ResponseEntity.status(HttpStatus.BAD_REQUEST)
                 .body(createErrorResponse(
-                    "https://animaunity.com/errors/delete-account-failed",
-                    "Delete Account Failed",
+                    "https://animaunity.com/errors/deactivate-account-failed",
+                    "Deactivate Account Failed",
                     400,
-                    e.message ?: "Email confirmation does not match",
-                    "/api/v1/users/me/account"
+                    e.message ?: "Invalid password",
+                    "/api/v1/users/me/account/deactivate"
                 ))
         }
     }
+
 
     @Operation(
         summary = "Get public profile",
