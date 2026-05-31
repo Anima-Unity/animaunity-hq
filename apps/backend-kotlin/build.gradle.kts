@@ -63,7 +63,7 @@ dependencies {
 	implementation("org.springframework.boot:spring-boot-starter-oauth2-client")
 	
 	// Dev Tools
-	developmentOnly("org.springframework.boot:spring-boot-devtools")
+	//developmentOnly("org.springframework.boot:spring-boot-devtools")
 	
 	// Testing
 	testImplementation("org.springframework.boot:spring-boot-starter-test")

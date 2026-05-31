@@ -1,6 +1,7 @@
 package com.animaunity.animaunity.dto
 
 import io.swagger.v3.oas.annotations.media.Schema
+import jakarta.validation.constraints.NotNull
 import jakarta.validation.constraints.Pattern
 
 @Schema(description = "Payload untuk update data pengguna oleh Admin")
@@ -11,8 +12,12 @@ data class AdminUserUpdateDto(
         allowableValues = ["user", "ADMIN"]
     )
     @field:Pattern(regexp = "^(user|ADMIN)$", message = "Role hanya boleh bernilai 'user' atau 'ADMIN'")
-    val role: String? = null
-    
-    // Kedepannya Anda bisa menambahkan field lain di sini, 
-    // misalnya `isLocked` untuk fitur suspend/banned user.
+    val role: String? = null,
+
+    @field:Schema(
+        description = "Versi data saat ini untuk mencegah conflict/timpa data (Wajib)", 
+        example = "1"
+    )
+    @field:NotNull(message = "Versi data wajib disertakan")
+    val version: Long
 )

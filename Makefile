@@ -22,7 +22,7 @@ infra-down: ## Matikan Docker Compose
 	cd infra/docker && docker-compose down
 
 dev-api: ## Jalankan Kotlin Spring Boot dev server
-	cd apps/backend-kotlin && ./gradlew bootRun -t
+	cd apps/backend-kotlin && ./gradlew bootRun
 
 dev-mobile: ## Jalankan React Native Metro
 	cd apps/mobile && npx expo start -c
