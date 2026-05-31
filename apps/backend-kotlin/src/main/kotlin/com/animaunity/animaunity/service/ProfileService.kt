@@ -2,13 +2,13 @@ package com.animaunity.animaunity.service
 
 import org.springframework.security.crypto.password.PasswordEncoder
 import com.animaunity.animaunity.dto.DeleteAccountRequest
-
 import com.animaunity.animaunity.dto.ProfileData
 import com.animaunity.animaunity.dto.UpdateProfileRequest
 import com.animaunity.animaunity.model.User
 import com.animaunity.animaunity.repository.UserRepository
 import org.springframework.stereotype.Service
 import org.springframework.transaction.annotation.Transactional
+import org.springframework.web.multipart.MultipartFile // <-- PENTING
 import java.time.LocalDateTime
 import java.time.LocalDate
 import java.time.format.DateTimeFormatter
@@ -16,14 +16,18 @@ import java.util.UUID
 
 import org.springframework.cache.annotation.Cacheable
 import org.springframework.cache.annotation.CacheEvict
-
+import org.springframework.beans.factory.annotation.Value
 
 @Service
 class ProfileService(
     private val userRepository: UserRepository,
     private val auditService: AuditService,
-    private val passwordEncoder: PasswordEncoder
+    private val passwordEncoder: PasswordEncoder,
+    private val storageService: StorageService
 ) {
+
+    @Value("\${supabase.s3.bucket}")
+    private lateinit var bucketName: String
 
     companion object {
         private const val ACTION_PROFILE_UPDATE = "PROFILE_UPDATE"
@@ -44,7 +48,6 @@ class ProfileService(
     /**
      * Get public profile by ID
      */
-    // Menambah cache baru saat profil dibaca
     @Cacheable(value = ["publicProfiles"], key = "#userId.toString()")
     fun getPublicProfile(userId: UUID): PublicProfileData {
         val user = userRepository.findById(userId)
@@ -57,32 +60,27 @@ class ProfileService(
         return PublicProfileData(
             id = user.id.toString(),
             name = user.name,
-            // Fallback logic di sini
             avatarUrl = user.avatarUrl ?: user.profilePhotoPath,
             city = user.city,
             country = user.country
         )
     }
 
-
     /**
      * Update user profile with optimistic locking
      */
-    // Menghapus cache lama saat profil diupdate
     @CacheEvict(value = ["publicProfiles"], key = "#userId.toString()")
     @Transactional
     fun updateProfile(userId: UUID, request: UpdateProfileRequest): ProfileData {
         val user = userRepository.findById(userId)
             .orElseThrow { throw IllegalArgumentException("User not found") }
         
-        // Optimistic locking check
         request.profileVersion?.let { incomingVersion ->
             if (incomingVersion != user.profileVersion) {
                 throw IllegalStateException("Profile has been modified by another request. Please refresh and try again.")
             }
         }
         
-        // Update fields
         request.name?.let { user.name = it }
         request.bio?.let { user.bio = it }
         request.phone?.let { user.phone = it }
@@ -93,13 +91,11 @@ class ProfileService(
         request.city?.let { user.city = it }
         request.country?.let { user.country = it }
         
-        // Increment version
         user.profileVersion = user.profileVersion + 1
         user.updatedAt = LocalDateTime.now()
         
         val saved = userRepository.save(user)
         
-        // Audit log
         auditService.log(
             action = ACTION_PROFILE_UPDATE,
             userId = userId,
@@ -114,35 +110,51 @@ class ProfileService(
      */
     @CacheEvict(value = ["publicProfiles"], key = "#userId.toString()")
     @Transactional
-    fun uploadAvatar(userId: UUID, avatarData: ByteArray, contentType: String): String {
+    fun uploadAvatar(userId: UUID, file: MultipartFile): String { // <-- Diubah menjadi MultipartFile
         val user = userRepository.findById(userId)
             .orElseThrow { throw IllegalArgumentException("User not found") }
         
-        // Create multipart file from bytes (simplified - would need proper multipart handling in real impl)
-        // For now, return placeholder URL since StorageService expects MultipartFile
-        val avatarUrl = "https://storage.animaunity.com/avatars/$userId.jpg"
-        
-        // Delete old avatar if exists
+        // 1. HAPUS FOTO LAMA (JIKA ADA)
         user.avatarUrl?.let { oldUrl ->
             try {
-                // Would call storageService.deleteFile(oldUrl)
+                // Sesuai dengan format balikan StorageService: "$baseUrl/storage/v1/object/public/$bucketName/$objectKey"
+                val prefix = "/storage/v1/object/public/$bucketName/"
+                val objectKey = oldUrl.substringAfter(prefix)
+                
+                if (objectKey.isNotBlank() && objectKey != oldUrl) {
+                    storageService.deleteFile(objectKey).getOrNull() // Eksekusi & abaikan error jika file sudah tidak ada
+                }
             } catch (e: Exception) {
-                // Ignore deletion errors
+                println("⚠️ [WARNING] Gagal menghapus avatar lama: ${e.message}")
             }
         }
         
-        user.avatarUrl = avatarUrl
+        // 2 & 3. UPLOAD FOTO BARU
+        // StorageService sudah menangani pembuatan path "avatars/{userId}/..."
+        val uploadResult = storageService.uploadPublicFile(
+            file = file,
+            directory = "avatars",
+            identifier = userId.toString()
+        )
+        
+        // Ambil URL sukses atau lemparkan exception ke client jika gagal (misal file kebesaran)
+        val newAvatarUrl = uploadResult.getOrElse { exception -> 
+            throw IllegalArgumentException(exception.message) 
+        }
+        
+        // 4. UPDATE DATABASE
+        user.avatarUrl = newAvatarUrl
         user.updatedAt = LocalDateTime.now()
         userRepository.save(user)
         
-        // Audit log
+        // 5. CATAT LOG AUDIT
         auditService.log(
             action = ACTION_AVATAR_UPLOAD,
             userId = userId,
-            details = "Avatar uploaded"
+            details = "Avatar updated successfully"
         )
         
-        return avatarUrl
+        return newAvatarUrl
     }
 
     /**
@@ -154,17 +166,14 @@ class ProfileService(
         val user = userRepository.findById(userId)
             .orElseThrow { throw IllegalArgumentException("User not found") }
         
-        // Verifikasi password (asumsi field di entity bernama 'password')
         if (!passwordEncoder.matches(request.password, user.password)) {
             throw IllegalArgumentException("Invalid password")
         }
         
-        // Soft delete
         user.deletedAt = LocalDateTime.now()
         user.updatedAt = LocalDateTime.now()
         userRepository.save(user)
         
-        // Audit log mencatat reason jika diberikan
         val auditDetails = if (!request.reason.isNullOrBlank()) {
             "Account deleted. Reason: ${request.reason}"
         } else {
@@ -193,7 +202,6 @@ class ProfileService(
             gender = user.gender,
             city = user.city,
             country = user.country,
-            // Fallback logic di sini
             avatarUrl = user.avatarUrl ?: user.profilePhotoPath,
             profileVersion = user.profileVersion,
             createdAt = user.createdAt.format(DateTimeFormatter.ISO_DATE_TIME),
@@ -201,17 +209,13 @@ class ProfileService(
         )
     }
 
-
     private fun parseDate(dateStr: String): LocalDateTime? {
         return try {
-            // 1. Coba parse sebagai DateTime lengkap (jika frontend ngirim ISO_DATE_TIME)
             LocalDateTime.parse(dateStr, DateTimeFormatter.ISO_DATE_TIME)
         } catch (e: Exception) {
             try {
-                // 2. Jika gagal, parse sebagai format YYYY-MM-DD, lalu set jam ke 00:00:00
                 LocalDate.parse(dateStr, DateTimeFormatter.ISO_DATE).atStartOfDay()
             } catch (e2: Exception) {
-                // 3. Menyerah dan return null jika string benar-benar hancur
                 null
             }
         }
@@ -222,7 +226,6 @@ class ProfileService(
     }
 }
 
-// Public profile data class for public endpoint
 data class PublicProfileData(
     val id: String = "",
     val name: String = "",

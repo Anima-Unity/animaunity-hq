@@ -144,7 +144,8 @@ class ProfileController(
         }
         
         try {
-            val avatarUrl = profileService.uploadAvatar(userId, file.bytes, file.contentType ?: "image/jpeg")
+            // 👇 UPDATE DI SINI: Langsung lempar object MultipartFile
+            val avatarUrl = profileService.uploadAvatar(userId, file)
             
             return ResponseEntity.ok(mapOf(
                 "data" to mapOf("avatar_url" to avatarUrl),
@@ -184,7 +185,6 @@ class ProfileController(
         val userId = UUID.fromString(authentication.principal.toString())
         
         try {
-            // Memanggil service dengan request body yang baru (berisi password & reason)
             val deletedAt = profileService.deleteAccount(userId, request)
             
             return ResponseEntity.ok(mapOf(
@@ -208,7 +208,6 @@ class ProfileController(
                 ))
         }
     }
-
 
     @Operation(
         summary = "Get public profile",

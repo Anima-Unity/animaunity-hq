@@ -6,6 +6,7 @@ import org.springframework.web.multipart.MultipartFile
 import software.amazon.awssdk.core.sync.RequestBody
 import software.amazon.awssdk.services.s3.S3Client
 import software.amazon.awssdk.services.s3.model.PutObjectRequest
+import software.amazon.awssdk.services.s3.model.DeleteObjectRequest // <-- INI IMPORT YANG KETINGGALAN
 import java.util.UUID
 
 @Service
@@ -40,7 +41,7 @@ class StorageService(
                 return Result.failure(Exception("File terlalu besar. Maksimal 2MB."))
             }
 
-            // 4. Fallback Tipe Konten (Kalau client gagal ngasih tahu tipe filenya)
+            // 4. Fallback Tipe Konten
             val rawContentType = file.contentType
             val contentType = if (rawContentType == null || rawContentType == "application/octet-stream") {
                 "image/$extension"
@@ -49,7 +50,6 @@ class StorageService(
             }
             
             // 5. Bikin "Folder" Otomatis via Object Key
-            // Hasilnya misal: avatars/uuid-user/uuid-random.jpg atau pets/uuid-pet/uuid-random.jpg
             val objectKey = "$directory/$identifier/${UUID.randomUUID()}.$extension"
 
             // 6. Setup Metadata
@@ -59,19 +59,36 @@ class StorageService(
                 .contentType(contentType)
                 .build()
 
-            // 7. Tembak langsung ke Supabase tanpa nyentuh Harddisk lokal
+            // 7. Tembak langsung ke Supabase
             s3Client.putObject(
                 putObjectRequest,
                 RequestBody.fromInputStream(file.inputStream, file.size)
             )
 
-            // 8. Generate URL Publik yang bisa langsung dibaca elemen <Image> React Native
+            // 8. Generate URL Publik
             val baseUrl = endpoint.substringBefore("/storage/v1/s3")
             val publicUrl = "$baseUrl/storage/v1/object/public/$bucketName/$objectKey"
 
             Result.success(publicUrl)
         } catch (e: Exception) {
             Result.failure(Exception("Gagal mengunggah file ke cloud storage: ${e.message}"))
+        }
+    }
+
+    /**
+     * Menghapus file dari S3 bucket berdasarkan Object Key
+     */
+    fun deleteFile(objectKey: String): Result<Unit> {
+        return try {
+            val deleteRequest = DeleteObjectRequest.builder()
+                .bucket(bucketName)
+                .key(objectKey)
+                .build()
+
+            s3Client.deleteObject(deleteRequest)
+            Result.success(Unit)
+        } catch (e: Exception) {
+            Result.failure(Exception("Gagal menghapus file lama dari cloud: ${e.message}"))
         }
     }
 }
