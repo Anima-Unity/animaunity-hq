@@ -30,6 +30,9 @@ dependencies {
 	// Google API Client for OAuth2 Token Verification
   implementation("com.google.api-client:google-api-client:2.2.0")
 
+	// redis
+  implementation("org.springframework.boot:spring-boot-starter-data-redis")
+
 	
   // api docs
   implementation("org.springdoc:springdoc-openapi-starter-webmvc-scalar:2.8.17")

@@ -13,6 +13,10 @@ import java.time.LocalDateTime
 import java.time.format.DateTimeFormatter
 import java.util.UUID
 
+import org.springframework.cache.annotation.Cacheable
+import org.springframework.cache.annotation.CacheEvict
+
+
 @Service
 class ProfileService(
     private val userRepository: UserRepository,
@@ -39,6 +43,8 @@ class ProfileService(
     /**
      * Get public profile by ID
      */
+    // Menambah cache baru saat profil dibaca
+    @Cacheable(value = ["publicProfiles"], key = "#userId.toString()")
     fun getPublicProfile(userId: UUID): PublicProfileData {
         val user = userRepository.findById(userId)
             .orElseThrow { throw IllegalArgumentException("User not found") }
@@ -61,6 +67,8 @@ class ProfileService(
     /**
      * Update user profile with optimistic locking
      */
+    // Menghapus cache lama saat profil diupdate
+    @CacheEvict(value = ["publicProfiles"], key = "#userId.toString()")
     @Transactional
     fun updateProfile(userId: UUID, request: UpdateProfileRequest): ProfileData {
         val user = userRepository.findById(userId)
@@ -103,6 +111,7 @@ class ProfileService(
     /**
      * Upload avatar
      */
+    @CacheEvict(value = ["publicProfiles"], key = "#userId.toString()")
     @Transactional
     fun uploadAvatar(userId: UUID, avatarData: ByteArray, contentType: String): String {
         val user = userRepository.findById(userId)
@@ -138,6 +147,7 @@ class ProfileService(
     /**
      * Delete account (soft delete)
      */
+    @CacheEvict(value = ["publicProfiles"], key = "#userId.toString()")
     @Transactional
     fun deleteAccount(userId: UUID, request: DeleteAccountRequest): String {
         val user = userRepository.findById(userId)
@@ -210,9 +220,9 @@ class ProfileService(
 
 // Public profile data class for public endpoint
 data class PublicProfileData(
-    val id: String,
-    val name: String,
-    val avatarUrl: String?,
-    val city: String?,
-    val country: String?
+    val id: String = "",
+    val name: String = "",
+    val avatarUrl: String? = null,
+    val city: String? = null,
+    val country: String? = null
 )
