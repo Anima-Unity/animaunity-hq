@@ -1,4 +1,4 @@
-import React, { useState, useRef } from 'react';
+import React, { useState, useRef, useEffect } from 'react';
 import {
   View,
   Text,
@@ -19,8 +19,9 @@ import { PALETTE } from '@/constants/Colors';
 import { THEME } from '@/constants/Theme';
 import BentoCard from '@/components/ui/BentoCard';
 
-// IMPORT AUTH STORE
+// IMPORT STORES
 import { useAuthStore } from '@/store/useAuthStore';
+import { useProfileStore } from '@/store/useProfileStore';
 
 const { width } = Dimensions.get('window');
 const MOD_CARD_WIDTH = (width - 32 - 16) / 2;
@@ -199,8 +200,23 @@ function NotifDropdown({ visible, onClose, onViewAll, animValue, topOffset }: No
 // ─────────────────────────────────────────────
 export default function HomeScreen() {
   const router = useRouter();
-  const user = useAuthStore((state) => state.user);
-  const avatarUri = resolveAvatarUri(user);
+
+  const authUser = useAuthStore((state) => state.user);
+  const profileUser = useProfileStore((state) => state.currentUserProfile);
+  const fetchCurrentUserProfile = useProfileStore((state) => state.fetchCurrentUserProfile);
+
+  // ✅ FIX: Auto-fetch profile on mount jika currentUserProfile belum ada.
+  // checkAuth() di _layout sudah set authUser (dengan avatar_url dari /users/me/profile),
+  // tapi profileStore belum ter-populate. Fetch sekali saat HomeScreen mount.
+  useEffect(() => {
+    if (authUser?.id && !profileUser) {
+      fetchCurrentUserProfile();
+    }
+  }, [authUser?.id]);
+
+  // ✅ Prioritaskan profileUser (data terlengkap), fallback ke authUser
+  const activeUser = profileUser ?? authUser;
+  const avatarUri = resolveAvatarUri(activeUser);
 
   // Notification dropdown state
   const [notifVisible, setNotifVisible] = useState(false);
@@ -265,7 +281,7 @@ export default function HomeScreen() {
           <View style={styles.headerText}>
             <Text style={styles.sysTag}>ANIMA_UNITY // CONNECTED</Text>
             <Text style={styles.greeting}>
-              {user?.name?.toUpperCase() || 'ANGGOTA'}
+              {activeUser?.name?.toUpperCase() || 'ANGGOTA'}
             </Text>
             <View style={styles.badgeContainer}>
               <View style={styles.levelBadge}>
@@ -273,7 +289,7 @@ export default function HomeScreen() {
               </View>
               <Text style={styles.roleText}>
                 [{' '}
-                {user?.role === 'admin'
+                {activeUser?.role === 'admin'
                   ? 'SYSTEM_ADMIN'
                   : 'COMMUNITY_MEMBER'}{' '}
                 ]
@@ -565,7 +581,7 @@ const dropStyles = StyleSheet.create({
   },
   panel: {
     position: 'absolute',
-    top: 0, // overridden inline via topOffset prop
+    top: 0,
     left: 16,
     right: 16,
     backgroundColor: PALETTE.paper,

@@ -115,19 +115,35 @@ class ProfileService(
             .orElseThrow { throw IllegalArgumentException("User not found") }
         
         // 1. HAPUS FOTO LAMA (JIKA ADA)
-        user.avatarUrl?.let { oldUrl ->
+        // Mengecek avatarUrl dulu. Kalau kosong, ambil dari profilePhotoPath (kolom lama)
+        val oldUrl = user.avatarUrl ?: user.profilePhotoPath
+        
+        oldUrl?.let { url ->
             try {
-                // Sesuai dengan format balikan StorageService: "$baseUrl/storage/v1/object/public/$bucketName/$objectKey"
                 val prefix = "/storage/v1/object/public/$bucketName/"
-                val objectKey = oldUrl.substringAfter(prefix)
+                val objectKey = url.substringAfter(prefix)
                 
-                if (objectKey.isNotBlank() && objectKey != oldUrl) {
-                    storageService.deleteFile(objectKey).getOrNull() // Eksekusi & abaikan error jika file sudah tidak ada
+                if (objectKey.isNotBlank() && objectKey != url) {
+                    println("\n🚀 [DEBUG-S3] Mencoba menghapus file lama dengan Object Key: $objectKey")
+                    
+                    val deleteResult = storageService.deleteFile(objectKey)
+                    
+                    if (deleteResult.isFailure) {
+                        println("❌ [ERROR-S3] Gagal menghapus file: ${deleteResult.exceptionOrNull()?.message}\n")
+                    } else {
+                        println("✅ [SUCCESS-S3] File lama berhasil dimusnahkan dari Storage!\n")
+                    }
+                } else {
+                    println("⚠️ [WARN-S3] Format URL aneh, gagal mengekstrak S3 Key dari: $url\n")
                 }
             } catch (e: Exception) {
-                println("⚠️ [WARNING] Gagal menghapus avatar lama: ${e.message}")
+                println("❌ [ERROR-S3] Kesalahan sistem saat proses delete: ${e.message}\n")
             }
         }
+
+        // Hapus jejak legacy, paksa sistem pindah sepenuhnya ke avatarUrl
+        user.profilePhotoPath = null
+
         
         // 2 & 3. UPLOAD FOTO BARU
         // StorageService sudah menangani pembuatan path "avatars/{userId}/..."

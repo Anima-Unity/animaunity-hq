@@ -29,7 +29,7 @@ interface AuthState {
   // 🤝 HELPER UNTUK STORE LAIN
   updateUserConfig: (updatedUser: User) => void;
   setAuthSession: (token: string, user: User) => void;
-  setToken: (token: string) => void; // ✅
+  setToken: (token: string) => void;
 }
 
 export const useAuthStore = create<AuthState>((set, get) => ({
@@ -40,7 +40,7 @@ export const useAuthStore = create<AuthState>((set, get) => ({
 
   updateUserConfig: (updatedUser) => set({ user: updatedUser }),
   setAuthSession: (token, user) => set({ token, user }),
-  setToken: (token) => set({ token }), // ✅
+  setToken: (token) => set({ token }),
 
   login: async (email, password) => {
     set({ isLoading: true });
@@ -54,7 +54,7 @@ export const useAuthStore = create<AuthState>((set, get) => ({
       const { token, refresh_token, user } = response.data;
 
       await SecureStore.setItemAsync('auth_token', token);
-      await SecureStore.setItemAsync('refresh_token', refresh_token); // ✅
+      await SecureStore.setItemAsync('refresh_token', refresh_token);
 
       const mfaRes = await api.get('/auth/mfa/status');
 
@@ -95,11 +95,12 @@ export const useAuthStore = create<AuthState>((set, get) => ({
       const { token, refresh_token } = response.data;
 
       await SecureStore.setItemAsync('auth_token', token);
-      await SecureStore.setItemAsync('refresh_token', refresh_token); // ✅
+      await SecureStore.setItemAsync('refresh_token', refresh_token);
       await SecureStore.setItemAsync('auth_provider', provider);
 
-      const profileResponse = await api.get('/auth/me');
-      const user = profileResponse.data.user;
+      // ✅ GANTI: pakai /users/me/profile untuk dapat avatar_url
+      const profileResponse = await api.get('/users/me/profile');
+      const user = profileResponse.data.data;
 
       const mfaResponse = await api.get('/auth/mfa/status');
       const mfaEnabled = mfaResponse.data.data.enabled;
@@ -156,14 +157,14 @@ export const useAuthStore = create<AuthState>((set, get) => ({
     try {
       const refreshToken = await SecureStore.getItemAsync('refresh_token');
       if (refreshToken) {
-        await api.post('/auth/revoke', { refreshToken }); // ✅ revoke di backend
+        await api.post('/auth/revoke', { refreshToken });
       }
       await api.post('/auth/logout');
     } catch (e) {
       console.log('Logout API error');
     } finally {
       await SecureStore.deleteItemAsync('auth_token');
-      await SecureStore.deleteItemAsync('refresh_token');        // ✅
+      await SecureStore.deleteItemAsync('refresh_token');
       await SecureStore.deleteItemAsync('mfa_session_verified');
       await SecureStore.deleteItemAsync('auth_provider');
       set({ token: null, user: null, authProvider: null });
@@ -185,7 +186,10 @@ export const useAuthStore = create<AuthState>((set, get) => ({
 
     if (token) {
       try {
-        const profileResponse = await api.get('/auth/me');
+        // ✅ GANTI: pakai /users/me/profile → response.data.data (ada avatar_url)
+        const profileResponse = await api.get('/users/me/profile');
+        const user = profileResponse.data.data;
+
         const mfaResponse = await api.get('/auth/mfa/status');
         const mfaEnabled = mfaResponse.data.data.enabled;
         const authProvider = await SecureStore.getItemAsync('auth_provider');
@@ -201,10 +205,10 @@ export const useAuthStore = create<AuthState>((set, get) => ({
         }
 
         securityStore.setSecurityState({ mfaEnabled, mfaVerified });
-        set({ token, user: profileResponse.data.user, authProvider, isLoading: false });
+        set({ token, user, authProvider, isLoading: false });
       } catch {
         await SecureStore.deleteItemAsync('auth_token');
-        await SecureStore.deleteItemAsync('refresh_token');        // ✅
+        await SecureStore.deleteItemAsync('refresh_token');
         await SecureStore.deleteItemAsync('mfa_session_verified');
         await SecureStore.deleteItemAsync('auth_provider');
         set({ token: null, user: null, authProvider: null, isLoading: false });

@@ -1,4 +1,6 @@
 import { create } from 'zustand';
+import { persist, createJSONStorage } from 'zustand/middleware';
+import AsyncStorage from '@react-native-async-storage/async-storage';
 import { api } from '@/utils/api';
 import { useAuthStore } from './useAuthStore';
 
@@ -72,7 +74,8 @@ export const useProfileStore = create<ProfileState>((set, get) => ({
   publicProfile: null,
   error: null,
 
-  // 1. LEGACY LOGIC: Upload Avatar (Menggunakan endpoint /auth/me/avatar)
+
+  // 1. UPLOAD AVATAR
   updateAvatar: async (imageUri: string) => {
     set({ isLoading: true, error: null });
     try {
@@ -81,13 +84,15 @@ export const useProfileStore = create<ProfileState>((set, get) => ({
       const type = match ? `image/${match[1]}` : 'image/jpeg';
 
       const formData = new FormData();
-      formData.append('avatar', {
+      // 👇 UBAH KEY DARI 'avatar' MENJADI 'file' SESUAI EXPECTATION SPRING BOOT
+      formData.append('file', {
         uri: imageUri,
         name: filename,
         type: type,
       } as any);
 
-      const response = await api.post('/auth/me/avatar', formData, {
+      // 👇 UBAH ENDPOINT DARI '/auth/me/avatar' MENJADI '/users/me/avatar'
+      const response = await api.post('/users/me/avatar', formData, {
         headers: { 'Content-Type': 'multipart/form-data' },
       });
 
@@ -107,6 +112,7 @@ export const useProfileStore = create<ProfileState>((set, get) => ({
       throw new Error(error.response?.data?.message || error.message || 'Gagal mengunggah foto profil.');
     }
   },
+
 
   // 2. GET Current User -> GET /api/v1/users/me/profile
   fetchCurrentUserProfile: async () => {
