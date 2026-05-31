@@ -1,6 +1,8 @@
 package com.animaunity.animaunity.dto
 
+import com.fasterxml.jackson.annotation.JsonFormat
 import com.fasterxml.jackson.annotation.JsonProperty
+
 
 // ============ Request DTOs ============
 
@@ -9,6 +11,7 @@ data class UpdateProfileRequest(
     var bio: String? = null,
     var phone: String? = null,
     @JsonProperty("date_of_birth")
+    @JsonFormat(pattern = "yyyy-MM-dd")
     var dateOfBirth: String? = null,
     var gender: String? = null,
     var city: String? = null,

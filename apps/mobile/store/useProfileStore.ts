@@ -36,6 +36,7 @@ interface UpdateProfilePayload {
   bio?: string;
   phone?: string;
   date_of_birth?: string | null;
+  dateOfBirth?: string | null;
   gender?: string;
   city?: string;
   country?: string;

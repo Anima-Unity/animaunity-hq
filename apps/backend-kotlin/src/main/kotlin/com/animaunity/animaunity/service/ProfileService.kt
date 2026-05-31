@@ -10,6 +10,7 @@ import com.animaunity.animaunity.repository.UserRepository
 import org.springframework.stereotype.Service
 import org.springframework.transaction.annotation.Transactional
 import java.time.LocalDateTime
+import java.time.LocalDate
 import java.time.format.DateTimeFormatter
 import java.util.UUID
 
@@ -203,11 +204,14 @@ class ProfileService(
 
     private fun parseDate(dateStr: String): LocalDateTime? {
         return try {
+            // 1. Coba parse sebagai DateTime lengkap (jika frontend ngirim ISO_DATE_TIME)
             LocalDateTime.parse(dateStr, DateTimeFormatter.ISO_DATE_TIME)
         } catch (e: Exception) {
             try {
-                LocalDateTime.parse(dateStr)
-            } catch (e: Exception) {
+                // 2. Jika gagal, parse sebagai format YYYY-MM-DD, lalu set jam ke 00:00:00
+                LocalDate.parse(dateStr, DateTimeFormatter.ISO_DATE).atStartOfDay()
+            } catch (e2: Exception) {
+                // 3. Menyerah dan return null jika string benar-benar hancur
                 null
             }
         }

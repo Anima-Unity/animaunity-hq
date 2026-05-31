@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState } from 'react';
 import { 
   View, 
   Text, 
@@ -17,6 +17,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
 import { router } from 'expo-router';
 import * as Haptics from 'expo-haptics';
+import DateTimePicker from '@react-native-community/datetimepicker';
 
 // IMPORT THEME ENGINE
 import { PALETTE } from '@/constants/Colors';
@@ -27,7 +28,7 @@ import BentoCard from '@/components/ui/BentoCard';
 import { useProfileStore } from '@/store/useProfileStore';
 
 export default function SettingsScreen() {
-  // ─── STATE KONTROL UI PREFS (Legacy) ──────────────────────────
+  // ─── STATE KONTROL UI PREFS ───────────────────────────────────
   const [notifEnabled, setNotifEnabled] = useState(true);
   const [darkMode, setDarkMode] = useState(false);
 
@@ -49,11 +50,14 @@ export default function SettingsScreen() {
     country: '',
   });
 
+  // ─── STATE DATE PICKER ────────────────────────────────────────
+  const [showDatePicker, setShowDatePicker] = useState(false);
+
   // ─── STATE MODAL DEAKTIVASI ───────────────────────────────────
   const [isDangerModalVisible, setDangerModalVisible] = useState(false);
   const [passwordConfirm, setPasswordConfirm] = useState('');
 
-  // Sinkronisasi data saat modal edit dibuka
+  // ─── HANDLERS ─────────────────────────────────────────────────
   const openEditModal = () => {
     Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
     if (currentUserProfile) {
@@ -70,13 +74,27 @@ export default function SettingsScreen() {
     setEditModalVisible(true);
   };
 
-  // Eksekusi Update Profile dengan Optimistic Locking
+  const handleDateChange = (event: any, selectedDate?: Date) => {
+    if (Platform.OS === 'android') {
+      setShowDatePicker(false);
+    }
+    
+    if (selectedDate) {
+      const year = selectedDate.getFullYear();
+      const month = String(selectedDate.getMonth() + 1).padStart(2, '0');
+      const day = String(selectedDate.getDate()).padStart(2, '0');
+      const formattedDate = `${year}-${month}-${day}`;
+      
+      setEditForm({ ...editForm, date_of_birth: formattedDate });
+    }
+  };
+
   const handleSaveProfile = async () => {
     Haptics.selectionAsync();
     try {
       await updateProfile({
         ...editForm,
-        // Wajib dikirim untuk validasi HTTP 409 Conflict di Spring Boot
+        dateOfBirth: editForm.date_of_birth,
         profile_version: currentUserProfile?.profile_version || 0, 
       });
       
@@ -87,7 +105,6 @@ export default function SettingsScreen() {
       Haptics.notificationAsync(Haptics.NotificationFeedbackType.Error);
       const errorMsg = error.message.toLowerCase();
       
-      // Menangkap Optimistic Locking dari backend
       if (errorMsg.includes('conflict') || errorMsg.includes('diubah') || errorMsg.includes('version')) {
         Alert.alert(
           'HTTP 409 // DATA CONFLICT', 
@@ -99,7 +116,6 @@ export default function SettingsScreen() {
     }
   };
 
-  // Eksekusi Soft Delete
   const handleDeactivate = async () => {
     Haptics.notificationAsync(Haptics.NotificationFeedbackType.Warning);
     if (!passwordConfirm) {
@@ -110,7 +126,6 @@ export default function SettingsScreen() {
     try {
       await deactivateAccount(passwordConfirm);
       setDangerModalVisible(false);
-      // Auto-logout sudah ditangani di dalam Zustand action
     } catch (error: any) {
       Haptics.notificationAsync(Haptics.NotificationFeedbackType.Error);
       Alert.alert('TERMINATION_FAILED', error.message);
@@ -138,7 +153,7 @@ export default function SettingsScreen() {
 
       <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={styles.scrollContent}>
         
-        {/* === SECTION: IDENTITY RECORDS (NEW) === */}
+        {/* === SECTION: IDENTITY RECORDS === */}
         <View style={styles.sectionHeader}>
           <Text style={styles.sectionTitle}>IDENTITY_RECORDS</Text>
         </View>
@@ -258,7 +273,7 @@ export default function SettingsScreen() {
           </TouchableOpacity>
         </BentoCard>
 
-        {/* === SECTION: DANGER ZONE (NEW) === */}
+        {/* === SECTION: DANGER ZONE === */}
         <View style={[styles.sectionHeader, { marginTop: 32 }]}>
           <Text style={[styles.sectionTitle, { color: PALETTE.coral }]}>DANGER_ZONE</Text>
         </View>
@@ -327,8 +342,38 @@ export default function SettingsScreen() {
                 </View>
               </View>
 
-              <Text style={styles.inputLabel}>D.O.B (YYYY-MM-DD)</Text>
-              <TextInput style={styles.brutalistInput} value={editForm.date_of_birth} onChangeText={(t) => setEditForm({...editForm, date_of_birth: t})} />
+              <Text style={styles.inputLabel}>D.O.B (DATE OF BIRTH)</Text>
+              <TouchableOpacity 
+                style={[styles.brutalistInput, { justifyContent: 'center', height: 48 }]} 
+                onPress={() => setShowDatePicker(true)}
+              >
+                <Text style={{ 
+                  fontFamily: THEME.font.mono, 
+                  fontSize: 14,
+                  color: editForm.date_of_birth ? PALETTE.ink : PALETTE.gray 
+                }}>
+                  {editForm.date_of_birth || 'SELECT_DATE...'}
+                </Text>
+              </TouchableOpacity>
+
+              {showDatePicker && (
+                <DateTimePicker
+                  value={editForm.date_of_birth ? new Date(editForm.date_of_birth) : new Date()}
+                  mode="date"
+                  display="default"
+                  maximumDate={new Date()}
+                  onChange={handleDateChange}
+                />
+              )}
+              
+              {Platform.OS === 'ios' && showDatePicker && (
+                <TouchableOpacity 
+                  style={styles.iosDateConfirmBtn}
+                  onPress={() => setShowDatePicker(false)}
+                >
+                  <Text style={styles.iosDateConfirmText}>CONFIRM_DATE</Text>
+                </TouchableOpacity>
+              )}
 
               <TouchableOpacity 
                 style={styles.actionBtn} 
@@ -400,7 +445,7 @@ const styles = StyleSheet.create({
   menuSub: { fontFamily: THEME.font.monoBold, fontSize: 9, color: PALETTE.gray },
   menuDivider: { height: 1, backgroundColor: PALETTE.ink, opacity: 0.1, marginHorizontal: 12 },
 
-  // --- NEW STYLES FOR MODALS & BRUTALIST FORMS ---
+  // --- STYLES FOR MODALS & BRUTALIST FORMS ---
   modalOverlay: { flex: 1, backgroundColor: 'rgba(0,0,0,0.8)', justifyContent: 'center', padding: 16 },
   modalContent: { backgroundColor: PALETTE.paper, borderWidth: 3, borderColor: PALETTE.ink, padding: 20, maxHeight: '85%' },
   modalHeader: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 16 },
@@ -431,5 +476,8 @@ const styles = StyleSheet.create({
   },
   actionBtnText: { fontFamily: THEME.font.bold, color: '#FFFFFF', letterSpacing: 2 },
   
-  warningText: { fontFamily: THEME.font.regular, fontSize: 13, color: PALETTE.ink, marginBottom: 16, lineHeight: 20 }
+  warningText: { fontFamily: THEME.font.regular, fontSize: 13, color: PALETTE.ink, marginBottom: 16, lineHeight: 20 },
+  
+  iosDateConfirmBtn: { backgroundColor: PALETTE.teal, padding: 12, alignItems: 'center', marginTop: 4, borderWidth: 2, borderColor: PALETTE.ink },
+  iosDateConfirmText: { fontFamily: THEME.font.bold, color: '#FFFFFF' }
 });
