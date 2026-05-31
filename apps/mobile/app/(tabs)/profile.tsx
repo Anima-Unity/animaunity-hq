@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import {
   View,
   Text,
@@ -39,9 +39,17 @@ export default function ProfileScreen() {
   const user         = useAuthStore((state) => state.user);
   const logout       = useAuthStore((state) => state.logout);
   const mfaEnabled   = useSecurityStore((state) => state.mfaEnabled);
-  const updateAvatar = useProfileStore((state) => state.updateAvatar);
+  
+  const updateAvatar            = useProfileStore((state) => state.updateAvatar);
+  const fetchCurrentUserProfile = useProfileStore((state) => state.fetchCurrentUserProfile);
+  const currentUserProfile      = useProfileStore((state) => state.currentUserProfile);
+  const isFetchingMe            = useProfileStore((state) => state.isFetchingMe);
 
   const [avatarUploading, setAvatarUploading] = useState(false);
+
+  useEffect(() => {
+    fetchCurrentUserProfile();
+  }, []);
 
   const handleLogout = async () => {
     Haptics.notificationAsync(Haptics.NotificationFeedbackType.Warning);
@@ -120,6 +128,9 @@ export default function ProfileScreen() {
 
       Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
       Alert.alert('SUCCESS', 'Avatar berhasil diperbarui! 🎉');
+      
+      fetchCurrentUserProfile();
+      
     } catch (error: any) {
       Haptics.notificationAsync(Haptics.NotificationFeedbackType.Error);
       Alert.alert('UPLOAD FAILED', error?.message || 'Gagal mengunggah avatar.');
@@ -128,8 +139,9 @@ export default function ProfileScreen() {
     }
   };
 
-  const avatarUri    = resolveAvatarUri(user);
-  const hasRealAvatar = !!user?.avatar_url && user.avatar_url.trim() !== '';
+  const displayData = currentUserProfile || user;
+  const avatarUri = resolveAvatarUri(displayData);
+  const hasRealAvatar = !!displayData?.avatar_url && displayData.avatar_url.trim() !== '';
 
   return (
     <SafeAreaView style={styles.container}>
@@ -157,7 +169,6 @@ export default function ProfileScreen() {
         <View style={styles.heroWrap}>
           <BentoCard bg={PALETTE.ink} shadowBg={PALETTE.teal} radius={24} style={styles.heroCard}>
             <View style={styles.heroTop}>
-
               <TouchableOpacity
                 style={styles.avatarTouchable}
                 onPress={handleAvatarPress}
@@ -165,11 +176,7 @@ export default function ProfileScreen() {
                 disabled={avatarUploading}
               >
                 <View style={styles.avatarWrap}>
-                  <Image
-                    source={{ uri: avatarUri }}
-                    style={styles.avatar}
-                    onError={() => {}}
-                  />
+                  <Image source={{ uri: avatarUri }} style={styles.avatar} onError={() => {}} />
                   <View style={[styles.statusDot, { backgroundColor: PALETTE.green }]} />
                 </View>
 
@@ -182,26 +189,20 @@ export default function ProfileScreen() {
                 </View>
 
                 <View style={[styles.avatarBadge, { backgroundColor: hasRealAvatar ? PALETTE.green : PALETTE.purple }]}>
-                  <Text style={styles.avatarBadgeText}>
-                    {hasRealAvatar ? 'LIVE' : 'AI'}
-                  </Text>
+                  <Text style={styles.avatarBadgeText}>{hasRealAvatar ? 'LIVE' : 'AI'}</Text>
                 </View>
               </TouchableOpacity>
 
               <View style={styles.heroInfo}>
-                <Text style={styles.userName}>
-                  {user?.name?.toUpperCase() || 'UNKNOWN_RECRUIT'}
-                </Text>
-                <Text style={styles.userRole}>
-                  {user?.email?.toUpperCase() || 'NO_EMAIL_ID'}
-                </Text>
+                <Text style={styles.userName}>{displayData?.name?.toUpperCase() || 'UNKNOWN_RECRUIT'}</Text>
+                <Text style={styles.userRole}>{displayData?.email?.toUpperCase() || 'NO_EMAIL_ID'}</Text>
                 <View style={styles.badgeRow}>
                   <View style={[styles.microBadge, { backgroundColor: PALETTE.purple }]}>
                     <Text style={styles.microBadgeText}>LVL.1</Text>
                   </View>
-                  <View style={[styles.microBadge, { backgroundColor: user?.role === 'admin' ? PALETTE.yellow : PALETTE.teal }]}>
-                    <Text style={[styles.microBadgeText, { color: user?.role === 'admin' ? PALETTE.ink : '#FFFFFF' }]}>
-                      {user?.role?.toUpperCase() || 'USER'}
+                  <View style={[styles.microBadge, { backgroundColor: displayData?.role === 'admin' ? PALETTE.yellow : PALETTE.teal }]}>
+                    <Text style={[styles.microBadgeText, { color: displayData?.role === 'admin' ? PALETTE.ink : '#FFFFFF' }]}>
+                      {displayData?.role?.toUpperCase() || 'USER'}
                     </Text>
                   </View>
                 </View>
@@ -221,16 +222,78 @@ export default function ProfileScreen() {
               <View style={styles.metaCol}>
                 <Ionicons name="finger-print" size={12} color={PALETTE.teal} />
                 <Text style={styles.metaText}>
-                  ID: {user?.id?.substring(0, 8).toUpperCase() || 'N/A'}
+                  ID: {displayData?.id?.substring(0, 8).toUpperCase() || 'N/A'}
                 </Text>
               </View>
               <View style={styles.metaCol}>
                 <Ionicons name="location-sharp" size={12} color={PALETTE.coral} />
-                <Text style={styles.metaText}>LOC: BEKASI, ID</Text>
+                <Text style={styles.metaText}>
+                  {isFetchingMe 
+                    ? 'LOC: SYNCING...' 
+                    : `LOC: ${currentUserProfile?.city?.toUpperCase() || 'UNKNOWN'}, ${currentUserProfile?.country?.toUpperCase() || 'ID'}`
+                  }
+                </Text>
               </View>
             </View>
           </BentoCard>
         </View>
+
+        {/* ================= DOSSIER DETAILS (NEW DATA) ================= */}
+        <View style={styles.sectionHeader}>
+          <Text style={styles.sectionTitle}>DOSSIER_DETAILS</Text>
+        </View>
+        <BentoCard bg={PALETTE.card} shadowBg={PALETTE.purple} radius={20} style={styles.dossierCard}>
+          {/* BIO */}
+          <View style={styles.dossierRow}>
+            <View style={styles.dossierTextWrap}>
+              <Text style={styles.dossierLabel}>BIOGRAPHY</Text>
+              <Text style={styles.dossierBioText}>
+                {displayData?.bio ? `"${displayData.bio}"` : 'NO CLASSIFIED DATA RECORDED.'}
+              </Text>
+            </View>
+          </View>
+          
+          <View style={styles.dossierDivider} />
+
+          {/* PHONE & GENDER */}
+          <View style={styles.dossierGrid}>
+            <View style={styles.dossierCol}>
+              <Text style={styles.dossierLabel}>COMMS_LINK</Text>
+              <Text style={styles.dossierValue}>{displayData?.phone || 'UNRECORDED'}</Text>
+            </View>
+            <View style={styles.dossierCol}>
+              <Text style={styles.dossierLabel}>GENDER</Text>
+              <Text style={styles.dossierValue}>{displayData?.gender?.toUpperCase() || 'UNKNOWN'}</Text>
+            </View>
+          </View>
+
+          <View style={styles.dossierDivider} />
+
+          {/* DOB & JOINED & STATUS */}
+          <View style={styles.dossierGrid}>
+            <View style={styles.dossierCol}>
+              <Text style={styles.dossierLabel}>D.O.B</Text>
+              <Text style={styles.dossierValue}>{displayData?.date_of_birth || 'CLASSIFIED'}</Text>
+            </View>
+            <View style={styles.dossierCol}>
+              <Text style={styles.dossierLabel}>JOINED</Text>
+              <Text style={styles.dossierValue}>
+                {displayData?.created_at ? displayData.created_at.split('T')[0] : 'UNKNOWN'}
+              </Text>
+            </View>
+          </View>
+          
+          <View style={styles.dossierDivider} />
+          
+          <View style={styles.dossierRow}>
+            <View style={styles.dossierTextWrap}>
+               <Text style={styles.dossierLabel}>ACCOUNT_STATUS</Text>
+               <Text style={[styles.dossierValue, { color: displayData?.email_verified_at ? PALETTE.green : PALETTE.coral }]}>
+                 {displayData?.email_verified_at ? 'VERIFIED // SECURE' : 'UNVERIFIED // PENDING ACTION'}
+               </Text>
+            </View>
+          </View>
+        </BentoCard>
 
         {/* ================= OPERATIONAL OKRs ================= */}
         <View style={styles.sectionHeader}>
@@ -260,7 +323,7 @@ export default function ProfileScreen() {
         </View>
 
         {/* ================= ADMIN CONSOLE ================= */}
-        {user?.role === 'admin' && (
+        {displayData?.role === 'admin' && (
           <>
             <View style={styles.sectionHeader}>
               <Text style={styles.sectionTitle}>ADMIN_CONSOLE</Text>
@@ -281,9 +344,7 @@ export default function ProfileScreen() {
                   </View>
                   <Ionicons name="chevron-forward" size={16} color={PALETTE.ink} />
                 </TouchableOpacity>
-
                 <View style={styles.menuDivider} />
-
                 <TouchableOpacity style={styles.menuItem}>
                   <View style={[styles.menuIconBox, { backgroundColor: PALETTE.purple }]}>
                     <Ionicons name="people" size={16} color="#FFFFFF" />
@@ -294,9 +355,7 @@ export default function ProfileScreen() {
                   </View>
                   <Ionicons name="chevron-forward" size={16} color={PALETTE.ink} />
                 </TouchableOpacity>
-
                 <View style={styles.menuDivider} />
-
                 <TouchableOpacity style={styles.menuItem}>
                   <View style={[styles.menuIconBox, { backgroundColor: PALETTE.teal }]}>
                     <Ionicons name="medical" size={16} color="#FFFFFF" />
@@ -322,7 +381,6 @@ export default function ProfileScreen() {
 
         <View style={styles.menuGroup}>
           <BentoCard bg={PALETTE.card} shadowBg={PALETTE.ink} radius={20} style={styles.menuContainer}>
-
             <TouchableOpacity style={styles.menuItem} onPress={handleMfaMenuPress}>
               <View style={[styles.menuIconBox, { backgroundColor: mfaEnabled ? PALETTE.green : PALETTE.yellow }]}>
                 <Ionicons
@@ -339,9 +397,7 @@ export default function ProfileScreen() {
               </View>
               <Ionicons name="chevron-forward" size={16} color={PALETTE.ink} />
             </TouchableOpacity>
-
             <View style={styles.menuDivider} />
-
             <TouchableOpacity style={styles.menuItem}>
               <View style={[styles.menuIconBox, { backgroundColor: PALETTE.yellow }]}>
                 <Ionicons name="calendar" size={16} color={PALETTE.ink} />
@@ -352,9 +408,7 @@ export default function ProfileScreen() {
               </View>
               <Ionicons name="chevron-forward" size={16} color={PALETTE.ink} />
             </TouchableOpacity>
-
             <View style={styles.menuDivider} />
-
             <TouchableOpacity style={styles.menuItem}>
               <View style={[styles.menuIconBox, { backgroundColor: PALETTE.green }]}>
                 <Ionicons name="heart" size={16} color="#FFFFFF" />
@@ -365,9 +419,7 @@ export default function ProfileScreen() {
               </View>
               <Ionicons name="chevron-forward" size={16} color={PALETTE.ink} />
             </TouchableOpacity>
-
             <View style={styles.menuDivider} />
-
             <TouchableOpacity style={styles.menuItem}>
               <View style={[styles.menuIconBox, { backgroundColor: PALETTE.paper, borderWidth: 1, borderColor: PALETTE.ink }]}>
                 <Ionicons name="document-text" size={16} color={PALETTE.ink} />
@@ -426,6 +478,18 @@ const styles = StyleSheet.create({
   heroMeta:           { flexDirection: 'row', justifyContent: 'space-between' },
   metaCol:            { flexDirection: 'row', alignItems: 'center', gap: 4 },
   metaText:           { fontFamily: THEME.font.monoBold, fontSize: 10, color: PALETTE.gray },
+  
+  // -- NEW STYLES: DOSSIER DETAILS --
+  dossierCard:        { padding: 16, marginBottom: 24 },
+  dossierRow:         { flexDirection: 'row', alignItems: 'flex-start' },
+  dossierTextWrap:    { flex: 1 },
+  dossierLabel:       { fontFamily: THEME.font.monoBold, fontSize: 9, color: PALETTE.gray, marginBottom: 4, letterSpacing: 1 },
+  dossierValue:       { fontFamily: THEME.font.bold, fontSize: 14, color: PALETTE.ink },
+  dossierBioText:     { fontFamily: THEME.font.regular, fontSize: 13, color: PALETTE.ink, fontStyle: 'italic', lineHeight: 20 },
+  dossierDivider:     { height: 1, backgroundColor: 'rgba(0,0,0,0.06)', marginVertical: 12 },
+  dossierGrid:        { flexDirection: 'row', gap: 16 },
+  dossierCol:         { flex: 1 },
+
   sectionHeader:      { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 12, marginTop: 8 },
   sectionTitle:       { fontFamily: THEME.font.monoBold, fontSize: 11, color: PALETTE.ink, letterSpacing: 1 },
   sectionLink:        { fontFamily: THEME.font.monoBold, fontSize: 10, color: PALETTE.teal },

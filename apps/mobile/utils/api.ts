@@ -41,6 +41,21 @@ api.interceptors.response.use(
   async (error) => {
     const originalRequest = error.config;
     const status = error.response?.status;
+    const data = error.response?.data;
+    
+    // ─────────────────────────────────────────────
+    // NEW: Handle RFC 7807 & Optimistic Locking (HTTP 409)
+    // ─────────────────────────────────────────────
+    if (status === 409) {
+      console.warn('// CONFLICT DETECTED:', data?.detail || 'Data has been modified by another request.');
+      // Opsi: Nanti bisa lempar event trigger untuk menampilkan BrutalistModal di UI
+    }
+
+    if (data && data.type && data.title) {
+      console.error(`[API ERROR] ${data.title}: ${data.detail}`);
+    }
+    // ─────────────────────────────────────────────
+
 
     const isAuthEndpoint =
       originalRequest?.url?.includes('/auth/login') ||
