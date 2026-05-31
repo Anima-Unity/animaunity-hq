@@ -4,10 +4,12 @@ import jakarta.persistence.*
 import java.time.LocalDateTime
 import java.util.UUID
 import jakarta.persistence.Version
+import org.hibernate.envers.Audited
 
 
 @Entity
 @Table(name = "users")
+@Audited
 data class User(
     @Id
     @GeneratedValue(strategy = GenerationType.UUID)

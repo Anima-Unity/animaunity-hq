@@ -32,6 +32,9 @@ dependencies {
 
 	// redis
   implementation("org.springframework.boot:spring-boot-starter-data-redis")
+  
+  //audit logs
+  implementation("org.springframework.data:spring-data-envers")
 
 	
   // api docs
