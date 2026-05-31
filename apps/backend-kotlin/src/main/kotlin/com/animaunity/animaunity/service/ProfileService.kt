@@ -43,7 +43,6 @@ class ProfileService(
         val user = userRepository.findById(userId)
             .orElseThrow { throw IllegalArgumentException("User not found") }
         
-        // Check if user is deleted
         if (user.deletedAt != null) {
             throw IllegalArgumentException("User not found")
         }
@@ -51,11 +50,13 @@ class ProfileService(
         return PublicProfileData(
             id = user.id.toString(),
             name = user.name,
-            avatarUrl = user.avatarUrl,
+            // Fallback logic di sini
+            avatarUrl = user.avatarUrl ?: user.profilePhotoPath,
             city = user.city,
             country = user.country
         )
     }
+
 
     /**
      * Update user profile with optimistic locking
@@ -181,12 +182,14 @@ class ProfileService(
             gender = user.gender,
             city = user.city,
             country = user.country,
-            avatarUrl = user.avatarUrl,
+            // Fallback logic di sini
+            avatarUrl = user.avatarUrl ?: user.profilePhotoPath,
             profileVersion = user.profileVersion,
             createdAt = user.createdAt.format(DateTimeFormatter.ISO_DATE_TIME),
             deletedAt = user.deletedAt?.format(DateTimeFormatter.ISO_DATE_TIME)
         )
     }
+
 
     private fun parseDate(dateStr: String): LocalDateTime? {
         return try {
