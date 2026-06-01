@@ -12,7 +12,8 @@ const SLIDES = [
   {
     id: '1',
     badge: '01 / 03',
-    image: require('../assets/images/onboards/onboarding-1.png'),
+    // 🎉 FIX: Menggunakan Path Alias (@/) sesuai standar ADR-022
+    image: require('@/assets/images/onboards/onboarding-1.png'),
     title: [
       { text: 'EVERY\nLIFE\n', color: PALETTE.ink },
       { text: 'MATTERS.', color: PALETTE.green },
@@ -24,7 +25,8 @@ const SLIDES = [
   {
     id: '2',
     badge: '02 / 03',
-    image: require('../assets/images/onboards/onboarding-2.png'),
+    // 🎉 FIX: Menggunakan Path Alias (@/) sesuai standar ADR-022
+    image: require('@/assets/images/onboards/onboarding-2.png'),
     title: [
       { text: 'TOGETHER,\nWE CAN DO\n', color: PALETTE.ink },
       { text: 'BETTER.', color: PALETTE.purple },
@@ -36,7 +38,8 @@ const SLIDES = [
   {
     id: '3',
     badge: '03 / 03',
-    image: require('../assets/images/onboards/onboarding-3.png'),
+    // 🎉 FIX: Menggunakan Path Alias (@/) sesuai standar ADR-022
+    image: require('@/assets/images/onboards/onboarding-3.png'),
     title: [
       { text: 'SMALL ACTS,\n', color: PALETTE.ink },
       { text: 'BIG\n', color: PALETTE.yellow },
@@ -58,8 +61,8 @@ export default function Onboarding() {
     if (currentIndex < SLIDES.length - 1) {
       flatListRef.current?.scrollToIndex({ index: currentIndex + 1 });
     } else {
-      // ✅ Setelah onboarding selesai → login
-      router.replace('/(auth)/login');
+      // 🎉 FIX: Menggunakan navigasi objek statis dan mengabaikan penulisan grup folder (auth)
+      router.replace({ pathname: '/login' as any });
     }
   };
 
