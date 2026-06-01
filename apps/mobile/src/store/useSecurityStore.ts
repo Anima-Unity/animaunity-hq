@@ -1,6 +1,7 @@
 import { create } from 'zustand';
 import * as SecureStore from 'expo-secure-store';
-import { api } from '@/utils/api';
+import { api } from '@/services/api/client';
+
 
 interface MfaSetupResponse {
   secret: string;

@@ -9,7 +9,7 @@ import * as Haptics from 'expo-haptics';
 import { PALETTE } from '@/constants/Colors';
 import { THEME } from '@/constants/Theme';
 import BentoCard from '@/components/ui/BentoCard';
-import { api } from '@/utils/api';
+import { api } from '@/services/api/client';
 
 export default function VerifyEmailTokenScreen() {
   // 1. Ekstrak token dari URL secara otomatis (Deep Link)

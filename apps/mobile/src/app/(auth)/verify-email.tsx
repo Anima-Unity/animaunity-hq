@@ -10,7 +10,7 @@ import { THEME } from '@/constants/Theme';
 import BentoCard from '@/components/ui/BentoCard';
 import BrutalistModal from '@/components/ui/BrutalistModal';
 import { useAuthStore } from '@/store/useAuthStore';
-import { api } from '@/utils/api';
+import { api } from '@/services/api/client';
 
 export default function VerifyEmailScreen() {
   const { email } = useLocalSearchParams(); 

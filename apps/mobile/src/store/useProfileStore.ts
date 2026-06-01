@@ -1,7 +1,7 @@
 import { create } from 'zustand';
 import { persist, createJSONStorage } from 'zustand/middleware';
 import AsyncStorage from '@react-native-async-storage/async-storage';
-import { api } from '@/utils/api';
+import { api } from '@/services/api/client';
 import { useAuthStore } from './useAuthStore';
 
 // ─────────────────────────────────────────────

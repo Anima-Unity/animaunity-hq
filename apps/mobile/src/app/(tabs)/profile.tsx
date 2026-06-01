@@ -64,9 +64,9 @@ export default function ProfileScreen() {
   const handleMfaMenuPress = () => {
     Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
     if (mfaEnabled) {
-      router.push('/profile/mfa-disable');
+      router.push('/profile/settings/mfa-disable');
     } else {
-      router.push('/profile/mfa-setup');
+      router.push('/profile/settings/mfa-setup');
     }
   };
 

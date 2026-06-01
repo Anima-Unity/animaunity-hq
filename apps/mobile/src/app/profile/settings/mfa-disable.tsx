@@ -12,7 +12,7 @@ import BentoCard from '@/components/ui/BentoCard';
 import BrutalistInput from '@/components/ui/BrutalistInput';
 import BrutalistModal from '@/components/ui/BrutalistModal';
 import { useAuthStore } from '@/store/useAuthStore';
-import { api } from '@/utils/api'; // Pastikan base URL di axios config mengarah ke /api/v1
+import { api } from '@/services/api/client'; // Pastikan base URL di axios config mengarah ke /api/v1
 
 export default function MfaDisableScreen() {
   // ✅ REVISI: Ubah state password menjadi code (OTP)
