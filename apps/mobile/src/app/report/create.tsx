@@ -7,7 +7,7 @@ import { useRouter } from 'expo-router';
 // IMPORT THEME ENGINE
 import { PALETTE } from '@/constants/Colors';
 import { THEME } from '@/constants/Theme';
-import BentoCard from '@/components/ui/BentoCard';
+import { BentoCard, BrutalistInput, BrutalistModal } from '@/components/ui';
 
 export default function CreateReportScreen() {
   const router = useRouter();

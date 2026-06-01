@@ -9,9 +9,7 @@ import QRCode from 'react-native-qrcode-svg';
 
 import { PALETTE } from '@/constants/Colors';
 import { THEME } from '@/constants/Theme';
-import BentoCard from '@/components/ui/BentoCard';
-import BrutalistInput from '@/components/ui/BrutalistInput';
-import BrutalistModal from '@/components/ui/BrutalistModal';
+import { BentoCard, BrutalistInput, BrutalistModal } from '@/components/ui';
 
 import { useAuthStore } from '@/store/useAuthStore';
 import { useSecurityStore } from '@/store/useSecurityStore';
@@ -157,7 +155,7 @@ export default function MfaSetupScreen() {
               keyboardType="number-pad"
               maxLength={6}
               value={otpToken}
-              onChangeText={(text) => setOtpToken(text.replace(/[^0-9]/g, ''))}
+              onChangeText={(text: string) => setOtpToken(text.replace(/[^0-9]/g, ''))}
               editable={!isLoadingStore}
             />
           </View>

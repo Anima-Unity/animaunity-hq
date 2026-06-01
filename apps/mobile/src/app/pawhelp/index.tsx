@@ -5,7 +5,7 @@ import { Ionicons } from '@expo/vector-icons';
 import { useRouter } from 'expo-router';
 import { PALETTE } from '@/constants/Colors';
 import { THEME } from '@/constants/Theme';
-import BentoCard from '@/components/ui/BentoCard';
+import { BentoCard, BrutalistInput, BrutalistModal } from '@/components/ui';
 
 // TS Interface sesuai public.campaigns
 interface Campaign {

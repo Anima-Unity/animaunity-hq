@@ -7,9 +7,7 @@ import * as Haptics from 'expo-haptics';
 
 import { PALETTE } from '@/constants/Colors';
 import { THEME } from '@/constants/Theme';
-import BentoCard from '@/components/ui/BentoCard';
-import BrutalistInput from '@/components/ui/BrutalistInput';
-import BrutalistModal from '@/components/ui/BrutalistModal';
+import { BentoCard, BrutalistInput, BrutalistModal } from '@/components/ui';
 import { useAuthStore } from '@/store/useAuthStore';
 
 export default function RegisterScreen() {

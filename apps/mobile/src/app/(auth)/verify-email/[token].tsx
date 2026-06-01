@@ -8,7 +8,7 @@ import * as Haptics from 'expo-haptics';
 // 🔥 IMPORT THEME ENGINE & AXIOS API
 import { PALETTE } from '@/constants/Colors';
 import { THEME } from '@/constants/Theme';
-import BentoCard from '@/components/ui/BentoCard';
+import { BentoCard, BrutalistInput, BrutalistModal } from '@/components/ui';
 import { api } from '@/services/api/client';
 
 export default function VerifyEmailTokenScreen() {

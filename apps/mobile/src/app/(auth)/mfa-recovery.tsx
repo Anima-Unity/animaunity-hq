@@ -7,9 +7,7 @@ import * as Haptics from 'expo-haptics';
 
 import { PALETTE } from '@/constants/Colors';
 import { THEME } from '@/constants/Theme';
-import BentoCard from '@/components/ui/BentoCard';
-import BrutalistInput from '@/components/ui/BrutalistInput';
-import BrutalistModal from '@/components/ui/BrutalistModal';
+import { BentoCard, BrutalistInput, BrutalistModal } from '@/components/ui';
 
 // 🔥 IMPORT SECURITY STORE BARU (SRP IMPLEMENTED)
 import { useSecurityStore } from '@/store/useSecurityStore';
@@ -155,7 +153,7 @@ export default function MfaRecoveryScreen() {
                 keyboardType="number-pad"
                 maxLength={6}
                 value={otpCode}
-                onChangeText={(text) => setOtpCode(text.replace(/[^0-9]/g, ''))}
+                onChangeText={(text: string) => setOtpCode(text.replace(/[^0-9]/g, ''))}
                 editable={!isLoading}
               />
               

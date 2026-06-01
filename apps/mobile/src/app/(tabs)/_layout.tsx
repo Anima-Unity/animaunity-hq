@@ -15,7 +15,7 @@ import * as Haptics from 'expo-haptics';
 
 import { PALETTE } from '@/constants/Colors';
 import { THEME } from '@/constants/Theme';
-import BentoCard from '@/components/ui/BentoCard';
+import { BentoCard, BrutalistInput, BrutalistModal } from '@/components/ui';
 
 // ✅ Tambah import store
 import { useAuthStore } from '@/store/useAuthStore';

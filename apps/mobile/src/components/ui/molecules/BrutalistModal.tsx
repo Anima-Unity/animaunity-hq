@@ -2,7 +2,7 @@ import React from 'react';
 import { Modal, View, Text, StyleSheet } from 'react-native';
 import { PALETTE } from '@/constants/Colors';
 import { THEME } from '@/constants/Theme';
-import BentoCard from './BentoCard';
+import BentoCard from '../atoms/BentoCard';
 import { Ionicons } from '@expo/vector-icons';
 
 type ModalType = 'error' | 'success' | 'warning' | 'info';
