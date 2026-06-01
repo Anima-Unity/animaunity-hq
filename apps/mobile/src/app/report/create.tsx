@@ -1,252 +1,261 @@
-import React, { useState } from 'react';
-import { View, Text, StyleSheet, ScrollView, TouchableOpacity, Image, TextInput, Dimensions } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
+import React, { useState, useEffect } from 'react';
+import { 
+  View, 
+  Text, 
+  StyleSheet, 
+  ScrollView, 
+  TouchableOpacity, 
+  Image, 
+  TextInput, 
+  Platform, 
+  Keyboard 
+} from 'react-native';
+import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
 import { useRouter } from 'expo-router';
 
 // IMPORT THEME ENGINE
 import { PALETTE } from '@/constants/Colors';
 import { THEME } from '@/constants/Theme';
-import { BentoCard, BrutalistInput, BrutalistModal } from '@/components/ui';
+import { BentoCard } from '@/components/ui';
 
 export default function CreateReportScreen() {
   const router = useRouter();
+  const insets = useSafeAreaInsets();
   
-  // State Payload sesuai skema DB reports
+  // State untuk menampung tinggi keyboard aktif
+  const [keyboardHeight, setKeyboardHeight] = useState(0);
+  
   const [photoUri, setPhotoUri] = useState<string | null>(null);
   const [formData, setFormData] = useState({
-    reporter_name: '',
+    reporter_name: 'hjj',
     reporter_contact: '',
     location_address: '',
     description: '',
   });
 
+  // LISTEN KEYBOARD EVENTS (Sama seperti di EditDossierScreen)
+  useEffect(() => {
+    const showEvent = Platform.OS === 'ios' ? 'keyboardWillShow' : 'keyboardDidShow';
+    const hideEvent = Platform.OS === 'ios' ? 'keyboardWillHide' : 'keyboardDidHide';
+
+    const showSubscription = Keyboard.addListener(showEvent, (e) => {
+      setKeyboardHeight(e.endCoordinates.height);
+    });
+    
+    const hideSubscription = Keyboard.addListener(hideEvent, () => {
+      setKeyboardHeight(0);
+    });
+
+    return () => {
+      showSubscription.remove();
+      hideSubscription.remove();
+    };
+  }, []);
+
   return (
-    <SafeAreaView style={styles.container}>
+    <SafeAreaView style={styles.container} edges={['top', 'left', 'right']}>
       
-      {/* ================= HEADER: LIGHT HUD ================= */}
+      {/* ================= HEADER ================= */}
       <View style={styles.header}>
-        <View style={styles.backBtnWrap}>
-          <BentoCard bg={PALETTE.card} shadowBg={PALETTE.ink} radius={12} onPress={() => router.back()} style={styles.iconCard}>
-            <Ionicons name="arrow-back" size={20} color={PALETTE.ink} />
-          </BentoCard>
-        </View>
-        
+        <TouchableOpacity onPress={() => router.back()} style={styles.backBtn} activeOpacity={0.7}>
+          <Ionicons name="arrow-back" size={24} color={PALETTE.ink} />
+        </TouchableOpacity>
         <View style={styles.headerTitleWrap}>
           <Text style={styles.sysTag}>MOD_01 // DISPATCH_UNIT</Text>
           <Text style={styles.headerTitle}>INCIDENT_ENTRY</Text>
         </View>
-
-        <View style={styles.backBtnWrap}>
-           <BentoCard bg={PALETTE.card} shadowBg={PALETTE.teal} radius={12} style={styles.iconCard}>
-            <Ionicons name="help-circle-outline" size={20} color={PALETTE.ink} />
-          </BentoCard>
-        </View>
       </View>
 
-      <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={styles.scrollContent}>
+      {/* ================= SCROLLABLE CONTENT ================= */}
+      <ScrollView 
+        style={{ flex: 1 }}
+        showsVerticalScrollIndicator={false} 
+        keyboardShouldPersistTaps="handled"
+        automaticallyAdjustKeyboardInsets={Platform.OS === 'ios'} // iOS handle secara native, Android via keyboardHeight
+        contentContainerStyle={[
+          styles.scrollContent,
+          {
+            flexGrow: 1,
+            // Ditambahkan keyboardHeight + ekstra space agar tombol bisa di-scroll melewati batas keyboard
+            paddingBottom: insets.bottom + keyboardHeight + 50
+          }
+        ]}
+      >
         
-        {/* ================= SECTION: VISUAL EVIDENCE ================= */}
+        {/* ================= VISUAL EVIDENCE ================= */}
         <View style={styles.sectionWrap}>
           <Text style={styles.sectionLabel}>VISUAL_EVIDENCE // SCANNER</Text>
-          <BentoCard bg={PALETTE.card} shadowBg={PALETTE.coral} radius={24} style={styles.uploadCard}>
+          <BentoCard bg={PALETTE.card} shadowBg={PALETTE.coral} radius={32} style={styles.uploadCard}>
             {photoUri ? (
               <View style={styles.photoPreviewWrap}>
                 <Image source={{ uri: photoUri }} style={styles.photoPreview} />
-                <TouchableOpacity style={styles.deletePhotoBtn} onPress={() => setPhotoUri(null)}>
+                <TouchableOpacity style={styles.deletePhotoBtn} onPress={() => setPhotoUri(null)} activeOpacity={0.7}>
                   <Ionicons name="close-circle" size={24} color={PALETTE.coral} />
                 </TouchableOpacity>
-                <View style={styles.imgStatusOverlay}>
-                  <Text style={styles.imgStatusText}>IMG_SRC: EXTERNAL_CAM_01</Text>
-                </View>
               </View>
             ) : (
               <TouchableOpacity 
                 style={styles.uploadPlaceholder} 
                 onPress={() => setPhotoUri('https://images.unsplash.com/photo-1543852786-1cf6624b9987?auto=format&fit=crop&w=500&q=80')}
+                activeOpacity={0.7}
               >
-                <View style={styles.uploadIconBox}>
-                  <Ionicons name="camera" size={32} color={PALETTE.ink} />
-                </View>
+                <Ionicons name="camera" size={28} color={PALETTE.ink} style={styles.cameraIcon} />
                 <Text style={styles.uploadMainText}>INITIALIZE_IMAGING_PROTOCOL</Text>
-                <Text style={styles.uploadSubText}>TAP TO CAPTURE VISUAL DATA</Text>
               </TouchableOpacity>
             )}
           </BentoCard>
         </View>
 
-        {/* ================= SECTION: GEO COORDINATES ================= */}
-        <View style={styles.sectionWrap}>
-          <Text style={styles.sectionLabel}>GEO_COORDINATES // SATELLITE_LOCK</Text>
-          <BentoCard bg={PALETTE.card} shadowBg={PALETTE.teal} radius={20} style={styles.locationCard}>
-            <View style={styles.locHeader}>
-              <View style={styles.locIconBox}>
-                <Ionicons name="navigate" size={18} color={PALETTE.teal} />
-              </View>
-              <View style={styles.locInfo}>
-                <Text style={styles.locLabelText}>FIXED_COORDINATES</Text>
-                <Text style={styles.locValueText}>LAT: -6.2415 // LNG: 106.9924</Text>
-              </View>
-              <View style={styles.signalBadge}>
-                <View style={styles.signalDot} />
-                <Text style={styles.signalText}>LOCKED</Text>
-              </View>
-            </View>
-            
-            <View style={styles.cardDivider} />
-            
-            <TouchableOpacity style={styles.locActionBtn}>
-              <Ionicons name="refresh" size={14} color={PALETTE.ink} />
-              <Text style={styles.locActionText}>REFRESH_SATELLITE_SIGNAL</Text>
-            </TouchableOpacity>
-          </BentoCard>
+        {/* SECTION DIVIDER & CONTEXT */}
+        <View style={styles.sectionDivider}>
+          <View style={styles.dividerLine} />
+          <Text style={styles.dividerText}>CRITICAL REPORT DATA</Text>
+          <View style={styles.dividerLine} />
         </View>
+        <Text style={styles.sectionContext}>
+          Data accuracy in this section is critical to expedite logistics and verification during the rescue and dispatch process.
+        </Text>
 
-        {/* ================= SECTION: INCIDENT DATA ================= */}
+        {/* ================= INCIDENT DETAILS SINGLE CARD ================= */}
         <View style={styles.sectionWrap}>
           <Text style={styles.sectionLabel}>INCIDENT_DETAILS // DATA_INPUT</Text>
-          <BentoCard bg={PALETTE.card} shadowBg={PALETTE.ink} radius={24} style={styles.formCard}>
+          
+          <BentoCard bg={PALETTE.card} shadowBg={PALETTE.ink} radius={32} style={styles.formCard}>
             
             {/* Input: Reporter Name */}
-            <View style={styles.inputGroup}>
-              <View style={styles.inputLabelRow}>
+            <View style={styles.inputBlock}>
+              <View style={styles.labelOverlayRow}>
                 <Text style={styles.inputLabel}>REPORTER_IDENTITY</Text>
-                <Text style={styles.requiredMark}>[ REQ ]</Text>
+                <Text style={styles.fieldTag}>REQ</Text>
               </View>
               <TextInput 
-                style={styles.textInput} 
-                placeholder="INPUT_NAME_HERE..." 
+                style={styles.brutalistInput} 
+                placeholder="Input reporter name..." 
                 placeholderTextColor={PALETTE.gray}
+                value={formData.reporter_name}
                 onChangeText={(t) => setFormData({...formData, reporter_name: t})}
+                returnKeyType="next"
               />
             </View>
 
-            <View style={styles.cardDivider} />
+            <View style={styles.internalDivider} />
 
-            {/* Input: Contact */}
-            <View style={styles.inputGroup}>
-              <View style={styles.inputLabelRow}>
+            {/* Input: Contact Interface */}
+            <View style={styles.inputBlock}>
+              <View style={styles.labelOverlayRow}>
                 <Text style={styles.inputLabel}>CONTACT_INTERFACE</Text>
-                <Text style={styles.requiredMark}>[ REQ ]</Text>
+                <Text style={styles.fieldTag}>TEL</Text>
               </View>
               <TextInput 
-                style={styles.textInput} 
-                placeholder="PHONE_OR_COMM_LINK..." 
+                style={styles.brutalistInput} 
+                placeholder="+62..." 
                 placeholderTextColor={PALETTE.gray}
                 keyboardType="phone-pad"
+                value={formData.reporter_contact}
                 onChangeText={(t) => setFormData({...formData, reporter_contact: t})}
+                returnKeyType="next"
               />
             </View>
 
-            <View style={styles.cardDivider} />
+            <View style={styles.internalDivider} />
 
-            {/* Input: Address */}
-            <View style={styles.inputGroup}>
-              <View style={styles.inputLabelRow}>
+            {/* Input: Deployment Address */}
+            <View style={styles.inputBlock}>
+              <View style={styles.labelOverlayRow}>
                 <Text style={styles.inputLabel}>DEPLOYMENT_ADDRESS</Text>
-                <Text style={styles.requiredMark}>[ REQ ]</Text>
+                <Text style={styles.fieldTag}>GEO</Text>
               </View>
               <TextInput 
-                style={[styles.textInput, styles.textAreaMin]} 
-                multiline 
-                placeholder="STREET_DATA_&_LANDMARKS..." 
+                style={[styles.brutalistInput, styles.textAreaMin]} 
+                placeholder="Street details & landmarks..." 
                 placeholderTextColor={PALETTE.gray}
+                multiline
+                value={formData.location_address}
                 onChangeText={(t) => setFormData({...formData, location_address: t})}
               />
             </View>
 
-            <View style={styles.cardDivider} />
+            <View style={styles.internalDivider} />
 
-            {/* Input: Description */}
-            <View style={styles.inputGroup}>
-              <View style={styles.inputLabelRow}>
+            {/* Input: Situation Log */}
+            <View style={styles.inputBlock}>
+              <View style={styles.labelOverlayRow}>
                 <Text style={styles.inputLabel}>SITUATION_LOG</Text>
-                <Text style={styles.requiredMark}>[ REQ ]</Text>
+                <Text style={styles.fieldTag}>TEXT</Text>
               </View>
               <TextInput 
-                style={[styles.textInput, styles.textAreaLarge]} 
-                multiline 
-                placeholder="DESCRIBE_INCIDENT_STATUS..." 
+                style={[styles.brutalistInput, styles.textAreaLarge]} 
+                placeholder="Describe incident status..." 
                 placeholderTextColor={PALETTE.gray}
+                multiline
+                value={formData.description}
                 onChangeText={(t) => setFormData({...formData, description: t})}
               />
             </View>
-
           </BentoCard>
+          
+          <Text style={styles.helperText}>
+            Serves as the primary operational parameters for emergency deployment teams.
+          </Text>
         </View>
 
-        {/* ================= SUBMIT ACTION ================= */}
-        <View style={styles.submitWrap}>
-          <BentoCard bg={PALETTE.coral} shadowBg={PALETTE.ink} radius={20} onPress={() => console.log('Submit', formData)} style={styles.submitBtn}>
-            <Text style={styles.submitText}>EXECUTE_REPORT_PROTOCOL</Text>
-            <Ionicons name="chevron-forward" size={18} color="#FFFFFF" />
-          </BentoCard>
-          <Text style={styles.footerNote}>SENDER_IP: 192.168.1.XX // AUTH_KEY: ANIMA_SEC_DEPL</Text>
-        </View>
-
+        {/* ================= ACTION BUTTON ================= */}
+        <TouchableOpacity style={styles.actionBtn} onPress={() => console.log('Submit', formData)} activeOpacity={0.85}>
+          <Text style={styles.actionBtnText}>EXECUTE_REPORT_PROTOCOL</Text>
+          <Ionicons name="arrow-forward" size={16} color="#FFFFFF" />
+        </TouchableOpacity>
+        
+        <Text style={styles.footerNote}>SENDER_IP: 192.168.1.XX // AUTH_KEY: ANIMA_SEC_DEPL</Text>
+        
       </ScrollView>
     </SafeAreaView>
   );
 }
 
-// ─────────────────────────────────────────────────────────────────────────────
-// STYLES: LIGHT HUD ARCHITECTURE
-// ─────────────────────────────────────────────────────────────────────────────
 const styles = StyleSheet.create({
   container: { flex: 1, backgroundColor: PALETTE.paper },
-  scrollContent: { paddingHorizontal: 16, paddingTop: 8, paddingBottom: 60 },
+  header: { flexDirection: 'row', alignItems: 'center', paddingHorizontal: 16, paddingTop: 8, paddingBottom: 12 },
+  backBtn: { padding: 8, marginRight: 8, marginLeft: -8 },
+  headerTitleWrap: { flex: 1 },
+  sysTag: { fontFamily: THEME.font.monoBold, fontSize: 9, color: PALETTE.coral, letterSpacing: 1, marginBottom: 2 },
+  headerTitle: { fontFamily: THEME.font.bold, fontSize: 22, color: PALETTE.ink, textTransform: 'uppercase' },
 
-  // --- HEADER ---
-  header: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', paddingVertical: 16 },
-  backBtnWrap: { width: 44, height: 44 },
-  iconCard: { width: '100%', height: '100%', padding: 0, justifyContent: 'center', alignItems: 'center' },
-  headerTitleWrap: { flex: 1, alignItems: 'center' },
-  sysTag: { fontFamily: THEME.font.monoBold, fontSize: 8, color: PALETTE.coral, letterSpacing: 1.5, marginBottom: 2 },
-  headerTitle: { fontFamily: THEME.font.bold, fontSize: 16, color: PALETTE.ink, textTransform: 'uppercase' },
-
-  // --- SECTION RULES ---
+  // PADDING UTAMA
+  scrollContent: { paddingHorizontal: 20, paddingTop: 20 }, 
+  
   sectionWrap: { marginBottom: 24 },
   sectionLabel: { fontFamily: THEME.font.monoBold, fontSize: 10, color: PALETTE.ink, marginBottom: 12, letterSpacing: 1 },
+  
+  // COPYWRITE STYLES
+  helperText: { fontFamily: THEME.font.monoBold, fontSize: 9, color: PALETTE.gray, marginTop: 8, marginLeft: 4, letterSpacing: 0.3, lineHeight: 14 },
+  sectionDivider: { flexDirection: 'row', alignItems: 'center', marginTop: 12, marginBottom: 8 },
+  dividerLine: { flex: 1, height: 1, backgroundColor: PALETTE.ink + '15' },
+  dividerText: { fontFamily: THEME.font.monoBold, fontSize: 9, color: PALETTE.ink + '60', letterSpacing: 1.5, marginHorizontal: 10 },
+  sectionContext: { fontFamily: THEME.font.monoBold, fontSize: 10, color: PALETTE.gray, textAlign: 'center', marginBottom: 20, paddingHorizontal: 10, lineHeight: 16 },
 
-  // --- UPLOAD PANEL ---
-  uploadCard: { padding: 12, minHeight: 180 },
-  uploadPlaceholder: { flex: 1, borderStyle: 'dashed', borderWidth: 2, borderColor: PALETTE.ink, borderRadius: 16, justifyContent: 'center', alignItems: 'center', backgroundColor: 'rgba(0,0,0,0.02)' },
-  uploadIconBox: { width: 56, height: 56, borderRadius: 12, backgroundColor: PALETTE.paper, borderWidth: 1, borderColor: PALETTE.ink, justifyContent: 'center', alignItems: 'center', marginBottom: 12 },
-  uploadMainText: { fontFamily: THEME.font.bold, fontSize: 11, color: PALETTE.ink, letterSpacing: 0.5 },
-  uploadSubText: { fontFamily: THEME.font.monoBold, fontSize: 8, color: PALETTE.gray, marginTop: 4, letterSpacing: 1 },
-  photoPreviewWrap: { flex: 1, borderRadius: 16, overflow: 'hidden', borderWidth: 1, borderColor: PALETTE.ink },
+  // VISUAL EVIDENCE
+  uploadCard: { padding: 12, height: 210 },
+  uploadPlaceholder: { flex: 1, borderStyle: 'dashed', borderWidth: 2, borderColor: '#D3D3D3', borderRadius: 24, justifyContent: 'center', alignItems: 'center' },
+  cameraIcon: { marginBottom: 16 },
+  uploadMainText: { fontFamily: THEME.font.monoBold, fontSize: 10, color: PALETTE.ink, letterSpacing: 0.5 },
+  photoPreviewWrap: { flex: 1, borderRadius: 24, overflow: 'hidden' },
   photoPreview: { width: '100%', height: '100%' },
-  deletePhotoBtn: { position: 'absolute', top: 12, right: 12, zIndex: 10 },
-  imgStatusOverlay: { position: 'absolute', bottom: 0, width: '100%', backgroundColor: 'rgba(0,0,0,0.6)', paddingVertical: 4, alignItems: 'center' },
-  imgStatusText: { fontFamily: THEME.font.monoBold, fontSize: 7, color: '#FFF', letterSpacing: 1 },
+  deletePhotoBtn: { position: 'absolute', top: 12, right: 12 },
 
-  // --- LOCATION PANEL ---
-  locationCard: { padding: 16 },
-  locHeader: { flexDirection: 'row', alignItems: 'center', marginBottom: 16 },
-  locIconBox: { width: 36, height: 36, borderRadius: 10, borderWidth: 1, borderColor: PALETTE.ink, justifyContent: 'center', alignItems: 'center', marginRight: 12 },
-  locInfo: { flex: 1 },
-  locLabelText: { fontFamily: THEME.font.monoBold, fontSize: 8, color: PALETTE.gray, marginBottom: 2 },
-  locValueText: { fontFamily: THEME.font.monoBold, fontSize: 12, color: PALETTE.ink, letterSpacing: 0.5 },
-  signalBadge: { flexDirection: 'row', alignItems: 'center', backgroundColor: PALETTE.paper, borderWidth: 1, borderColor: PALETTE.ink, paddingHorizontal: 6, paddingVertical: 2, borderRadius: 4 },
-  signalDot: { width: 6, height: 6, borderRadius: 3, backgroundColor: PALETTE.green, marginRight: 4 },
-  signalText: { fontFamily: THEME.font.monoBold, fontSize: 7, color: PALETTE.ink },
-  locActionBtn: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', paddingVertical: 8 },
-  locActionText: { fontFamily: THEME.font.monoBold, fontSize: 9, color: PALETTE.ink, marginLeft: 8, letterSpacing: 1 },
-
-  // --- FORM PANEL ---
-  formCard: { padding: 20 },
-  inputGroup: { width: '100%' },
-  inputLabelRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 8 },
-  inputLabel: { fontFamily: THEME.font.monoBold, fontSize: 9, color: PALETTE.gray, letterSpacing: 0.5 },
-  requiredMark: { fontFamily: THEME.font.monoBold, fontSize: 8, color: PALETTE.coral },
-  textInput: { fontFamily: THEME.font.bold, fontSize: 14, color: PALETTE.ink, padding: 0 },
-  textAreaMin: { height: 50, textAlignVertical: 'top' },
-  textAreaLarge: { height: 100, textAlignVertical: 'top' },
-  cardDivider: { height: 1, backgroundColor: PALETTE.ink, opacity: 0.1, marginVertical: 16 },
-
-  // --- SUBMIT ---
-  submitWrap: { marginTop: 8, alignItems: 'center' },
-  submitBtn: { flexDirection: 'row', padding: 20, width: '100%', justifyContent: 'center', alignItems: 'center' },
-  submitText: { fontFamily: THEME.font.bold, fontSize: 13, color: '#FFFFFF', letterSpacing: 1, marginRight: 12 },
-  footerNote: { fontFamily: THEME.font.monoBold, fontSize: 7, color: PALETTE.gray, marginTop: 12, letterSpacing: 1 }
+  // MONOLITHIC INPUT CONTAINER
+  formCard: { paddingVertical: 4, paddingHorizontal: 0, paddingBottom: 0 }, 
+  inputBlock: { paddingHorizontal: 16, paddingTop: 24, paddingBottom: 16, position: 'relative' },
+  labelOverlayRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', position: 'absolute', top: 12, left: 16, right: 16, zIndex: 5 },
+  inputLabel: { fontFamily: THEME.font.monoBold, fontSize: 9, color: '#A0A0A0', letterSpacing: 0.8 },
+  fieldTag: { fontFamily: THEME.font.monoBold, fontSize: 8, color: PALETTE.teal, letterSpacing: 0.5 },
+  brutalistInput: { fontFamily: THEME.font.bold, fontSize: 14, color: PALETTE.ink, padding: 0, marginTop: 8 },
+  textAreaMin: { height: 60, textAlignVertical: 'top' },
+  textAreaLarge: { height: 110, textAlignVertical: 'top' },
+  internalDivider: { height: 1, backgroundColor: PALETTE.ink + '15' },
+  
+  // SUBMIT
+  actionBtn: { flexDirection: 'row', backgroundColor: PALETTE.ink, borderRadius: 14, height: 52, justifyContent: 'center', alignItems: 'center', gap: 10, marginTop: 8 },
+  actionBtnText: { fontFamily: THEME.font.monoBold, fontSize: 12, color: '#FFFFFF', letterSpacing: 1.5 },
+  footerNote: { fontFamily: THEME.font.monoBold, fontSize: 7, color: PALETTE.gray, marginTop: 16, textAlign: 'center', letterSpacing: 1 }
 });
