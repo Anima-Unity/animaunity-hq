@@ -1,3 +1,4 @@
+import { StyleProp } from "react-native";
 import React from 'react';
 import { View, StyleSheet, ViewStyle, TouchableOpacity } from 'react-native';
 import * as Haptics from 'expo-haptics'; // <-- 1. Import Haptics
@@ -9,7 +10,7 @@ interface BentoCardProps {
   bg?: string;
   shadowBg?: string;
   radius?: number;
-  style?: ViewStyle;
+  style?: StyleProp<ViewStyle>;
   onPress?: () => void;
 }
 
