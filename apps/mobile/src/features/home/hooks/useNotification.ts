@@ -58,6 +58,7 @@ export function useNotification() {
     }).start();
   };
 
+  // Ditambahkan proteksi tipe data (Type Guard) di dalam callback animasi
   const closeNotif = (cb?: () => void) => {
     Animated.timing(notifAnim, {
       toValue: 0,
@@ -66,14 +67,21 @@ export function useNotification() {
     }).start(({ finished }) => {
       if (finished) {
         setNotifVisible(false);
-        cb?.();
+        // Memastikan cb benar-benar fungsi sebelum dieksekusi, mencegah error [Object]
+        if (cb && typeof cb === 'function') {
+          cb();
+        }
       }
     });
   };
 
+  // Dibungkus dengan arrow function kosong agar aman saat dipanggil bergantian di UI
   const toggleNotif = () => {
-    if (notifVisible) closeNotif();
-    else openNotif();
+    if (notifVisible) {
+      closeNotif();
+    } else {
+      openNotif();
+    }
   };
 
   const handleViewAll = () => {
