@@ -14,28 +14,23 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
 import { useRouter } from 'expo-router';
 
-// IMPORT THEME ENGINE
 import { PALETTE } from '@/constants/Colors';
 import { THEME } from '@/constants/Theme';
 import BentoCard from '@/components/ui/BentoCard';
 
-// IMPORT STORES
 import { useAuthStore } from '@/store/useAuthStore';
 import { useProfileStore } from '@/store/useProfileStore';
 
 const { width } = Dimensions.get('window');
 const MOD_CARD_WIDTH = (width - 32 - 16) / 2;
 
-// ─────────────────────────────────────────────
-// DUMMY NOTIFICATION DATA
-// ─────────────────────────────────────────────
 const DUMMY_NOTIFICATIONS = [
   {
     id: '1',
     icon: 'alert-circle' as const,
     iconColor: PALETTE.coral,
-    title: 'Insiden Baru Didekatmu',
-    body: 'Kucing terjebak di Bekasi Barat, 2.4km dari lokasimu.',
+    title: 'New Incident Nearby',
+    body: 'A cat is trapped in Bekasi Barat, 2.4km from your location.',
     time: '2m ago',
     unread: true,
   },
@@ -43,8 +38,8 @@ const DUMMY_NOTIFICATIONS = [
     id: '2',
     icon: 'checkmark-circle' as const,
     iconColor: PALETTE.green,
-    title: 'Laporan #INC-9901 Selesai',
-    body: 'Tim relawan berhasil menyelamatkan hewan. Terima kasih kontribusimu!',
+    title: 'Report #INC-9901 Resolved',
+    body: 'Volunteers successfully rescued the animal. Thank you for your help!',
     time: '1h ago',
     unread: true,
   },
@@ -52,8 +47,8 @@ const DUMMY_NOTIFICATIONS = [
     id: '3',
     icon: 'heart' as const,
     iconColor: PALETTE.purple,
-    title: 'Donasi Berhasil',
-    body: 'Donasi Rp50.000 ke PAW_FUND telah dikonfirmasi.',
+    title: 'Donation Confirmed',
+    body: 'Your Rp50,000 donation to PAW FUND has been received.',
     time: '3h ago',
     unread: false,
   },
@@ -61,16 +56,88 @@ const DUMMY_NOTIFICATIONS = [
     id: '4',
     icon: 'chatbubble' as const,
     iconColor: PALETTE.teal,
-    title: 'Balasan di Forum',
-    body: 'Seseorang membalas postinganmu di COMM_FORUM.',
+    title: 'New Reply in Community',
+    body: 'Someone replied to your post in the Community Forum.',
     time: '5h ago',
     unread: false,
   },
 ];
 
-// ─────────────────────────────────────────────
-// Helper: resolve avatar URI
-// ─────────────────────────────────────────────
+const QUICK_ACCESS_ITEMS = [
+  {
+    id: 'report',
+    title: 'Report',
+    subtitle: 'File an incident',
+    description: 'Report cases of animal abuse, abandonment, or emergencies in your area.',
+    icon: 'megaphone' as const,
+    iconBg: PALETTE.coral,
+    shadowBg: PALETTE.coral,
+    iconColor: '#FFFFFF',
+    illustration: 'https://sdmntpraustraliaeast.oaiusercontent.com/files/00000000-c760-71fa-815b-d8ca42994d47/raw?se=2026-06-01T00:13:42Z&sp=r&sv=2026-02-06&sr=b&scid=6324c646-2bd2-47c3-8c72-c15c70522fd3&skoid=8cb40e9f-389f-4cf6-afaa-e5bd4c7fd98c&sktid=a48cca56-e6da-484e-a814-9c849652bcb3&skt=2026-05-31T00:25:11Z&ske=2026-06-02T00:25:11Z&sks=b&skv=2026-02-06&sig=RI8u55QCTpXBxP56hJbf0AIyi/4YOUyBclfbifzWO%2BI%3D',
+    route: '/report/create',
+  },
+  {
+    id: 'vet',
+    title: 'Vet Care',
+    subtitle: 'Find a vet near you',
+    description: 'Locate trusted veterinarians and clinics to keep your pet healthy and safe.',
+    icon: 'medical' as const,
+    iconBg: PALETTE.purple,
+    shadowBg: PALETTE.purple,
+    iconColor: '#FFFFFF',
+    illustration: 'https://chatgpt.com/backend-api/estuary/public_content/enc/eyJpZCI6Im1fNmExZDJhNWUxN2UwODE5MTk5NjRiY2JhNTZhYjZjYzY6ZmlsZV8wMDAwMDAwMGYwZDQ3MjA2YmNlNGRkZDBkOWU0YjNmMyIsInRzIjoiMjA2MDUiLCJwIjoicHlpIiwiY2lkIjoiMSIsInNpZyI6IjhmOTFlZWQ2MDQyNGUyZjZhOGY2ZDgyNGU4OTljZDJmNDAxOGFhMzUyZWIwNmUyZjhlNjYyY2JlYTk2NGU5NTciLCJ2IjoiMCIsImdpem1vX2lkIjpudWxsLCJjcyI6bnVsbCwiY2RuIjpudWxsLCJmbiI6bnVsbCwiY2QiOm51bGwsImNwIjpudWxsLCJtYSI6bnVsbH0=',
+    route: '/vet',
+  },
+  {
+    id: 'shelter',
+    title: 'Shelters',
+    subtitle: 'Safe drop-off points',
+    description: 'Find nearby shelters and drop-off locations for animals in need.',
+    icon: 'home' as const,
+    iconBg: PALETTE.yellow,
+    shadowBg: PALETTE.yellow,
+    iconColor: PALETTE.ink,
+    illustration: 'https://i.pinimg.com/1200x/0e/71/f8/0e71f873e124c145ff78875cc09a3ada.jpg',
+    route: '/shelters',
+  },
+  {
+    id: 'donate',
+    title: 'Donate',
+    subtitle: 'Support Paw Fund',
+    description: 'Contribute to rescue missions, medical care, and animal welfare programs.',
+    icon: 'heart' as const,
+    iconBg: PALETTE.green,
+    shadowBg: PALETTE.green,
+    iconColor: PALETTE.ink,
+    illustration: 'https://undraw.co/api/illustrations/undraw_generosity_re_mow0.svg',
+    route: '/pawhelp',
+  },
+  {
+    id: 'community',
+    title: 'Community',
+    subtitle: 'Join the forum',
+    description: 'Connect with animal lovers, share stories, ask questions, and get support.',
+    icon: 'chatbubbles' as const,
+    iconBg: PALETTE.ink,
+    shadowBg: PALETTE.ink,
+    iconColor: '#FFFFFF',
+    illustration: 'https://undraw.co/api/illustrations/undraw_social_thinking_re_y8cc.svg',
+    route: '/community',
+  },
+  {
+    id: 'guides',
+    title: 'Guides',
+    subtitle: 'Tips & articles',
+    description: 'Read helpful guides and tips on pet care, adoption, and animal welfare.',
+    icon: 'document-text' as const,
+    iconBg: PALETTE.teal,
+    shadowBg: PALETTE.teal,
+    iconColor: PALETTE.ink,
+    illustration: 'https://undraw.co/api/illustrations/undraw_reading_list_re_bk72.svg',
+    route: '/articles',
+  },
+];
+
 function resolveAvatarUri(
   user: { name?: string | null; avatar_url?: string | null } | null
 ): string {
@@ -81,9 +148,6 @@ function resolveAvatarUri(
   return `https://api.dicebear.com/7.x/avataaars/png?seed=${seed}&backgroundColor=FFD166`;
 }
 
-// ─────────────────────────────────────────────
-// NOTIFICATION DROPDOWN COMPONENT
-// ─────────────────────────────────────────────
 interface NotifDropdownProps {
   visible: boolean;
   onClose: () => void;
@@ -94,43 +158,25 @@ interface NotifDropdownProps {
 
 function NotifDropdown({ visible, onClose, onViewAll, animValue, topOffset }: NotifDropdownProps) {
   if (!visible) return null;
-
   const unreadCount = DUMMY_NOTIFICATIONS.filter((n) => n.unread).length;
 
   return (
-    <Modal
-      visible={visible}
-      transparent
-      animationType="none"
-      onRequestClose={onClose}
-      statusBarTranslucent
-    >
-      {/* Backdrop */}
+    <Modal visible={visible} transparent animationType="none" onRequestClose={onClose} statusBarTranslucent>
       <Pressable style={dropStyles.modalBackdrop} onPress={onClose} />
-
-      {/* Panel */}
       <Animated.View
         style={[
           dropStyles.panel,
           {
             top: topOffset + 8,
             opacity: animValue,
-            transform: [
-              {
-                translateY: animValue.interpolate({
-                  inputRange: [0, 1],
-                  outputRange: [-8, 0],
-                }),
-              },
-            ],
+            transform: [{ translateY: animValue.interpolate({ inputRange: [0, 1], outputRange: [-8, 0] }) }],
           },
         ]}
         pointerEvents="box-none"
       >
-        {/* Panel Header */}
         <View style={dropStyles.panelHeader}>
           <View style={dropStyles.panelTitleRow}>
-            <Text style={dropStyles.panelTitle}>NOTIFIKASI</Text>
+            <Text style={dropStyles.panelTitle}>Notifications</Text>
             {unreadCount > 0 && (
               <View style={dropStyles.unreadBadge}>
                 <Text style={dropStyles.unreadCount}>{unreadCount}</Text>
@@ -142,14 +188,9 @@ function NotifDropdown({ visible, onClose, onViewAll, animValue, topOffset }: No
           </Pressable>
         </View>
 
-        {/* Divider */}
         <View style={dropStyles.divider} />
 
-        {/* Notification List */}
-        <ScrollView
-          showsVerticalScrollIndicator={false}
-          style={dropStyles.notifScroll}
-        >
+        <ScrollView showsVerticalScrollIndicator={false} style={dropStyles.notifScroll}>
           {DUMMY_NOTIFICATIONS.map((notif, index) => (
             <Pressable
               key={notif.id}
@@ -160,34 +201,24 @@ function NotifDropdown({ visible, onClose, onViewAll, animValue, topOffset }: No
               ]}
               onPress={onClose}
             >
-              <View
-                style={[
-                  dropStyles.notifIconWrap,
-                  { backgroundColor: notif.iconColor + '22' },
-                ]}
-              >
+              <View style={[dropStyles.notifIconWrap, { backgroundColor: notif.iconColor + '22' }]}>
                 <Ionicons name={notif.icon} size={16} color={notif.iconColor} />
               </View>
               <View style={dropStyles.notifContent}>
                 <View style={dropStyles.notifTopRow}>
-                  <Text style={dropStyles.notifTitle} numberOfLines={1}>
-                    {notif.title}
-                  </Text>
+                  <Text style={dropStyles.notifTitle} numberOfLines={1}>{notif.title}</Text>
                   <Text style={dropStyles.notifTime}>{notif.time}</Text>
                 </View>
-                <Text style={dropStyles.notifBody} numberOfLines={2}>
-                  {notif.body}
-                </Text>
+                <Text style={dropStyles.notifBody} numberOfLines={2}>{notif.body}</Text>
               </View>
               {notif.unread && <View style={dropStyles.unreadDot} />}
             </Pressable>
           ))}
         </ScrollView>
 
-        {/* Footer */}
         <View style={dropStyles.panelFooter}>
           <Pressable onPress={onViewAll} hitSlop={12}>
-            <Text style={dropStyles.footerLink}>LIHAT SEMUA →</Text>
+            <Text style={dropStyles.footerLink}>View All →</Text>
           </Pressable>
         </View>
       </Animated.View>
@@ -195,49 +226,30 @@ function NotifDropdown({ visible, onClose, onViewAll, animValue, topOffset }: No
   );
 }
 
-// ─────────────────────────────────────────────
-// MAIN HOME SCREEN
-// ─────────────────────────────────────────────
 export default function HomeScreen() {
   const router = useRouter();
-
   const authUser = useAuthStore((state) => state.user);
   const profileUser = useProfileStore((state) => state.currentUserProfile);
   const fetchCurrentUserProfile = useProfileStore((state) => state.fetchCurrentUserProfile);
 
-  // ✅ FIX: Auto-fetch profile on mount jika currentUserProfile belum ada.
-  // checkAuth() di _layout sudah set authUser (dengan avatar_url dari /users/me/profile),
-  // tapi profileStore belum ter-populate. Fetch sekali saat HomeScreen mount.
   useEffect(() => {
-    if (authUser?.id && !profileUser) {
-      fetchCurrentUserProfile();
-    }
+    if (authUser?.id && !profileUser) fetchCurrentUserProfile();
   }, [authUser?.id]);
 
-  // ✅ Prioritaskan profileUser (data terlengkap), fallback ke authUser
   const activeUser = profileUser ?? authUser;
   const avatarUri = resolveAvatarUri(activeUser);
 
-  // Notification dropdown state
   const [notifVisible, setNotifVisible] = useState(false);
   const notifAnim = useRef(new Animated.Value(0)).current;
   const [headerBottom, setHeaderBottom] = useState(100);
 
   const openNotif = () => {
     setNotifVisible(true);
-    Animated.timing(notifAnim, {
-      toValue: 1,
-      duration: 160,
-      useNativeDriver: true,
-    }).start();
+    Animated.timing(notifAnim, { toValue: 1, duration: 160, useNativeDriver: true }).start();
   };
 
   const closeNotif = (cb?: () => void) => {
-    Animated.timing(notifAnim, {
-      toValue: 0,
-      duration: 120,
-      useNativeDriver: true,
-    }).start(({ finished }) => {
+    Animated.timing(notifAnim, { toValue: 0, duration: 120, useNativeDriver: true }).start(({ finished }) => {
       if (finished) {
         setNotifVisible(false);
         if (typeof cb === 'function') cb();
@@ -245,15 +257,8 @@ export default function HomeScreen() {
     });
   };
 
-  const toggleNotif = () => {
-    if (notifVisible) closeNotif();
-    else openNotif();
-  };
-
-  const handleViewAll = () => {
-    closeNotif(() => router.push('/notifications'));
-  };
-
+  const toggleNotif = () => { if (notifVisible) closeNotif(); else openNotif(); };
+  const handleViewAll = () => { closeNotif(() => router.push('/notifications')); };
   const unreadCount = DUMMY_NOTIFICATIONS.filter((n) => n.unread).length;
 
   return (
@@ -269,36 +274,24 @@ export default function HomeScreen() {
       >
         <View style={styles.headerProfile}>
           <View style={styles.avatarWrap}>
-            <BentoCard
-              bg={PALETTE.card}
-              shadowBg={PALETTE.teal}
-              radius={16}
-              style={styles.iconCard}
-            >
+            <BentoCard bg={PALETTE.card} shadowBg={PALETTE.teal} radius={16} style={styles.iconCard}>
               <Image source={{ uri: avatarUri }} style={styles.avatar} />
             </BentoCard>
           </View>
           <View style={styles.headerText}>
-            <Text style={styles.sysTag}>ANIMA_UNITY // CONNECTED</Text>
-            <Text style={styles.greeting}>
-              {activeUser?.name?.toUpperCase() || 'ANGGOTA'}
-            </Text>
+            <Text style={styles.sysTag}>ANIMA UNITY · CONNECTED</Text>
+            <Text style={styles.greeting}>{activeUser?.name?.toUpperCase() || 'WELCOME BACK'}</Text>
             <View style={styles.badgeContainer}>
               <View style={styles.levelBadge}>
                 <Text style={styles.levelText}>LVL.1</Text>
               </View>
               <Text style={styles.roleText}>
-                [{' '}
-                {activeUser?.role === 'admin'
-                  ? 'SYSTEM_ADMIN'
-                  : 'COMMUNITY_MEMBER'}{' '}
-                ]
+                {activeUser?.role === 'admin' ? '[ ADMIN ]' : '[ MEMBER ]'}
               </Text>
             </View>
           </View>
         </View>
 
-        {/* Notif Button */}
         <View style={styles.notifBtnWrap}>
           <BentoCard
             bg={notifVisible ? PALETTE.coral : PALETTE.ink}
@@ -313,7 +306,6 @@ export default function HomeScreen() {
         </View>
       </View>
 
-      {/* ================= NOTIFICATION DROPDOWN ================= */}
       <NotifDropdown
         visible={notifVisible}
         onClose={closeNotif}
@@ -322,39 +314,26 @@ export default function HomeScreen() {
         topOffset={headerBottom}
       />
 
-      <ScrollView
-        showsVerticalScrollIndicator={false}
-        contentContainerStyle={styles.scrollContent}
-      >
+      <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={styles.scrollContent}>
 
-        {/* ================= TELEMETRY ROW ================= */}
+        {/* ================= MY STATS ================= */}
         <View style={styles.sectionWrap}>
           <View style={styles.telemetryRow}>
             <View style={styles.colLarge}>
-              <BentoCard
-                bg={PALETTE.card}
-                shadowBg={PALETTE.coral}
-                radius={16}
-                style={styles.telemetryBox}
-              >
-                <Text style={styles.telLabel}>TOTAL_KONTRIBUSI</Text>
+              <BentoCard bg={PALETTE.card} shadowBg={PALETTE.coral} radius={16} style={styles.telemetryBox}>
+                <Text style={styles.telLabel}>TOTAL CONTRIBUTIONS</Text>
                 <Text style={styles.telValue}>128</Text>
                 <View style={styles.trendRow}>
                   <Ionicons name="trending-up" size={12} color={PALETTE.green} />
-                  <Text style={styles.trendText}>+12% MINGGU INI</Text>
+                  <Text style={styles.trendText}>+12% THIS WEEK</Text>
                 </View>
               </BentoCard>
             </View>
             <View style={styles.colSmall}>
-              <BentoCard
-                bg={PALETTE.card}
-                shadowBg={PALETTE.yellow}
-                radius={16}
-                style={styles.telemetryBox}
-              >
-                <Text style={styles.telLabel}>PERINGKAT</Text>
+              <BentoCard bg={PALETTE.card} shadowBg={PALETTE.yellow} radius={16} style={styles.telemetryBox}>
+                <Text style={styles.telLabel}>CITY RANK</Text>
                 <Text style={styles.telValue}>#12</Text>
-                <Text style={styles.telSub}>SE_KOTA</Text>
+                <Text style={styles.telSub}>IN YOUR AREA</Text>
               </BentoCard>
             </View>
           </View>
@@ -363,8 +342,8 @@ export default function HomeScreen() {
         {/* ================= NEARBY INCIDENT (HERO) ================= */}
         <View style={styles.sectionWrap}>
           <View style={styles.sectionHeader}>
-            <Text style={styles.sectionTitle}>INSIDEN_TERDEKAT</Text>
-            <Text style={styles.sectionLink}>[ PANTAU ]</Text>
+            <Text style={styles.sectionTitle}>NEARBY INCIDENT</Text>
+            <Text style={styles.sectionLink}>[ Monitor ]</Text>
           </View>
 
           <BentoCard
@@ -377,7 +356,7 @@ export default function HomeScreen() {
             <View style={styles.heroHeader}>
               <View style={styles.liveTag}>
                 <View style={styles.liveDot} />
-                <Text style={styles.liveText}>SEDANG_BERLANGSUNG</Text>
+                <Text style={styles.liveText}>IN PROGRESS</Text>
               </View>
               <Text style={styles.timerText}>T-MINUS 00:12:45</Text>
             </View>
@@ -385,30 +364,23 @@ export default function HomeScreen() {
             <View style={styles.heroBody}>
               <View style={styles.heroImgContainer}>
                 <Image
-                  source={{
-                    uri: 'https://images.unsplash.com/photo-1514888286974-6c03e2ca1dba?ixlib=rb-4.0.3&auto=format&fit=crop&w=200&q=80',
-                  }}
+                  source={{ uri: 'https://images.unsplash.com/photo-1514888286974-6c03e2ca1dba?ixlib=rb-4.0.3&auto=format&fit=crop&w=200&q=80' }}
                   style={styles.heroImg}
                 />
                 <View style={styles.camLabel}>
-                  <Text style={styles.camText}>CAM_04</Text>
+                  <Text style={styles.camText}>CAM 04</Text>
                 </View>
               </View>
               <View style={styles.heroInfo}>
                 <Text style={styles.incidentId}>#INC-9902</Text>
-                <Text style={styles.incidentTitle}>KUCING_TERJEBAK</Text>
+                <Text style={styles.incidentTitle}>CAT TRAPPED</Text>
                 <View style={styles.locRow}>
-                  <Ionicons
-                    name="location-sharp"
-                    size={12}
-                    color={PALETTE.teal}
-                  />
-                  <Text style={styles.locText}>BEKASI_BARAT // 2.4KM</Text>
+                  <Ionicons name="location-sharp" size={12} color={PALETTE.teal} />
+                  <Text style={styles.locText}>BEKASI BARAT · 2.4KM</Text>
                 </View>
-
                 <View style={styles.progressSection}>
                   <View style={styles.progressHeader}>
-                    <Text style={styles.progressLabel}>STATUS_PENYELAMATAN</Text>
+                    <Text style={styles.progressLabel}>RESCUE PROGRESS</Text>
                     <Text style={styles.progressPct}>65%</Text>
                   </View>
                   <View style={styles.progressTrack}>
@@ -423,120 +395,49 @@ export default function HomeScreen() {
         {/* ================= QUICK ACCESS GRID ================= */}
         <View style={styles.sectionWrap}>
           <View style={styles.sectionHeader}>
-            <Text style={styles.sectionTitle}>AKSES_CEPAT</Text>
+            <Text style={styles.sectionTitle}>QUICK ACCESS</Text>
           </View>
+          <Text style={styles.sectionDesc}>
+            Essential tools and resources to help animals and our community, anytime.
+          </Text>
 
           <View style={styles.modGrid}>
-
-            {/* MOD 1: REPORT */}
-            <View style={[styles.gridCol, { width: MOD_CARD_WIDTH }]}>
+            {QUICK_ACCESS_ITEMS.map((item) => (
               <BentoCard
+                key={item.id}
                 bg={PALETTE.card}
-                shadowBg={PALETTE.coral}
-                radius={16}
-                onPress={() => router.push('/report/create')}
+                shadowBg={item.shadowBg}
+                radius={20}
+                onPress={() => router.push(item.route as any)}
                 style={styles.modCard}
               >
-                <View style={[styles.modIcon, { backgroundColor: PALETTE.coral }]}>
-                  <Ionicons name="megaphone" size={18} color="#FFFFFF" />
-                </View>
-                <Text style={styles.modTitle}>LAPORKAN</Text>
-                <Text style={styles.modSub}>BUAT LAPORAN</Text>
-              </BentoCard>
-            </View>
+                {/* Ilustrasi sebagai background watermark */}
+                <Image
+                  source={{ uri: item.illustration }}
+                  style={styles.modIllustration}
+                  resizeMode="contain"
+                />
 
-            {/* MOD 2: VET */}
-            <View style={[styles.gridCol, { width: MOD_CARD_WIDTH }]}>
-              <BentoCard
-                bg={PALETTE.card}
-                shadowBg={PALETTE.purple}
-                radius={16}
-                onPress={() => router.push('/vet')}
-                style={styles.modCard}
-              >
-                <View style={[styles.modIcon, { backgroundColor: PALETTE.purple }]}>
-                  <Ionicons name="medical" size={18} color="#FFFFFF" />
+                {/* Konten di atas ilustrasi */}
+                <View style={styles.modContent}>
+                  <View style={[styles.modIcon, { backgroundColor: item.iconBg }]}>
+                    <Ionicons name={item.icon} size={20} color={item.iconColor} />
+                  </View>
+                  <View style={styles.modTextGroup}>
+                    <Text style={styles.modTitle}>{item.title}</Text>
+                    <Text style={[styles.modSubtitle, { color: item.iconBg }]}>{item.subtitle}</Text>
+                    <Text style={styles.modDescription}>{item.description}</Text>
+                  </View>
                 </View>
-                <Text style={styles.modTitle}>DOKTER_HEWAN</Text>
-                <Text style={styles.modSub}>LAYANAN MEDIS</Text>
               </BentoCard>
-            </View>
-
-            {/* MOD 3: SHELTER */}
-            <View style={[styles.gridCol, { width: MOD_CARD_WIDTH }]}>
-              <BentoCard
-                bg={PALETTE.card}
-                shadowBg={PALETTE.yellow}
-                radius={16}
-                onPress={() => router.push('/shelters')}
-                style={styles.modCard}
-              >
-                <View style={[styles.modIcon, { backgroundColor: PALETTE.yellow }]}>
-                  <Ionicons name="home" size={18} color={PALETTE.ink} />
-                </View>
-                <Text style={styles.modTitle}>SHELTER</Text>
-                <Text style={styles.modSub}>TITIK AMAN</Text>
-              </BentoCard>
-            </View>
-
-            {/* MOD 4: DONATE */}
-            <View style={[styles.gridCol, { width: MOD_CARD_WIDTH }]}>
-              <BentoCard
-                bg={PALETTE.card}
-                shadowBg={PALETTE.green}
-                radius={16}
-                onPress={() => router.push('/pawhelp')}
-                style={styles.modCard}
-              >
-                <View style={[styles.modIcon, { backgroundColor: PALETTE.green }]}>
-                  <Ionicons name="heart" size={18} color={PALETTE.ink} />
-                </View>
-                <Text style={styles.modTitle}>DONASI</Text>
-                <Text style={styles.modSub}>PAW_FUND</Text>
-              </BentoCard>
-            </View>
-
-            {/* MOD 5: COMMUNITY */}
-            <View style={[styles.gridCol, { width: MOD_CARD_WIDTH }]}>
-              <BentoCard
-                bg={PALETTE.card}
-                shadowBg={PALETTE.ink}
-                radius={16}
-                onPress={() => router.push('/community')}
-                style={styles.modCard}
-              >
-                <View style={[styles.modIcon, { backgroundColor: PALETTE.ink }]}>
-                  <Ionicons name="chatbubbles" size={18} color="#FFFFFF" />
-                </View>
-                <Text style={styles.modTitle}>KOMUNITAS</Text>
-                <Text style={styles.modSub}>FORUM PUBLIK</Text>
-              </BentoCard>
-            </View>
-
-            {/* MOD 6: ARTICLES */}
-            <View style={[styles.gridCol, { width: MOD_CARD_WIDTH }]}>
-              <BentoCard
-                bg={PALETTE.card}
-                shadowBg={PALETTE.teal}
-                radius={16}
-                onPress={() => router.push('/articles')}
-                style={styles.modCard}
-              >
-                <View style={[styles.modIcon, { backgroundColor: PALETTE.teal }]}>
-                  <Ionicons name="document-text" size={18} color={PALETTE.ink} />
-                </View>
-                <Text style={styles.modTitle}>PANDUAN</Text>
-                <Text style={styles.modSub}>ARTIKEL & INFO</Text>
-              </BentoCard>
-            </View>
-
+            ))}
           </View>
         </View>
 
-        {/* ================= RADAR_SCANNER ================= */}
+        {/* ================= AREA SCANNER ================= */}
         <View style={styles.sectionWrap}>
           <View style={styles.sectionHeader}>
-            <Text style={styles.sectionTitle}>PANTAU_AREA</Text>
+            <Text style={styles.sectionTitle}>AREA SCANNER</Text>
           </View>
 
           <BentoCard
@@ -555,8 +456,8 @@ export default function HomeScreen() {
                 </View>
               </View>
               <View style={styles.radarTerminal}>
-                <Text style={styles.termText}>TERDETEKSI: 02 INSIDEN</Text>
-                <Text style={styles.termSub}>RADIUS: 5.0KM // MEMINDAI...</Text>
+                <Text style={styles.termText}>2 incidents detected nearby</Text>
+                <Text style={styles.termSub}>Scanning within 5.0km radius...</Text>
               </View>
             </View>
           </BentoCard>
@@ -572,447 +473,227 @@ export default function HomeScreen() {
 // ─────────────────────────────────────────────────────────────────────────────
 const dropStyles = StyleSheet.create({
   modalBackdrop: {
-    position: 'absolute',
-    top: 0,
-    left: 0,
-    right: 0,
-    bottom: 0,
+    position: 'absolute', top: 0, left: 0, right: 0, bottom: 0,
     backgroundColor: 'transparent',
   },
   panel: {
-    position: 'absolute',
-    top: 0,
-    left: 16,
-    right: 16,
+    position: 'absolute', top: 0, left: 16, right: 16,
     backgroundColor: PALETTE.paper,
     borderRadius: 20,
-    borderWidth: 1,
-    borderColor: PALETTE.ink + '18',
+    borderWidth: 1, borderColor: PALETTE.ink + '18',
     shadowColor: PALETTE.ink,
     shadowOffset: { width: 0, height: 8 },
-    shadowOpacity: 0.14,
-    shadowRadius: 24,
-    elevation: 12,
-    maxHeight: 420,
-    overflow: 'hidden',
+    shadowOpacity: 0.14, shadowRadius: 24,
+    elevation: 12, maxHeight: 420, overflow: 'hidden',
   },
   panelHeader: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'center',
-    paddingHorizontal: 20,
-    paddingTop: 20,
-    paddingBottom: 14,
+    flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center',
+    paddingHorizontal: 20, paddingTop: 20, paddingBottom: 14,
   },
-  panelTitleRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 10,
-  },
-  panelTitle: {
-    fontFamily: THEME.font.monoBold,
-    fontSize: 12,
-    color: PALETTE.ink,
-    letterSpacing: 1.5,
-  },
-  unreadBadge: {
-    backgroundColor: PALETTE.coral,
-    borderRadius: 10,
-    paddingHorizontal: 7,
-    paddingVertical: 2,
-  },
-  unreadCount: {
-    fontFamily: THEME.font.monoBold,
-    fontSize: 9,
-    color: '#FFFFFF',
-  },
-  divider: {
-    height: 1,
-    backgroundColor: PALETTE.ink + '10',
-    marginHorizontal: 0,
-  },
-  notifScroll: {
-    maxHeight: 300,
-  },
+  panelTitleRow: { flexDirection: 'row', alignItems: 'center', gap: 10 },
+  panelTitle: { fontFamily: THEME.font.bold, fontSize: 14, color: PALETTE.ink },
+  unreadBadge: { backgroundColor: PALETTE.coral, borderRadius: 10, paddingHorizontal: 7, paddingVertical: 2 },
+  unreadCount: { fontFamily: THEME.font.monoBold, fontSize: 9, color: '#FFFFFF' },
+  divider: { height: 1, backgroundColor: PALETTE.ink + '10' },
+  notifScroll: { maxHeight: 300 },
   notifItem: {
-    flexDirection: 'row',
-    alignItems: 'flex-start',
-    paddingHorizontal: 20,
-    paddingVertical: 14,
-    borderBottomWidth: 1,
-    borderBottomColor: PALETTE.ink + '08',
-    gap: 12,
+    flexDirection: 'row', alignItems: 'flex-start',
+    paddingHorizontal: 20, paddingVertical: 14,
+    borderBottomWidth: 1, borderBottomColor: PALETTE.ink + '08', gap: 12,
   },
-  notifItemUnread: {
-    backgroundColor: PALETTE.teal + '08',
-  },
+  notifItemUnread: { backgroundColor: PALETTE.teal + '08' },
   notifIconWrap: {
-    width: 36,
-    height: 36,
-    borderRadius: 10,
-    justifyContent: 'center',
-    alignItems: 'center',
-    flexShrink: 0,
+    width: 36, height: 36, borderRadius: 10,
+    justifyContent: 'center', alignItems: 'center', flexShrink: 0,
   },
-  notifContent: {
-    flex: 1,
-  },
+  notifContent: { flex: 1 },
   notifTopRow: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'center',
-    marginBottom: 4,
+    flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 4,
   },
-  notifTitle: {
-    fontFamily: THEME.font.bold,
-    fontSize: 12,
-    color: PALETTE.ink,
-    flex: 1,
-    marginRight: 8,
-  },
-  notifTime: {
-    fontFamily: THEME.font.monoBold,
-    fontSize: 9,
-    color: PALETTE.gray,
-    flexShrink: 0,
-  },
-  notifBody: {
-    fontFamily: THEME.font.mono ?? THEME.font.monoBold,
-    fontSize: 11,
-    color: PALETTE.gray,
-    lineHeight: 16,
-  },
+  notifTitle: { fontFamily: THEME.font.bold, fontSize: 12, color: PALETTE.ink, flex: 1, marginRight: 8 },
+  notifTime: { fontFamily: THEME.font.monoBold, fontSize: 9, color: PALETTE.gray, flexShrink: 0 },
+  notifBody: { fontFamily: THEME.font.mono ?? THEME.font.monoBold, fontSize: 11, color: PALETTE.gray, lineHeight: 16 },
   unreadDot: {
-    width: 7,
-    height: 7,
-    borderRadius: 4,
-    backgroundColor: PALETTE.coral,
-    marginTop: 5,
-    flexShrink: 0,
+    width: 7, height: 7, borderRadius: 4,
+    backgroundColor: PALETTE.coral, marginTop: 5, flexShrink: 0,
   },
   panelFooter: {
-    paddingHorizontal: 20,
-    paddingVertical: 14,
-    alignItems: 'center',
-    borderTopWidth: 1,
-    borderTopColor: PALETTE.ink + '10',
+    paddingHorizontal: 20, paddingVertical: 14,
+    alignItems: 'center', borderTopWidth: 1, borderTopColor: PALETTE.ink + '10',
   },
-  footerLink: {
-    fontFamily: THEME.font.monoBold,
-    fontSize: 10,
-    color: PALETTE.teal,
-    letterSpacing: 1,
-  },
+  footerLink: { fontFamily: THEME.font.bold, fontSize: 12, color: PALETTE.teal },
 });
 
 // ─────────────────────────────────────────────────────────────────────────────
 // MAIN STYLES
 // ─────────────────────────────────────────────────────────────────────────────
 const styles = StyleSheet.create({
-  container: {
-    flex: 1,
-    backgroundColor: PALETTE.paper,
-  },
-  scrollContent: {
-    paddingHorizontal: 16,
-    paddingTop: 8,
-    paddingBottom: 160,
-  },
+  container: { flex: 1, backgroundColor: PALETTE.paper },
+  scrollContent: { paddingHorizontal: 16, paddingTop: 8, paddingBottom: 160 },
 
   // --- HEADER ---
   header: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'center',
-    paddingHorizontal: 16,
-    paddingTop: 16,
-    paddingBottom: 24,
+    flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center',
+    paddingHorizontal: 16, paddingTop: 16, paddingBottom: 24,
   },
   headerProfile: { flexDirection: 'row', alignItems: 'center' },
   avatarWrap: { width: 48, height: 48 },
   notifBtnWrap: { width: 48, height: 48 },
   iconCard: {
-    width: '100%',
-    height: '100%',
-    padding: 0,
-    overflow: 'hidden',
-    justifyContent: 'center',
-    alignItems: 'center',
+    width: '100%', height: '100%',
+    padding: 0, overflow: 'hidden',
+    justifyContent: 'center', alignItems: 'center',
   },
   avatar: { width: '100%', height: '100%' },
   headerText: { marginLeft: 16 },
   sysTag: {
-    fontFamily: THEME.font.monoBold,
-    fontSize: 9,
-    color: PALETTE.green,
-    letterSpacing: 1,
-    marginBottom: 2,
+    fontFamily: THEME.font.monoBold, fontSize: 9,
+    color: PALETTE.green, letterSpacing: 1, marginBottom: 2,
   },
   greeting: {
-    fontFamily: THEME.font.bold,
-    fontSize: 18,
-    color: PALETTE.ink,
-    textTransform: 'uppercase',
+    fontFamily: THEME.font.bold, fontSize: 18,
+    color: PALETTE.ink, textTransform: 'uppercase',
   },
-  badgeContainer: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    marginTop: 4,
-  },
+  badgeContainer: { flexDirection: 'row', alignItems: 'center', marginTop: 4 },
   levelBadge: {
     backgroundColor: PALETTE.ink,
-    paddingHorizontal: 8,
-    paddingVertical: 4,
-    borderRadius: 4,
-    marginRight: 8,
+    paddingHorizontal: 8, paddingVertical: 4,
+    borderRadius: 4, marginRight: 8,
   },
-  levelText: {
-    fontFamily: THEME.font.monoBold,
-    color: PALETTE.yellow,
-    fontSize: 8,
-  },
-  roleText: {
-    fontFamily: THEME.font.monoBold,
-    color: PALETTE.gray,
-    fontSize: 9,
-    letterSpacing: 1,
-  },
+  levelText: { fontFamily: THEME.font.monoBold, color: PALETTE.yellow, fontSize: 8 },
+  roleText: { fontFamily: THEME.font.monoBold, color: PALETTE.gray, fontSize: 9, letterSpacing: 1 },
   notifDot: {
-    position: 'absolute',
-    top: 12,
-    right: 12,
-    width: 8,
-    height: 8,
-    borderRadius: 4,
-    backgroundColor: PALETTE.coral,
-    borderWidth: 1.5,
-    borderColor: PALETTE.ink,
+    position: 'absolute', top: 12, right: 12,
+    width: 8, height: 8, borderRadius: 4,
+    backgroundColor: PALETTE.coral, borderWidth: 1.5, borderColor: PALETTE.ink,
   },
 
-  // --- SPACING ---
+  // --- SECTIONS ---
   sectionWrap: { marginBottom: 32 },
   sectionHeader: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'center',
-    marginBottom: 16,
+    flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 8,
   },
-  sectionTitle: {
-    fontFamily: THEME.font.monoBold,
-    fontSize: 12,
-    color: PALETTE.ink,
-    letterSpacing: 1,
-  },
-  sectionLink: {
-    fontFamily: THEME.font.monoBold,
-    fontSize: 10,
-    color: PALETTE.teal,
-  },
+  sectionTitle: { fontFamily: THEME.font.monoBold, fontSize: 12, color: PALETTE.ink, letterSpacing: 1 },
+  sectionLink: { fontFamily: THEME.font.monoBold, fontSize: 10, color: PALETTE.teal },
+  sectionDesc: { fontFamily: THEME.font.mono, fontSize: 12, color: PALETTE.gray, lineHeight: 18, marginBottom: 16 },
 
   // --- TELEMETRY ---
   telemetryRow: { flexDirection: 'row', gap: 16 },
   colLarge: { flex: 1.3 },
   colSmall: { flex: 1 },
   telemetryBox: { padding: 16, minHeight: 90, justifyContent: 'center' },
-  telLabel: {
-    fontFamily: THEME.font.monoBold,
-    fontSize: 9,
-    color: PALETTE.gray,
-    letterSpacing: 1,
-    marginBottom: 8,
-  },
-  telValue: {
-    fontFamily: THEME.font.bold,
-    fontSize: 28,
-    color: PALETTE.ink,
-    lineHeight: 32,
-  },
-  telSub: {
-    fontFamily: THEME.font.monoBold,
-    fontSize: 9,
-    color: PALETTE.gray,
-    marginTop: 4,
-  },
+  telLabel: { fontFamily: THEME.font.monoBold, fontSize: 9, color: PALETTE.gray, letterSpacing: 1, marginBottom: 8 },
+  telValue: { fontFamily: THEME.font.bold, fontSize: 28, color: PALETTE.ink, lineHeight: 32 },
+  telSub: { fontFamily: THEME.font.monoBold, fontSize: 9, color: PALETTE.gray, marginTop: 4 },
   trendRow: { flexDirection: 'row', alignItems: 'center', marginTop: 6 },
-  trendText: {
-    fontFamily: THEME.font.monoBold,
-    fontSize: 9,
-    color: PALETTE.green,
-    marginLeft: 6,
-  },
+  trendText: { fontFamily: THEME.font.monoBold, fontSize: 9, color: PALETTE.green, marginLeft: 6 },
 
-  // --- HERO / INCIDENT ---
+  // --- HERO INCIDENT ---
   heroCard: { padding: 20 },
   heroHeader: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'center',
-    marginBottom: 20,
-    borderBottomWidth: 1,
-    borderBottomColor: '#FFFFFF33',
-    paddingBottom: 12,
+    flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center',
+    marginBottom: 20, borderBottomWidth: 1, borderBottomColor: '#FFFFFF33', paddingBottom: 12,
   },
   liveTag: { flexDirection: 'row', alignItems: 'center' },
-  liveDot: {
-    width: 8,
-    height: 8,
-    borderRadius: 4,
-    backgroundColor: PALETTE.coral,
-    marginRight: 8,
-  },
-  liveText: {
-    fontFamily: THEME.font.monoBold,
-    fontSize: 10,
-    color: '#FFFFFF',
-    letterSpacing: 1,
-  },
-  timerText: {
-    fontFamily: THEME.font.monoBold,
-    fontSize: 10,
-    color: PALETTE.yellow,
-  },
+  liveDot: { width: 8, height: 8, borderRadius: 4, backgroundColor: PALETTE.coral, marginRight: 8 },
+  liveText: { fontFamily: THEME.font.monoBold, fontSize: 10, color: '#FFFFFF', letterSpacing: 1 },
+  timerText: { fontFamily: THEME.font.monoBold, fontSize: 10, color: PALETTE.yellow },
   heroBody: { flexDirection: 'row' },
   heroImgContainer: {
-    width: 96,
-    height: 96,
-    borderRadius: 12,
-    overflow: 'hidden',
-    borderWidth: 1,
-    borderColor: '#FFFFFF44',
-    marginRight: 16,
+    width: 96, height: 96, borderRadius: 12, overflow: 'hidden',
+    borderWidth: 1, borderColor: '#FFFFFF44', marginRight: 16,
   },
   heroImg: { width: '100%', height: '100%' },
   camLabel: {
-    position: 'absolute',
-    bottom: 0,
-    left: 0,
-    right: 0,
-    backgroundColor: 'rgba(0,0,0,0.7)',
-    paddingVertical: 4,
-    alignItems: 'center',
+    position: 'absolute', bottom: 0, left: 0, right: 0,
+    backgroundColor: 'rgba(0,0,0,0.7)', paddingVertical: 4, alignItems: 'center',
   },
-  camText: {
-    fontFamily: THEME.font.monoBold,
-    fontSize: 8,
-    color: '#FFFFFF',
-    letterSpacing: 1,
-  },
+  camText: { fontFamily: THEME.font.monoBold, fontSize: 8, color: '#FFFFFF', letterSpacing: 1 },
   heroInfo: { flex: 1, justifyContent: 'space-between' },
-  incidentId: {
-    fontFamily: THEME.font.monoBold,
-    fontSize: 9,
-    color: PALETTE.gray,
-    marginBottom: 4,
-  },
+  incidentId: { fontFamily: THEME.font.monoBold, fontSize: 9, color: PALETTE.gray, marginBottom: 4 },
   incidentTitle: {
-    fontFamily: THEME.font.bold,
-    fontSize: 18,
-    color: '#FFFFFF',
-    textTransform: 'uppercase',
-    lineHeight: 22,
+    fontFamily: THEME.font.bold, fontSize: 18,
+    color: '#FFFFFF', textTransform: 'uppercase', lineHeight: 22,
   },
   locRow: { flexDirection: 'row', alignItems: 'center', marginVertical: 8 },
-  locText: {
-    fontFamily: THEME.font.monoBold,
-    fontSize: 9,
-    color: PALETTE.teal,
-    marginLeft: 6,
-    letterSpacing: 0.5,
-  },
+  locText: { fontFamily: THEME.font.monoBold, fontSize: 9, color: PALETTE.teal, marginLeft: 6, letterSpacing: 0.5 },
   progressSection: { width: '100%', marginTop: 'auto' },
-  progressHeader: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    marginBottom: 6,
-  },
-  progressLabel: {
-    fontFamily: THEME.font.monoBold,
-    fontSize: 8,
-    color: '#FFFFFF88',
-    letterSpacing: 0.5,
-  },
-  progressPct: {
-    fontFamily: THEME.font.monoBold,
-    fontSize: 8,
-    color: PALETTE.coral,
-  },
-  progressTrack: {
-    height: 6,
-    backgroundColor: '#FFFFFF22',
-    borderRadius: 3,
-    overflow: 'hidden',
-  },
+  progressHeader: { flexDirection: 'row', justifyContent: 'space-between', marginBottom: 6 },
+  progressLabel: { fontFamily: THEME.font.monoBold, fontSize: 8, color: '#FFFFFF88', letterSpacing: 0.5 },
+  progressPct: { fontFamily: THEME.font.monoBold, fontSize: 8, color: PALETTE.coral },
+  progressTrack: { height: 6, backgroundColor: '#FFFFFF22', borderRadius: 3, overflow: 'hidden' },
   progressFill: { height: '100%', backgroundColor: PALETTE.coral },
 
-  // --- MODULAR GRID ---
-  modGrid: { flexDirection: 'row', flexWrap: 'wrap', gap: 16 },
-  gridCol: {},
-  modCard: { padding: 16, flex: 1 },
+  // --- QUICK ACCESS GRID ---
+  modGrid: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    gap: 16,
+  },
+  modCard: {
+    width: MOD_CARD_WIDTH,
+    minHeight: 210,
+    padding: 0,
+    overflow: 'hidden',
+    position: 'relative',
+  },
+  // Ilustrasi absolut di pojok kanan bawah — jadi background watermark
+  modIllustration: {
+    position: 'absolute',
+    right: -8,
+    bottom: -8,
+    width: MOD_CARD_WIDTH * 0.72,
+    height: MOD_CARD_WIDTH * 0.72,
+    opacity: 0.18,
+  },
+  // Konten (icon + teks) di atas ilustrasi
+  modContent: {
+    flex: 1,
+    padding: 14,
+    justifyContent: 'flex-start',
+  },
   modIcon: {
-    width: 36,
-    height: 36,
-    borderRadius: 10,
+    width: 48,
+    height: 48,
+    borderRadius: 14,
     justifyContent: 'center',
     alignItems: 'center',
-    marginBottom: 16,
+  },
+  modTextGroup: {
+    marginTop: 14,
   },
   modTitle: {
     fontFamily: THEME.font.bold,
-    fontSize: 12,
+    fontSize: 15,
     color: PALETTE.ink,
-    letterSpacing: 0.5,
-    marginBottom: 4,
+    marginBottom: 3,
   },
-  modSub: {
-    fontFamily: THEME.font.monoBold,
-    fontSize: 8,
-    color: PALETTE.gray,
-  },
-
-  // --- RADAR ---
-  radarCard: { height: 160, padding: 0, overflow: 'hidden' },
-  radarHUD: {
-    flex: 1,
-    flexDirection: 'row',
-    alignItems: 'center',
-    paddingHorizontal: 24,
-  },
-  radarCircle: {
-    width: 110,
-    height: 110,
-    borderRadius: 55,
-    borderWidth: 1,
-    borderColor: PALETTE.ink + '33',
-    borderStyle: 'dashed',
-    justifyContent: 'center',
-    alignItems: 'center',
-  },
-  radarCenter: {
-    width: 8,
-    height: 8,
-    borderRadius: 4,
-    backgroundColor: PALETTE.ink,
-  },
-  ping: {
-    position: 'absolute',
-    width: 10,
-    height: 10,
-    borderRadius: 5,
-    borderWidth: 1.5,
-    borderColor: PALETTE.ink,
-  },
-  radarTerminal: { marginLeft: 24, flex: 1, justifyContent: 'center' },
-  termText: {
-    fontFamily: THEME.font.monoBold,
+  modSubtitle: {
+    fontFamily: THEME.font.bold,
     fontSize: 11,
-    color: PALETTE.ink,
-    letterSpacing: 0.5,
     marginBottom: 6,
   },
-  termSub: {
-    fontFamily: THEME.font.monoBold,
-    fontSize: 9,
+  modDescription: {
+    fontFamily: THEME.font.mono,
+    fontSize: 10,
     color: PALETTE.gray,
-    lineHeight: 14,
+    lineHeight: 15,
   },
+
+  // --- AREA SCANNER ---
+  radarCard: { height: 160, padding: 0, overflow: 'hidden' },
+  radarHUD: { flex: 1, flexDirection: 'row', alignItems: 'center', paddingHorizontal: 24 },
+  radarCircle: {
+    width: 110, height: 110, borderRadius: 55,
+    borderWidth: 1, borderColor: PALETTE.ink + '33',
+    borderStyle: 'dashed', justifyContent: 'center', alignItems: 'center',
+  },
+  radarCenter: { width: 8, height: 8, borderRadius: 4, backgroundColor: PALETTE.ink },
+  ping: {
+    position: 'absolute', width: 10, height: 10,
+    borderRadius: 5, borderWidth: 1.5, borderColor: PALETTE.ink,
+  },
+  radarTerminal: { marginLeft: 24, flex: 1, justifyContent: 'center' },
+  termText: { fontFamily: THEME.font.bold, fontSize: 13, color: PALETTE.ink, marginBottom: 6 },
+  termSub: { fontFamily: THEME.font.monoBold, fontSize: 9, color: PALETTE.gray, lineHeight: 14 },
 });

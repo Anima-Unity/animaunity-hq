@@ -11,7 +11,7 @@ import BentoCard from '@/components/ui/BentoCard';
 
 const { width } = Dimensions.get('window');
 
-// TypeScript Interface sesuai skema database lu
+// TypeScript Interface
 interface PetEntity {
   id: string;
   name: string;
@@ -27,12 +27,12 @@ interface PetEntity {
 export default function PetsScreen() {
   const router = useRouter();
 
-  // Mock Data (Disesuaikan skema: name, species, breed, gender, microchip_id)
+  // Mock Data
   const MY_ENTITIES: PetEntity[] = [
     {
       id: 'uuid-1',
       name: 'LUNA',
-      species: 'FELIS_CATUS',
+      species: 'FELINE',
       breed: 'DOMESTIC_SHORT',
       status: 'owned',
       gender: 'female',
@@ -44,25 +44,25 @@ export default function PetsScreen() {
   return (
     <SafeAreaView style={styles.container}>
       
-      {/* ================= HEADER: BIO_DATABASE ================= */}
+      {/* ================= HEADER: PET_REGISTRY ================= */}
       <View style={styles.header}>
         <View style={styles.headerTitleWrap}>
-          <Text style={styles.sysTag}>BIO_SCANNER // ONLINE</Text>
-          <Text style={styles.headerTitle}>ENTITY_DB</Text>
+          <Text style={styles.sysTag}>PET_REGISTRY // ACTIVE</Text>
+          <Text style={styles.headerTitle}>ANIMAL_DB</Text>
         </View>
         <BentoCard bg={PALETTE.card} shadowBg={PALETTE.purple} radius={12} onPress={() => console.log('Scan')} style={styles.scanBtn}>
           <Ionicons name="barcode-outline" size={16} color={PALETTE.ink} />
-          <Text style={styles.scanText}>SCAN_ID</Text>
+          <Text style={styles.scanText}>SCAN_CHIP</Text>
         </BentoCard>
       </View>
 
       <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={styles.scrollContent}>
         
-        {/* ================= CATEGORY NAV: LIGHT MODE ================= */}
+        {/* ================= CATEGORY NAV ================= */}
         <ScrollView horizontal showsHorizontalScrollIndicator={false} style={styles.navScroll}>
           <View style={styles.navWrap}>
             <BentoCard bg={PALETTE.card} shadowBg={PALETTE.yellow} radius={16} style={styles.navPillActive}>
-              <Text style={styles.navTextActive}>[ MY_ENTITIES ]</Text>
+              <Text style={styles.navTextActive}>[ MY_PETS ]</Text>
             </BentoCard>
           </View>
           <View style={styles.navWrap}>
@@ -72,14 +72,14 @@ export default function PetsScreen() {
           </View>
           <View style={styles.navWrap}>
             <BentoCard bg={PALETTE.card} shadowBg={PALETTE.coral} radius={16} style={styles.navPill}>
-              <Text style={styles.navText}>MED_RECORDS</Text>
+              <Text style={styles.navText}>HEALTH_LOGS</Text>
             </BentoCard>
           </View>
         </ScrollView>
 
-        {/* ================= REGISTERED_ENTITIES (ID CARD) ================= */}
+        {/* ================= REGISTERED_PETS (ID CARD) ================= */}
         <View style={styles.sectionHeader}>
-          <Text style={styles.sectionTitle}>REGISTERED_ENTITIES</Text>
+          <Text style={styles.sectionTitle}>REGISTERED_PETS</Text>
           <Text style={styles.sectionLink}>[ VIEW_ALL ]</Text>
         </View>
 
@@ -89,7 +89,7 @@ export default function PetsScreen() {
               
               {/* Card Top HUD */}
               <View style={styles.idTopBar}>
-                <Text style={styles.idSerial}>SERIAL: {pet.microchip_id || 'NO_CHIP_DETECTED'}</Text>
+                <Text style={styles.idSerial}>CHIP_ID: {pet.microchip_id || 'NOT_FOUND'}</Text>
                 <View style={[styles.statusTag, { borderColor: PALETTE.green }]}>
                   <Text style={[styles.statusText, { color: PALETTE.green }]}>{pet.status.toUpperCase()}</Text>
                 </View>
@@ -97,9 +97,10 @@ export default function PetsScreen() {
 
               <View style={styles.idMain}>
                 <View style={styles.idPhotoWrap}>
-                  <Image source={{ uri: 'https://images.unsplash.com/photo-1514888286974-6c03e2ca1dba' }} style={styles.idPhoto} />
+                  {/* Fixed URL image parameter to ensure image loads properly */}
+                  <Image source={{ uri: 'https://images.unsplash.com/photo-1514888286974-6c03e2ca1dba?w=400&q=80' }} style={styles.idPhoto} />
                   <View style={styles.photoOverlay}>
-                    <Text style={styles.overlayText}>BIO_IMG_01</Text>
+                    <Text style={styles.overlayText}>AVATAR_01</Text>
                   </View>
                 </View>
 
@@ -128,12 +129,12 @@ export default function PetsScreen() {
           </View>
         ))}
 
-        {/* ================= ADOPTION_QUEUE ================= */}
+        {/* ================= ADOPTION_BOARD ================= */}
         <View style={styles.sectionHeader}>
-          <Text style={styles.sectionTitle}>ADOPTION_QUEUE</Text>
+          <Text style={styles.sectionTitle}>ADOPTION_BOARD</Text>
           <TouchableOpacity style={styles.filterBtn}>
             <Ionicons name="filter" size={12} color={PALETTE.ink} />
-            <Text style={styles.filterBtnText}>SCAN_FILTERS</Text>
+            <Text style={styles.filterBtnText}>FILTERS</Text>
           </TouchableOpacity>
         </View>
 
@@ -142,16 +143,16 @@ export default function PetsScreen() {
           <View style={styles.adoptCol}>
             <BentoCard bg={PALETTE.card} shadowBg={PALETTE.coral} radius={16} style={styles.adoptCard}>
               <View style={styles.adoptImgWrap}>
-                <Image source={{ uri: 'https://images.unsplash.com/photo-1543852786-1cf6624b9987' }} style={styles.adoptImg} />
+                <Image source={{ uri: 'https://images.unsplash.com/photo-1543852786-1cf6624b9987?w=400&q=80' }} style={styles.adoptImg} />
                 <View style={styles.urgencyPill}>
-                  <Text style={styles.urgencyText}>HIGH_PRIORITY</Text>
+                  <Text style={styles.urgencyText}>URGENT_ADOPT</Text>
                 </View>
               </View>
               <View style={styles.adoptInfo}>
                 <Text style={styles.adoptName}>MILO</Text>
-                <Text style={styles.adoptBreed}>STRAY_CAT // MALE</Text>
+                <Text style={styles.adoptBreed}>STRAY_CAT // M</Text>
                 <View style={styles.traitRow}>
-                  <View style={styles.traitBadge}><Text style={styles.traitText}>4 MOS</Text></View>
+                  <View style={styles.traitBadge}><Text style={styles.traitText}>4_MOS</Text></View>
                   <View style={styles.traitBadge}><Text style={styles.traitText}>RESCUED</Text></View>
                 </View>
               </View>
@@ -161,13 +162,14 @@ export default function PetsScreen() {
           <View style={styles.adoptCol}>
             <BentoCard bg={PALETTE.card} shadowBg={PALETTE.yellow} radius={16} style={styles.adoptCard}>
               <View style={styles.adoptImgWrap}>
-                <Image source={{ uri: 'https://images.unsplash.com/photo-1537151608804-ea2f1ea14a15' }} style={styles.adoptImg} />
+                {/* Fixed blank image render bug on Unsplash */}
+                <Image source={{ uri: 'https://images.unsplash.com/photo-1537151608804-ea2f1ea14a15?w=400&q=80' }} style={styles.adoptImg} />
               </View>
               <View style={styles.adoptInfo}>
                 <Text style={styles.adoptName}>ROCKY</Text>
-                <Text style={styles.adoptBreed}>MIXED_BREED // MALE</Text>
+                <Text style={styles.adoptBreed}>MIXED_BREED // M</Text>
                 <View style={styles.traitRow}>
-                  <View style={styles.traitBadge}><Text style={styles.traitText}>2 YRS</Text></View>
+                  <View style={styles.traitBadge}><Text style={styles.traitText}>2_YRS</Text></View>
                 </View>
               </View>
             </BentoCard>
@@ -191,8 +193,8 @@ const styles = StyleSheet.create({
   container: { flex: 1, backgroundColor: PALETTE.paper },
   scrollContent: { paddingHorizontal: 16, paddingTop: 8, paddingBottom: 140 },
 
-  // --- HEADER ---
-  header: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', paddingVertical: 16 },
+  // --- HEADER (FIXED PADDING) ---
+  header: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', paddingHorizontal: 16, paddingTop: 16, paddingBottom: 12 },
   headerTitleWrap: { flex: 1 },
   sysTag: { fontFamily: THEME.font.monoBold, fontSize: 9, color: PALETTE.purple, letterSpacing: 1.5 },
   headerTitle: { fontFamily: THEME.font.bold, fontSize: 24, color: PALETTE.ink, letterSpacing: -0.5 },

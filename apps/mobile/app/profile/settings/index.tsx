@@ -19,7 +19,6 @@ import BentoCard from '@/components/ui/BentoCard';
 export default function SettingsScreen() {
   const insets = useSafeAreaInsets();
   
-  // State untuk switch UI saja (karena logic form & hapus akun udah pindah rumah)
   const [notifEnabled, setNotifEnabled] = useState(true);
   const [darkMode, setDarkMode] = useState(false);
 
@@ -32,16 +31,16 @@ export default function SettingsScreen() {
           <Ionicons name="arrow-back" size={24} color={PALETTE.ink} />
         </TouchableOpacity>
         <View style={styles.headerTitleWrap}>
-          <Text style={styles.sysTag}>SYS_CONFIG // USER_PREFS</Text>
-          <Text style={styles.headerTitle}>SETTINGS</Text>
+          <Text style={styles.sysTag}>MY ACCOUNT</Text>
+          <Text style={styles.headerTitle}>Settings</Text>
         </View>
       </View>
 
       <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={styles.scrollContent}>
         
-        {/* IDENTITY RECORDS */}
+        {/* PROFILE */}
         <View style={styles.sectionHeader}>
-          <Text style={styles.sectionTitle}>IDENTITY_RECORDS</Text>
+          <Text style={styles.sectionTitle}>PROFILE</Text>
         </View>
         <BentoCard bg={PALETTE.card} shadowBg={PALETTE.teal} radius={20} style={styles.menuContainer}>
           <TouchableOpacity 
@@ -49,7 +48,6 @@ export default function SettingsScreen() {
             activeOpacity={0.7} 
             onPress={() => {
               Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
-              // Langsung push ke route edit yang baru
               router.push('/profile/settings/edit');
             }}
           >
@@ -57,16 +55,16 @@ export default function SettingsScreen() {
               <Ionicons name="document-text" size={16} color="#FFFFFF" />
             </View>
             <View style={styles.menuTextWrap}>
-              <Text style={styles.menuTitle}>EDIT_DOSSIER</Text>
-              <Text style={styles.menuSub}>Modify personal identification data</Text>
+              <Text style={styles.menuTitle}>Edit Profile</Text>
+              <Text style={styles.menuSub}>Update your name, bio, and contact info</Text>
             </View>
             <Ionicons name="chevron-forward" size={16} color={PALETTE.ink} />
           </TouchableOpacity>
         </BentoCard>
 
-        {/* INTERFACE MODS */}
+        {/* APPEARANCE */}
         <View style={styles.sectionHeader}>
-          <Text style={styles.sectionTitle}>INTERFACE_MODS</Text>
+          <Text style={styles.sectionTitle}>APPEARANCE</Text>
         </View>
         <BentoCard bg={PALETTE.card} shadowBg={PALETTE.purple} radius={20} style={styles.menuContainer}>
           <View style={styles.menuItem}>
@@ -74,8 +72,8 @@ export default function SettingsScreen() {
               <Ionicons name="moon" size={16} color="#FFFFFF" />
             </View>
             <View style={styles.menuTextWrap}>
-              <Text style={styles.menuTitle}>DARK_PROTOCOL</Text>
-              <Text style={styles.menuSub}>Toggle system dark theme</Text>
+              <Text style={styles.menuTitle}>Dark Mode</Text>
+              <Text style={styles.menuSub}>Switch to a darker color theme</Text>
             </View>
             <Switch
               value={darkMode}
@@ -94,16 +92,16 @@ export default function SettingsScreen() {
               <Ionicons name="text" size={16} color="#FFFFFF" />
             </View>
             <View style={styles.menuTextWrap}>
-              <Text style={styles.menuTitle}>DISPLAY_TYPOGRAPHY</Text>
-              <Text style={styles.menuSub}>Font Scale: Standard (M)</Text>
+              <Text style={styles.menuTitle}>Text Size</Text>
+              <Text style={styles.menuSub}>Currently: Standard (M)</Text>
             </View>
             <Ionicons name="chevron-forward" size={16} color={PALETTE.ink} />
           </TouchableOpacity>
         </BentoCard>
 
-        {/* ALERT SYSTEM */}
+        {/* NOTIFICATIONS */}
         <View style={styles.sectionHeader}>
-          <Text style={styles.sectionTitle}>ALERT_SYSTEM</Text>
+          <Text style={styles.sectionTitle}>NOTIFICATIONS</Text>
         </View>
         <BentoCard bg={PALETTE.card} shadowBg={PALETTE.yellow} radius={20} style={styles.menuContainer}>
           <View style={styles.menuItem}>
@@ -111,8 +109,8 @@ export default function SettingsScreen() {
               <Ionicons name="notifications" size={16} color={PALETTE.ink} />
             </View>
             <View style={styles.menuTextWrap}>
-              <Text style={styles.menuTitle}>PUSH_NOTIFICATIONS</Text>
-              <Text style={styles.menuSub}>Missions, alerts, and vet updates</Text>
+              <Text style={styles.menuTitle}>Push Notifications</Text>
+              <Text style={styles.menuSub}>Rescue alerts, adoptions & vet updates</Text>
             </View>
             <Switch
               value={notifEnabled}
@@ -131,16 +129,16 @@ export default function SettingsScreen() {
               <Ionicons name="mail" size={16} color={PALETTE.ink} />
             </View>
             <View style={styles.menuTextWrap}>
-              <Text style={styles.menuTitle}>EMAIL_DIGEST</Text>
-              <Text style={styles.menuSub}>Receive weekly performance logs</Text>
+              <Text style={styles.menuTitle}>Weekly Email Digest</Text>
+              <Text style={styles.menuSub}>A summary of your activity & impact</Text>
             </View>
             <Ionicons name="chevron-forward" size={16} color={PALETTE.ink} />
           </TouchableOpacity>
         </BentoCard>
 
-        {/* SECURITY MATRIX */}
+        {/* SECURITY */}
         <View style={styles.sectionHeader}>
-          <Text style={styles.sectionTitle}>SECURITY_MATRIX</Text>
+          <Text style={styles.sectionTitle}>SECURITY</Text>
         </View>
         <BentoCard bg={PALETTE.card} shadowBg={PALETTE.coral} radius={20} style={styles.menuContainer}>
           <TouchableOpacity
@@ -148,23 +146,22 @@ export default function SettingsScreen() {
             activeOpacity={0.7}
             onPress={() => {
               Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
-              // Misalnya nanti lu mau arahin ke route ganti password
             }}
           >
             <View style={[styles.menuIconBox, { backgroundColor: PALETTE.coral }]}>
               <Ionicons name="key-sharp" size={16} color="#FFFFFF" />
             </View>
             <View style={styles.menuTextWrap}>
-              <Text style={styles.menuTitle}>ACCESS_PASSWORD</Text>
-              <Text style={styles.menuSub}>Update authorization credentials</Text>
+              <Text style={styles.menuTitle}>Change Password</Text>
+              <Text style={styles.menuSub}>Keep your account safe and up to date</Text>
             </View>
             <Ionicons name="chevron-forward" size={16} color={PALETTE.ink} />
           </TouchableOpacity>
         </BentoCard>
 
-        {/* DANGER ZONE */}
+        {/* DELETE ACCOUNT */}
         <View style={[styles.sectionHeader, { marginTop: 32 }]}>
-          <Text style={[styles.sectionTitle, { color: PALETTE.coral }]}>DANGER_ZONE</Text>
+          <Text style={[styles.sectionTitle, { color: PALETTE.coral }]}>DANGER ZONE</Text>
         </View>
         <BentoCard bg={PALETTE.paper} shadowBg={PALETTE.coral} radius={20} style={styles.menuContainer}>
           <TouchableOpacity
@@ -172,7 +169,6 @@ export default function SettingsScreen() {
             activeOpacity={0.7}
             onPress={() => {
               Haptics.notificationAsync(Haptics.NotificationFeedbackType.Warning);
-              // Langsung push ke route danger-zone yang udah di set sbg modal
               router.push('/profile/settings/danger-zone');
             }}
           >
@@ -180,8 +176,8 @@ export default function SettingsScreen() {
               <Ionicons name="skull" size={16} color="#FFFFFF" />
             </View>
             <View style={styles.menuTextWrap}>
-              <Text style={[styles.menuTitle, { color: PALETTE.coral }]}>TERMINATE_ACCOUNT</Text>
-              <Text style={styles.menuSub}>Execute soft-delete protocol</Text>
+              <Text style={[styles.menuTitle, { color: PALETTE.coral }]}>Delete Account</Text>
+              <Text style={styles.menuSub}>Permanently remove your profile and data</Text>
             </View>
           </TouchableOpacity>
         </BentoCard>

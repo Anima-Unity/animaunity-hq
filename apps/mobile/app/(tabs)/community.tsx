@@ -12,15 +12,15 @@ export default function CommunityScreen() {
   return (
     <SafeAreaView style={styles.container}>
       
-      {/* ================= HEADER: COM_LINK ================= */}
+      {/* ================= HEADER: COMM_LINK ================= */}
       <View style={styles.header}>
         <View style={styles.headerTitleWrap}>
-          <Text style={styles.sysTag}>SECURE_CHANNEL // ONLINE</Text>
-          <Text style={styles.headerTitle}>COM_LINK</Text>
+          <Text style={styles.sysTag}>ANIMA_NETWORK // ONLINE</Text>
+          <Text style={styles.headerTitle}>COMM_LINK</Text>
         </View>
-        <BentoCard bg={PALETTE.card} shadowBg={PALETTE.teal} radius={12} onPress={() => console.log('Rules')} style={styles.rulesBtn}>
+        <BentoCard bg={PALETTE.card} shadowBg={PALETTE.teal} radius={12} onPress={() => console.log('Guidelines')} style={styles.rulesBtn}>
           <Ionicons name="shield-checkmark" size={16} color={PALETTE.ink} />
-          <Text style={styles.rulesText}>RULES</Text>
+          <Text style={styles.rulesText}>GUIDELINES</Text>
         </BentoCard>
       </View>
 
@@ -30,40 +30,40 @@ export default function CommunityScreen() {
         <ScrollView horizontal showsHorizontalScrollIndicator={false} style={styles.filterScroll}>
           <View style={styles.filterWrap}>
             <BentoCard bg={PALETTE.ink} shadowBg={PALETTE.coral} radius={20} style={styles.filterPill}>
-              <Text style={[styles.filterText, { color: '#FFFFFF' }]}>[ ALL_COMM ]</Text>
+              <Text style={[styles.filterText, { color: '#FFFFFF' }]}>[ ALL_TOPICS ]</Text>
             </BentoCard>
           </View>
           <View style={styles.filterWrap}>
             <BentoCard bg={PALETTE.card} shadowBg={PALETTE.teal} radius={20} style={styles.filterPill}>
-              <Text style={styles.filterText}>#RESCUE_TIPS</Text>
+              <Text style={styles.filterText}>#RESCUE_LOGS</Text>
             </BentoCard>
           </View>
           <View style={styles.filterWrap}>
             <BentoCard bg={PALETTE.card} shadowBg={PALETTE.yellow} radius={20} style={styles.filterPill}>
-              <Text style={styles.filterText}>#VET_QNA</Text>
+              <Text style={styles.filterText}>#VET_ADVICE</Text>
             </BentoCard>
           </View>
           <View style={styles.filterWrap}>
              <BentoCard bg={PALETTE.card} shadowBg={PALETTE.purple} radius={20} style={styles.filterPill}>
-              <Text style={styles.filterText}>#LOST_PETS</Text>
+              <Text style={styles.filterText}>#URGENT_SOS</Text>
             </BentoCard>
           </View>
         </ScrollView>
 
         {/* ================= PINNED THREAD ================= */}
         <View style={styles.sectionHeader}>
-          <Text style={styles.sectionTitle}>PINNED_DIRECTIVES</Text>
+          <Text style={styles.sectionTitle}>PINNED_UPDATES</Text>
         </View>
         
         <View style={styles.threadWrap}>
           <BentoCard bg={PALETTE.card} shadowBg={PALETTE.coral} radius={16} style={styles.pinnedCard}>
              <View style={styles.threadTop}>
                <View style={styles.tagWrap}><Text style={styles.tagText}>ANNOUNCEMENT</Text></View>
-               <Text style={styles.timestamp}>SYS_ADMIN • 2H AGO</Text>
+               <Text style={styles.timestamp}>ANIMA_HQ • 2H AGO</Text>
              </View>
-             <Text style={styles.threadTitle}>SOP Evakuasi Hewan Liar Area Urban (Rev 2.4)</Text>
+             <Text style={styles.threadTitle}>SOP: Urban Stray Animal Evacuation (Rev 2.4)</Text>
              <Text style={styles.threadSnippet} numberOfLines={2}>
-               Perhatikan penggunaan sarung tangan standar A2. Jika menemukan hewan dengan gejala rabies, segera laporkan ke tim medis pusat dan jangan lakukan kontak langsung.
+               Always maintain a calm approach to minimize animal stress during rescue. Use a standard secure carrier and immediately contact the nearest shelter if contagious symptoms are observed.
              </Text>
              
              <View style={styles.threadStats}>
@@ -87,10 +87,10 @@ export default function CommunityScreen() {
         <View style={styles.threadWrap}>
           <BentoCard bg={PALETTE.paper} shadowBg={PALETTE.ink} radius={16} style={styles.threadCard}>
              <View style={styles.threadTop}>
-               <View style={[styles.tagWrap, {backgroundColor: PALETTE.yellow}]}><Text style={[styles.tagText, {color: PALETTE.ink}]}>VET_QNA</Text></View>
+               <View style={[styles.tagWrap, {backgroundColor: PALETTE.yellow}]}><Text style={[styles.tagText, {color: PALETTE.ink}]}>VET_ADVICE</Text></View>
                <Text style={styles.timestamp}>USR_889 • 15M AGO</Text>
              </View>
-             <Text style={styles.threadTitle}>Rekomendasi vitamin untuk anak kucing paska operasi?</Text>
+             <Text style={styles.threadTitle}>Daily nutritional recommendations for post-sterilization kittens?</Text>
              
              <View style={styles.threadStats}>
                <View style={styles.statItem}>
@@ -108,10 +108,10 @@ export default function CommunityScreen() {
         <View style={styles.threadWrap}>
           <BentoCard bg={PALETTE.paper} shadowBg={PALETTE.ink} radius={16} style={styles.threadCard}>
              <View style={styles.threadTop}>
-               <View style={[styles.tagWrap, {backgroundColor: PALETTE.teal}]}><Text style={[styles.tagText, {color: PALETTE.ink}]}>RESCUE_TIPS</Text></View>
+               <View style={[styles.tagWrap, {backgroundColor: PALETTE.teal}]}><Text style={[styles.tagText, {color: PALETTE.ink}]}>RESCUE_LOGS</Text></View>
                <Text style={styles.timestamp}>VET_SARAH • 1H AGO</Text>
              </View>
-             <Text style={styles.threadTitle}>Teknik menghentikan pendarahan darurat dengan alat seadanya</Text>
+             <Text style={styles.threadTitle}>Emergency first aid for open wounds using basic medical supplies</Text>
              
              <View style={styles.threadStats}>
                <View style={styles.statItem}>
