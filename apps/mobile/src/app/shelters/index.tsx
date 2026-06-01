@@ -7,9 +7,8 @@ import { useRouter } from 'expo-router';
 // IMPORT THEME ENGINE
 import { PALETTE } from '@/constants/Colors';
 import { THEME } from '@/constants/Theme';
-import { BentoCard, BrutalistInput, BrutalistModal } from '@/components/ui';
+import { BentoCard } from '@/components/ui';
 
-// 1. TypeScript Interface sesuai skema public.shelters
 interface ShelterEntity {
   id: string;
   name: string;
@@ -24,7 +23,6 @@ interface ShelterEntity {
 export default function ShelterHub() {
   const router = useRouter();
 
-  // Mock Data ditarik dari skema shelters
   const SHELTER_LIST: ShelterEntity[] = [
     {
       id: 'uuid-shelter-1',
@@ -38,20 +36,17 @@ export default function ShelterHub() {
   ];
 
   return (
-    <SafeAreaView style={styles.container}>
+    <SafeAreaView style={styles.container} edges={['top', 'left', 'right']}>
       
-      {/* ================= HEADER: LOGISTICS_UNIT ================= */}
+      {/* ================= HEADER: LEFT HUD ALIGNED (Sesuai 1000140250.jpg) ================= */}
       <View style={styles.header}>
-        <View style={styles.backBtnWrap}>
-          <BentoCard bg={PALETTE.card} shadowBg={PALETTE.ink} radius={12} onPress={() => router.back()} style={styles.iconCard}>
-            <Ionicons name="arrow-back" size={20} color={PALETTE.ink} />
-          </BentoCard>
-        </View>
+        <TouchableOpacity onPress={() => router.back()} style={styles.backBtn} activeOpacity={0.7}>
+          <Ionicons name="arrow-back" size={24} color={PALETTE.ink} />
+        </TouchableOpacity>
         <View style={styles.headerTitleWrap}>
           <Text style={styles.sysTag}>MOD_03 // LOGISTICS_UNIT</Text>
           <Text style={styles.headerTitle}>SHELTER_HUB</Text>
         </View>
-        <View style={{ width: 44 }} />
       </View>
 
       <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={styles.scrollContent}>
@@ -64,7 +59,7 @@ export default function ShelterHub() {
           </View>
 
           {SHELTER_LIST.map((shelter) => (
-            <BentoCard key={shelter.id} bg={PALETTE.card} shadowBg={PALETTE.yellow} radius={24} style={styles.shelterCard}>
+            <BentoCard key={shelter.id} bg={PALETTE.card} shadowBg={PALETTE.ink} radius={32} style={styles.shelterCard}>
               
               {/* Top HUD Area */}
               <View style={styles.cardTop}>
@@ -75,16 +70,16 @@ export default function ShelterHub() {
                     <Text style={styles.statusText}>SYS_STATUS: {shelter.status.toUpperCase()}</Text>
                   </View>
                 </View>
-                <Ionicons name="business" size={24} color={PALETTE.ink} />
+                <Ionicons name="business-outline" size={24} color={PALETTE.ink} style={styles.buildingIcon} />
               </View>
 
               <View style={styles.cardDivider} />
 
-              {/* Info Grid */}
+              {/* Info Grid Data */}
               <View style={styles.infoGrid}>
                 <View style={styles.infoItem}>
                   <Text style={styles.infoLabel}>LOC_DATA</Text>
-                  <Text style={styles.infoValue} numberOfLines={1}>{shelter.address.toUpperCase()}</Text>
+                  <Text style={styles.infoValue}>{shelter.address.toUpperCase()}</Text>
                 </View>
                 <View style={styles.infoItem}>
                   <Text style={styles.infoLabel}>COM_LINK</Text>
@@ -92,15 +87,15 @@ export default function ShelterHub() {
                 </View>
               </View>
 
-              {/* Action Area */}
+              {/* Action Area Brutalist Button */}
               <View style={styles.actionArea}>
-                <BentoCard bg={PALETTE.card} shadowBg={PALETTE.ink} radius={12} onPress={() => {}} style={styles.requestBtn}>
+                <TouchableOpacity style={styles.requestBtn} onPress={() => {}} activeOpacity={0.8}>
                   <Text style={styles.requestText}>REQUEST_EXTRACTION_POINT</Text>
                   <Ionicons name="chevron-forward" size={14} color={PALETTE.ink} />
-                </BentoCard>
+                </TouchableOpacity>
               </View>
 
-              {/* HUD Decoration */}
+              {/* HUD Decoration Meta */}
               <View style={styles.hudOverlay}>
                 <Text style={styles.hudText}>ID: {shelter.id.substring(0, 8).toUpperCase()}</Text>
               </View>
@@ -115,42 +110,54 @@ export default function ShelterHub() {
 
 const styles = StyleSheet.create({
   container: { flex: 1, backgroundColor: PALETTE.paper },
-  scrollContent: { paddingHorizontal: 16, paddingTop: 8, paddingBottom: 60 },
+  scrollContent: { paddingHorizontal: 20, paddingTop: 12, paddingBottom: 40 },
 
-  // --- HEADER ---
-  header: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', paddingVertical: 16 },
-  backBtnWrap: { width: 44, height: 44 },
-  iconCard: { width: '100%', height: '100%', padding: 0, justifyContent: 'center', alignItems: 'center' },
-  headerTitleWrap: { flex: 1, alignItems: 'center' },
-  sysTag: { fontFamily: THEME.font.monoBold, fontSize: 8, color: PALETTE.yellow, letterSpacing: 1.5, marginBottom: 2 },
-  headerTitle: { fontFamily: THEME.font.bold, fontSize: 16, color: PALETTE.ink, textTransform: 'uppercase' },
+  // --- HEADER ARCHITECTURE (LEFT STACKED) ---
+  header: { flexDirection: 'row', alignItems: 'center', paddingHorizontal: 16, paddingTop: 8, paddingBottom: 16 },
+  backBtn: { padding: 8, marginRight: 8, marginLeft: -8, borderWidth: 2, borderColor: PALETTE.ink, borderRadius: 12, backgroundColor: PALETTE.card },
+  headerTitleWrap: { flex: 1, marginLeft: 4 },
+  sysTag: { fontFamily: THEME.font.monoBold, fontSize: 9, color: PALETTE.yellow, letterSpacing: 1, marginBottom: 2 },
+  headerTitle: { fontFamily: THEME.font.bold, fontSize: 22, color: PALETTE.ink, textTransform: 'uppercase' },
 
-  // --- SECTION ---
+  // --- SECTION TITLE ---
   sectionWrap: { marginBottom: 24 },
   sectionHeader: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 16 },
   sectionTitle: { fontFamily: THEME.font.monoBold, fontSize: 10, color: PALETTE.ink, letterSpacing: 1 },
-  sectionLink: { fontFamily: THEME.font.monoBold, fontSize: 9, color: PALETTE.teal },
+  sectionLink: { fontFamily: THEME.font.monoBold, fontSize: 9, color: PALETTE.teal, letterSpacing: 0.5 },
 
-  // --- SHELTER CARD ---
-  shelterCard: { padding: 20, overflow: 'hidden' },
+  // --- MONOLITHIC SHELTER CARD ---
+  shelterCard: { paddingHorizontal: 20, paddingTop: 24, paddingBottom: 32, position: 'relative' },
   cardTop: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'flex-start' },
   titleArea: { flex: 1 },
-  shelterName: { fontFamily: THEME.font.bold, fontSize: 18, color: PALETTE.ink, letterSpacing: 0.5 },
-  statusRow: { flexDirection: 'row', alignItems: 'center', marginTop: 4 },
+  shelterName: { fontFamily: THEME.font.bold, fontSize: 18, color: PALETTE.ink, letterSpacing: 0.2 },
+  statusRow: { flexDirection: 'row', alignItems: 'center', marginTop: 6 },
   statusDot: { width: 6, height: 6, borderRadius: 3, marginRight: 6 },
   statusText: { fontFamily: THEME.font.monoBold, fontSize: 8, color: PALETTE.gray, letterSpacing: 0.5 },
+  buildingIcon: { marginTop: 2, opacity: 0.85 },
   
-  cardDivider: { height: 1, backgroundColor: PALETTE.ink, opacity: 0.1, marginVertical: 16 },
+  cardDivider: { height: 1, backgroundColor: PALETTE.ink + '15', marginVertical: 20 },
 
-  infoGrid: { gap: 12 },
+  infoGrid: { gap: 16, marginBottom: 20 },
   infoItem: { width: '100%' },
-  infoLabel: { fontFamily: THEME.font.monoBold, fontSize: 7, color: PALETTE.gray, marginBottom: 4, letterSpacing: 1 },
-  infoValue: { fontFamily: THEME.font.monoBold, fontSize: 11, color: PALETTE.ink },
+  infoLabel: { fontFamily: THEME.font.monoBold, fontSize: 8, color: '#A0A0A0', marginBottom: 6, letterSpacing: 0.5 },
+  infoValue: { fontFamily: THEME.font.bold, fontSize: 13, color: PALETTE.ink, letterSpacing: 0.3 },
 
-  actionArea: { marginTop: 20 },
-  requestBtn: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', paddingVertical: 12 },
-  requestText: { fontFamily: THEME.font.bold, fontSize: 10, color: PALETTE.ink, marginRight: 8, letterSpacing: 0.5 },
+  // --- BRUTALIST BUTTON PATTERN ---
+  actionArea: { marginTop: 8 },
+  requestBtn: { 
+    flexDirection: 'row', 
+    alignItems: 'center', 
+    justifyContent: 'center', 
+    height: 48,
+    borderWidth: 2,
+    borderColor: PALETTE.ink,
+    borderRadius: 14,
+    backgroundColor: PALETTE.card,
+    gap: 4
+  },
+  requestText: { fontFamily: THEME.font.monoBold, fontSize: 10, color: PALETTE.ink, letterSpacing: 1 },
 
-  hudOverlay: { position: 'absolute', bottom: 8, right: 12, opacity: 0.2 },
-  hudText: { fontFamily: THEME.font.monoBold, fontSize: 6, color: PALETTE.ink }
+  // --- ABSOLUTE METADATA ---
+  hudOverlay: { position: 'absolute', bottom: 10, right: 16 },
+  hudText: { fontFamily: THEME.font.monoBold, fontSize: 7, color: PALETTE.gray, letterSpacing: 0.5 }
 });
