@@ -7,30 +7,33 @@ import { BentoCard } from '@/components/ui';
 
 export function NearbyIncidentCard() {
   return (
-    <>
+    <View style={styles.container}>
+      {/* Header Seksi */}
       <View style={styles.sectionHeader}>
-        <Text style={styles.sectionTitle}>NEARBY INCIDENT</Text>
-        <Text style={styles.sectionLink}>[ Monitor ]</Text>
+        <Text style={styles.sectionTitle}>NEARBY_INCIDENT</Text>
+        <Text style={styles.sectionLink}>[ MONITOR ]</Text>
       </View>
 
+      {/* Hero Card diubah menjadi Light Theme (bg: PALETTE.card) */}
       <BentoCard
-        bg={PALETTE.ink}
+        bg={PALETTE.card}
         shadowBg={PALETTE.teal}
         radius={24}
         onPress={() => console.log('Monitor Active Incident')}
         style={styles.heroCard}
       >
-        {/* Header row */}
+        {/* Header Bar internal kartu */}
         <View style={styles.heroHeader}>
           <View style={styles.liveTag}>
             <View style={styles.liveDot} />
-            <Text style={styles.liveText}>IN PROGRESS</Text>
+            <Text style={styles.liveText}>IN_PROGRESS</Text>
           </View>
           <Text style={styles.timerText}>T-MINUS 00:12:45</Text>
         </View>
 
-        {/* Body */}
+        {/* Konten Utama */}
         <View style={styles.heroBody}>
+          {/* Kontainer Gambar Kamera Pemantau */}
           <View style={styles.heroImgContainer}>
             <Image
               source={{
@@ -39,17 +42,23 @@ export function NearbyIncidentCard() {
               style={styles.heroImg}
             />
             <View style={styles.camLabel}>
-              <Text style={styles.camText}>CAM 04</Text>
+              <Text style={styles.camText}>CAM_04</Text>
             </View>
           </View>
 
+          {/* Informasi Detail Insiden */}
           <View style={styles.heroInfo}>
-            <Text style={styles.incidentId}>#INC-9902</Text>
-            <Text style={styles.incidentTitle}>CAT TRAPPED</Text>
-            <View style={styles.locRow}>
-              <Ionicons name="location-sharp" size={12} color={PALETTE.teal} />
-              <Text style={styles.locText}>BEKASI BARAT · 2.4KM</Text>
+            <View>
+              <Text style={styles.incidentId}>#INC-9902</Text>
+              <Text style={styles.incidentTitle}>CAT_TRAPPED</Text>
+              
+              <View style={styles.locRow}>
+                <Ionicons name="location-sharp" size={12} color={PALETTE.ink} />
+                <Text style={styles.locText}>BEKASI BARAT · 2.4KM</Text>
+              </View>
             </View>
+
+            {/* Indikator Progress Penyelamatan */}
             <View style={styles.progressSection}>
               <View style={styles.progressHeader}>
                 <Text style={styles.progressLabel}>RESCUE PROGRESS</Text>
@@ -62,16 +71,17 @@ export function NearbyIncidentCard() {
           </View>
         </View>
       </BentoCard>
-    </>
+    </View>
   );
 }
 
 const styles = StyleSheet.create({
+  container: { marginBottom: 20 },
   sectionHeader: {
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'center',
-    marginBottom: 8,
+    marginBottom: 12,
   },
   sectionTitle: {
     fontFamily: THEME.font.monoBold,
@@ -79,51 +89,128 @@ const styles = StyleSheet.create({
     color: PALETTE.ink,
     letterSpacing: 1,
   },
-  sectionLink: { fontFamily: THEME.font.monoBold, fontSize: 10, color: PALETTE.teal },
-  heroCard: { padding: 20 },
+  sectionLink: { 
+    fontFamily: THEME.font.monoBold, 
+    fontSize: 11, 
+    color: PALETTE.coral,
+    letterSpacing: 0.5 
+  },
+  heroCard: { 
+    padding: 16,
+  },
   heroHeader: {
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'center',
-    marginBottom: 20,
-    borderBottomWidth: 1,
-    borderBottomColor: '#FFFFFF33',
-    paddingBottom: 12,
+    marginBottom: 16,
+    borderBottomWidth: 1.5,
+    borderBottomColor: PALETTE.ink, // Garis pembatas brutal menggunakan warna gelap utama
+    paddingBottom: 10,
   },
   liveTag: { flexDirection: 'row', alignItems: 'center' },
   liveDot: {
-    width: 8, height: 8, borderRadius: 4,
-    backgroundColor: PALETTE.coral, marginRight: 8,
+    width: 8, 
+    height: 8, 
+    borderRadius: 4,
+    backgroundColor: PALETTE.coral, 
+    marginRight: 6,
   },
-  liveText: { fontFamily: THEME.font.monoBold, fontSize: 10, color: '#FFFFFF', letterSpacing: 1 },
-  timerText: { fontFamily: THEME.font.monoBold, fontSize: 10, color: PALETTE.yellow },
-  heroBody: { flexDirection: 'row' },
+  liveText: { 
+    fontFamily: THEME.font.monoBold, 
+    fontSize: 11, 
+    color: PALETTE.ink, 
+    letterSpacing: 0.5 
+  },
+  timerText: { 
+    fontFamily: THEME.font.monoBold, 
+    fontSize: 11, 
+    color: PALETTE.ink,
+    backgroundColor: PALETTE.yellow, // Highlight kuning kontras tinggi untuk timer
+    paddingHorizontal: 6,
+    paddingVertical: 2,
+    borderRadius: 4,
+  },
+  heroBody: { flexDirection: 'row', alignItems: 'stretch' },
   heroImgContainer: {
-    width: 96, height: 96, borderRadius: 12,
-    overflow: 'hidden', borderWidth: 1,
-    borderColor: '#FFFFFF44', marginRight: 16,
+    width: 100, 
+    height: 100, 
+    borderRadius: 12,
+    overflow: 'hidden', 
+    borderWidth: 2,
+    borderColor: PALETTE.ink, 
+    marginRight: 14,
+    position: 'relative',
   },
   heroImg: { width: '100%', height: '100%' },
   camLabel: {
-    position: 'absolute', bottom: 0, left: 0, right: 0,
-    backgroundColor: 'rgba(0,0,0,0.7)', paddingVertical: 4, alignItems: 'center',
+    position: 'absolute', 
+    bottom: 0, 
+    left: 0, 
+    right: 0,
+    backgroundColor: PALETTE.ink, 
+    paddingVertical: 3, 
+    alignItems: 'center',
   },
-  camText: { fontFamily: THEME.font.monoBold, fontSize: 8, color: '#FFFFFF', letterSpacing: 1 },
+  camText: { 
+    fontFamily: THEME.font.monoBold, 
+    fontSize: 8, 
+    color: '#FFFFFF', 
+    letterSpacing: 1 
+  },
   heroInfo: { flex: 1, justifyContent: 'space-between' },
-  incidentId: { fontFamily: THEME.font.monoBold, fontSize: 9, color: PALETTE.gray, marginBottom: 4 },
+  incidentId: { 
+    fontFamily: THEME.font.monoBold, 
+    fontSize: 10, 
+    color: PALETTE.gray, 
+    marginBottom: 2 
+  },
   incidentTitle: {
-    fontFamily: THEME.font.bold, fontSize: 18,
-    color: '#FFFFFF', textTransform: 'uppercase', lineHeight: 22,
+    fontFamily: THEME.font.bold, 
+    fontSize: 18,
+    color: PALETTE.ink, 
+    textTransform: 'uppercase', 
+    lineHeight: 20,
   },
-  locRow: { flexDirection: 'row', alignItems: 'center', marginVertical: 8 },
+  locRow: { 
+    flexDirection: 'row', 
+    alignItems: 'center', 
+    marginTop: 4, 
+    marginBottom: 8 
+  },
   locText: {
-    fontFamily: THEME.font.monoBold, fontSize: 9,
-    color: PALETTE.teal, marginLeft: 6, letterSpacing: 0.5,
+    fontFamily: THEME.font.monoBold, 
+    fontSize: 10,
+    color: PALETTE.ink, 
+    marginLeft: 4, 
+    letterSpacing: 0.2,
   },
-  progressSection: { width: '100%', marginTop: 'auto' },
-  progressHeader: { flexDirection: 'row', justifyContent: 'space-between', marginBottom: 6 },
-  progressLabel: { fontFamily: THEME.font.monoBold, fontSize: 8, color: '#FFFFFF88', letterSpacing: 0.5 },
-  progressPct: { fontFamily: THEME.font.monoBold, fontSize: 8, color: PALETTE.coral },
-  progressTrack: { height: 6, backgroundColor: '#FFFFFF22', borderRadius: 3, overflow: 'hidden' },
-  progressFill: { height: '100%', backgroundColor: PALETTE.coral },
+  progressSection: { width: '100%' },
+  progressHeader: { 
+    flexDirection: 'row', 
+    justifyContent: 'space-between', 
+    marginBottom: 4 
+  },
+  progressLabel: { 
+    fontFamily: THEME.font.monoBold, 
+    fontSize: 9, 
+    color: PALETTE.gray, 
+    letterSpacing: 0.5 
+  },
+  progressPct: { 
+    fontFamily: THEME.font.monoBold, 
+    fontSize: 10, 
+    color: PALETTE.ink 
+  },
+  progressTrack: { 
+    height: 8, 
+    backgroundColor: PALETTE.paper, // Track bar menggunakan warna dasar kertas terang
+    borderRadius: 4, 
+    borderWidth: 1.5,
+    borderColor: PALETTE.ink,
+    overflow: 'hidden' 
+  },
+  progressFill: { 
+    height: '100%', 
+    backgroundColor: PALETTE.teal // Progress menggunakan warna teal kontras
+  },
 });
