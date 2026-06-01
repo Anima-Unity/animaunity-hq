@@ -52,8 +52,8 @@ type TabDef = {
 
 const TABS: TabDef[] = [
   { name: 'index',      label: 'RADAR', icon: 'grid-outline',          iconFocused: 'grid'          },
-  { name: 'my_reports', label: 'LOGS',  icon: 'document-text-outline', iconFocused: 'document-text' },
-  { name: 'my_pets',    label: 'PETS',  icon: 'paw-outline',           iconFocused: 'paw'           },
+  { name: 'my-reports', label: 'LOGS',  icon: 'document-text-outline', iconFocused: 'document-text' },
+  { name: 'my-pets',    label: 'PETS',  icon: 'paw-outline',           iconFocused: 'paw'           },
   { name: 'community',  label: 'COMM',  icon: 'radio-outline',         iconFocused: 'radio'         },
   { name: 'profile',    label: 'ME',    icon: 'person-outline',        iconFocused: 'person'        },
 ];
@@ -189,8 +189,8 @@ export default function TabLayout() {
         tabBar={(props) => <FloatingTabBar {...props} />}
       >
         <Tabs.Screen name="index" />
-        <Tabs.Screen name="my_reports" />
-        <Tabs.Screen name="my_pets" />
+        <Tabs.Screen name="my-reports" />
+        <Tabs.Screen name="my-pets" />
         <Tabs.Screen name="community" />
         <Tabs.Screen name="profile" />
       </Tabs>
