@@ -1,79 +1,30 @@
-import React, { useState } from 'react';
+import React from 'react';
 import { View, Text, StyleSheet, TouchableOpacity, KeyboardAvoidingView, Platform, ScrollView } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { router } from 'expo-router';
-import * as Haptics from 'expo-haptics';
 
 import { PALETTE } from '@/constants/Colors';
 import { THEME } from '@/constants/Theme';
 import { BentoCard, BrutalistInput, BrutalistModal } from '@/components/ui';
-import { useAuthStore } from '@/store/useAuthStore';
+import { useRegisterForm } from '../hooks/useRegisterForm';
 
 export default function RegisterForm() {
-  const [name, setName] = useState('');
-  const [email, setEmail] = useState('');
-  const [password, setPassword] = useState('');
-  const [passwordConfirm, setPasswordConfirm] = useState('');
-
-  const [modalVisible, setModalVisible] = useState(false);
-  const [modalConfig, setModalConfig] = useState({ 
-    title: '', 
-    message: '', 
-    type: 'error' as 'error' | 'warning' | 'success' | 'info',
-    onCloseAction: null as (() => void) | null 
-  });
-
-  const register = useAuthStore((state) => state.register);
-  const isLoading = useAuthStore((state) => state.isLoading);
-
-  const showModal = (
-    title: string, 
-    message: string, 
-    type: 'error' | 'warning' | 'success' | 'info' = 'error', 
-    onCloseAction: (() => void) | null = null
-  ) => {
-    setModalConfig({ title, message, type, onCloseAction });
-    setModalVisible(true);
-  };
-
-  const handleRegister = async () => {
-    if (isLoading) return;
-
-    if (!name.trim() || !email.trim() || !password || !passwordConfirm) {
-      Haptics.notificationAsync(Haptics.NotificationFeedbackType.Warning);
-      return showModal('SYSTEM HALTED', 'Semua form registrasi wajib diisi, Rekrut.', 'warning');
-    }
-
-    if (password !== passwordConfirm) {
-      Haptics.notificationAsync(Haptics.NotificationFeedbackType.Warning);
-      return showModal('SECURITY ALERT', 'Access Code dan konfirmasi tidak cocok.', 'error');
-    }
-
-    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
-
-    try {
-      const response = await register(name, email, password, passwordConfirm);
-      Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
-      
-      const successMessage = response?.message || 'Registration successful. Please check your email to verify your account.';
-      
-      showModal(
-        'REGISTRATION SUCCESS', 
-        successMessage, 
-        'success',
-        () => {
-          router.replace({
-            pathname: '/verify-email' as any,
-            params: { email: email }
-          });
-        }
-      );
-    } catch (error: any) {
-      Haptics.notificationAsync(Haptics.NotificationFeedbackType.Error);
-      const errorMessage = error?.message || (typeof error === 'string' ? error : 'Gagal terhubung ke Core Engine.');
-      showModal('REGISTRATION FAILED', errorMessage, 'error');
-    }
-  };
+  const {
+    name,
+    setName,
+    email,
+    setEmail,
+    password,
+    setPassword,
+    passwordConfirm,
+    setPasswordConfirm,
+    modalVisible,
+    modalConfig,
+    handleCloseModal,
+    isLoading,
+    handleRegister,
+    handleGoogleRegister,
+  } = useRegisterForm();
 
   return (
     <>
@@ -82,12 +33,7 @@ export default function RegisterForm() {
         title={modalConfig.title}
         message={modalConfig.message}
         type={modalConfig.type}
-        onClose={() => {
-          setModalVisible(false);
-          if (modalConfig.onCloseAction) {
-            modalConfig.onCloseAction();
-          }
-        }}
+        onClose={handleCloseModal}
       />
 
       <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : 'height'} style={{ flex: 1 }}>
@@ -174,7 +120,7 @@ export default function RegisterForm() {
           </View>
 
           <View style={{ marginBottom: 40 }}>
-            <BentoCard bg={PALETTE.card} shadowBg={PALETTE.purple} radius={20} onPress={() => console.log('Register with Google')} style={styles.actionBtnContent}>
+            <BentoCard bg={PALETTE.card} shadowBg={PALETTE.purple} radius={20} onPress={handleGoogleRegister} style={styles.actionBtnContent}>
               <Ionicons name="logo-google" size={20} color={PALETTE.ink} style={{ marginRight: 10 }} />
               <Text style={styles.oauthBtnText}>SIGN UP WITH GOOGLE</Text>
             </BentoCard>

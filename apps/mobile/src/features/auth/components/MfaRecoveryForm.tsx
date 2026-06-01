@@ -1,76 +1,25 @@
-import React, { useState } from 'react';
-import { View, Text, StyleSheet, TouchableOpacity, KeyboardAvoidingView, Platform, ScrollView, Alert } from 'react-native';
+import React from 'react';
+import { View, Text, StyleSheet, TouchableOpacity, KeyboardAvoidingView, Platform, ScrollView } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { router } from 'expo-router';
-import * as Haptics from 'expo-haptics';
 
 import { PALETTE } from '@/constants/Colors';
 import { THEME } from '@/constants/Theme';
 import { BentoCard, BrutalistInput, BrutalistModal } from '@/components/ui';
-import { useSecurityStore } from '@/store/useSecurityStore';
+import { useMfaRecoveryForm } from '../hooks/useMfaRecoveryForm';
 
 export default function MfaRecoveryForm() {
-  const [otpCode, setOtpCode] = useState('');
-  const [otpSent, setOtpSent] = useState(false);
-  
-  const [modalVisible, setModalVisible] = useState(false);
-  const [modalConfig, setModalConfig] = useState({ title: '', message: '', type: 'error' as any });
-
-  const requestMfaReset = useSecurityStore((state) => state.requestMfaReset);
-  const verifyMfaReset = useSecurityStore((state) => state.verifyMfaReset);
-  const isLoading = useSecurityStore((state) => state.isLoading);
-
-  const showModal = (title: string, message: string, type: any = 'error') => {
-    setModalConfig({ title, message, type });
-    setModalVisible(true);
-  };
-
-  const handleRequestOtp = async () => {
-    if (isLoading) return;
-    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
-
-    try {
-      await requestMfaReset();
-      Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
-      setOtpSent(true);
-    } catch (error: any) {
-      Haptics.notificationAsync(Haptics.NotificationFeedbackType.Error);
-      showModal('TRANSMISSION FAILED', error.message || "Gagal menghubungi mail server.", 'error');
-    }
-  };
-
-  const handleVerifyOtp = async () => {
-    if (isLoading) return;
-
-    if (!otpCode.trim() || otpCode.length < 6) {
-      Haptics.notificationAsync(Haptics.NotificationFeedbackType.Warning);
-      return showModal('SYSTEM HALTED', 'Masukkan 6-digit OTP dengan lengkap, Commander.', 'warning');
-    }
-
-    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Heavy);
-
-    try {
-      await verifyMfaReset(otpCode.trim());
-      Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
-      
-      Alert.alert(
-        'OVERRIDE SUCCESS 🔥',
-        'Gembok 2FA berhasil dihancurkan secara permanen. Sistem akan mengarahkan Anda kembali ke Gateway untuk mengambil token otorisasi baru.',
-        [
-          {
-            text: 'ACKNOWLEDGE',
-            onPress: () => {
-              router.back();
-            }
-          }
-        ]
-      );
-      
-    } catch (error: any) {
-      Haptics.notificationAsync(Haptics.NotificationFeedbackType.Error);
-      showModal('ACCESS DENIED', error.message || "Kode OTP tidak valid atau hangus.", 'error');
-    }
-  };
+  const {
+    otpCode,
+    otpSent,
+    modalVisible,
+    modalConfig,
+    handleCloseModal,
+    isLoading,
+    handleRequestOtp,
+    handleVerifyOtp,
+    handleOtpChange,
+  } = useMfaRecoveryForm();
 
   return (
     <>
@@ -79,7 +28,7 @@ export default function MfaRecoveryForm() {
         title={modalConfig.title}
         message={modalConfig.message}
         type={modalConfig.type}
-        onClose={() => setModalVisible(false)}
+        onClose={handleCloseModal}
       />
 
       <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : 'height'} style={{ flex: 1 }}>
@@ -144,7 +93,7 @@ export default function MfaRecoveryForm() {
                 keyboardType="number-pad"
                 maxLength={6}
                 value={otpCode}
-                onChangeText={(text: string) => setOtpCode(text.replace(/[^0-9]/g, ''))}
+                onChangeText={handleOtpChange}
                 editable={!isLoading}
               />
               

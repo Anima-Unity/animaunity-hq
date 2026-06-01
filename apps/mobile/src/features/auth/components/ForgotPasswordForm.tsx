@@ -1,73 +1,23 @@
-import React, { useState } from 'react';
+import React from 'react';
 import { View, Text, StyleSheet, TouchableOpacity, KeyboardAvoidingView, Platform, ScrollView } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { router } from 'expo-router';
-import * as Haptics from 'expo-haptics';
 
 import { PALETTE } from '@/constants/Colors';
 import { THEME } from '@/constants/Theme';
 import { BentoCard, BrutalistInput, BrutalistModal } from '@/components/ui';
-import { useSecurityStore } from '@/store/useSecurityStore';
+import { useForgotPasswordForm } from '../hooks/useForgotPasswordForm';
 
 export default function ForgotPasswordForm() {
-  const [email, setEmail] = useState('');
-  const [modalVisible, setModalVisible] = useState(false);
-  const [modalConfig, setModalConfig] = useState({
-    title: '',
-    message: '',
-    type: 'error' as 'error' | 'warning' | 'success' | 'info',
-    onCloseAction: null as (() => void) | null
-  });
-
-  const forgotPassword = useSecurityStore((state) => state.forgotPassword);
-  const isLoading = useSecurityStore((state) => state.isLoading); 
-
-  const showModal = (
-    title: string,
-    message: string,
-    type: 'error' | 'warning' | 'success' | 'info' = 'error',
-    onCloseAction: (() => void) | null = null
-  ) => {
-    setModalConfig({ title, message, type, onCloseAction });
-    setModalVisible(true);
-  };
-
-  const handleRequestReset = async () => {
-    if (isLoading) return;
-
-    if (!email.trim()) {
-      Haptics.notificationAsync(Haptics.NotificationFeedbackType.Warning);
-      return showModal('SYSTEM HALTED', 'Masukkan EMAIL ID terminal Anda, Commander.', 'warning');
-    }
-
-    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
-
-    try {
-      let successMessage = 'Transmisi pemulihan berhasil dikirim.';
-      
-      if (forgotPassword) {
-        const response = await forgotPassword(email.trim());
-        successMessage = response?.data?.message || successMessage;
-      } else {
-        console.warn('Fungsi forgotPassword belum diimplementasikan di store');
-      }
-      
-      Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
-      
-      showModal(
-        'SIGNAL TRANSMITTED',
-        successMessage,
-        'success',
-        () => {
-          router.push('/reset-password');
-        }
-      );
-    } catch (error: any) {
-      Haptics.notificationAsync(Haptics.NotificationFeedbackType.Error);
-      const errorMessage = error?.response?.data?.message || error?.message || 'Gagal mengirimkan transmisi pemulihan.';
-      showModal('TRANSMISSION FAILED', errorMessage, 'error');
-    }
-  };
+  const {
+    email,
+    setEmail,
+    modalVisible,
+    modalConfig,
+    handleCloseModal,
+    isLoading,
+    handleRequestReset,
+  } = useForgotPasswordForm();
 
   return (
     <>
@@ -76,10 +26,7 @@ export default function ForgotPasswordForm() {
         title={modalConfig.title}
         message={modalConfig.message}
         type={modalConfig.type}
-        onClose={() => {
-          setModalVisible(false);
-          if (modalConfig.onCloseAction) modalConfig.onCloseAction();
-        }}
+        onClose={handleCloseModal}
       />
 
       <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : 'height'} style={{ flex: 1 }}>
