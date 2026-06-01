@@ -214,7 +214,7 @@ const styles = StyleSheet.create({
   // --- SECTION TITLE ---
   sectionHeader: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 20, paddingLeft: 2 },
   sectionTitle: { fontFamily: THEME.font.monoBold, color: PALETTE.ink, fontSize: 11, letterSpacing: 1 },
-  liveIndicator: { flexDirection: 'row', alignItems: 'center', borderHeight: 1, borderWidth: 1, borderColor: PALETTE.ink, backgroundColor: PALETTE.card, paddingHorizontal: 8, paddingVertical: 4, borderRadius: 6 },
+  liveIndicator: { flexDirection: 'row', alignItems: 'center', borderWidth: 1, borderColor: PALETTE.ink, backgroundColor: PALETTE.card, paddingHorizontal: 8, paddingVertical: 4, borderRadius: 6 },
   liveDot: { width: 6, height: 6, borderRadius: 3, backgroundColor: PALETTE.green, marginRight: 6 },
   liveText: { fontFamily: THEME.font.monoBold, fontSize: 8, color: PALETTE.ink, letterSpacing: 0.5 },
 

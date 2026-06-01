@@ -1,7 +1,7 @@
 import { StyleProp } from "react-native";
 import React from 'react';
 import { View, StyleSheet, ViewStyle, TouchableOpacity } from 'react-native';
-import * as Haptics from 'expo-haptics'; // <-- 1. Import Haptics
+import * as Haptics from 'expo-haptics';
 import { PALETTE } from '@/constants/Colors';
 import { THEME } from '@/constants/Theme';
 
@@ -23,14 +23,20 @@ export default function BentoCard({
   onPress,
 }: BentoCardProps) {
   
-  // 2. Bikin fungsi interceptor buat nangkep pencetan user
   const handlePress = () => {
     if (onPress) {
-      // Kasih getaran 'Light' (kayak mencet tombol keyboard mekanik)
       Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
-      onPress(); // Baru jalanin fungsi aslinya (misal pindah halaman)
+      onPress();
     }
   };
+
+  // Memastikan children disaring dari string kosong/karakter liar sebelum dirender
+  const cleanChildren = React.Children.map(children, child => {
+    if (typeof child === 'string' && child.trim() === '') {
+      return null;
+    }
+    return child;
+  });
 
   const content = (
     <View style={styles.container}>
@@ -50,12 +56,11 @@ export default function BentoCard({
           { backgroundColor: bg, borderRadius: radius, borderWidth: THEME.border.width, borderColor: PALETTE.ink }
         ]}
       >
-        {children}
+        {cleanChildren}
       </View>
     </View>
   );
 
-  // 3. Pakai handlePress di sini
   if (onPress) {
     return (
       <TouchableOpacity activeOpacity={0.9} onPress={handlePress}>
