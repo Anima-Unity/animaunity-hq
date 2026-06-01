@@ -72,9 +72,10 @@ export default function RegisterScreen() {
         'success',
         () => {
           router.replace({
-            pathname: '/(auth)/verify-email',
-            params: { email: email }
-         });
+  pathname: '/verify-email' as any, // Mencegah strict check dari skema types .expo yang belum ter-refresh
+  params: { email: email }
+});
+
         }
       );
     } catch (error: any) {

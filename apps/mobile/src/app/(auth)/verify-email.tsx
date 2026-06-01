@@ -29,7 +29,7 @@ export default function VerifyEmailScreen() {
   const resendEmailVerification = useAuthStore((state) => state.resendEmailVerification);
 
   useEffect(() => {
-    let timer: NodeJS.Timeout;
+    let timer: any;
     if (countdown > 0 && !isVerified) {
       timer = setInterval(() => {
         setCountdown((prev) => prev - 1);
@@ -167,7 +167,8 @@ export default function VerifyEmailScreen() {
                 shadowBg={PALETTE.ink} 
                 radius={20} 
                 onPress={handleResendEmail} 
-                style={[styles.actionBtnContent, countdown > 0 && { opacity: 0.7 }]}
+                style={StyleSheet.flatten([styles.actionBtnContent, countdown > 0 && { opacity: 0.7 }])}
+
               >
                 <Text style={[styles.actionBtnText, countdown > 0 && { color: PALETTE.paper }]}>
                   {isResending 

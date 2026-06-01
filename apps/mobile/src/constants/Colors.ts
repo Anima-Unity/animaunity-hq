@@ -4,7 +4,7 @@ import { Platform } from 'react-native';
  * ANIMA UNITY - NEO-BRUTALIST COLOR PALETTE
  * Centralized source of truth untuk konsistensi warna.
  */
-export const PALETTE = {
+const BASE_PALETTE = {
   paper: '#FFF8F0',     // Warm Paper White
   ink: '#1A1A2E',       // Deep Navy/Black
   gray: '#9CA3AF',      // Muted Gray
@@ -16,6 +16,13 @@ export const PALETTE = {
   green: '#06D6A0',     // Pets / Success
   teal: '#118AB2',      // Radar / Analytics
   purple: '#9D4EDD',    // Profile / Level
+};
+
+// Gabungkan nilai default asli dengan properti alias untuk backward compatibility komponen lama
+export const PALETTE = {
+  ...BASE_PALETTE,
+  card: '#FFFFFF',          // Mengambil otomatis warna kustom default kustom Anda (PALETTE.white)
+  red: BASE_PALETTE.coral,  // Mengarahkan panggilan .red ke warna koral brutalist '#EF476F'
 };
 
 export const Colors = {

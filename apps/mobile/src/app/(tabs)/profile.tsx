@@ -145,7 +145,18 @@ export default function ProfileScreen() {
     }
   };
 
-  const displayData = currentUserProfile || user;
+  // 🔥 Perbaikan di sini: Lakukan casting menggunakan Type Intersection secara aman agar properti profil opsional dapat dibaca statis
+  const displayData = (currentUserProfile || user) as (typeof user & {
+    bio?: string | null;
+    phone?: string | null;
+    gender?: string | null;
+    date_of_birth?: string | null;
+    city?: string | null;
+    country?: string | null;
+    created_at?: string | null;
+    email_verified_at?: string | null;
+  });
+
   const avatarUri = resolveAvatarUri(displayData);
   const hasRealAvatar = !!displayData?.avatar_url && displayData.avatar_url.trim() !== '';
 

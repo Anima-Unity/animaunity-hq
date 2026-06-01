@@ -52,7 +52,7 @@ export default function MfaDisableScreen() {
 
       setTimeout(() => {
         setModalVisible(false);
-        router.replace('/(tabs)/profile'); 
+        router.replace('/profile');
       }, 2000);
 
     } catch (error: any) {

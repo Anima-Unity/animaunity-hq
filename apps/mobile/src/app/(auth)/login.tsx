@@ -303,7 +303,7 @@ export default function LoginScreen() {
           {/* FOOTER */}
           <View style={styles.footerSection}>
             <Text style={styles.footerText}>NEW TO THE NETWORK?</Text>
-            <TouchableOpacity style={styles.toggleBtn} onPress={() => router.push('/register')} disabled={isLoading}>
+            <TouchableOpacity style={styles.toggleBtn} onPress={() => router.push({ pathname: '/register' })} disabled={isLoading}>
               <Text style={styles.toggleBtnText}>REGISTER HERE</Text>
               <View style={[styles.squiggle, { backgroundColor: PALETTE.coral }]} />
             </TouchableOpacity>

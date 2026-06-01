@@ -39,7 +39,12 @@ export const THEME = {
     bold: 'SpaceGrotesk-Bold',
     mono: 'SpaceMono-Regular',
     monoBold: 'SpaceMono-Bold',
+    
+    // Tambahkan alias ini di bawahnya (Jangan ubah nilai default di atas):
+    regular: 'SpaceGrotesk-Bold', // Jika komponen lama butuh sans standar, atau arahkan ke undefined jika ingin menggunakan font bawaan sistem
+    monoRegular: 'SpaceMono-Regular', // Dipetakan langsung ke SpaceMono-Regular asli Anda
   },
+
 };
 
 export type ThemeType = typeof THEME;
