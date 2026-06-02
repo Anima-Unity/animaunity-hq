@@ -1,5 +1,5 @@
-import React, { useState, useEffect } from 'react';
-import { View, Text, StyleSheet, TouchableOpacity, ScrollView } from 'react-native';
+import React, { useState, useEffect, useRef } from 'react';
+import { View, Text, StyleSheet, ScrollView, Pressable, Animated, Platform } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
 import { router, useLocalSearchParams } from 'expo-router';
@@ -7,7 +7,8 @@ import * as Haptics from 'expo-haptics';
 
 import { PALETTE } from '@/constants/Colors';
 import { THEME } from '@/constants/Theme';
-import { BentoCard, BrutalistInput, BrutalistModal } from '@/components/ui';
+import { BentoCard, BrutalistModal } from '@/components/ui';
+import { useThemeColor } from '@/hooks/useThemeColor';
 import { useAuthStore } from '@/store/useAuthStore';
 import { api } from '@/services/api/client';
 
@@ -26,6 +27,32 @@ export default function VerifyEmailScreen() {
   });
 
   const resendEmailVerification = useAuthStore((state) => state.resendEmailVerification);
+
+  // Dynamic system style hooks for light/dark responsive UI
+  const textColor = useThemeColor({}, 'text');
+  const cardBg = useThemeColor({}, 'card');
+  const borderColor = useThemeColor({}, 'border');
+  const backgroundBg = useThemeColor({}, 'background');
+  
+  const successColor = useThemeColor({}, 'success');     // Green
+  const primaryColor = useThemeColor({}, 'primary');     // Yellow
+  const infoColor = useThemeColor({}, 'info');           // Purple
+  const accentColor = useThemeColor({}, 'accent');       // Coral
+
+  const subtleBgSuccess = useThemeColor({}, 'subtleBgSuccess');
+  const subtleBgPrimary = useThemeColor({}, 'subtleBgPrimary');
+
+  // Mechanical Pop Micro-interaction Physics
+  const actionBtnAnim = useRef(new Animated.Value(0)).current;
+
+  const createPressAnimation = (toValue: number) => {
+    return Animated.spring(actionBtnAnim, {
+      toValue,
+      useNativeDriver: true,
+      tension: THEME.animation.spring.tension,
+      friction: THEME.animation.spring.friction,
+    });
+  };
 
   useEffect(() => {
     let timer: any;
@@ -73,18 +100,18 @@ export default function VerifyEmailScreen() {
     try {
       await resendEmailVerification(email as string);
       Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
-      showModal('EMAIL DISPATCHED', 'Tautan verifikasi baru telah dikirim ke email Anda.', 'success');
+      showModal('Email Dispatched', 'A new verification link has been sent to your email address.', 'success');
       setCountdown(60);
     } catch (error: any) {
       Haptics.notificationAsync(Haptics.NotificationFeedbackType.Error);
-      showModal('SYSTEM ERROR', error?.message || 'Gagal mengirim ulang email.', 'error');
+      showModal('System Error', error?.message || 'Failed to resend verification email.', 'error');
     } finally {
       setIsResending(false);
     }
   };
 
   return (
-    <SafeAreaView style={styles.container}>
+    <SafeAreaView style={styles.container} edges={['top', 'left', 'right']}>
       <BrutalistModal
         visible={modalVisible}
         title={modalConfig.title}
@@ -96,101 +123,114 @@ export default function VerifyEmailScreen() {
       <ScrollView contentContainerStyle={styles.scrollContent} showsVerticalScrollIndicator={false}>
         
         {isVerified ? (
+          /* ================= STATE: SUCCESS VERIFIED ================= */
           <View style={styles.fadeContainer}>
             <View style={styles.brandSection}>
-              <View style={{ marginBottom: 24, width: 120, height: 120 }}>
-                <BentoCard bg={PALETTE.green} shadowBg={PALETTE.ink} radius={32} style={styles.logoBox}>
-                  <Ionicons name="shield-checkmark" size={64} color={PALETTE.ink} />
+              <View style={styles.logoFrame}>
+                <BentoCard bg={subtleBgSuccess} shadowBg={borderColor} radius={24} style={[styles.logoBox, { borderColor: borderColor, borderWidth: THEME.border.width }]}>
+                  <Ionicons name="shield-checkmark" size={54} color={successColor} />
                 </BentoCard>
               </View>
-              <View style={[styles.sysTag, { transform: [{ rotate: '2deg' }], backgroundColor: PALETTE.green }]}>
-                <Text style={styles.sysTagText}>NETWORK SECURED // ONLINE</Text>
+              <View style={[styles.sysTag, { backgroundColor: cardBg, borderColor: borderColor, borderWidth: 1.5 }]}>
+                <Text style={[styles.sysTagText, { color: textColor }]}>IDENTITY CONFIRMED</Text>
               </View>
             </View>
 
             <View style={styles.titleSection}>
-              <Text style={styles.headerTitle}>ACCESS GRANTED</Text>
-              <Text style={styles.messageText}>
-                Identitas operator <Text style={styles.highlightText}>{email}</Text> berhasil diverifikasi oleh Core Engine. Akun Anda kini aktif penuh dalam jaringan.
+              <Text style={[styles.headerTitle, { color: textColor }]}>Account Verified!</Text>
+              <Text style={[styles.messageText, { color: textColor }]}>
+                Your rescuer profile <Text style={[styles.highlightText, { color: successColor }]}>{email}</Text> has been successfully verified. You are now ready to join active operations.
               </Text>
             </View>
 
-            <View style={styles.logBox}>
-              <Text style={styles.logTitle}>// CREDENTIAL LOGS:</Text>
-              <Text style={styles.logText}>&gt; STATUS: IDENTITY_CONFIRMED</Text>
-              <Text style={styles.logText}>&gt; NODE  : SYSTEM_VERIFIED_OK</Text>
-              <Text style={styles.logText}>&gt; SCOPE : RESCUER_LEVEL_1</Text>
-            </View>
-
-            <View style={{ marginBottom: 16 }}>
-              <BentoCard 
-                bg={PALETTE.green} 
-                shadowBg={PALETTE.ink} 
-                radius={20} 
+            <Animated.View style={[styles.btnWrapper, { transform: [{ translateX: actionBtnAnim }, { translateY: actionBtnAnim }] }]}>
+              <Pressable
+                onPressIn={() => createPressAnimation(THEME.shadow.offset / 2).start()}
+                onPressOut={() => createPressAnimation(0).start()}
                 onPress={() => {
                   Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Heavy);
-                  router.replace('/(auth)/login');
-                }} 
-                style={styles.actionBtnContent}
+                  router.replace('/login');
+                }}
+                style={styles.pressableContainer}
               >
-                <Text style={styles.actionBtnText}>ENTER CORE SYSTEM</Text>
-                <Ionicons name="log-in" size={24} color={PALETTE.ink} />
-              </BentoCard>
-            </View>
+                <BentoCard 
+                  bg={successColor} 
+                  shadowBg={borderColor} 
+                  radius={THEME.border.smallRadius} 
+                  style={{ width: '100%', borderColor: borderColor, borderWidth: THEME.border.width }}
+                >
+                  <View style={styles.actionBtnContent}>
+                    <Text style={[styles.actionBtnText, { color: cardBg }]}>LAUNCH APPLICATION</Text>
+                    <Ionicons name="log-in" size={18} color={cardBg} />
+                  </View>
+                </BentoCard>
+              </Pressable>
+            </Animated.View>
           </View>
         ) : (
+          /* ================= STATE: AWAITING VERIFICATION ================= */
           <View style={styles.fadeContainer}>
             <View style={styles.brandSection}>
-              <View style={{ marginBottom: 24, width: 120, height: 120 }}>
-                <BentoCard bg={PALETTE.yellow} shadowBg={PALETTE.ink} radius={32} style={styles.logoBox}>
-                  <Ionicons name="mail-unread" size={56} color={PALETTE.ink} />
+              <View style={styles.logoFrame}>
+                <BentoCard bg={subtleBgPrimary} shadowBg={borderColor} radius={24} style={[styles.logoBox, { borderColor: borderColor, borderWidth: THEME.border.width }]}>
+                  <Ionicons name="mail-unread" size={50} color={primaryColor} />
                 </BentoCard>
               </View>
-              <View style={[styles.sysTag, { transform: [{ rotate: '-3deg' }], backgroundColor: PALETTE.ink }]}>
-                {/* 🔥 WARNA TEKS DIPERBAIKI MENJADI KUNING KONTRAS */}
-                <Text style={[styles.sysTagText, { color: PALETTE.yellow }]}>AWAITING VERIFICATION</Text>
+              <View style={[styles.sysTag, { backgroundColor: cardBg, borderColor: borderColor, borderWidth: 1.5 }]}>
+                <Text style={[styles.sysTagText, { color: textColor }]}>PENDING VERIFICATION</Text>
               </View>
             </View>
 
             <View style={styles.titleSection}>
-              <Text style={styles.headerTitle}>CHECK YOUR INBOX</Text>
-              <Text style={styles.messageText}>
-                Tautan verifikasi telah dikirimkan ke <Text style={styles.highlightText}>{email || 'email Anda'}</Text>. 
-                Silakan periksa folder Inbox atau Spam untuk mengaktifkan akun Anda.
+              <Text style={[styles.headerTitle, { color: textColor }]}>Verify Your Email</Text>
+              <Text style={[styles.messageText, { color: textColor }]}>
+                We sent a secure verification link to <Text style={[styles.highlightText, { color: textColor }]}>{email || 'your email address'}</Text>. Please tap the link inside to activate your portal.
               </Text>
             </View>
 
-            <View style={{ marginBottom: 24 }}>
-              <BentoCard 
-                bg={countdown > 0 ? PALETTE.gray : PALETTE.purple} 
-                shadowBg={PALETTE.ink} 
-                radius={20} 
-                onPress={handleResendEmail} 
-                style={StyleSheet.flatten([styles.actionBtnContent, countdown > 0 && { opacity: 0.7 }])}
-
+            <Animated.View style={[styles.btnWrapper, { transform: [{ translateX: actionBtnAnim }, { translateY: actionBtnAnim }] }]}>
+              <Pressable
+                onPressIn={() => countdown === 0 && createPressAnimation(THEME.shadow.offset / 2).start()}
+                onPressOut={() => countdown === 0 && createPressAnimation(0).start()}
+                onPress={handleResendEmail}
+                disabled={countdown > 0 || isResending}
+                style={styles.pressableContainer}
               >
-                <Text style={[styles.actionBtnText, countdown > 0 && { color: PALETTE.paper }]}>
-                  {isResending 
-                    ? 'SENDING...' 
-                    : countdown > 0 
-                      ? `RESEND EMAIL (${countdown}s)` 
-                      : 'RESEND EMAIL'}
-                </Text>
-                {countdown === 0 && !isResending && (
-                  <Ionicons name="refresh" size={24} color={PALETTE.ink} />
-                )}
-              </BentoCard>
-            </View>
+                <BentoCard 
+                  bg={countdown > 0 ? backgroundBg : infoColor} 
+                  shadowBg={borderColor} 
+                  radius={THEME.border.smallRadius} 
+                  style={StyleSheet.flatten([
+                    { width: '100%', borderColor: borderColor, borderWidth: THEME.border.width },
+                    countdown > 0 && { opacity: 0.6 }
+                  ])}
+                >
+                  <View style={styles.actionBtnContent}>
+                    <Text style={[styles.actionBtnText, { color: countdown > 0 ? textColor : PALETTE.white }]}>
+                      {isResending 
+                        ? 'SENDING...' 
+                        : countdown > 0 
+                          ? `RESEND EMAIL (${countdown}s)` 
+                          : 'RESEND LINK'}
+                    </Text>
+                    {countdown === 0 && !isResending && (
+                      <Ionicons name="refresh" size={16} color={PALETTE.white} />
+                    )}
+                  </View>
+                </BentoCard>
+              </Pressable>
+            </Animated.View>
 
+            {/* ================= AUXILIARY EXIT ROUTE ================= */}
             <View style={styles.footerSection}>
-              <Text style={styles.footerText}>ALREADY VERIFIED?</Text>
-              <TouchableOpacity 
-                style={styles.toggleBtn} 
-                onPress={() => router.replace('/(auth)/login')}
+              <Text style={[styles.footerText, { color: textColor }]}>ALREADY VERIFIED?</Text>
+              <Pressable 
+                style={({ pressed }) => [styles.toggleBtn, pressed && styles.linkPressed]} 
+                onPress={() => router.replace('/login')}
               >
-                <Text style={styles.toggleBtnText}>RETURN TO LOGIN</Text>
-                <View style={[styles.squiggle, { backgroundColor: PALETTE.yellow }]} />
-              </TouchableOpacity>
+                <Text style={[styles.toggleBtnText, { color: textColor }]}>Return to Sign In</Text>
+                <View style={[styles.squiggle, { backgroundColor: primaryColor }]} />
+              </Pressable>
             </View>
           </View>
         )}
@@ -199,26 +239,38 @@ export default function VerifyEmailScreen() {
   );
 }
 
+// ─────────────────────────────────────────────────────────────────────────────
+// STYLES
+// ─────────────────────────────────────────────────────────────────────────────
 const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: PALETTE.paper },
-  scrollContent: { flexGrow: 1, paddingHorizontal: 24, paddingTop: 60, paddingBottom: 40, justifyContent: 'center' },
-  fadeContainer: { width: '100%' },
-  brandSection: { alignItems: 'center', marginBottom: 40, position: 'relative' },
-  logoBox: { width: '100%', height: '100%', justifyContent: 'center', alignItems: 'center' },
-  sysTag: { position: 'absolute', bottom: -10, paddingHorizontal: 12, paddingVertical: 6, borderRadius: 8, borderWidth: 2.5, borderColor: PALETTE.ink },
-  sysTagText: { color: PALETTE.ink, fontFamily: THEME.font.monoBold, fontSize: 10, letterSpacing: 1 },
-  titleSection: { marginBottom: 40, alignItems: 'center' },
-  headerTitle: { fontFamily: THEME.font.bold, fontSize: 36, color: PALETTE.ink, letterSpacing: -1, marginBottom: 16, textAlign: 'center', lineHeight: 40 },
-  messageText: { fontFamily: THEME.font.regular, fontSize: 16, color: PALETTE.gray, textAlign: 'center', lineHeight: 24 },
-  highlightText: { fontFamily: THEME.font.bold, color: PALETTE.ink },
-  actionBtnContent: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', paddingVertical: 18 },
-  actionBtnText: { fontFamily: THEME.font.bold, fontSize: 16, color: PALETTE.ink, letterSpacing: 1, marginRight: 12 },
-  footerSection: { alignItems: 'center', marginTop: 'auto', paddingTop: 40 },
-  footerText: { fontFamily: THEME.font.monoBold, fontSize: 12, color: PALETTE.gray, marginBottom: 8 },
-  toggleBtn: { position: 'relative', paddingVertical: 4 },
-  toggleBtnText: { fontFamily: THEME.font.bold, fontSize: 16, color: PALETTE.ink, letterSpacing: 0.5 },
-  squiggle: { position: 'absolute', bottom: 0, left: 0, width: '100%', height: 4, borderRadius: 2, transform: [{ rotate: '-2deg' }] },
-  logBox: { backgroundColor: PALETTE.ink, padding: 16, borderRadius: 12, borderLeftWidth: 5, borderLeftColor: PALETTE.green, marginBottom: 32, width: '100%' },
-  logTitle: { fontFamily: THEME.font.monoBold, color: PALETTE.green, fontSize: 12, marginBottom: 8, letterSpacing: 1 },
-  logText: { fontFamily: THEME.font.mono, color: PALETTE.paper, fontSize: 11, lineHeight: 18, letterSpacing: 0.5 }
+  container:        { flex: 1 },
+  scrollContent:    { flexGrow: 1, paddingHorizontal: THEME.spacing.xl, paddingTop: 60, paddingBottom: 40, justifyContent: 'center' },
+  fadeContainer:    { width: '100%' },
+  
+  // --- BRANDING SECTION ---
+  brandSection:     { alignItems: 'center', marginBottom: 36, position: 'relative' },
+  logoFrame:        { width: 96, height: 96, overflow: 'visible' },
+  logoBox:          { width: '100%', height: '100%', justifyContent: 'center', alignItems: 'center' },
+  sysTag:           { position: 'absolute', bottom: -12, paddingHorizontal: 12, paddingVertical: 4, borderRadius: 6 },
+  sysTagText:       { fontFamily: THEME.font.monoBold, fontSize: 8, letterSpacing: 0.5 },
+  
+  // --- TITLES & HEADERS ---
+  titleSection:     { marginBottom: THEME.spacing.xl, alignItems: 'center' },
+  headerTitle:      { fontFamily: THEME.font.bold, fontSize: 34, letterSpacing: -0.8, marginBottom: 12, textAlign: 'center', lineHeight: 38 },
+  messageText:      { fontFamily: THEME.font.regular, fontSize: 14, textAlign: 'center', lineHeight: 22, opacity: 0.6 },
+  highlightText:    { fontFamily: THEME.font.bold },
+  
+  // --- BUTTON GRID COMPOSITION ---
+  btnWrapper:       { width: '100%', marginBottom: THEME.spacing.md },
+  pressableContainer: { width: '100%', overflow: 'visible' },
+  actionBtnContent: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', paddingVertical: THEME.spacing.md },
+  actionBtnText:    { fontFamily: THEME.font.bold, fontSize: 14, letterSpacing: 0.5, marginRight: 8 },
+  
+  // --- AUXILIARY LINK DIRECTORY ---
+  footerSection:    { alignItems: 'center', marginTop: THEME.spacing.lg, paddingTop: 20 },
+  footerText:       { fontFamily: THEME.font.bold, fontSize: 11, opacity: 0.4, letterSpacing: 0.5, marginBottom: 4 },
+  toggleBtn:        { position: 'relative', paddingVertical: 4, paddingHorizontal: 6 },
+  toggleBtnText:    { fontFamily: THEME.font.bold, fontSize: 15, letterSpacing: -0.1 },
+  squiggle:         { position: 'absolute', bottom: 2, left: 0, right: 0, height: 3, borderRadius: 2, opacity: 0.8 },
+  linkPressed:      { opacity: 0.65 }
 });
