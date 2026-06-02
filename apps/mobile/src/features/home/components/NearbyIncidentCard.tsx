@@ -1,47 +1,67 @@
 import React from 'react';
-import { View, Text, Image, StyleSheet } from 'react-native';
+import { View, Text, Image, StyleSheet, Pressable } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
+import * as Haptics from 'expo-haptics';
+
 import { PALETTE } from '@/constants/Colors';
 import { THEME } from '@/constants/Theme';
 import { BentoCard } from '@/components/ui';
+import { useThemeColor } from '@/hooks/useThemeColor';
 
 export function NearbyIncidentCard() {
+  // Extract automated, dynamic design tokens for light/dark theme harmony
+  const textColor = useThemeColor({}, 'text');
+  const cardBg = useThemeColor({}, 'card');
+  const borderColor = useThemeColor({}, 'border');
+  const paperBg = useThemeColor({}, 'background');
+  
+  const accentColor = useThemeColor({}, 'accent');       // Coral
+  const primaryColor = useThemeColor({}, 'primary');     // Yellow
+  const secondaryColor = useThemeColor({}, 'secondary'); // Teal
+
   return (
     <View style={styles.container}>
-      {/* Header Seksi */}
+      {/* ================= SECTION HEADER ================= */}
       <View style={styles.sectionHeader}>
-        <Text style={styles.sectionTitle}>NEARBY_INCIDENT</Text>
-        <Text style={styles.sectionLink}>[ MONITOR ]</Text>
+        <Text style={[styles.sectionTitle, { color: textColor }]}>NEARBY INCIDENTS</Text>
+        <Pressable style={({ pressed }) => pressed && styles.linkPressed}>
+          <Text style={[styles.sectionLink, { color: accentColor }]}>[ Live Map ]</Text>
+        </Pressable>
       </View>
 
-      {/* Hero Card diubah menjadi Light Theme (bg: PALETTE.card) */}
+      {/* ================= HERO INCIDENT LIVE CARD ================= */}
       <BentoCard
-        bg={PALETTE.card}
-        shadowBg={PALETTE.teal}
-        radius={24}
-        onPress={() => console.log('Monitor Active Incident')}
-        style={styles.heroCard}
+        bg={cardBg}
+        shadowBg={borderColor}
+        radius={THEME.border.radius}
+        onPress={() => {
+          Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+          console.log('Monitor Active Incident');
+        }}
+        style={{ borderColor: borderColor, borderWidth: THEME.border.width, padding: THEME.spacing.md }}
       >
         {/* Header Bar internal kartu */}
         <View style={styles.heroHeader}>
           <View style={styles.liveTag}>
-            <View style={styles.liveDot} />
-            <Text style={styles.liveText}>IN_PROGRESS</Text>
+            <View style={[styles.liveDot, { backgroundColor: accentColor }]} />
+            <Text style={[styles.liveText, { color: textColor }]}>Active Rescue</Text>
           </View>
-          <Text style={styles.timerText}>T-MINUS 00:12:45</Text>
+          <Text style={[styles.timerText, { backgroundColor: primaryColor, color: PALETTE.ink }]}>
+            T-MINUS 00:12:45
+          </Text>
         </View>
 
         {/* Konten Utama */}
         <View style={styles.heroBody}>
           {/* Kontainer Gambar Kamera Pemantau */}
-          <View style={styles.heroImgContainer}>
+          <View style={[styles.heroImgContainer, { borderColor: borderColor }]}>
             <Image
               source={{
                 uri: 'https://images.unsplash.com/photo-1514888286974-6c03e2ca1dba?ixlib=rb-4.0.3&auto=format&fit=crop&w=200&q=80',
               }}
               style={styles.heroImg}
             />
-            <View style={styles.camLabel}>
+            <View style={[styles.camLabel, { backgroundColor: borderColor }]}>
               <Text style={styles.camText}>CAM_04</Text>
             </View>
           </View>
@@ -49,23 +69,25 @@ export function NearbyIncidentCard() {
           {/* Informasi Detail Insiden */}
           <View style={styles.heroInfo}>
             <View>
-              <Text style={styles.incidentId}>#INC-9902</Text>
-              <Text style={styles.incidentTitle}>CAT_TRAPPED</Text>
+              <Text style={[styles.incidentId, { color: textColor }]}>#INC-9902</Text>
+              <Text style={[styles.incidentTitle, { color: textColor }]} numberOfLines={1}>
+                Feline Trapped in High-Rise
+              </Text>
               
               <View style={styles.locRow}>
-                <Ionicons name="location-sharp" size={12} color={PALETTE.ink} />
-                <Text style={styles.locText}>BEKASI BARAT · 2.4KM</Text>
+                <Ionicons name="location" size={12} color={textColor} style={styles.metaIconOpacity} />
+                <Text style={[styles.locText, { color: textColor }]}>WEST BEKASI · 2.4 KM</Text>
               </View>
             </View>
 
             {/* Indikator Progress Penyelamatan */}
             <View style={styles.progressSection}>
               <View style={styles.progressHeader}>
-                <Text style={styles.progressLabel}>RESCUE PROGRESS</Text>
-                <Text style={styles.progressPct}>65%</Text>
+                <Text style={[styles.progressLabel, { color: textColor }]}>RESCUE PROGRESS</Text>
+                <Text style={[styles.progressPct, { color: textColor }]}>65%</Text>
               </View>
-              <View style={styles.progressTrack}>
-                <View style={[styles.progressFill, { width: '65%' }]} />
+              <View style={[styles.progressTrack, { backgroundColor: paperBg, borderColor: borderColor }]}>
+                <View style={[styles.progressFill, { width: '65%', backgroundColor: secondaryColor }]} />
               </View>
             </View>
           </View>
@@ -75,70 +97,70 @@ export function NearbyIncidentCard() {
   );
 }
 
+// ─────────────────────────────────────────────────────────────────────────────
+// STYLES
+// ─────────────────────────────────────────────────────────────────────────────
 const styles = StyleSheet.create({
-  container: { marginBottom: 20 },
+  container: { 
+    marginBottom: THEME.spacing.lg,
+    width: '100%' 
+  },
   sectionHeader: {
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'center',
-    marginBottom: 12,
+    marginBottom: THEME.spacing.sm,
+    paddingLeft: 2,
   },
   sectionTitle: {
-    fontFamily: THEME.font.monoBold,
+    fontFamily: THEME.font.bold,
     fontSize: 12,
-    color: PALETTE.ink,
-    letterSpacing: 1,
+    letterSpacing: 0.5,
+    opacity: 0.6,
   },
   sectionLink: { 
     fontFamily: THEME.font.monoBold, 
-    fontSize: 11, 
-    color: PALETTE.coral,
-    letterSpacing: 0.5 
+    fontSize: 10, 
+    letterSpacing: 0.2 
   },
-  heroCard: { 
-    padding: 16,
-  },
+  linkPressed: { opacity: 0.6 },
   heroHeader: {
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'center',
-    marginBottom: 16,
-    borderBottomWidth: 1.5,
-    borderBottomColor: PALETTE.ink, // Garis pembatas brutal menggunakan warna gelap utama
-    paddingBottom: 10,
+    marginBottom: THEME.spacing.md,
+    borderBottomWidth: 1,
+    // Menggunakan pemisah tipis berbasis opasitas halus menggantikan garis hitam pekat kaku
+    borderBottomColor: 'rgba(156, 163, 175, 0.08)', 
+    paddingBottom: THEME.spacing.sm,
   },
   liveTag: { flexDirection: 'row', alignItems: 'center' },
   liveDot: {
-    width: 8, 
-    height: 8, 
-    borderRadius: 4,
-    backgroundColor: PALETTE.coral, 
+    width: 6, 
+    height: 6, 
+    borderRadius: 3,
     marginRight: 6,
   },
   liveText: { 
-    fontFamily: THEME.font.monoBold, 
+    fontFamily: THEME.font.bold, 
     fontSize: 11, 
-    color: PALETTE.ink, 
-    letterSpacing: 0.5 
+    letterSpacing: 0.2 
   },
   timerText: { 
     fontFamily: THEME.font.monoBold, 
-    fontSize: 11, 
-    color: PALETTE.ink,
-    backgroundColor: PALETTE.yellow, // Highlight kuning kontras tinggi untuk timer
+    fontSize: 10, 
     paddingHorizontal: 6,
     paddingVertical: 2,
     borderRadius: 4,
   },
   heroBody: { flexDirection: 'row', alignItems: 'stretch' },
   heroImgContainer: {
-    width: 100, 
-    height: 100, 
+    width: 96, 
+    height: 96, 
     borderRadius: 12,
     overflow: 'hidden', 
-    borderWidth: 2,
-    borderColor: PALETTE.ink, 
-    marginRight: 14,
+    borderWidth: 1,
+    marginRight: THEME.spacing.md,
     position: 'relative',
   },
   heroImg: { width: '100%', height: '100%' },
@@ -147,70 +169,63 @@ const styles = StyleSheet.create({
     bottom: 0, 
     left: 0, 
     right: 0,
-    backgroundColor: PALETTE.ink, 
-    paddingVertical: 3, 
+    paddingVertical: 2, 
     alignItems: 'center',
   },
   camText: { 
     fontFamily: THEME.font.monoBold, 
     fontSize: 8, 
     color: '#FFFFFF', 
-    letterSpacing: 1 
+    letterSpacing: 0.5 
   },
   heroInfo: { flex: 1, justifyContent: 'space-between' },
   incidentId: { 
-    fontFamily: THEME.font.monoBold, 
+    fontFamily: THEME.font.mono, 
     fontSize: 10, 
-    color: PALETTE.gray, 
-    marginBottom: 2 
+    opacity: 0.4,
+    marginBottom: 1 
   },
   incidentTitle: {
     fontFamily: THEME.font.bold, 
-    fontSize: 18,
-    color: PALETTE.ink, 
-    textTransform: 'uppercase', 
+    fontSize: 16,
+    letterSpacing: -0.3,
     lineHeight: 20,
   },
   locRow: { 
     flexDirection: 'row', 
     alignItems: 'center', 
-    marginTop: 4, 
-    marginBottom: 8 
+    marginTop: 2, 
   },
   locText: {
-    fontFamily: THEME.font.monoBold, 
+    fontFamily: THEME.font.mono, 
     fontSize: 10,
-    color: PALETTE.ink, 
+    opacity: 0.5,
     marginLeft: 4, 
-    letterSpacing: 0.2,
   },
-  progressSection: { width: '100%' },
+  metaIconOpacity: { opacity: 0.4 },
+  progressSection: { width: '100%', marginTop: 6 },
   progressHeader: { 
     flexDirection: 'row', 
     justifyContent: 'space-between', 
     marginBottom: 4 
   },
   progressLabel: { 
-    fontFamily: THEME.font.monoBold, 
-    fontSize: 9, 
-    color: PALETTE.gray, 
-    letterSpacing: 0.5 
+    fontFamily: THEME.font.bold, 
+    fontSize: 8, 
+    opacity: 0.4,
+    letterSpacing: 0.4 
   },
   progressPct: { 
-    fontFamily: THEME.font.monoBold, 
+    fontFamily: THEME.font.bold, 
     fontSize: 10, 
-    color: PALETTE.ink 
   },
   progressTrack: { 
-    height: 8, 
-    backgroundColor: PALETTE.paper, // Track bar menggunakan warna dasar kertas terang
-    borderRadius: 4, 
-    borderWidth: 1.5,
-    borderColor: PALETTE.ink,
+    height: 6, 
+    borderRadius: 3, 
+    borderWidth: 1,
     overflow: 'hidden' 
   },
   progressFill: { 
     height: '100%', 
-    backgroundColor: PALETTE.teal // Progress menggunakan warna teal kontras
   },
 });
