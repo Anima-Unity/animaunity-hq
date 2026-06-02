@@ -4,8 +4,8 @@
     "slug": "AnimaUnityMobile",
     "version": "1.0.0",
     "orientation": "portrait",
-    "icon": "./assets/images/icon.png",
-    "scheme": "AnimaUnity",
+    "icon": "./assets/images/splash-icon.png",
+    "scheme": "animaunity",
     "userInterfaceStyle": "automatic",
     "newArchEnabled": false,
     "ios": {
@@ -13,24 +13,21 @@
     },
     "android": {
       "adaptiveIcon": {
-        "backgroundColor": "#ffffff",
-        "foregroundImage": "./assets/images/icon.png"
+        "foregroundImage": "./assets/images/android-icon-foreground.png",
+        "backgroundImage": "./assets/images/android-icon-background.png",
+        "monochromeImage": "./assets/images/android-icon-monochrome.png",
+        "backgroundColor": "#ffffff"
       },
       "edgeToEdgeEnabled": true,
       "predictiveBackGestureEnabled": false,
       "package": "com.anonymous.AnimaUnity",
-      "config": {
-        "googleSignIn": {
-          "apiKey": "37160873332-47duf0hjovn9q1jqk8v8i33qauccv5ub.apps.googleusercontent.com"
-        }
-      },
       "intentFilters": [
         {
           "action": "VIEW",
           "autoVerify": false,
           "data": [
             {
-              "scheme": "AnimaUnity",
+              "scheme": "animaunity",
               "host": "verify-email"
             }
           ],
