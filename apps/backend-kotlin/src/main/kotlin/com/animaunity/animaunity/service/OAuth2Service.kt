@@ -21,9 +21,8 @@ class OAuth2Service(
     private val auditService: AuditService
 ) {
 
-@Value("\${google.client.id}")
-private lateinit var googleClientId: String
-
+    @Value("\${google.client.id}")
+    private lateinit var googleClientId: String
 
     /**
      * Process OAuth2 login strictly via ID Token verification (API / Mobile friendly)
@@ -39,35 +38,33 @@ private lateinit var googleClientId: String
                 return Result.failure(Exception("Google Client ID is not configured on the server"))
             }
 
-            // 1. Verifikasi ID Token ke server Google
             val verifier = GoogleIdTokenVerifier.Builder(NetHttpTransport(), GsonFactory.getDefaultInstance())
                 .setAudience(Collections.singletonList(googleClientId))
                 .build()
 
-            val idToken = verifier.verify(idTokenString) 
+            val idToken = verifier.verify(idTokenString)
                 ?: return Result.failure(Exception("Invalid or expired Google ID token"))
 
             val payload = idToken.payload
             val email = payload.email ?: return Result.failure(Exception("Email not provided by Google"))
             val name = payload["name"] as String?
-            val oauthId = payload.subject // Unique Google User ID
 
-            // 2. Cari di DB atau buat User Baru otomatis
-            val user = userRepository.findByEmail(email) ?: createOAuth2User(provider, email, name, oauthId)
+            val user = userRepository.findByEmail(email) ?: createOAuth2User(provider, email, name)
 
-            // 3. Terbitkan JWT Internal Anima Unity
-            val token = jwtService.generateToken(user.id!!, user.email, user.role)
-            val refreshToken = refreshTokenService.generateRefreshToken(user.id!!)
+            // Extract ID sekali, dijamin non-null setelah save
+            val userId = user.id ?: throw IllegalStateException("User ID wajib tersedia setelah save")
 
-            // Audit log
-            auditService.logLogin(user.id!!)
+            val token = jwtService.generateToken(userId, user.email, user.role)
+            val refreshToken = refreshTokenService.generateRefreshToken(userId)
+
+            auditService.logLogin(userId)
 
             Result.success(
                 OAuth2LoginResult(
                     token = token,
                     refreshToken = refreshToken,
                     user = UserDto(
-                        id = user.id.toString(),
+                        id = userId.toString(),
                         name = user.name,
                         email = user.email,
                         role = user.role,
@@ -88,15 +85,14 @@ private lateinit var googleClientId: String
     private fun createOAuth2User(
         provider: String,
         email: String,
-        name: String?,
-        oauthId: String
+        name: String?
     ): User {
         val user = User(
             name = name ?: email.substringBefore("@"),
             email = email,
-            password = "OAUTH2_${provider}_${UUID.randomUUID()}", // Random unguessable password
+            password = "OAUTH2_${provider}_${UUID.randomUUID()}",
             role = "user",
-            emailVerifiedAt = LocalDateTime.now() // OAuth2 providers inherently verify email
+            emailVerifiedAt = LocalDateTime.now()
         )
         return userRepository.save(user)
     }

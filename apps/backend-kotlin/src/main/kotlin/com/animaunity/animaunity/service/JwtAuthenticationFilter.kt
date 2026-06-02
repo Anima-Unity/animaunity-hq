@@ -26,7 +26,6 @@ class JwtAuthenticationFilter(
 
             if (jwtService.validateToken(token)) {
                 val userId = jwtService.getUserIdFromToken(token)
-                val email = jwtService.getEmailFromToken(token)
                 val role = jwtService.getRoleFromToken(token)
 
                 val authorities = listOf(SimpleGrantedAuthority("ROLE_$role"))

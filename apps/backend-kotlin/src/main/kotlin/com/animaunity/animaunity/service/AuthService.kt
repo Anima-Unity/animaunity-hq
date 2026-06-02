@@ -56,19 +56,19 @@ class AuthService(
 
         emailVerificationService.sendVerificationEmail(savedUser)
 
-        // ← FIX: ip & userAgent sekarang terisi
+        val savedUserId = savedUser.id ?: throw IllegalStateException("User ID gagal di-generate setelah registrasi")
+
         auditService.logRegister(
-            userId = savedUser.id!!,
+            userId = savedUserId,
             email = savedUser.email,
             ipAddress = getClientIp(httpRequest)
-            // userAgent tidak ada di logRegister — hanya logLogin yang support
         )
 
         return Result.success(
             mapOf(
                 "message" to "Registration successful. Please check your email to verify your account.",
                 "user" to UserDto(
-                    id = savedUser.id.toString(),
+                    id = savedUserId.toString(),
                     name = savedUser.name,
                     email = savedUser.email,
                     role = savedUser.role,
@@ -89,107 +89,63 @@ class AuthService(
 
         val user = userRepository.findByEmail(request.email)
             ?: run {
-                // ← FIX: log attempt untuk email tidak dikenal
-                auditService.logFailedLogin(
-                    email = request.email,
-                    ipAddress = ip,
-                    reason = "Email not found"
-                )
+                auditService.logFailedLogin(email = request.email, ipAddress = ip, reason = "Email not found")
                 return Result.failure(Exception("Invalid credentials"))
             }
-            
-        // Akun sudah dinonaktifkan (soft delete)
+
+        val userId: UUID = user.id ?: throw IllegalStateException("User ID wajib tersedia dari database")
+
         if (user.deletedAt != null) {
-            auditService.logFailedLogin(
-                email = request.email,
-                ipAddress = ip,
-                reason = "Login attempt on deactivated account"
-            )
+            auditService.logFailedLogin(email = request.email, ipAddress = ip, reason = "Login attempt on deactivated account")
             return Result.failure(Exception("Your account has been deactivated. Please contact support to restore access."))
         }
 
-        // Email belum diverifikasi
         if (user.emailVerifiedAt == null) {
-            auditService.logFailedLogin(
-                email = request.email,
-                ipAddress = ip,                              // ← FIX: ip terisi
-                reason = "Unverified email login attempt"   // ← FIX: named param, tidak salah slot
-            )
+            auditService.logFailedLogin(email = request.email, ipAddress = ip, reason = "Unverified email login attempt")
             return Result.failure(Exception("Email not verified. Please check your inbox or request a new verification link."))
         }
 
-        // Akun terkunci
-        if (user.lockedUntil != null && user.lockedUntil!!.isAfter(LocalDateTime.now())) {
-            auditService.logFailedLogin(
-                email = request.email,
-                ipAddress = ip,
-                reason = "Login attempt on locked account"
-            )
+        if (user.lockedUntil?.isAfter(LocalDateTime.now()) == true) {
+            auditService.logFailedLogin(email = request.email, ipAddress = ip, reason = "Login attempt on locked account")
             return Result.failure(Exception("Account is locked due to too many failed attempts. Try again later."))
         }
 
-        // Password salah
         if (!passwordEncoder.matches(request.password, user.password)) {
             user.failedAttempts += 1
-
             if (user.failedAttempts >= 5) {
                 user.lockedUntil = LocalDateTime.now().plusMinutes(15)
-                auditService.logFailedLogin(
-                    email = request.email,
-                    ipAddress = ip,                          // ← FIX: ip terisi
-                    reason = "Account locked out after ${user.failedAttempts} failed attempts"
-                )
+                auditService.logFailedLogin(email = request.email, ipAddress = ip, reason = "Account locked out after ${user.failedAttempts} failed attempts")
             } else {
-                auditService.logFailedLogin(
-                    email = request.email,
-                    ipAddress = ip,                          // ← FIX: ip terisi
-                    reason = "Invalid password (attempt ${user.failedAttempts}/5)"
-                )
+                auditService.logFailedLogin(email = request.email, ipAddress = ip, reason = "Invalid password (attempt ${user.failedAttempts}/5)")
             }
-
             userRepository.save(user)
             return Result.failure(Exception("Invalid credentials"))
         }
 
-        // Reset counter jika login berhasil
         if (user.failedAttempts > 0 || user.lockedUntil != null) {
             user.failedAttempts = 0
             user.lockedUntil = null
             userRepository.save(user)
         }
 
-        // MFA check
-        val mfaEnabled = mfaService.getMfaStatus(user.id!!)
+        val mfaEnabled = mfaService.getMfaStatus(userId)
         if (mfaEnabled) {
             if (mfaCode.isNullOrBlank()) {
-                auditService.logFailedLogin(
-                    email = request.email,
-                    ipAddress = ip,
-                    reason = "MFA code not provided"
-                )
+                auditService.logFailedLogin(email = request.email, ipAddress = ip, reason = "MFA code not provided")
                 return Result.failure(Exception("MFA code required"))
             }
-            if (!mfaService.verifyMfaCode(user.id!!, mfaCode)) {
-                auditService.logFailedLogin(
-                    email = request.email,
-                    ipAddress = ip,
-                    reason = "Invalid MFA code"
-                )
+            if (!mfaService.verifyMfaCode(userId, mfaCode)) {
+                auditService.logFailedLogin(email = request.email, ipAddress = ip, reason = "Invalid MFA code")
                 return Result.failure(Exception("Invalid MFA code"))
             }
         }
 
-        val token = jwtService.generateToken(user.id!!, user.email, user.role)
-        val refreshToken = refreshTokenService.generateRefreshToken(user.id!!)
+        val token = jwtService.generateToken(userId, user.email, user.role)
+        val refreshToken = refreshTokenService.generateRefreshToken(userId)
 
-        sessionManagementService.canCreateSession(user.id!!)
+        sessionManagementService.canCreateSession(userId)
 
-        // ← FIX: ip & userAgent sekarang terisi
-        auditService.logLogin(
-            userId = user.id!!,
-            ipAddress = ip,
-            userAgent = ua
-        )
+        auditService.logLogin(userId = userId, ipAddress = ip, userAgent = ua)
 
         return Result.success(
             AuthResponse(
@@ -197,7 +153,7 @@ class AuthService(
                 token = token,
                 refreshToken = refreshToken,
                 user = UserDto(
-                    id = user.id.toString(),
+                    id = userId.toString(),
                     name = user.name,
                     email = user.email,
                     role = user.role,
