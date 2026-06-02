@@ -9,7 +9,7 @@ import {
 } from 'react-native';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
-import { router } from 'expo-router';
+import { router, Href } from 'expo-router'; // ✅ Href ditambahkan di sini bersama router
 import * as Haptics from 'expo-haptics';
 
 import { PALETTE } from '@/constants/Colors';
@@ -48,7 +48,7 @@ export default function SettingsScreen() {
             activeOpacity={0.7} 
             onPress={() => {
               Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
-              router.push('/profile/settings/edit');
+              router.push('/profile/settings/edit' as Href); // ✅ Ditambahkan as Href
             }}
           >
             <View style={[styles.menuIconBox, { backgroundColor: PALETTE.teal }]}>
@@ -169,7 +169,7 @@ export default function SettingsScreen() {
             activeOpacity={0.7}
             onPress={() => {
               Haptics.notificationAsync(Haptics.NotificationFeedbackType.Warning);
-              router.push('/profile/settings/danger-zone');
+              router.push('/profile/settings/danger-zone' as Href); // ✅ Ditambahkan as Href
             }}
           >
             <View style={[styles.menuIconBox, { backgroundColor: PALETTE.coral }]}>

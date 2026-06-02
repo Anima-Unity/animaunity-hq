@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { router } from 'expo-router';
+import { router, Href } from 'expo-router'; // ✅ Href ditambahkan di sini bersama router
 import * as Haptics from 'expo-haptics';
 import { useSecurityStore } from '@/store/useSecurityStore';
 
@@ -68,7 +68,7 @@ export function useForgotPasswordForm() {
         successMessage,
         'success',
         () => {
-          router.push('/reset-password');
+          router.push('/reset-password' as Href); // ✅ Ditambahkan as Href
         }
       );
     } catch (error: any) {

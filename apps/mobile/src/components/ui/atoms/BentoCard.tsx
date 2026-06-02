@@ -1,17 +1,17 @@
-import { StyleProp } from "react-native";
+import { StyleProp, TouchableOpacityProps } from "react-native"; // 👈 Tambahkan TouchableOpacityProps
 import React from 'react';
 import { View, StyleSheet, ViewStyle, TouchableOpacity } from 'react-native';
 import * as Haptics from 'expo-haptics';
 import { PALETTE } from '@/constants/Colors';
 import { THEME } from '@/constants/Theme';
 
-interface BentoCardProps {
+// 🚀 Perluas kontrak agar BentoCard mendukung onPressIn, onPressOut, dll.
+interface BentoCardProps extends TouchableOpacityProps {
   children: React.ReactNode;
   bg?: string;
   shadowBg?: string;
   radius?: number;
   style?: StyleProp<ViewStyle>;
-  onPress?: () => void;
 }
 
 export default function BentoCard({
@@ -21,12 +21,15 @@ export default function BentoCard({
   radius = THEME.border.radius,
   style,
   onPress,
+  onPressIn,  // 👈 Tangkap properti onPressIn bawaan dari tim Anda
+  onPressOut, // 👈 Tangkap properti onPressOut bawaan dari tim Anda
+  ...rest     // 👈 Ambil sisa properti Touchable lainnya jika ada
 }: BentoCardProps) {
   
-  const handlePress = () => {
+  const handlePress = (e: any) => {
     if (onPress) {
       Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
-      onPress();
+      onPress(e);
     }
   };
 
@@ -61,9 +64,16 @@ export default function BentoCard({
     </View>
   );
 
-  if (onPress) {
+  // Jika dipasang aksi sentuh, gunakan TouchableOpacity dengan properti lengkap
+  if (onPress || onPressIn || onPressOut) {
     return (
-      <TouchableOpacity activeOpacity={0.9} onPress={handlePress}>
+      <TouchableOpacity 
+        activeOpacity={0.9} 
+        onPress={handlePress}
+        onPressIn={onPressIn}   // 👈 Pasang di sini agar animasi tim jalan
+        onPressOut={onPressOut} // 👈 Pasang di sini agar animasi tim jalan
+        {...rest}               // 👈 Teruskan sisa props bawaan lainnya
+      >
         {content}
       </TouchableOpacity>
     );

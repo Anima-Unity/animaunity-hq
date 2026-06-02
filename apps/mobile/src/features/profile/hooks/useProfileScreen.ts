@@ -1,5 +1,5 @@
 import { useEffect } from 'react';
-import { router } from 'expo-router';
+import { router, Href } from 'expo-router'; // ✅ Href ditambahkan di sini bersama router
 import * as Haptics from 'expo-haptics';
 import { useAuthStore } from '@/store/useAuthStore';
 import { useProfileStore } from '@/store/useProfileStore';
@@ -23,7 +23,7 @@ export function useProfileScreen() {
     Haptics.notificationAsync(Haptics.NotificationFeedbackType.Warning);
     try {
       await logout();
-      router.replace('/(auth)/login');
+      router.replace('/(auth)/login' as Href); // ✅ Ditambahkan as Href
     } catch (error) {
       console.error('LOGOUT_ERROR:', error);
     }
@@ -31,12 +31,12 @@ export function useProfileScreen() {
 
   const handleMfaMenuPress = () => {
     Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
-    router.push(mfaEnabled ? '/profile/settings/mfa-disable' : '/profile/settings/mfa-setup');
+    router.push((mfaEnabled ? '/profile/settings/mfa-disable' : '/profile/settings/mfa-setup') as Href); // ✅ Ditambahkan as Href
   };
 
   const handleSettingsPress = () => {
     Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
-    router.push('/profile/settings');
+    router.push('/profile/settings' as Href); // ✅ Ditambahkan as Href
   };
 
   return {

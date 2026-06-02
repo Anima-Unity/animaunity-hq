@@ -10,7 +10,7 @@ import {
   Animated,
 } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
-import { router } from 'expo-router';
+import { router, Href } from 'expo-router'; // ✅ Href ditambahkan di sini bersama router
 import * as Haptics from 'expo-haptics';
 
 import { PALETTE } from '@/constants/Colors';
@@ -134,7 +134,7 @@ export default function LoginForm() {
                   editable={!isLoading}
                 />
                 <Pressable
-                  onPress={() => router.push('/forgot-password')}
+                  onPress={() => router.push('/forgot-password' as Href)} // ✅ Ditambahkan as Href
                   disabled={isLoading}
                   style={({ pressed }) => [styles.recoverBtn, pressed && styles.linkPressed]}
                 >
@@ -166,7 +166,7 @@ export default function LoginForm() {
                   </Pressable>
                   
                   <Pressable 
-                    onPress={() => router.push('/mfa-recovery')} 
+                    onPress={() => router.push('/mfa-recovery' as Href)} // ✅ Ditambahkan as Href
                     disabled={isLoading}
                     style={({ pressed }) => pressed && styles.linkPressed}
                   >
@@ -250,7 +250,7 @@ export default function LoginForm() {
             <Text style={[styles.footerText, { color: textColor }]}>NEW TO THE NETWORK?</Text>
             <Pressable 
               style={({ pressed }) => [styles.toggleBtn, pressed && styles.linkPressed]} 
-              onPress={() => router.push({ pathname: '/register' })} 
+              onPress={() => router.push('/register' as Href)}
               disabled={isLoading}
             >
               <Text style={[styles.toggleBtnText, { color: textColor }]}>Create an Account</Text>
@@ -264,49 +264,32 @@ export default function LoginForm() {
   );
 }
 
-// ─────────────────────────────────────────────────────────────────────────────
-// STYLES
-// ─────────────────────────────────────────────────────────────────────────────
 const styles = StyleSheet.create({
   container:        { flex: 1 },
   scrollContent:    { flexGrow: 1, paddingHorizontal: THEME.spacing.xl, paddingTop: 60, paddingBottom: 40, justifyContent: 'center' },
-  
-  // --- BRANDING SECTION ---
   brandSection:     { alignItems: 'center', marginBottom: 36, position: 'relative' },
   logoFrame:        { width: 88, height: 88, overflow: 'visible' },
   logoBox:          { width: '100%', height: '100%', justifyContent: 'center', alignItems: 'center' },
   sysTag:           { position: 'absolute', bottom: -12, paddingHorizontal: 12, paddingVertical: 4, borderRadius: 6 },
   sysTagText:       { fontFamily: THEME.font.monoBold, fontSize: 8, letterSpacing: 0.5 },
-  
-  // --- TITLES ---
   titleSection:     { marginBottom: THEME.spacing.xl, alignItems: 'center' },
   headerTitle:      { fontFamily: THEME.font.bold, fontSize: 34, letterSpacing: -0.8, marginBottom: 6, textAlign: 'center' },
   headerSub:        { fontFamily: THEME.font.regular, fontSize: 13, opacity: 0.5, textAlign: 'center', lineHeight: 18 },
-  
-  // --- FORM FIELDS & INTERNALS ---
   formSection:      { gap: THEME.spacing.md, marginBottom: THEME.spacing.xl },
   recoverBtn:       { alignSelf: 'flex-end', marginTop: -4, paddingVertical: 2 },
   recoverText:      { fontFamily: THEME.font.mono, fontSize: 11, textDecorationLine: 'underline', opacity: 0.6 },
   linkPressed:      { opacity: 0.65 },
-  
-  // --- MFA SPECIFIC INTERNALS ---
   mfaActionsRow:    { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginTop: -4 },
   mfaBackBtn:       { flexDirection: 'row', alignItems: 'center', gap: 4, paddingVertical: 2 },
   mfaBackText:      { fontFamily: THEME.font.bold, fontSize: 11, letterSpacing: 0.2 },
   mfaRecoverText:   { fontFamily: THEME.font.mono, fontSize: 11, textDecorationLine: 'underline', opacity: 0.6 },
-  
-  // --- BUTTON GRID COMPOSITION ---
   btnWrapper:       { marginBottom: THEME.spacing.md, width: '100%' },
   actionBtnContent: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', paddingVertical: THEME.spacing.md },
   actionBtnText:    { fontFamily: THEME.font.bold, fontSize: 15, letterSpacing: 0.5, marginRight: 8 },
   oauthBtnText:     { fontFamily: THEME.font.bold, fontSize: 14, letterSpacing: 0.2 },
-  
-  // --- FLAT DIVISION ELEMENT ---
   dividerBox:       { flexDirection: 'row', alignItems: 'center', marginTop: 8, marginBottom: THEME.spacing.lg },
   dividerLine:      { flex: 1, height: 1, opacity: 0.1 },
   dividerText:      { marginHorizontal: 12, fontSize: 9, opacity: 0.4, fontFamily: THEME.font.monoBold, letterSpacing: 0.5 },
-  
-  // --- FOOTER REDIRECT DIRECTORY ---
   footerSection:    { alignItems: 'center', marginTop: THEME.spacing.xl },
   footerText:       { fontFamily: THEME.font.bold, fontSize: 11, opacity: 0.4, letterSpacing: 0.5, marginBottom: 4 },
   toggleBtn:        { position: 'relative', paddingVertical: 4, paddingHorizontal: 6 },

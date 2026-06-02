@@ -1,6 +1,6 @@
 import { useState, useRef } from 'react';
 import { Animated } from 'react-native';
-import { useRouter } from 'expo-router';
+import { useRouter, Href } from 'expo-router'; // ✅ Href ditambahkan di sini bersama useRouter
 import { PALETTE } from '@/constants/Colors';
 
 export const DUMMY_NOTIFICATIONS = [
@@ -85,7 +85,7 @@ export function useNotification() {
   };
 
   const handleViewAll = () => {
-    closeNotif(() => router.push('/notifications'));
+    closeNotif(() => router.push('/notifications' as Href)); // ✅ Ditambahkan as Href
   };
 
   return {
