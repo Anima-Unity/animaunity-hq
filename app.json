@@ -1,0 +1,12 @@
+{
+  "expo": {
+    "extra": {
+      "eas": {
+        "projectId": "c306dbd7-bcae-4449-b4e1-fbc5640aebe9"
+      }
+    },
+    "android": {
+      "package": "com.afauzi97.animaunityhq"
+    }
+  }
+}
