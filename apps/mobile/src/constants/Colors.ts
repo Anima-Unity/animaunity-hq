@@ -1,28 +1,20 @@
-import { Platform } from 'react-native';
-
-/**
- * ANIMA UNITY - NEO-BRUTALIST COLOR PALETTE
- * Centralized source of truth untuk konsistensi warna.
- */
 const BASE_PALETTE = {
-  paper: '#FFF8F0',     // Warm Paper White
-  ink: '#1A1A2E',       // Deep Navy/Black
-  gray: '#9CA3AF',      // Muted Gray
+  paper: '#FFF8F0',     
+  ink: '#1A1A2E',       
+  gray: '#9CA3AF',      
   white: '#FFFFFF',
   
-  // Brand Colors (Folk-Art style)
-  yellow: '#FFD166',    // Home / Dashboard
-  coral: '#EF476F',     // Emergency / Logs
-  green: '#06D6A0',     // Pets / Success
-  teal: '#118AB2',      // Radar / Analytics
-  purple: '#9D4EDD',    // Profile / Level
+  yellow: '#FFD166',    
+  coral: '#EF476F',     
+  green: '#06D6A0',     
+  teal: '#118AB2',      
+  purple: '#9D4EDD',    
 };
 
-// Gabungkan nilai default asli dengan properti alias untuk backward compatibility komponen lama
 export const PALETTE = {
   ...BASE_PALETTE,
-  card: '#FFFFFF',          // Mengambil otomatis warna kustom default kustom Anda (PALETTE.white)
-  red: BASE_PALETTE.coral,  // Mengarahkan panggilan .red ke warna koral brutalist '#EF476F'
+  card: '#FFFFFF',          
+  red: BASE_PALETTE.coral,  
 };
 
 export const Colors = {
@@ -34,7 +26,6 @@ export const Colors = {
     tabIconDefault: PALETTE.gray,
     tabIconSelected: PALETTE.ink,
     
-    // UI Elements
     card: PALETTE.white,
     border: PALETTE.ink,
     primary: PALETTE.yellow,
@@ -42,8 +33,18 @@ export const Colors = {
     accent: PALETTE.coral,
     success: PALETTE.green,
     info: PALETTE.purple,
+
+    // Token Baru untuk Modernisasi Elemen Mikro (Light Mode)
+    subtleBgSuccess: 'rgba(6, 214, 160, 0.15)',
+    subtleBgInfo: 'rgba(157, 78, 221, 0.15)',
+    subtleBgPrimary: 'rgba(255, 209, 102, 0.2)',
+    subtleBgSecondary: 'rgba(17, 138, 178, 0.15)',
+    subtleBgAccent: 'rgba(239, 71, 111, 0.15)',
+    subtleTextSuccess: '#049670', // Warna teks yang digelapkan agar kontras lolos standard WCAG accessibility
+    subtleTextInfo: '#7B2CBF',
+    subtleTextPrimary: '#B58612',
+    subtleTextSecondary: '#0E7490',
   },
-  // Dark mode diset high-contrast untuk jaga-jaga
   dark: {
     text: '#ECEDEE',
     background: '#151718',
@@ -59,27 +60,16 @@ export const Colors = {
     accent: PALETTE.coral,
     success: PALETTE.green,
     info: PALETTE.purple,
+
+    // Token Baru untuk Modernisasi Elemen Mikro (Dark Mode adaptif tinggi)
+    subtleBgSuccess: 'rgba(6, 214, 160, 0.25)',
+    subtleBgInfo: 'rgba(157, 78, 221, 0.25)',
+    subtleBgPrimary: 'rgba(255, 209, 102, 0.25)',
+    subtleBgSecondary: 'rgba(17, 138, 178, 0.25)',
+    subtleBgAccent: 'rgba(239, 71, 111, 0.25)',
+    subtleTextSuccess: '#06D6A0', // Di dark mode teks memakai warna neon asli agar menyala bersih
+    subtleTextInfo: '#D946EF',
+    subtleTextPrimary: '#FFD166',
+    subtleTextSecondary: '#38BDF8',
   },
 };
-
-/**
- * FONT CONFIGURATION
- * Neo-Brutalist sangat bergantung pada tipografi yang tegas.
- */
-export const Fonts = Platform.select({
-  ios: {
-    sans: 'System',
-    mono: 'Courier New',
-    rounded: 'System',
-  },
-  android: {
-    sans: 'sans-serif-medium',
-    mono: 'monospace',
-    rounded: 'sans-serif-condensed',
-  },
-  default: {
-    sans: 'normal',
-    mono: 'monospace',
-    rounded: 'normal',
-  },
-});

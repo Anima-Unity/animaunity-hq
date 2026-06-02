@@ -1,24 +1,21 @@
-/**
- * ANIMA UNITY - THEME CONFIGURATION
- * Mengatur konsistensi layout, border, dan bayangan.
- */
+import { Platform } from 'react-native';
 
 export const THEME = {
-  // Aturan Brutalisme: Garis tebal dan sudut tegas
+  // MODERN BRUTALISM: Garis dijinakkan menjadi 2px agar clean, sudut tetap tegas 24px
   border: {
-    width: 3,            // Ketebalan outline hitam
-    radius: 24,          // Radius kartu utama
-    pillRadius: 99,      // Radius untuk tombol/badge lonjong
-    smallRadius: 12,     // Radius untuk elemen kecil (ikon/tag)
+    width: 2,            // Diubah dari 3 agar merata di semua komponen secara presisi
+    radius: 24,          
+    pillRadius: 99,      
+    smallRadius: 12,     
+    microWidth: 0,       // Token baru: Menghilangkan border kaku pada elemen mikro (badge/icon)
   },
 
-  // Aturan Bayangan: Hard Shadow
+  // MODERN SHADOW: Jarak bayangan dirapatkan agar smooth dan tidak jadul
   shadow: {
-    offset: 6,           // Sejauh mana bayangan "bergeser" (top/left)
-    opacity: 1,          // Bayangan brutal harus solid
+    offset: 4,           // Diubah dari 6 agar presisi sejajar grid
+    opacity: 1,          // Bayangan tetap solid ciri khas Anima Unity
   },
 
-  // Aturan Spasi (Padding & Margin)
   spacing: {
     xs: 4,
     sm: 8,
@@ -27,11 +24,10 @@ export const THEME = {
     xl: 32,
   },
 
-  // Animasi Standar
   animation: {
     spring: {
-      tension: 100,
-      friction: 12,
+      tension: 140,      // Lebih snappy & modern
+      friction: 14,
     },
   },
   
@@ -39,12 +35,9 @@ export const THEME = {
     bold: 'SpaceGrotesk-Bold',
     mono: 'SpaceMono-Regular',
     monoBold: 'SpaceMono-Bold',
-    
-    // Tambahkan alias ini di bawahnya (Jangan ubah nilai default di atas):
-    regular: 'SpaceGrotesk-Bold', // Jika komponen lama butuh sans standar, atau arahkan ke undefined jika ingin menggunakan font bawaan sistem
-    monoRegular: 'SpaceMono-Regular', // Dipetakan langsung ke SpaceMono-Regular asli Anda
+    regular: 'SpaceGrotesk-Bold', 
+    monoRegular: 'SpaceMono-Regular', 
   },
-
 };
 
 export type ThemeType = typeof THEME;
