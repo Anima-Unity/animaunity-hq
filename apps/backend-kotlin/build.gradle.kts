@@ -32,6 +32,9 @@ dependencies {
 
 	// redis
   implementation("org.springframework.boot:spring-boot-starter-data-redis")
+  
+  //audit logs
+  implementation("org.springframework.data:spring-data-envers")
 
 	
   // api docs
@@ -63,7 +66,7 @@ dependencies {
 	implementation("org.springframework.boot:spring-boot-starter-oauth2-client")
 	
 	// Dev Tools
-	developmentOnly("org.springframework.boot:spring-boot-devtools")
+	//developmentOnly("org.springframework.boot:spring-boot-devtools")
 	
 	// Testing
 	testImplementation("org.springframework.boot:spring-boot-starter-test")

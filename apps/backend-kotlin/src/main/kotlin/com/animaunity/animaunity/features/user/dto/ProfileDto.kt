@@ -17,7 +17,7 @@ data class UpdateProfileRequest(
     var city: String? = null,
     var country: String? = null,
     @JsonProperty("profile_version")
-    var profileVersion: Int? = null
+    var profileVersion: Long? = null
 )
 
 data class DeleteAccountRequest(
@@ -52,7 +52,7 @@ data class ProfileData(
     @JsonProperty("avatar_url")
     val avatarUrl: String?,
     @JsonProperty("profile_version")
-    val profileVersion: Int,
+    val profileVersion: Long,
     @JsonProperty("created_at")
     val createdAt: String,
     @JsonProperty("deleted_at")

@@ -71,6 +71,9 @@ class SecurityConfig(
                     .requestMatchers("/api/v1/users/me/**").authenticated()
                     .requestMatchers("/api/v1/users/{id}/profile").permitAll()
                     
+                    // Admin endpoints
+                    // 🛡️ DUA PATH FORMAT DIDAFTARKAN & FLEKSIBILITAS AUTHORITY
+                    .requestMatchers("/api/v1/admin/users", "/api/v1/admin/users/**").hasAnyAuthority("ADMIN", "ROLE_ADMIN", "admin")
                     .requestMatchers("/api/v1/admin/audit/**").authenticated()
                     
                     .anyRequest().authenticated()

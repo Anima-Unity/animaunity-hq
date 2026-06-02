@@ -29,32 +29,28 @@ class SessionManagementService(
      */
     fun getActiveSessionCount(userId: UUID): Int {
         return refreshTokenRepository.findByUserId(userId)
-            .filter { it.isValid() }
-            .size
+            .count { it.isValid() }
     }
 
     /**
-     * Check if user can create new session
-     * If at limit, revoke oldest session to make room
+     * Check if user can create new session.
+     * If at limit, revoke oldest session to make room.
      */
     @Transactional
     fun canCreateSession(userId: UUID): Boolean {
         val activeSessions = refreshTokenRepository.findByUserId(userId)
             .filter { it.isValid() }
-        
-        return if (activeSessions.size >= maxSessionsPerUser) {
-            // Revoke oldest session to make room
-            val oldestSession = activeSessions.minByOrNull { it.createdAt }
-            oldestSession?.let {
+
+        if (activeSessions.size >= maxSessionsPerUser) {
+            activeSessions.minByOrNull { it.createdAt }?.let {
                 it.revoked = true
                 it.revokedAt = LocalDateTime.now()
                 it.revokedReason = "Session limit exceeded - auto-revoked oldest session"
                 refreshTokenRepository.save(it)
             }
-            true
-        } else {
-            true
         }
+
+        return true
     }
 
     /**
@@ -68,7 +64,7 @@ class SessionManagementService(
                     id = token.id.toString(),
                     userId = token.userId.toString(),
                     createdAt = token.createdAt.toString(),
-                    expiresAt = token.expiresAt?.toString() ?: "N/A",
+                    expiresAt = token.expiresAt.toString(),
                     deviceInfo = token.deviceInfo ?: "Unknown"
                 )
             }
@@ -81,16 +77,14 @@ class SessionManagementService(
     fun revokeSession(sessionId: UUID, userId: UUID): Boolean {
         val session = refreshTokenRepository.findById(sessionId).orElse(null)
             ?: return false
-        
-        if (session.userId != userId) {
-            return false // Cannot revoke another user's session
-        }
-        
+
+        if (session.userId != userId) return false
+
         session.revoked = true
         session.revokedAt = LocalDateTime.now()
         session.revokedReason = "User initiated logout"
         refreshTokenRepository.save(session)
-        
+
         return true
     }
 

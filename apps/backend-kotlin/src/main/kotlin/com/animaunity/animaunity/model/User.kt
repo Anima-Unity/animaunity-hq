@@ -3,9 +3,13 @@ package com.animaunity.animaunity.model
 import jakarta.persistence.*
 import java.time.LocalDateTime
 import java.util.UUID
+import jakarta.persistence.Version
+import org.hibernate.envers.Audited
+
 
 @Entity
 @Table(name = "users")
+@Audited
 data class User(
     @Id
     @GeneratedValue(strategy = GenerationType.UUID)
@@ -56,8 +60,10 @@ data class User(
     @Column(name = "deleted_at")
     var deletedAt: LocalDateTime? = null,
     
+    @Version
     @Column(name = "profile_version")
-    var profileVersion: Int = 1,
+    var profileVersion: Long = 1L,
+
 
     @Column(name = "created_at")
     var createdAt: LocalDateTime = LocalDateTime.now(),

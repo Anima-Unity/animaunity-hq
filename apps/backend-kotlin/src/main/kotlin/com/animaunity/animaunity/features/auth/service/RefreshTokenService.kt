@@ -21,7 +21,7 @@ class RefreshTokenService(
 ) {
 
     @Value("\${security.jwt.refresh-expiration:604800000}")
-    private val refreshTokenExpiration: Long = 7 * 24 * 60 * 60 * 1000 // 7 days in ms
+    private val refreshTokenExpiration: Long = 7 * 24 * 60 * 60 * 1000
 
     @Value("\${security.jwt.max-refresh-tokens:5}")
     private val maxRefreshTokensPerUser: Int = 5
@@ -34,20 +34,19 @@ class RefreshTokenService(
      * Generate a new refresh token for user
      */
     fun generateRefreshToken(userId: UUID): String {
-        // Clean up old tokens if exceeds max
         cleanupOldTokens(userId)
-        
+
         val token = generateSecureToken()
         val expiresAt = LocalDateTime.now().plusNanos(refreshTokenExpiration * 1_000_000)
-        
+
         val refreshToken = RefreshToken(
             token = token,
             userId = userId,
             expiresAt = expiresAt
         )
-        
+
         refreshTokenRepository.save(refreshToken)
-        
+
         return token
     }
 
@@ -56,31 +55,31 @@ class RefreshTokenService(
     }
 
     /**
-     * Refresh access token using refresh token
-     * Implements token rotation: old token is revoked, new token is issued
+     * Refresh access token using refresh token.
+     * Implements token rotation: old token is revoked, new token is issued.
      */
     @Transactional
     fun refreshAccessToken(refreshTokenString: String): Result<Pair<String, String>> {
         val refreshToken = refreshTokenRepository.findByToken(refreshTokenString)
             ?: return Result.failure(Exception("Invalid refresh token"))
-        
+
         if (!refreshToken.isValid()) {
             return Result.failure(Exception("Refresh token expired or revoked"))
         }
-        
+
         val user = userRepository.findById(refreshToken.userId).orElse(null)
             ?: return Result.failure(Exception("User not found"))
-        
+
+        // Extract ID sekali, dijamin non-null setelah load dari DB
+        val userId = user.id ?: throw IllegalStateException("User ID wajib tersedia dari database")
+
         // Revoke old token (rotation)
         refreshToken.revoked = true
         refreshTokenRepository.save(refreshToken)
-        
-        // Generate new access token
-        val newAccessToken = jwtService.generateToken(user.id!!, user.email, user.role)
-        
-        // Generate new refresh token
-        val newRefreshToken = generateRefreshToken(user.id!!)
-        
+
+        val newAccessToken = jwtService.generateToken(userId, user.email, user.role)
+        val newRefreshToken = generateRefreshToken(userId)
+
         return Result.success(Pair(newAccessToken, newRefreshToken))
     }
 
@@ -110,19 +109,18 @@ class RefreshTokenService(
     fun revokeToken(refreshTokenString: String): Result<Unit> {
         val refreshToken = refreshTokenRepository.findByToken(refreshTokenString)
             ?: return Result.failure(Exception("Invalid refresh token"))
-        
+
         refreshToken.revoked = true
         refreshTokenRepository.save(refreshToken)
-        
+
         return Result.success(Unit)
     }
 
     /**
-     * Cleanup old/expired tokens (call periodically)
+     * Cleanup expired tokens (call periodically)
      */
     fun cleanupExpiredTokens() {
-        val now = LocalDateTime.now()
-        refreshTokenRepository.deleteByExpiresAtBefore(now)
+        refreshTokenRepository.deleteByExpiresAtBefore(LocalDateTime.now())
     }
 
     /**
@@ -132,11 +130,9 @@ class RefreshTokenService(
         val activeTokens = refreshTokenRepository.findByUserId(userId)
             .filter { it.isValid() }
             .sortedByDescending { it.createdAt }
-        
+
         if (activeTokens.size >= maxRefreshTokensPerUser) {
-            // Revoke oldest tokens to make room for new one
-            val tokensToRevoke = activeTokens.drop(maxRefreshTokensPerUser - 1)
-            tokensToRevoke.forEach { token ->
+            activeTokens.drop(maxRefreshTokensPerUser - 1).forEach { token ->
                 token.revoked = true
                 refreshTokenRepository.save(token)
             }
