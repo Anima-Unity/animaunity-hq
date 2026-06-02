@@ -1,6 +1,6 @@
-import React, { useEffect } from 'react';
+import React, { useEffect, useMemo } from 'react';
 import { StatusBar } from 'react-native';
-import { Tabs, router } from 'expo-router';
+import { Tabs, router, Href } from 'expo-router';
 
 import { PALETTE } from '@/constants/Colors';
 import { useAuthStore } from '@/store/useAuthStore';
@@ -12,16 +12,34 @@ export default function TabLayout() {
   // ✅ Guard: Token hilang mid-session (expired/logout) → Tendang balik ke auth gateway
   useEffect(() => {
     if (!token) {
-      router.replace('/(auth)/login');
+      router.replace('/(auth)/login' as Href);
     }
   }, [token]);
+
+  // ✅ Enterprise Optimization: Memoize konfigurasi screenOptions 
+  // Agar objek tidak terus dibuat ulang (re-allocated) setiap kali layout mendeteksi re-render.
+  const optimizedScreenOptions = useMemo(() => ({
+    headerShown: false,
+    
+    // 🚀 ENTERPRISE PROP 1: Mengaktifkan optimasi native screen (RAM & CPU saving)
+    detachInactiveScreens: true,
+    
+    // 🚀 ENTERPRISE PROP 2: Membekukan aktivitas komputasi render pada tab yang tidak aktif di background
+    freezeOnBlur: true,
+  }), []);
+
+  // ✅ Enterprise Optimization: Memoize custom tab bar element untuk mencegah jembatan 
+  // komunikasi Native-to-JS melakukan re-render komponen navigasi secara berlebihan.
+  const renderTabBar = useMemo(() => {
+    return (props: any) => <FloatingTabBar {...props} />;
+  }, []);
 
   return (
     <>
       <StatusBar barStyle="dark-content" backgroundColor={PALETTE.paper} />
       <Tabs
-        screenOptions={{ headerShown: false }}
-        tabBar={(props) => <FloatingTabBar {...props} />}
+        screenOptions={optimizedScreenOptions}
+        tabBar={renderTabBar}
       >
         <Tabs.Screen name="index" />
         <Tabs.Screen name="my-reports" />

@@ -18,7 +18,6 @@ import { useThemeColor } from '@/hooks/useThemeColor';
 
 const { width: SW } = Dimensions.get('window');
 
-// Precise Responsive Grid Measurements
 const ISLAND_H      = 72;
 const ISLAND_PB     = Platform.OS === 'ios' ? 32 : 20;
 const ISLAND_MX     = 20;
@@ -38,7 +37,6 @@ type TabDef = {
   iconFocused: keyof typeof Ionicons.glyphMap;
 };
 
-// Modernized & Clean Icon Selections (No more jagged sharp/outline variants)
 const TABS: TabDef[] = [
   { name: 'index',      label: 'RADAR', icon: 'grid',          iconFocused: 'grid'          },
   { name: 'my-reports', label: 'LOGS',  icon: 'document-text', iconFocused: 'document-text' },
@@ -47,7 +45,8 @@ const TABS: TabDef[] = [
   { name: 'profile',    label: 'ME',    icon: 'person',        iconFocused: 'person'        },
 ];
 
-function TabItem({
+// ✅ ENTERPRISE OPTIMIZATION 1: Bungkus TabItem dengan React.memo untuk mencegah cascade rerenders
+const TabItem = React.memo(({
   tab,
   colorIndex,
   focused,
@@ -57,8 +56,7 @@ function TabItem({
   colorIndex: number;
   focused:    boolean;
   onPress:    () => void;
-}) {
-  // Configured precisely with global snappy spring parameters
+}) => {
   const anim = useRef(new Animated.Value(focused ? 1 : 0)).current;
 
   useEffect(() => {
@@ -66,22 +64,19 @@ function TabItem({
       toValue:         focused ? 1 : 0,
       tension:         THEME.animation.spring.tension,
       friction:        THEME.animation.spring.friction,
-      useNativeDriver: false,
+      useNativeDriver: false, // Properti layout width memerlukan JS driver, optimasi lewat memoization adalah kunci utama
     }).start();
   }, [focused]);
 
-  // Dynamic Theme Integration for Flawless Light/Dark mode switching
   const textColor = useThemeColor({}, 'text');
   const cardBg = useThemeColor({}, 'card');
-  const borderColorToken = useThemeColor({}, 'border');
-
-  // Select central adaptive soft tokens built into colors matrix
+  
   const activeBgs = [
-    useThemeColor({}, 'subtleBgPrimary'),   // Radar (Yellow Tint)
-    useThemeColor({}, 'subtleBgAccent'),    // Logs (Coral Tint)
-    useThemeColor({}, 'subtleBgSuccess'),   // Pets (Green Tint)
-    useThemeColor({}, 'subtleBgSecondary'), // Comm (Teal Tint)
-    useThemeColor({}, 'subtleBgInfo'),      // Me (Purple Tint)
+    useThemeColor({}, 'subtleBgPrimary'),
+    useThemeColor({}, 'subtleBgAccent'),
+    useThemeColor({}, 'subtleBgSuccess'),
+    useThemeColor({}, 'subtleBgSecondary'),
+    useThemeColor({}, 'subtleBgInfo'),
   ];
 
   const activeTextColors = [
@@ -95,14 +90,13 @@ function TabItem({
   const activeBg = activeBgs[colorIndex % activeBgs.length];
   const activeColor = activeTextColors[colorIndex % activeTextColors.length];
 
-  // Fluid Interpolations
   const pillWidth = anim.interpolate({
     inputRange:  [0, 1],
     outputRange: [INACTIVE_WIDTH, ACTIVE_WIDTH],
   });
 
   const textOpacity = anim.interpolate({
-    inputRange:  [0, 0.45, 1], // Delayed text opacity reveal for professional ease-in feel
+    inputRange:  [0, 0.45, 1],
     outputRange: [0, 0, 1],
   });
 
@@ -111,15 +105,9 @@ function TabItem({
     outputRange: [0, 75],
   });
 
-  // Smooth color crossfading
   const finalBgColor = anim.interpolate({
     inputRange: [0, 1],
     outputRange: [cardBg, activeBg],
-  });
-
-  const finalIconColor = anim.interpolate({
-    inputRange: [0, 1],
-    outputRange: ['rgba(156, 163, 175, 0.65)', activeColor], // Fades gracefully from gray to active accent color
   });
 
   return (
@@ -130,8 +118,8 @@ function TabItem({
           {
             width:           pillWidth,
             backgroundColor: finalBgColor,
-            borderColor:     'transparent', // Fixed: Removed clunky black inner borders for high enterprise grade finish
-            borderWidth:     THEME.border.microWidth, // Controlled centrally (0)
+            borderColor:     'transparent',
+            borderWidth:     THEME.border.microWidth,
           },
         ]}
       >
@@ -139,7 +127,7 @@ function TabItem({
           <Ionicons
             name={focused ? tab.iconFocused : tab.icon}
             size={ICON_SIZE}
-            color={focused ? activeColor : 'rgba(156, 163, 175, 0.65)'} // Handled smoothly via color sync
+            color={focused ? activeColor : 'rgba(156, 163, 175, 0.65)'}
           />
         </View>
 
@@ -151,7 +139,10 @@ function TabItem({
       </Animated.View>
     </Pressable>
   );
-}
+}, (prevProps, nextProps) => {
+  // ✅ Fungsi komparasi ketat: Hanya render ulang jika status fokus benar-benar berganti!
+  return prevProps.focused === nextProps.focused && prevProps.colorIndex === nextProps.colorIndex;
+});
 
 export function FloatingTabBar({ state, navigation }: { state: any; navigation: any }) {
   const cardBg = useThemeColor({}, 'card');
@@ -159,10 +150,6 @@ export function FloatingTabBar({ state, navigation }: { state: any; navigation: 
 
   return (
     <View style={styles.outerWrap}>
-      {/* 
-        The Liquid Island Container: Enforces thick outermost neo-brutalist border frame 
-        while housing ultra smooth minimalist interactive items inside.
-      */}
       <BentoCard 
         bg={cardBg} 
         shadowBg={borderColor} 
@@ -177,13 +164,19 @@ export function FloatingTabBar({ state, navigation }: { state: any; navigation: 
 
           const onPress = () => {
             Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+            
             const event = navigation.emit({
               type:              'tabPress',
               target:            route.key,
               canPreventDefault: true,
             });
+
             if (!focused && !event.defaultPrevented) {
-              navigation.navigate(route.name);
+              // 🚀 ENTERPRISE OPTIMIZATION 2: Jadwalkan navigasi secara asinkronus via requestAnimationFrame
+              // Ini membebaskan JS Thread untuk menyelesaikan animasi perluasan pill secara instan tanpa interupsi
+              requestAnimationFrame(() => {
+                navigation.navigate(route.name);
+              });
             }
           };
 
@@ -242,6 +235,6 @@ const styles = StyleSheet.create({
     fontSize: 11, 
     letterSpacing: 0.5, 
     includeFontPadding: false,
-    marginRight: 14, // Gives beautiful spacing inside the fluid expanded pill
+    marginRight: 14,
   },
 });
