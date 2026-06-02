@@ -1,9 +1,10 @@
 import React from 'react';
-import { View, Text, TouchableOpacity, StyleSheet } from 'react-native';
+import { View, Text, Pressable, StyleSheet } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { BentoCard } from '@/components/ui';
 import { PALETTE } from '@/constants/Colors';
 import { THEME } from '@/constants/Theme';
+import { useThemeColor } from '@/hooks/useThemeColor';
 import { ProfileDisplayData } from '../types';
 
 interface ProfileAdminSectionProps {
@@ -11,99 +12,142 @@ interface ProfileAdminSectionProps {
 }
 
 export function ProfileAdminSection({ displayData }: ProfileAdminSectionProps) {
+  // Gracefully hide the section if the user is not an administrator
   if (displayData?.role !== 'admin') return null;
 
+  // Extract centralized corporate dynamic theme colors
+  const textColor = useThemeColor({}, 'text');
+  const cardBg = useThemeColor({}, 'card');
+  const borderColor = useThemeColor({}, 'border');
+  const purpleColor = useThemeColor({}, 'info'); // Map to info token (PALETTE.purple)
+  const tealColor = useThemeColor({}, 'secondary'); // Map to secondary token (PALETTE.teal)
+  const coralColor = useThemeColor({}, 'accent'); // Map to accent token (PALETTE.coral)
+
+  // Fetch adaptive flat-tint elements from token system matrix
+  const subtleBgInfo = useThemeColor({}, 'subtleBgInfo');
+  const subtleBgSecondary = useThemeColor({}, 'subtleBgSecondary');
+  const subtleBgAccent = useThemeColor({}, 'subtleBgAccent');
+
   return (
-    <>
+    <View style={styles.sectionWrap}>
+      {/* SECTION HEADER WITH AUTHENTICATION BADGE */}
       <View style={styles.sectionHeader}>
-        <Text style={styles.sectionTitle}>ADMIN PANEL</Text>
-        <View style={[styles.authTag, { backgroundColor: PALETTE.coral }]}>
-          <Text style={styles.authText}>ADMIN ACCESS</Text>
+        <Text style={[styles.sectionTitle, { color: textColor }]}>ADMIN PANEL</Text>
+        <View style={[styles.authTag, { backgroundColor: subtleBgAccent }]}>
+          <Text style={[styles.authText, { color: coralColor }]}>ADMIN ACCESS</Text>
         </View>
       </View>
 
+      {/* ADMIN CONTROL GROUP CARD */}
       <View style={styles.menuGroup}>
-        <BentoCard bg={PALETTE.card} shadowBg={PALETTE.ink} radius={20} style={styles.menuContainer}>
-          <TouchableOpacity style={styles.menuItem}>
-            <View style={[styles.menuIconBox, { backgroundColor: PALETTE.ink }]}>
-              <Ionicons name="shield" size={16} color="#FFFFFF" />
+        <BentoCard 
+          bg={cardBg} 
+          shadowBg={borderColor} 
+          radius={THEME.border.radius} 
+          style={[styles.menuContainer, { borderColor: borderColor, borderWidth: THEME.border.width }]}
+        >
+          {/* MENU ITEM: SYSTEM DASHBOARD */}
+          <Pressable style={({ pressed }) => [styles.menuItem, pressed && styles.menuItemPressed]}>
+            <View style={[styles.menuIconBox, { backgroundColor: subtleBgAccent }]}>
+              <Ionicons name="options" size={16} color={coralColor} />
             </View>
             <View style={styles.menuTextWrap}>
-              <Text style={styles.menuTitle}>System Dashboard</Text>
-              <Text style={styles.menuSub}>Overview & platform stats</Text>
+              <Text style={[styles.menuTitle, { color: textColor }]}>System Dashboard</Text>
+              <Text style={[styles.menuSub, { color: textColor }]}>Platform health & live statistics</Text>
             </View>
-            <Ionicons name="chevron-forward" size={16} color={PALETTE.ink} />
-          </TouchableOpacity>
-          <View style={styles.menuDivider} />
-          <TouchableOpacity style={styles.menuItem}>
-            <View style={[styles.menuIconBox, { backgroundColor: PALETTE.purple }]}>
-              <Ionicons name="people" size={16} color="#FFFFFF" />
-            </View>
-            <View style={styles.menuTextWrap}>
-              <Text style={styles.menuTitle}>Manage Users</Text>
-              <Text style={styles.menuSub}>View and manage all members</Text>
-            </View>
-            <Ionicons name="chevron-forward" size={16} color={PALETTE.ink} />
-          </TouchableOpacity>
-          <View style={styles.menuDivider} />
-          <TouchableOpacity style={styles.menuItem}>
-            <View style={[styles.menuIconBox, { backgroundColor: PALETTE.teal }]}>              <Ionicons name="medical" size={16} color="#FFFFFF" />
+            <Ionicons name="chevron-forward" size={14} color={textColor} style={styles.chevronIcon} />
+          </Pressable>
+          
+          <View style={[styles.menuDivider, { backgroundColor: borderColor }]} />
+
+          {/* MENU ITEM: MANAGE USERS */}
+          <Pressable style={({ pressed }) => [styles.menuItem, pressed && styles.menuItemPressed]}>
+            <View style={[styles.menuIconBox, { backgroundColor: subtleBgInfo }]}>
+              <Ionicons name="people" size={16} color={purpleColor} />
             </View>
             <View style={styles.menuTextWrap}>
-              <Text style={styles.menuTitle}>Vet Approvals</Text>
-              <Text style={styles.menuSub}>Pending verification requests</Text>
+              <Text style={[styles.menuTitle, { color: textColor }]}>Manage Users</Text>
+              <Text style={[styles.menuSub, { color: textColor }]}>Moderate accounts & rescue assignments</Text>
             </View>
-            <View style={styles.notifBadge}>
+            <Ionicons name="chevron-forward" size={14} color={textColor} style={styles.chevronIcon} />
+          </Pressable>
+          
+          <View style={[styles.menuDivider, { backgroundColor: borderColor }]} />
+
+          {/* MENU ITEM: VET APPROVALS WITH BADGE COUNTER */}
+          <Pressable style={({ pressed }) => [styles.menuItem, pressed && styles.menuItemPressed]}>
+            <View style={[styles.menuIconBox, { backgroundColor: subtleBgSecondary }]}>              
+              <Ionicons name="medical" size={16} color={tealColor} />
+            </View>
+            <View style={styles.menuTextWrap}>
+              <Text style={[styles.menuTitle, { color: textColor }]}>Vet Approvals</Text>
+              <Text style={[styles.menuSub, { color: textColor }]}>Pending verification credentials</Text>
+            </View>
+            
+            {/* Elegant Modernized Notification Counter */}
+            <View style={[styles.notifBadge, { backgroundColor: coralColor }]}>
               <Text style={styles.notifText}>3</Text>
             </View>
-            <Ionicons name="chevron-forward" size={16} color={PALETTE.ink} />
-          </TouchableOpacity>
+            
+            <Ionicons name="chevron-forward" size={14} color={textColor} style={styles.chevronIcon} />
+          </Pressable>
         </BentoCard>
       </View>
-    </>
+    </View>
   );
 }
 
 const styles = StyleSheet.create({
+  sectionWrap: {
+    // Menghilangkan deviasi jarak kanan bento grid agar seimbang lurus secara merata
+    marginRight: THEME.shadow.offset, 
+    width: '100%',
+  },
   sectionHeader: {
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'center',
-    marginBottom: 12,
-    marginTop: 8,
+    marginBottom: THEME.spacing.sm,
+    marginTop: THEME.spacing.sm,
   },
   sectionTitle: {
-    fontFamily: THEME.font.monoBold,
-    fontSize: 11,
-    color: PALETTE.ink,
-    letterSpacing: 1,
+    fontFamily: THEME.font.bold,
+    fontSize: 12,
+    letterSpacing: 0.5,
+    textTransform: 'uppercase',
+    opacity: 0.6,
   },
   authTag: {
     paddingHorizontal: 8,
     paddingVertical: 3,
-    borderRadius: 6,
+    borderRadius: THEME.border.smallRadius / 2, // Menggunakan token kelengkungan mikro penanda
   },
   authText: {
-    fontFamily: THEME.font.monoBold,
-    fontSize: 9,
-    color: '#FFFFFF',
+    fontFamily: THEME.font.bold,
+    fontSize: 8,
     letterSpacing: 0.5,
   },
   menuGroup: {
-    marginBottom: 24,
+    marginBottom: THEME.spacing.md,
   },
   menuContainer: {
-    padding: 4,
+    padding: 6,
   },
   menuItem: {
-    flexDirection: 'row',    alignItems: 'center',
-    padding: 12,
-    gap: 12,
+    flexDirection: 'row',    
+    alignItems: 'center',
+    padding: THEME.spacing.md - 2,
+    gap: THEME.spacing.md - 2,
+    borderRadius: THEME.border.radius - 8,
+  },
+  menuItemPressed: {
+    opacity: 0.72,
+    backgroundColor: 'rgba(156, 163, 175, 0.05)',
   },
   menuIconBox: {
-    width: 36,
-    height: 36,
-    borderRadius: 10,
+    width: 34,
+    height: 34,
+    borderRadius: THEME.border.smallRadius - 4,
     justifyContent: 'center',
     alignItems: 'center',
   },
@@ -113,29 +157,33 @@ const styles = StyleSheet.create({
   menuTitle: {
     fontFamily: THEME.font.bold,
     fontSize: 13,
-    color: PALETTE.ink,
-    marginBottom: 2,
+    letterSpacing: -0.1,
   },
   menuSub: {
     fontFamily: THEME.font.mono,
     fontSize: 10,
-    color: PALETTE.gray,
+    marginTop: 1,
+    opacity: 0.5,
   },
   menuDivider: {
     height: 1,
-    backgroundColor: PALETTE.card,
-    marginHorizontal: 12,
+    marginHorizontal: THEME.spacing.md,
+    opacity: 0.06,
   },
   notifBadge: {
-    backgroundColor: PALETTE.coral,
-    borderRadius: 10,
-    paddingHorizontal: 6,
+    borderRadius: THEME.border.pillRadius,
+    paddingHorizontal: 7,
     paddingVertical: 2,
-    marginRight: 4,
+    marginRight: 2,
+    justifyContent: 'center',
+    alignItems: 'center',
   },
   notifText: {
     fontFamily: THEME.font.monoBold,
-    fontSize: 10,
-    color: '#FFFFFF',
+    fontSize: 9,
+    color: PALETTE.white,
+  },
+  chevronIcon: {
+    opacity: 0.35,
   },
 });

@@ -4,26 +4,36 @@ import { Ionicons } from '@expo/vector-icons';
 import { BentoCard } from '@/components/ui';
 import { PALETTE } from '@/constants/Colors';
 import { THEME } from '@/constants/Theme';
+import { useThemeColor } from '@/hooks/useThemeColor';
 
 interface ProfileHeaderProps {
   onSettingsPress: () => void;
 }
 
 export function ProfileHeader({ onSettingsPress }: ProfileHeaderProps) {
+  // Extract global dynamic theme tokens for full color harmony
+  const textColor = useThemeColor({}, 'text');
+  const cardBg = useThemeColor({}, 'card');
+  const borderColor = useThemeColor({}, 'border');
+  const purpleColor = useThemeColor({}, 'info'); // Maps cleanly to PALETTE.purple
+
   return (
     <View style={styles.header}>
+      {/* LEFT AREA: PAGE TITLE DIRECTORY */}
       <View style={styles.headerTitleWrap}>
-        <Text style={styles.sysTag}>MY ACCOUNT</Text>
-        <Text style={styles.headerTitle}>Profile</Text>
+        <Text style={[styles.sysTag, { color: purpleColor }]}>MY ACCOUNT</Text>
+        <Text style={[styles.headerTitle, { color: textColor }]}>Profile</Text>
       </View>
+
+      {/* RIGHT AREA: INTERACTIVE SETTINGS TRIGGER */}
       <BentoCard 
-        bg={PALETTE.card} 
-        shadowBg={PALETTE.coral} 
-        radius={12} 
+        bg={cardBg} 
+        shadowBg={borderColor} // Fixed: Synced to use consistent solid border outline color
+        radius={THEME.border.smallRadius} // Inherits small radius from token setup
         onPress={onSettingsPress} 
-        style={styles.settingsBtn}
+        style={[styles.settingsBtn, { borderColor: borderColor, borderWidth: THEME.border.width }]}
       >
-        <Ionicons name="settings-sharp" size={16} color={PALETTE.ink} />
+        <Ionicons name="settings" size={16} color={textColor} />
       </BentoCard>
     </View>
   );
@@ -34,9 +44,12 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'center',
-    paddingHorizontal: 16,
-    paddingTop: 8,
-    paddingBottom: 16,
+    paddingLeft: THEME.spacing.md,
+    // FIX: Mengurangi padding kanan dengan ketebalan shadow offset bawaan 
+    // agar sisi terluar bayangan tombol presisi satu garis vertikal dengan bento di bawahnya
+    paddingRight: THEME.spacing.md + THEME.shadow.offset, 
+    paddingTop: THEME.spacing.sm,
+    paddingBottom: THEME.spacing.md,
   },
   headerTitleWrap: {
     flex: 1,
@@ -44,19 +57,18 @@ const styles = StyleSheet.create({
   sysTag: {
     fontFamily: THEME.font.monoBold,
     fontSize: 9,
-    color: PALETTE.purple,
-    letterSpacing: 1,
+    letterSpacing: 0.8,
     marginBottom: 2,
+    textTransform: 'uppercase',
   },
   headerTitle: {
     fontFamily: THEME.font.bold,
     fontSize: 24,
-    color: PALETTE.ink,
     letterSpacing: -0.5,
   },
   settingsBtn: {
-    width: 40,
-    height: 40,
+    width: 38,
+    height: 38,
     justifyContent: 'center',
     alignItems: 'center',
   },
