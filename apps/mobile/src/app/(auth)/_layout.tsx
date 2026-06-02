@@ -1,10 +1,11 @@
 import { useEffect } from 'react';
-import { Stack, usePathname } from 'expo-router';
+import { Stack, usePathname, Href } from 'expo-router'; // ✅ Tambahkan Href untuk type-safety replace
 import { router } from 'expo-router';
 import { useAuthStore } from '@/store/useAuthStore';
 import { useSecurityStore } from '@/store/useSecurityStore';
 
-const MFA_MANAGEMENT_SCREENS = ['mfa-setup', 'mfa-disable'];
+// ✅ Diperbarui untuk mendeteksi rute baru di folder profile/settings
+const MFA_MANAGEMENT_SCREENS = ['/profile/settings/mfa-setup', '/profile/settings/mfa-disable'];
 
 export default function AuthLayout() {
   const token       = useAuthStore((state) => state.token);
@@ -15,12 +16,12 @@ export default function AuthLayout() {
   useEffect(() => {
     if (!token) return;
 
-    // ✅ Skip redirect jika user sedang manage MFA dari profile
+    // ✅ Tetap skip redirect jika user sedang manage MFA dari setting profile
     if (MFA_MANAGEMENT_SCREENS.some(s => pathname.includes(s))) return;
 
     // User sudah auth penuh — tendang ke tabs
     if (!mfaEnabled || mfaVerified) {
-      router.replace('/(tabs)');
+      router.replace('/(tabs)' as Href);
     }
   }, [token, mfaEnabled, mfaVerified, pathname]);
 
@@ -30,10 +31,11 @@ export default function AuthLayout() {
       <Stack.Screen name="register" />
       <Stack.Screen name="forgot-password" />
       <Stack.Screen name="reset-password" />
-      <Stack.Screen name="mfa-setup" />
       <Stack.Screen name="mfa-recovery" />
-      <Stack.Screen name="mfa-disable" />
-      <Stack.Screen name="verify-email" />
+      
+      {/* Hapus mfa-setup, mfa-disable, dan verify-email dari sini 
+        karena filenya sudah tidak berada di bawah folder (auth)
+      */}
     </Stack>
   );
 }

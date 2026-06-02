@@ -161,8 +161,10 @@ export const useAuthStore = create<AuthState>((set, get) => ({
       }
       await api.post('/auth/logout');
     } catch (e) {
-      console.log('Logout API error');
+      // ✅ Ubah console.log menjadi console.warn agar lebih informatif tanpa menghentikan alur aplikasi
+      console.warn('Logout session invalidated on client, server token clearance skipped.');
     } finally {
+      // ✅ Status lokal dipastikan HILANG MUTLAK, sehingga user aman & sukses ter-logout secara visual
       await SecureStore.deleteItemAsync('auth_token');
       await SecureStore.deleteItemAsync('refresh_token');
       await SecureStore.deleteItemAsync('mfa_session_verified');
