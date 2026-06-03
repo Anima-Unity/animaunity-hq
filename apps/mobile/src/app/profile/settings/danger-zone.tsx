@@ -14,6 +14,7 @@ import {
 } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { router } from 'expo-router';
+import { useNavigation, CommonActions } from '@react-navigation/native';
 import * as Haptics from 'expo-haptics';
 
 import { PALETTE } from '@/constants/Colors';
@@ -31,6 +32,7 @@ export default function DangerZoneModalScreen() {
   // Ambil authProvider dari authStore
   const authProvider = useAuthStore((state) => state.authProvider);
   const isOAuthUser = authProvider !== null && authProvider !== 'email';
+  const navigation = useNavigation();
 
   useEffect(() => {
     // Hanya focus input kalau bukan OAuth user
@@ -59,8 +61,9 @@ export default function DangerZoneModalScreen() {
 
     try {
       await deactivateAccount(isOAuthUser ? undefined : passwordConfirm);
-      router.dismissAll();
-      router.replace('/onboarding');
+      navigation.dispatch(
+        CommonActions.reset({ index: 0, routes: [{ name: 'onboarding' }] })
+      );
       Alert.alert('SUCCESS', 'Account deactivated successfully.');
     } catch (error: any) {
       Haptics.notificationAsync(Haptics.NotificationFeedbackType.Error);
