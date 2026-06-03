@@ -47,10 +47,12 @@ export default function DangerZoneModalScreen() {
       Alert.alert('ERROR', 'Authorization password is required to deactivate account.');
       return;
     }
+
     try {
       await deactivateAccount(passwordConfirm);
+      router.dismissAll();
+      router.replace('/onboarding');
       Alert.alert('SUCCESS', 'Account deactivated successfully.');
-      router.back();
     } catch (error: any) {
       Haptics.notificationAsync(Haptics.NotificationFeedbackType.Error);
       Alert.alert('DEACTIVATION_FAILED', error.message);
@@ -77,7 +79,6 @@ export default function DangerZoneModalScreen() {
             </TouchableOpacity>
           </View>
 
-          {/* KOREKSI COPYWRITE: Menjelaskan konsep sebenarnya dari Soft Delete */}
           <View style={styles.warningBanner}>
             <Ionicons name="warning" size={16} color={PALETTE.coral} style={{ marginTop: 2 }} />
             <Text style={styles.warningText}>
@@ -85,7 +86,6 @@ export default function DangerZoneModalScreen() {
             </Text>
           </View>
 
-          {/* COPYWRITE CONTEXT: Penjelasan restore */}
           <Text style={styles.contextText}>
             This is not a permanent purge. However, restoring your access will require administrative clearance. Verification is required to proceed.
           </Text>
@@ -125,7 +125,6 @@ export default function DangerZoneModalScreen() {
             ) : (
               <View style={styles.actionBtnInner}>
                 <Ionicons name="power" size={14} color="#FFFFFF" />
-                {/* KOREKSI TOMBOL: Menjadi Deactivate, bukan Terminate */}
                 <Text style={[styles.actionBtnText, { marginLeft: 8 }]}>EXECUTE_DEACTIVATION</Text>
               </View>
             )}
@@ -145,13 +144,10 @@ const styles = StyleSheet.create({
   modalTitleAccent: { width: 3, height: 16, backgroundColor: PALETTE.coral, borderRadius: 2 },
   modalTitle: { fontFamily: THEME.font.monoBold, fontSize: 13, color: PALETTE.ink, letterSpacing: 1.5 },
   closeBtn: { width: 32, height: 32, borderRadius: 8, backgroundColor: PALETTE.ink + '08', justifyContent: 'center', alignItems: 'center' },
-  
-  /* UPDATED COPYWRITE STYLES */
   warningBanner: { flexDirection: 'row', alignItems: 'flex-start', gap: 10, backgroundColor: PALETTE.coral + '10', borderWidth: 1, borderColor: PALETTE.coral + '30', borderRadius: 10, padding: 12, marginBottom: 16 },
   warningText: { fontFamily: THEME.font.monoBold, fontSize: 10, color: PALETTE.ink, lineHeight: 16, flex: 1, letterSpacing: 0.2 },
   contextText: { fontFamily: THEME.font.monoBold, fontSize: 9, color: PALETTE.gray, lineHeight: 14, marginBottom: 20, letterSpacing: 0.5 },
   helperText: { fontFamily: THEME.font.monoBold, fontSize: 8, color: PALETTE.coral, opacity: 0.8, marginTop: 8, marginLeft: 4, letterSpacing: 0.3 },
-  
   fieldGroup: { marginBottom: 16 },
   fieldLabelRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 6 },
   fieldLabel: { fontFamily: THEME.font.monoBold, fontSize: 9, color: PALETTE.gray, letterSpacing: 1 },
