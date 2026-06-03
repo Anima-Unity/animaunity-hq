@@ -7,6 +7,7 @@ import { SpaceGrotesk_700Bold } from '@expo-google-fonts/space-grotesk';
 import { SpaceMono_400Regular, SpaceMono_700Bold } from '@expo-google-fonts/space-mono';
 
 import { useAuthStore } from '@/store/useAuthStore';
+import { GlobalAlertModal } from '@/components/ui/molecules/GlobalAlertModal'; // Import Global Alert Component
 
 SplashScreen.preventAutoHideAsync();
 
@@ -52,6 +53,7 @@ export default function RootLayout() {
   return (
     <>
       <StatusBar style="dark" backgroundColor="#FFF8F0" translucent={false} />
+      
       <Stack screenOptions={{ headerShown: false }}>
         <Stack.Screen name="index" />
         <Stack.Screen name="onboarding" />
@@ -59,6 +61,9 @@ export default function RootLayout() {
         <Stack.Screen name="(tabs)" />
         <Stack.Screen name="notifications" />
       </Stack>
+
+      {/* GLOBAL SYSTEM INJECTION PROMPT */}
+      <GlobalAlertModal />
     </>
   );
 }
