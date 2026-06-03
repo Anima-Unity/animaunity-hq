@@ -1,36 +1,19 @@
 import { useState } from 'react';
-import { Alert } from 'react-native';
 import { router } from 'expo-router';
 import * as Haptics from 'expo-haptics';
 import { useSecurityStore } from '@/store/useSecurityStore';
-
-export interface MfaRecoveryModalConfig {
-  title: string;
-  message: string;
-  type: 'error' | 'warning' | 'success' | 'info';
-}
+import { useAlertStore } from '@/store/useAlertStore';
 
 export function useMfaRecoveryForm() {
   const [otpCode, setOtpCode] = useState('');
   const [otpSent, setOtpSent] = useState(false);
-  
-  const [modalVisible, setModalVisible] = useState(false);
-  const [modalConfig, setModalConfig] = useState<MfaRecoveryModalConfig>({
-    title: '',
-    message: '',
-    type: 'error',
-  });
 
   const requestMfaReset = useSecurityStore((state) => state.requestMfaReset);
   const verifyMfaReset = useSecurityStore((state) => state.verifyMfaReset);
   const isLoading = useSecurityStore((state) => state.isLoading);
-
-  const showModal = (title: string, message: string, type: MfaRecoveryModalConfig['type'] = 'error') => {
-    setModalConfig({ title, message, type });
-    setModalVisible(true);
-  };
-
-  const handleCloseModal = () => setModalVisible(false);
+  
+  const showAlert = useAlertStore((state) => state.showAlert);
+  const hideAlert = useAlertStore((state) => state.hideAlert);
 
   const handleRequestOtp = async () => {
     if (isLoading) return;
@@ -42,7 +25,20 @@ export function useMfaRecoveryForm() {
       setOtpSent(true);
     } catch (error: any) {
       Haptics.notificationAsync(Haptics.NotificationFeedbackType.Error);
-      showModal('TRANSMISSION FAILED', error?.message || "Gagal menghubungi mail server.", 'error');
+      
+      const rawMessage = error?.message || '';
+      let refinedMessage = 'CRITICAL: Failed to establish handshake with the central mail server.';
+
+      if (rawMessage.toLowerCase().includes('sesi') || rawMessage.toLowerCase().includes('tidak ditemukan')) {
+        refinedMessage = 'SESSION_ERROR: Active email session could not be resolved. Please re-authenticate at Gateway.';
+      }
+
+      showAlert({
+        type: 'ERROR',
+        title: 'TRANSMISSION_FAILED',
+        message: refinedMessage,
+        buttons: [{ text: 'ACKNOWLEDGE', onPress: () => hideAlert() }]
+      });
     }
   };
 
@@ -51,7 +47,13 @@ export function useMfaRecoveryForm() {
 
     if (!otpCode.trim() || otpCode.length < 6) {
       Haptics.notificationAsync(Haptics.NotificationFeedbackType.Warning);
-      showModal('SYSTEM HALTED', 'Masukkan 6-digit OTP dengan lengkap, Commander.', 'warning');
+      
+      showAlert({
+        type: 'ERROR',
+        title: 'SYSTEM_HALTED',
+        message: 'SECURITY_ALERT: Complete 6-digit OTP configuration is required to initiate bypass protocol, Commander.',
+        buttons: [{ text: 'ACKNOWLEDGE', onPress: () => hideAlert() }]
+      });
       return;
     }
 
@@ -61,22 +63,30 @@ export function useMfaRecoveryForm() {
       await verifyMfaReset(otpCode.trim());
       Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
       
-      Alert.alert(
-        'OVERRIDE SUCCESS 🔥',
-        'Gembok 2FA berhasil dihancurkan secara permanen. Sistem akan mengarahkan Anda kembali ke Gateway untuk mengambil token otorisasi baru.',
-        [
+      showAlert({
+        type: 'SUCCESS',
+        title: 'OVERRIDE_SUCCESS',
+        message: 'MFA protocol overridden permanently. System will re-route nodes back to Gateway to acquire new security clearance tokens.',
+        buttons: [
           {
-            text: 'ACKNOWLEDGE',
+            text: 'ACKNOWLEDGE_PROMPT',
             onPress: () => {
+              hideAlert();
               router.back();
             }
           }
         ]
-      );
+      });
       
     } catch (error: any) {
       Haptics.notificationAsync(Haptics.NotificationFeedbackType.Error);
-      showModal('ACCESS DENIED', error?.message || "Kode OTP tidak valid atau hangus.", 'error');
+      
+      showAlert({
+        type: 'ERROR',
+        title: 'ACCESS_DENIED',
+        message: error?.message || 'CRITICAL_AUTH: Provided OTP code sequence is invalid or has expired.',
+        buttons: [{ text: 'ACKNOWLEDGE', onPress: () => hideAlert() }]
+      });
     }
   };
 
@@ -87,9 +97,6 @@ export function useMfaRecoveryForm() {
   return {
     otpCode,
     otpSent,
-    modalVisible,
-    modalConfig,
-    handleCloseModal,
     isLoading,
     handleRequestOtp,
     handleVerifyOtp,

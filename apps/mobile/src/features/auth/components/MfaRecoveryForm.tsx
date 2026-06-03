@@ -15,17 +15,15 @@ import * as Haptics from 'expo-haptics';
 
 import { PALETTE } from '@/constants/Colors';
 import { THEME } from '@/constants/Theme';
-import { BentoCard, BrutalistInput, BrutalistModal } from '@/components/ui';
+import { BentoCard, BrutalistInput } from '@/components/ui'; // BrutalistModal dihapus dari import
 import { useThemeColor } from '@/hooks/useThemeColor';
 import { useMfaRecoveryForm } from '../hooks/useMfaRecoveryForm';
 
 export default function MfaRecoveryForm() {
+  // Hanya mendestruktur state yang masih aktif di useMfaRecoveryForm terbaru
   const {
     otpCode,
     otpSent,
-    modalVisible,
-    modalConfig,
-    handleCloseModal,
     isLoading,
     handleRequestOtp,
     handleVerifyOtp,
@@ -36,10 +34,7 @@ export default function MfaRecoveryForm() {
   const textColor = useThemeColor({}, 'text');
   const cardBg = useThemeColor({}, 'card');
   const borderColor = useThemeColor({}, 'border');
-  const paperBg = useThemeColor({}, 'background');
   const accentColor = useThemeColor({}, 'accent');       // Coral / Red Alert State
-  const primaryColor = useThemeColor({}, 'primary');     // Yellow
-  
   const subtleBgAccent = useThemeColor({}, 'subtleBgAccent');
 
   // Mechanical Pop Micro-interaction Physics
@@ -57,13 +52,7 @@ export default function MfaRecoveryForm() {
 
   return (
     <>
-      <BrutalistModal
-        visible={modalVisible}
-        title={modalConfig.title}
-        message={modalConfig.message}
-        type={modalConfig.type}
-        onClose={handleCloseModal}
-      />
+      {/* BrutalistModal lokal lama telah dihapus sepenuhnya dari sini */}
 
       <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : 'height'} style={styles.container}>
         <ScrollView contentContainerStyle={styles.scrollContent} showsVerticalScrollIndicator={false}>
@@ -202,45 +191,28 @@ export default function MfaRecoveryForm() {
   );
 }
 
-// ─────────────────────────────────────────────────────────────────────────────
-// STYLES
-// ─────────────────────────────────────────────────────────────────────────────
 const styles = StyleSheet.create({
   container:        { flex: 1 },
   scrollContent:    { flexGrow: 1, paddingHorizontal: THEME.spacing.xl, paddingTop: 40, paddingBottom: 40, justifyContent: 'center' },
-  
-  // --- NAVIGATION BACK LINK ---
   backBtn:          { flexDirection: 'row', alignItems: 'center', gap: 6, marginBottom: 32, alignSelf: 'flex-start', paddingVertical: 4, paddingHorizontal: 2 },
   backBtnText:      { fontFamily: THEME.font.bold, fontSize: 13, letterSpacing: -0.1 },
-  
-  // --- BRANDING SECTION ---
   brandSection:     { alignItems: 'center', marginBottom: 36, position: 'relative' },
   logoFrame:        { width: 88, height: 88, overflow: 'visible' },
   logoBox:          { width: '100%', height: '100%', justifyContent: 'center', alignItems: 'center' },
   sysTag:           { position: 'absolute', bottom: -12, paddingHorizontal: 12, paddingVertical: 4, borderRadius: 6 },
   sysTagText:       { fontFamily: THEME.font.monoBold, fontSize: 8, letterSpacing: 0.5 },
-  
-  // --- TITLES ---
   titleSection:     { marginBottom: THEME.spacing.md, alignItems: 'center' },
   headerTitle:      { fontFamily: THEME.font.bold, fontSize: 34, letterSpacing: -0.8, marginBottom: 6, textAlign: 'center' },
   headerSub:        { fontFamily: THEME.font.monoBold, fontSize: 10, opacity: 0.4, textAlign: 'center', letterSpacing: 1 },
-  
-  // --- INFORMATION CONTAINER BOX ---
   infoBox:          { padding: THEME.spacing.md, borderRadius: 12, borderWidth: 1, marginBottom: THEME.spacing.xl },
   infoText:         { fontFamily: THEME.font.regular, fontSize: 13, lineHeight: 18, textAlign: 'center' },
-  
-  // --- STATES FLOW WRAPPERS ---
   stateWrapper:     { width: '100%' },
   stateDescText:    { fontFamily: THEME.font.regular, fontSize: 13, lineHeight: 18, textAlign: 'center', marginBottom: THEME.spacing.xl, opacity: 0.6 },
   formSection:      { gap: THEME.spacing.md, width: '100%' },
   linkPressed:      { opacity: 0.65 },
-  
-  // --- BUTTON GRID COMPOSITION ---
   btnWrapper:       { width: '100%', marginTop: THEME.spacing.sm },
   actionBtnContent: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', paddingVertical: THEME.spacing.md },
   actionBtnText:    { fontFamily: THEME.font.bold, fontSize: 15, letterSpacing: 0.5, marginRight: 8 },
-  
-  // --- AUXILIARY ACTIONS ---
   resendBtn:        { alignItems: 'center', paddingVertical: THEME.spacing.sm, alignSelf: 'center', marginTop: 4 },
   resendBtnText:    { fontFamily: THEME.font.mono, fontSize: 11, textDecorationLine: 'underline', opacity: 0.6 }
 });
