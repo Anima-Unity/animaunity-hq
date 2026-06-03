@@ -98,7 +98,6 @@ export const useAuthStore = create<AuthState>((set, get) => ({
       await SecureStore.setItemAsync('refresh_token', refresh_token);
       await SecureStore.setItemAsync('auth_provider', provider);
 
-      // ✅ GANTI: pakai /users/me/profile untuk dapat avatar_url
       const profileResponse = await api.get('/users/me/profile');
       const user = profileResponse.data.data;
 
@@ -154,6 +153,10 @@ export const useAuthStore = create<AuthState>((set, get) => ({
     const { useSecurityStore } = require('./useSecurityStore');
     const securityStore = useSecurityStore.getState();
 
+    // ✅ Reset profile store SEBELUM clear auth — hindari race condition
+    const { useProfileStore } = require('./useProfileStore');
+    useProfileStore.getState().reset();
+
     try {
       const refreshToken = await SecureStore.getItemAsync('refresh_token');
       if (refreshToken) {
@@ -161,15 +164,15 @@ export const useAuthStore = create<AuthState>((set, get) => ({
       }
       await api.post('/auth/logout');
     } catch (e) {
-      // ✅ Ubah console.log menjadi console.warn agar lebih informatif tanpa menghentikan alur aplikasi
       console.warn('Logout session invalidated on client, server token clearance skipped.');
     } finally {
-      // ✅ Status lokal dipastikan HILANG MUTLAK, sehingga user aman & sukses ter-logout secara visual
       await SecureStore.deleteItemAsync('auth_token');
       await SecureStore.deleteItemAsync('refresh_token');
       await SecureStore.deleteItemAsync('mfa_session_verified');
       await SecureStore.deleteItemAsync('auth_provider');
+
       set({ token: null, user: null, authProvider: null });
+
       securityStore.setSecurityState({
         mfaEnabled: false,
         mfaVerified: false,
@@ -188,7 +191,6 @@ export const useAuthStore = create<AuthState>((set, get) => ({
 
     if (token) {
       try {
-        // ✅ GANTI: pakai /users/me/profile → response.data.data (ada avatar_url)
         const profileResponse = await api.get('/users/me/profile');
         const user = profileResponse.data.data;
 

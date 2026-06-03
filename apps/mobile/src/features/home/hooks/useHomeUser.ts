@@ -18,7 +18,9 @@ export function useHomeUser() {
   const fetchCurrentUserProfile = useProfileStore((state) => state.fetchCurrentUserProfile);
 
   useEffect(() => {
-    if (authUser?.id && !profileUser) fetchCurrentUserProfile();
+    // ✅ Selalu fetch ulang setiap authUser?.id berubah (login akun berbeda)
+    // Guard !profileUser dihapus — penyebab data lama tidak ter-replace
+    if (authUser?.id) fetchCurrentUserProfile();
   }, [authUser?.id]);
 
   const activeUser = profileUser ?? authUser;

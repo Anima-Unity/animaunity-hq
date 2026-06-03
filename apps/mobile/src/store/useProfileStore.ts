@@ -1,6 +1,4 @@
 import { create } from 'zustand';
-import { persist, createJSONStorage } from 'zustand/middleware';
-import AsyncStorage from '@react-native-async-storage/async-storage';
 import { api } from '@/services/api/client';
 import { useAuthStore } from './useAuthStore';
 
@@ -42,11 +40,10 @@ interface UpdateProfilePayload {
   gender?: string;
   city?: string;
   country?: string;
-  profile_version: number; // Wajib dikirim dari UI untuk Optimistic Locking
+  profile_version: number;
 }
 
 interface ProfileState {
-  // States
   isLoading: boolean;
   isFetchingMe: boolean;
   isFetchingPublic: boolean;
@@ -54,26 +51,44 @@ interface ProfileState {
   publicProfile: PublicProfile | null;
   error: string | null;
 
-  // Actions
   updateAvatar: (imageUri: string) => Promise<void>;
   fetchCurrentUserProfile: () => Promise<void>;
   updateProfile: (payload: UpdateProfilePayload) => Promise<void>;
   deactivateAccount: (password: string) => Promise<void>;
   fetchPublicProfile: (userId: string) => Promise<void>;
   clearProfiles: () => void;
+
+  // ✅ BARU: Reset seluruh state ke initial value
+  reset: () => void;
 }
 
 // ─────────────────────────────────────────────
-// ZUSTAND STORE
+// INITIAL STATE — dipisah agar reset bersih
 // ─────────────────────────────────────────────
-export const useProfileStore = create<ProfileState>((set, get) => ({
+const initialState = {
   isLoading: false,
   isFetchingMe: false,
   isFetchingPublic: false,
   currentUserProfile: null,
   publicProfile: null,
   error: null,
+};
 
+// ─────────────────────────────────────────────
+// ZUSTAND STORE
+// ─────────────────────────────────────────────
+export const useProfileStore = create<ProfileState>((set, get) => ({
+  ...initialState,
+
+  // ✅ Reset penuh ke initialState — dipanggil saat logout
+  reset: () => set(initialState),
+
+  // Backward-compat alias
+  clearProfiles: () => set({
+    currentUserProfile: null,
+    publicProfile: null,
+    error: null,
+  }),
 
   // 1. UPLOAD AVATAR
   updateAvatar: async (imageUri: string) => {
@@ -84,28 +99,24 @@ export const useProfileStore = create<ProfileState>((set, get) => ({
       const type = match ? `image/${match[1]}` : 'image/jpeg';
 
       const formData = new FormData();
-      // 👇 UBAH KEY DARI 'avatar' MENJADI 'file' SESUAI EXPECTATION SPRING BOOT
       formData.append('file', {
         uri: imageUri,
         name: filename,
         type: type,
       } as any);
 
-      // 👇 UBAH ENDPOINT DARI '/auth/me/avatar' MENJADI '/users/me/avatar'
       const response = await api.post('/users/me/avatar', formData, {
         headers: { 'Content-Type': 'multipart/form-data' },
       });
 
       const newAvatarUrl = response.data.avatar_url || response.data.data?.avatar_url;
-      
+
       const authStore = useAuthStore.getState();
       if (authStore.user && newAvatarUrl) {
         authStore.updateUserConfig({ ...authStore.user, avatar_url: newAvatarUrl });
       }
-      
-      // Sinkronisasi ulang data profile lokal setelah avatar berubah
+
       await get().fetchCurrentUserProfile();
-      
       set({ isLoading: false });
     } catch (error: any) {
       set({ isLoading: false });
@@ -113,34 +124,29 @@ export const useProfileStore = create<ProfileState>((set, get) => ({
     }
   },
 
-
   // 2. GET Current User -> GET /api/v1/users/me/profile
   fetchCurrentUserProfile: async () => {
     set({ isFetchingMe: true, error: null });
     try {
       const response = await api.get('/users/me/profile');
-      // Unwrap dari properti response.data.data sesuai Screenshot_2026-05-31-19-53-51-162_apitester.org.jpg
       set({ currentUserProfile: response.data.data, isFetchingMe: false });
     } catch (error: any) {
       console.error('[PROFILE STORE] Fetch Current User Failed:', error);
-      set({ 
-        error: error.response?.data?.detail || 'Gagal memuat data profil saya.', 
-        isFetchingMe: false 
+      set({
+        error: error.response?.data?.detail || 'Gagal memuat data profil saya.',
+        isFetchingMe: false,
       });
     }
   },
 
-  // 3. PUT Update User -> PUT /api/v1/users/me/profile
+  // 3. PUT Update Profile -> PUT /api/v1/users/me/profile
   updateProfile: async (payload: UpdateProfilePayload) => {
     set({ isLoading: true, error: null });
     try {
       const response = await api.put('/users/me/profile', payload);
-      
-      // Update state lokal dengan object data terbaru yang di-return backend
       set({ currentUserProfile: response.data.data, isLoading: false });
     } catch (error: any) {
       set({ isLoading: false });
-      // Di-throw balik agar UI (Screen Form/Toast) bisa menangkap pesan spesifik (misal: HTTP 409 Conflict)
       throw new Error(error.response?.data?.detail || 'Gagal memperbarui data profil.');
     }
   },
@@ -150,10 +156,7 @@ export const useProfileStore = create<ProfileState>((set, get) => ({
     set({ isLoading: true, error: null });
     try {
       await api.post('/users/me/account/deactivate', { password });
-      
       set({ isLoading: false });
-      
-      // Otomatis bersihkan sesi otentikasi global setelah akun dimatikan
       const authStore = useAuthStore.getState();
       await authStore.logout();
     } catch (error: any) {
@@ -162,7 +165,7 @@ export const useProfileStore = create<ProfileState>((set, get) => ({
     }
   },
 
-  // 5. GET User by ID (Public Profile) -> GET /api/v1/users/{id}/profile
+  // 5. GET Public Profile -> GET /api/v1/users/{id}/profile
   fetchPublicProfile: async (userId: string) => {
     set({ isFetchingPublic: true, error: null });
     try {
@@ -170,17 +173,10 @@ export const useProfileStore = create<ProfileState>((set, get) => ({
       set({ publicProfile: response.data.data, isFetchingPublic: false });
     } catch (error: any) {
       console.error('[PROFILE STORE] Fetch Public Profile Failed:', error);
-      set({ 
-        error: error.response?.data?.detail || 'Gagal memuat data dossier publik.', 
-        isFetchingPublic: false 
+      set({
+        error: error.response?.data?.detail || 'Gagal memuat data dossier publik.',
+        isFetchingPublic: false,
       });
     }
   },
-
-  // Utility reset state ketika user logout / session terminate
-  clearProfiles: () => set({ 
-    currentUserProfile: null, 
-    publicProfile: null, 
-    error: null 
-  }),
 }));
