@@ -8,7 +8,9 @@ import org.springframework.stereotype.Component
 class OAuthDeactivationVerifier : DeactivationVerifier {
 
     override fun supports(user: User): Boolean =
-        user.password == null || user.password?.startsWith("OAUTH2_") == true
+        user.password == null ||
+        user.password?.startsWith("OAUTH2_") == true ||
+        user.oauthProviders.isNotEmpty()
 
     override fun verify(user: User, dto: DeactivateAccountDto) {
         // OAuth user verified via JWT — no password needed

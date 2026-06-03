@@ -12,7 +12,9 @@ class PasswordDeactivationVerifier(
 ) : DeactivationVerifier {
 
     override fun supports(user: User): Boolean =
-        user.password != null && user.password?.startsWith("OAUTH2_") == false
+        user.oauthProviders.isEmpty() &&
+        user.password != null &&
+        user.password?.startsWith("OAUTH2_") == false
 
     override fun verify(user: User, dto: DeactivateAccountDto) {
         val password = dto.password
