@@ -9,7 +9,7 @@ import {
   ActivityIndicator,
   Platform,
   Keyboard,
-  Alert,
+  Modal,
 } from 'react-native';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
@@ -21,11 +21,25 @@ import { PALETTE } from '@/constants/Colors';
 import { THEME } from '@/constants/Theme';
 import { useProfileStore } from '@/store/useProfileStore';
 
+interface AlertConfig {
+  visible: boolean;
+  type: 'SUCCESS' | 'CONFLICT' | 'ERROR';
+  title: string;
+  message: string;
+  onConfirm?: () => void;
+}
+
 export default function EditDossierScreen() {
   const insets = useSafeAreaInsets();
   const [showDatePicker, setShowDatePicker] = useState(false);
-  
   const [keyboardHeight, setKeyboardHeight] = useState(0);
+  
+  const [alertConfig, setAlertConfig] = useState<AlertConfig>({
+    visible: false,
+    type: 'SUCCESS',
+    title: '',
+    message: '',
+  });
   
   const currentUserProfile = useProfileStore((state) => state.currentUserProfile);
   const updateProfile      = useProfileStore((state) => state.updateProfile);
@@ -83,18 +97,45 @@ export default function EditDossierScreen() {
         profile_version: currentUserProfile?.profile_version || 0,
       });
       Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
-      Alert.alert('SYS_UPDATE', 'Dossier records synchronized successfully.', [
-        { text: 'OK', onPress: () => router.back() } 
-      ]);
+      
+      setAlertConfig({
+        visible: true,
+        type: 'SUCCESS',
+        title: 'SYS_SYNCHRONIZED',
+        message: 'Dossier records have been successfully written to the Anima Unity core network.',
+        onConfirm: () => {
+          setAlertConfig(prev => ({ ...prev, visible: false }));
+          router.back();
+        }
+      });
     } catch (error: any) {
       Haptics.notificationAsync(Haptics.NotificationFeedbackType.Error);
-      const msg = error.message.toLowerCase();
+      const msg = error.message ? error.message.toLowerCase() : '';
+      
       if (msg.includes('conflict') || msg.includes('diubah') || msg.includes('version')) {
-        Alert.alert('HTTP 409 // DATA CONFLICT', 'Data conflict detected. Please reload your profile.');
+        setAlertConfig({
+          visible: true,
+          type: 'CONFLICT',
+          title: 'HTTP_409 // DATA_CONFLICT',
+          message: 'A newer profile state exists on the server. Please reload your dossier to prevent overwrite.',
+          onConfirm: () => setAlertConfig(prev => ({ ...prev, visible: false }))
+        });
       } else {
-        Alert.alert('UPDATE FAILED', error.message);
+        setAlertConfig({
+          visible: true,
+          type: 'ERROR',
+          title: 'UPDATE_FAILED',
+          message: error.message || 'An unexpected protocol error occurred during sync.',
+          onConfirm: () => setAlertConfig(prev => ({ ...prev, visible: false }))
+        });
       }
     }
+  };
+
+  const getAlertColor = () => {
+    if (alertConfig.type === 'SUCCESS') return PALETTE.teal;
+    if (alertConfig.type === 'CONFLICT') return PALETTE.coral;
+    return '#FF3B30';
   };
 
   return (
@@ -206,6 +247,39 @@ export default function EditDossierScreen() {
         </TouchableOpacity>
         
       </ScrollView>
+
+      {/* CUSTOM STYLE ALERT MODAL */}
+      <Modal
+        animationType="fade"
+        transparent={true}
+        visible={alertConfig.visible}
+        onRequestClose={() => setAlertConfig(prev => ({ ...prev, visible: false }))}
+      >
+        <View style={styles.modalOverlay}>
+          <View style={[styles.modalContent, { borderColor: getAlertColor() + '40' }]}>
+            
+            <View style={styles.modalHeaderRow}>
+              <Text style={[styles.modalSysTag, { color: getAlertColor() }]}>
+                {alertConfig.type === 'SUCCESS' ? '✓ SYSTEM_OK' : '⚠ SYSTEM_ERROR'}
+              </Text>
+              <Text style={styles.modalTimeTag}>LIVE_LOG</Text>
+            </View>
+
+            <Text style={styles.modalTitle}>{alertConfig.title}</Text>
+            <Text style={styles.modalMessage}>{alertConfig.message}</Text>
+
+            <TouchableOpacity 
+              style={[styles.modalActionBtn, { backgroundColor: PALETTE.ink }]} 
+              onPress={alertConfig.onConfirm}
+              activeOpacity={0.8}
+            >
+              <Text style={styles.modalActionText}>ACKNOWLEDGE_PROMPT</Text>
+              <Ionicons name="chevron-forward" size={12} color="#FFFFFF" />
+            </TouchableOpacity>
+            
+          </View>
+        </View>
+      </Modal>
     </SafeAreaView>
   );
 }
@@ -219,7 +293,6 @@ const styles = StyleSheet.create({
   headerTitle: { fontFamily: THEME.font.bold, fontSize: 24, color: PALETTE.ink, letterSpacing: -0.5 },
   formScrollContent: { padding: 20 },
   
-  /* NEW COPYWRITE STYLES */
   introBanner: { flexDirection: 'row', gap: 10, backgroundColor: PALETTE.teal + '15', padding: 14, borderRadius: 12, borderWidth: 1, borderColor: PALETTE.teal + '30', marginBottom: 24 },
   introText: { flex: 1, fontFamily: THEME.font.monoBold, fontSize: 10, color: PALETTE.ink, lineHeight: 16, letterSpacing: 0.2 },
   helperText: { fontFamily: THEME.font.monoBold, fontSize: 9, color: PALETTE.gray, marginTop: 6, marginLeft: 4, letterSpacing: 0.3, lineHeight: 14 },
@@ -236,7 +309,7 @@ const styles = StyleSheet.create({
   fieldTag: { fontFamily: THEME.font.monoBold, fontSize: 7, color: PALETTE.teal, borderWidth: 1, borderColor: PALETTE.teal + '40', paddingHorizontal: 5, paddingVertical: 1, borderRadius: 3, letterSpacing: 0.5 },
   inputWrapper: { borderWidth: 1.5, borderColor: PALETTE.ink + '15', borderRadius: 12, backgroundColor: PALETTE.ink + '04', paddingHorizontal: 14, height: 48, justifyContent: 'center' },
   textAreaWrapper: { height: 100, justifyContent: 'flex-start', paddingVertical: 10 },
-  modernInput: { fontFamily: THEME.font.bold, fontSize: 13, color: PALETTE.ink, padding: 0, margin: 0, paddingTop: Platform.OS === 'android' ? 0 : 0 },
+  modernInput: { fontFamily: THEME.font.bold, fontSize: 13, color: PALETTE.ink, padding: 0, margin: 0 },
   modernTextArea: { flex: 1, textAlignVertical: 'top' },
   datePickerBtn: { flexDirection: 'row', alignItems: 'center', gap: 10 },
   datePickerText: { flex: 1 },
@@ -245,4 +318,14 @@ const styles = StyleSheet.create({
   actionBtn: { backgroundColor: PALETTE.ink, borderRadius: 14, height: 52, justifyContent: 'center', alignItems: 'center', marginTop: 16, marginBottom: 16 },
   actionBtnInner: { flexDirection: 'row', alignItems: 'center', gap: 10 },
   actionBtnText: { fontFamily: THEME.font.monoBold, fontSize: 12, color: '#FFFFFF', letterSpacing: 1.5 },
+
+  modalOverlay: { flex: 1, backgroundColor: 'rgba(0, 0, 0, 0.4)', justifyContent: 'center', alignItems: 'center', padding: 24 },
+  modalContent: { width: '100%', backgroundColor: PALETTE.paper, borderRadius: 16, padding: 20, borderWidth: 1.5, shadowColor: PALETTE.ink, shadowOffset: { width: 0, height: 4 }, shadowOpacity: 0.05, shadowRadius: 12, elevation: 4 },
+  modalHeaderRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 12, borderBottomWidth: 1, borderBottomColor: PALETTE.ink + '08', paddingBottom: 8 },
+  modalSysTag: { fontFamily: THEME.font.monoBold, fontSize: 9, letterSpacing: 1 },
+  modalTimeTag: { fontFamily: THEME.font.monoBold, fontSize: 8, color: PALETTE.gray, letterSpacing: 0.5 },
+  modalTitle: { fontFamily: THEME.font.bold, fontSize: 16, color: PALETTE.ink, letterSpacing: -0.3, marginBottom: 8 },
+  modalMessage: { fontFamily: THEME.font.monoBold, fontSize: 11, color: PALETTE.gray, lineHeight: 18, marginBottom: 20, letterSpacing: 0.1 },
+  modalActionBtn: { flexDirection: 'row', height: 44, borderRadius: 10, justifyContent: 'center', alignItems: 'center', gap: 6 },
+  modalActionText: { fontFamily: THEME.font.monoBold, fontSize: 11, color: '#FFFFFF', letterSpacing: 1 },
 });
