@@ -1,14 +1,11 @@
-## Deskripsi
-<!-- Jelaskan apa yang diubah dan mengapa -->
+## 📝 Deskripsi Perubahan
+Closes #``
 
-## Jenis Perubahan
-- [ ] feat — Fitur baru
-- [ ] fix — Bug fix
-- [ ] refactor
-- [ ] chore
+## ⬜ Solo-Dev Self-Review Checklist
+Sebelum menekan tombol merge, buka tab "Files Changed" di GitHub dan lakukan verifikasi mandiri berikut `,`:
 
-## Checklist
-- [ ] make test lulus
-- [ ] make lint bersih
-- [ ] Tidak ada debug code tertinggal
-- [ ] Sudah self-review
+- [ ] **Definition of Done:** Seluruh kriteria sukses pada Issue telah terpenuhi `,`.
+- [ ] **Code Hygiene:** Tidak ada sisa kode debugging (`console.log`, `System.out.println`, atau blok komentar mati) ``.
+- [ ] **Flyway Migrations:** Perubahan database telah mematuhi aturan keamanan *Expand-Migrate-Contract* `$N-1$` kompatibilitas `[2]`.
+- [ ] **Environment Variables:** Variabel `.env` baru sudah didaftarkan di Doppler atau server target ``.
+- [ ] **Pipeline Checks:** Semua uji otomatis (CI) di GitHub Actions lolos tanpa error ``.

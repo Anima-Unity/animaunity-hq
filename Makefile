@@ -1,20 +1,62 @@
 # --- ENVIRONMENT INJECTION ---
-# Menyedot isi .env secara diam-diam dan meng-exportnya ke shell
 -include .env
 export
 # -----------------------------
 
 .PHONY: help setup dev-api dev-mobile test lint clean
 
-help:
-	@grep -E '^[a-zA-Z_-]+:.*?## .*$$' $(MAKEFILE_LIST) | \
-		awk 'BEGIN {FS = ":.*?## "}; {printf "\033[0;36m%-20s\033[0m %s\n", $$1, $$2}'
+BOLD   := \033[1m
+RESET  := \033[0m
+CYAN   := \033[0;36m
+GREEN  := \033[0;32m
+YELLOW := \033[0;33m
+BLUE   := \033[0;34m
+MAGENTA := \033[0;35m
+DIM    := \033[2m
+GRAY   := \033[0;90m
+
+help: ## Tampilkan menu ini
+	@echo ""
+	@echo "  $(BOLD)╔═══════════════════════════════════════════╗$(RESET)"
+	@echo "  $(BOLD)║   🌀  ANIMA UNITY HQ — MONOREPO CLI       ║$(RESET)"
+	@echo "  $(BOLD)║   $(DIM)Kotlin · React Native · Docker · AI Agents$(RESET)$(BOLD)  ║$(RESET)"
+	@echo "  $(BOLD)╚═══════════════════════════════════════════╝$(RESET)"
+	@echo ""
+	@echo "  $(BOLD)$(YELLOW)⚡ INFRASTRUCTURE$(RESET)  $(DIM)(Docker Compose)$(RESET)"
+	@echo "  $(GRAY)─────────────────────────────────────────────$(RESET)"
+	@printf "  $(CYAN)%-24s$(RESET) $(GRAY)→$(RESET)  %s\n" "infra-up"   "Jalankan Docker Compose"
+	@printf "  $(CYAN)%-24s$(RESET) $(GRAY)→$(RESET)  %s\n" "infra-down" "Matikan Docker Compose"
+	@echo ""
+	@echo "  $(BOLD)$(BLUE)🔷 BACKEND$(RESET)  $(DIM)(Kotlin Spring Boot)$(RESET)"
+	@echo "  $(GRAY)─────────────────────────────────────────────$(RESET)"
+	@printf "  $(CYAN)%-24s$(RESET) $(GRAY)→$(RESET)  %s\n" "dev-api"       "Jalankan dev server"
+	@printf "  $(CYAN)%-24s$(RESET) $(GRAY)→$(RESET)  %s\n" "dev-api-build" "Build JAR (skip test)"
+	@echo ""
+	@echo "  $(BOLD)$(GREEN)🟢 MOBILE$(RESET)  $(DIM)(React Native / Expo)$(RESET)"
+	@echo "  $(GRAY)─────────────────────────────────────────────$(RESET)"
+	@printf "  $(CYAN)%-24s$(RESET) $(GRAY)→$(RESET)  %s\n" "dev-mobile"        "Jalankan Metro"
+	@printf "  $(CYAN)%-24s$(RESET) $(GRAY)→$(RESET)  %s\n" "dev-mobile-tunnel" "Metro via Ngrok (Bypass Firewall)"
+	@echo ""
+	@echo "  $(BOLD)$(MAGENTA)🧪 QUALITY$(RESET)  $(DIM)(Test & Lint)$(RESET)"
+	@echo "  $(GRAY)─────────────────────────────────────────────$(RESET)"
+	@printf "  $(CYAN)%-24s$(RESET) $(GRAY)→$(RESET)  %s\n" "test"    "Jalankan semua tests (Backend + Mobile)"
+	@printf "  $(CYAN)%-24s$(RESET) $(GRAY)→$(RESET)  %s\n" "lint"    "Lint Mobile (ESLint)"
+	@printf "  $(CYAN)%-24s$(RESET) $(GRAY)→$(RESET)  %s\n" "db-info" "Cek status Flyway migration"
+	@echo ""
+	@echo "  $(BOLD)$(YELLOW)🧹 MAINTENANCE$(RESET)"
+	@echo "  $(GRAY)─────────────────────────────────────────────$(RESET)"
+	@printf "  $(CYAN)%-24s$(RESET) $(GRAY)→$(RESET)  %s\n" "setup"        "Setup seluruh project"
+	@printf "  $(CYAN)%-24s$(RESET) $(GRAY)→$(RESET)  %s\n" "clean"        "Bersihkan build artifacts (Backend)"
+	@printf "  $(CYAN)%-24s$(RESET) $(GRAY)→$(RESET)  %s\n" "clean-mobile" "Bersihkan cache (Mobile)"
+	@echo ""
+	@echo "  $(DIM)Usage: make <command>$(RESET)"
+	@echo ""
 
 setup: ## Setup seluruh project
 	cp -n .env.example .env || true
 	cd apps/backend-kotlin && ./gradlew build -x test || true
 	cd apps/mobile && npm install
-	
+
 infra-up: ## Jalankan Docker Compose
 	cd infra/docker && docker-compose up -d
 
@@ -26,7 +68,7 @@ dev-api: ## Jalankan Kotlin Spring Boot dev server
 
 dev-mobile: ## Jalankan React Native Metro
 	cd apps/mobile && npx expo start -c
-	
+
 dev-mobile-tunnel: ## Jalankan React Native Metro via Ngrok Tunnel (Bypass Firewall)
 	cd apps/mobile && npx expo start -c --tunnel
 
