@@ -90,7 +90,7 @@ class OAuth2Service(
         val user = User(
             name = name ?: email.substringBefore("@"),
             email = email,
-            password = "OAUTH2_${provider}_${UUID.randomUUID()}",
+            password = null, // OAuth user has no password
             role = "user",
             emailVerifiedAt = LocalDateTime.now()
         )

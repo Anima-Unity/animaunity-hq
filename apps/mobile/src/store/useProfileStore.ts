@@ -54,7 +54,7 @@ interface ProfileState {
   updateAvatar: (imageUri: string) => Promise<void>;
   fetchCurrentUserProfile: () => Promise<void>;
   updateProfile: (payload: UpdateProfilePayload) => Promise<void>;
-  deactivateAccount: (password: string) => Promise<void>;
+  deactivateAccount: (password?: string) => Promise<void>;
   fetchPublicProfile: (userId: string) => Promise<void>;
   clearProfiles: () => void;
 
@@ -152,18 +152,22 @@ export const useProfileStore = create<ProfileState>((set, get) => ({
   },
 
   // 4. POST Soft Delete -> POST /api/v1/users/me/account/deactivate
-  deactivateAccount: async (password: string) => {
+  // Ubah signature dari (password: string) menjadi (password?: string)
+  deactivateAccount: async (password?: string) => {
     set({ isLoading: true, error: null });
     try {
-      await api.post('/users/me/account/deactivate', { password });
-      set({ isLoading: false });
-      const authStore = useAuthStore.getState();
-      await authStore.logout();
+        const payload: { password?: string; reason?: string } = {};
+        if (password) payload.password = password;
+
+        await api.post('/users/me/account/deactivate', payload);
+        set({ isLoading: false });
+        const authStore = useAuthStore.getState();
+        await authStore.logout();
     } catch (error: any) {
-      set({ isLoading: false });
-      throw new Error(error.response?.data?.detail || 'Gagal menonaktifkan akun. Periksa kredensial Anda.');
+        set({ isLoading: false });
+        throw new Error(error.response?.data?.detail || 'Gagal menonaktifkan akun. Periksa kredensial Anda.');
     }
-  },
+},
 
   // 5. GET Public Profile -> GET /api/v1/users/{id}/profile
   fetchPublicProfile: async (userId: string) => {

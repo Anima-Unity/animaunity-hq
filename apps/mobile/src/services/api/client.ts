@@ -23,7 +23,7 @@ api.interceptors.request.use(async (config) => {
 });
 
 // ─────────────────────────────────────────────
-// RESPONSE INTERCEPTOR — silent refresh on 401/403
+// RESPONSE INTERCEPTOR
 // ─────────────────────────────────────────────
 let isRefreshing = false;
 let failedQueue: Array<{ resolve: Function; reject: Function }> = [];
@@ -36,27 +36,62 @@ const processQueue = (error: any, token: string | null = null) => {
   failedQueue = [];
 };
 
+// ─── Helper: force logout + redirect ke onboarding ───
+const forceLogoutDeactivated = async () => {
+  await SecureStore.deleteItemAsync('auth_token');
+  await SecureStore.deleteItemAsync('refresh_token');
+  await SecureStore.deleteItemAsync('mfa_session_verified');
+  await SecureStore.deleteItemAsync('auth_provider');
+
+  // Lazy import untuk hindari circular dependency
+  const { useAuthStore } = require('@/store/useAuthStore');
+  useAuthStore.setState({ token: null, user: null, authProvider: null });
+
+  const { router } = require('expo-router');
+  router.replace({
+    pathname: '/onboarding',
+    params: { reason: 'deactivated' },
+  });
+};
+
 api.interceptors.response.use(
   (response) => response,
   async (error) => {
     const originalRequest = error.config;
     const status = error.response?.status;
     const data = error.response?.data;
-    
-    // ─────────────────────────────────────────────
-    // NEW: Handle RFC 7807 & Optimistic Locking (HTTP 409)
-    // ─────────────────────────────────────────────
-    if (status === 409) {
-      console.warn('// CONFLICT DETECTED:', data?.detail || 'Data has been modified by another request.');
-      // Opsi: Nanti bisa lempar event trigger untuk menampilkan BrutalistModal di UI
-    }
 
+    // ─── RFC 7807 error logging ───
     if (data && data.type && data.title) {
       console.error(`[API ERROR] ${data.title}: ${data.detail}`);
     }
+
+    // ─── HTTP 409 Optimistic Locking ───
+    if (status === 409) {
+      console.warn('// CONFLICT DETECTED:', data?.detail || 'Data modified by another request.');
+    }
+
     // ─────────────────────────────────────────────
+    // ✅ ENTERPRISE: Handle akun deactivated (401)
+    // Cek SEBELUM refresh token flow
+    // ─────────────────────────────────────────────
+    const isDeactivated =
+      status === 401 &&
+      (data?.error?.toLowerCase().includes('deactivated') ||
+        data?.detail?.toLowerCase().includes('deactivated') ||
+        data?.message?.toLowerCase().includes('deactivated'));
 
+    if (isDeactivated) {
+      console.warn('🚫 ACCOUNT DEACTIVATED — force logout');
+      processQueue(error, null);
+      isRefreshing = false;
+      await forceLogoutDeactivated();
+      return Promise.reject(error);
+    }
 
+    // ─────────────────────────────────────────────
+    // Skip refresh untuk auth endpoints
+    // ─────────────────────────────────────────────
     const isAuthEndpoint =
       originalRequest?.url?.includes('/auth/login') ||
       originalRequest?.url?.includes('/auth/refresh') ||
@@ -66,6 +101,9 @@ api.interceptors.response.use(
       return Promise.reject(error);
     }
 
+    // ─────────────────────────────────────────────
+    // Silent token refresh
+    // ─────────────────────────────────────────────
     if (isRefreshing) {
       return new Promise((resolve, reject) => {
         failedQueue.push({ resolve, reject });
@@ -88,17 +126,14 @@ api.interceptors.response.use(
 
       if (!refreshToken) throw new Error('No refresh token available');
 
-      // ✅ snake_case sesuai @JsonProperty backend
       const response = await axios.post(`${API_URL}/auth/refresh`, {
         refresh_token: refreshToken,
       });
 
-      // ✅ snake_case sesuai response backend
       const { access_token, refresh_token: new_refresh_token } = response.data.data;
 
       await SecureStore.setItemAsync('auth_token', access_token);
 
-      // ✅ Hanya update jika backend return refresh token baru (token rotation)
       if (new_refresh_token) {
         await SecureStore.setItemAsync('refresh_token', new_refresh_token);
       }

@@ -19,21 +19,29 @@ import * as Haptics from 'expo-haptics';
 import { PALETTE } from '@/constants/Colors';
 import { THEME } from '@/constants/Theme';
 import { useProfileStore } from '@/store/useProfileStore';
+import { useAuthStore } from '@/store/useAuthStore';
 
 export default function DangerZoneModalScreen() {
   const [passwordConfirm, setPasswordConfirm] = useState('');
   const inputRef = useRef<TextInput>(null);
-  
+
   const deactivateAccount = useProfileStore((state) => state.deactivateAccount);
   const isLoading = useProfileStore((state) => state.isLoading);
+  
+  // Ambil authProvider dari authStore
+  const authProvider = useAuthStore((state) => state.authProvider);
+  const isOAuthUser = authProvider !== null && authProvider !== 'email';
 
   useEffect(() => {
-    const timer = setTimeout(() => {
-      inputRef.current?.focus();
-    }, 150);
-    return () => clearTimeout(timer);
-  }, []);
-
+    // Hanya focus input kalau bukan OAuth user
+    if (!isOAuthUser) {
+      const timer = setTimeout(() => {
+        inputRef.current?.focus();
+      }, 150);
+      return () => clearTimeout(timer);
+    }
+  }, [isOAuthUser]);
+  
   const handleClose = () => {
     Keyboard.dismiss();
     router.back(); 
@@ -42,14 +50,15 @@ export default function DangerZoneModalScreen() {
   const handleDeactivate = async () => {
     Haptics.notificationAsync(Haptics.NotificationFeedbackType.Warning);
     Keyboard.dismiss();
-    
-    if (!passwordConfirm) {
+
+    // Hanya validasi password untuk non-OAuth user
+    if (!isOAuthUser && !passwordConfirm) {
       Alert.alert('ERROR', 'Authorization password is required to deactivate account.');
       return;
     }
 
     try {
-      await deactivateAccount(passwordConfirm);
+      await deactivateAccount(isOAuthUser ? undefined : passwordConfirm);
       router.dismissAll();
       router.replace('/onboarding');
       Alert.alert('SUCCESS', 'Account deactivated successfully.');
@@ -64,11 +73,11 @@ export default function DangerZoneModalScreen() {
       <Pressable style={StyleSheet.absoluteFill} onPress={handleClose} />
 
       <KeyboardAvoidingView
-        behavior={Platform.OS === 'ios' ? 'padding' : 'padding'} 
+        behavior={Platform.OS === 'ios' ? 'padding' : 'padding'}
         style={styles.kavWrapper}
       >
         <Pressable onPress={Keyboard.dismiss} style={styles.dangerCard}>
-          
+
           <View style={styles.modalHeader}>
             <View style={styles.modalTitleWrap}>
               <View style={[styles.modalTitleAccent, { backgroundColor: PALETTE.coral }]} />
@@ -82,7 +91,7 @@ export default function DangerZoneModalScreen() {
           <View style={styles.warningBanner}>
             <Ionicons name="warning" size={16} color={PALETTE.coral} style={{ marginTop: 2 }} />
             <Text style={styles.warningText}>
-              The Soft Delete protocol will immediately deactivate your account and hide your dossier from the public network. 
+              The Soft Delete protocol will immediately deactivate your account and hide your dossier from the public network.
             </Text>
           </View>
 
@@ -90,29 +99,42 @@ export default function DangerZoneModalScreen() {
             This is not a permanent purge. However, restoring your access will require administrative clearance. Verification is required to proceed.
           </Text>
 
-          <View style={[styles.fieldGroup, { marginBottom: 24 }]}>
-            <View style={styles.fieldLabelRow}>
-              <Text style={[styles.fieldLabel, { color: PALETTE.coral }]}>AUTHORIZATION_PASSWORD</Text>
-              <Text style={[styles.fieldTag, { color: PALETTE.coral, borderColor: PALETTE.coral + '40' }]}>REQ</Text>
+          {/* Hanya tampilkan password field untuk non-OAuth user */}
+          {!isOAuthUser && (
+            <View style={[styles.fieldGroup, { marginBottom: 24 }]}>
+              <View style={styles.fieldLabelRow}>
+                <Text style={[styles.fieldLabel, { color: PALETTE.coral }]}>AUTHORIZATION_PASSWORD</Text>
+                <Text style={[styles.fieldTag, { color: PALETTE.coral, borderColor: PALETTE.coral + '40' }]}>REQ</Text>
+              </View>
+              <View style={[styles.inputWrapper, styles.dangerInputWrapper]}>
+                <Ionicons name="lock-closed-outline" size={14} color={PALETTE.coral} style={{ marginRight: 8 }} />
+                <TextInput
+                  ref={inputRef}
+                  style={[styles.modernInput, { flex: 1 }]}
+                  secureTextEntry
+                  value={passwordConfirm}
+                  onChangeText={setPasswordConfirm}
+                  placeholderTextColor={PALETTE.gray}
+                  placeholder="Enter clearance password..."
+                  returnKeyType="done"
+                  onSubmitEditing={handleDeactivate}
+                />
+              </View>
+              <Text style={styles.helperText}>
+                Input your secure credential to authorize deactivation.
+              </Text>
             </View>
-            <View style={[styles.inputWrapper, styles.dangerInputWrapper]}>
-              <Ionicons name="lock-closed-outline" size={14} color={PALETTE.coral} style={{ marginRight: 8 }} />
-              <TextInput
-                ref={inputRef}
-                style={[styles.modernInput, { flex: 1 }]}
-                secureTextEntry
-                value={passwordConfirm}
-                onChangeText={setPasswordConfirm}
-                placeholderTextColor={PALETTE.gray}
-                placeholder="Enter clearance password..."
-                returnKeyType="done"
-                onSubmitEditing={handleDeactivate}
-              />
+          )}
+
+          {/* Banner khusus OAuth user */}
+          {isOAuthUser && (
+            <View style={[styles.warningBanner, { marginBottom: 24, borderColor: PALETTE.coral + '50' }]}>
+              <Ionicons name="logo-google" size={16} color={PALETTE.coral} style={{ marginTop: 2 }} />
+              <Text style={styles.warningText}>
+                Your account is linked via {authProvider?.toUpperCase()}. No password required — your OAuth session serves as authorization.
+              </Text>
             </View>
-            <Text style={styles.helperText}>
-              Input your secure credential to authorize deactivation.
-            </Text>
-          </View>
+          )}
 
           <TouchableOpacity
             style={[styles.actionBtn, styles.dangerActionBtn]}

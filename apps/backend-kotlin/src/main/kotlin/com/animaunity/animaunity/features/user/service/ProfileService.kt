@@ -1,19 +1,20 @@
-package com.animaunity.animaunity.service
+package com.animaunity.animaunity.features.user.service
 
-import org.springframework.security.crypto.password.PasswordEncoder
-import com.animaunity.animaunity.dto.DeleteAccountRequest
 import com.animaunity.animaunity.dto.ProfileData
 import com.animaunity.animaunity.dto.UpdateProfileRequest
+import com.animaunity.animaunity.features.user.dto.DeactivateAccountDto
+import com.animaunity.animaunity.features.user.service.verification.DeactivationVerifier
 import com.animaunity.animaunity.model.User
 import com.animaunity.animaunity.repository.UserRepository
+import com.animaunity.animaunity.service.AuditService
+import com.animaunity.animaunity.service.StorageService
 import org.springframework.stereotype.Service
 import org.springframework.transaction.annotation.Transactional
-import org.springframework.web.multipart.MultipartFile // <-- PENTING
+import org.springframework.web.multipart.MultipartFile
 import java.time.LocalDateTime
 import java.time.LocalDate
 import java.time.format.DateTimeFormatter
 import java.util.UUID
-
 import org.springframework.cache.annotation.Cacheable
 import org.springframework.cache.annotation.CacheEvict
 import org.springframework.beans.factory.annotation.Value
@@ -22,8 +23,8 @@ import org.springframework.beans.factory.annotation.Value
 class ProfileService(
     private val userRepository: UserRepository,
     private val auditService: AuditService,
-    private val passwordEncoder: PasswordEncoder,
-    private val storageService: StorageService
+    private val storageService: StorageService,
+    private val deactivationVerifiers: List<DeactivationVerifier>
 ) {
 
     @Value("\${supabase.s3.bucket}")
@@ -40,8 +41,8 @@ class ProfileService(
      */
     fun getProfile(userId: UUID): ProfileData {
         val user = userRepository.findById(userId)
-            .orElseThrow { throw IllegalArgumentException("User not found") }
-        
+            .orElseThrow { IllegalArgumentException("User not found") }
+
         return mapToProfileData(user)
     }
 
@@ -51,12 +52,12 @@ class ProfileService(
     @Cacheable(value = ["publicProfiles"], key = "#userId.toString()")
     fun getPublicProfile(userId: UUID): PublicProfileData {
         val user = userRepository.findById(userId)
-            .orElseThrow { throw IllegalArgumentException("User not found") }
-        
+            .orElseThrow { IllegalArgumentException("User not found") }
+
         if (user.deletedAt != null) {
             throw IllegalArgumentException("User not found")
         }
-        
+
         return PublicProfileData(
             id = user.id.toString(),
             name = user.name,
@@ -73,35 +74,35 @@ class ProfileService(
     @Transactional
     fun updateProfile(userId: UUID, request: UpdateProfileRequest): ProfileData {
         val user = userRepository.findById(userId)
-            .orElseThrow { throw IllegalArgumentException("User not found") }
-        
+            .orElseThrow { IllegalArgumentException("User not found") }
+
         request.profileVersion?.let { incomingVersion ->
             if (incomingVersion != user.profileVersion) {
                 throw IllegalStateException("Profile has been modified by another request. Please refresh and try again.")
             }
         }
-        
+
         request.name?.let { user.name = it }
         request.bio?.let { user.bio = it }
         request.phone?.let { user.phone = it }
-        request.dateOfBirth?.let { 
-            user.dateOfBirth = parseDate(it) 
+        request.dateOfBirth?.let {
+            user.dateOfBirth = parseDate(it)
         }
         request.gender?.let { user.gender = it }
         request.city?.let { user.city = it }
         request.country?.let { user.country = it }
-        
+
         user.profileVersion = user.profileVersion + 1
         user.updatedAt = LocalDateTime.now()
-        
+
         val saved = userRepository.save(user)
-        
+
         auditService.log(
             action = ACTION_PROFILE_UPDATE,
             userId = userId,
             details = "Profile updated"
         )
-        
+
         return mapToProfileData(saved)
     }
 
@@ -110,24 +111,22 @@ class ProfileService(
      */
     @CacheEvict(value = ["publicProfiles"], key = "#userId.toString()")
     @Transactional
-    fun uploadAvatar(userId: UUID, file: MultipartFile): String { // <-- Diubah menjadi MultipartFile
+    fun uploadAvatar(userId: UUID, file: MultipartFile): String {
         val user = userRepository.findById(userId)
-            .orElseThrow { throw IllegalArgumentException("User not found") }
-        
-        // 1. HAPUS FOTO LAMA (JIKA ADA)
-        // Mengecek avatarUrl dulu. Kalau kosong, ambil dari profilePhotoPath (kolom lama)
+            .orElseThrow { IllegalArgumentException("User not found") }
+
         val oldUrl = user.avatarUrl ?: user.profilePhotoPath
-        
+
         oldUrl?.let { url ->
             try {
                 val prefix = "/storage/v1/object/public/$bucketName/"
                 val objectKey = url.substringAfter(prefix)
-                
+
                 if (objectKey.isNotBlank() && objectKey != url) {
                     println("\n🚀 [DEBUG-S3] Mencoba menghapus file lama dengan Object Key: $objectKey")
-                    
+
                     val deleteResult = storageService.deleteFile(objectKey)
-                    
+
                     if (deleteResult.isFailure) {
                         println("❌ [ERROR-S3] Gagal menghapus file: ${deleteResult.exceptionOrNull()?.message}\n")
                     } else {
@@ -141,67 +140,65 @@ class ProfileService(
             }
         }
 
-        // Hapus jejak legacy, paksa sistem pindah sepenuhnya ke avatarUrl
         user.profilePhotoPath = null
 
-        
-        // 2 & 3. UPLOAD FOTO BARU
-        // StorageService sudah menangani pembuatan path "avatars/{userId}/..."
         val uploadResult = storageService.uploadPublicFile(
             file = file,
             directory = "avatars",
             identifier = userId.toString()
         )
-        
-        // Ambil URL sukses atau lemparkan exception ke client jika gagal (misal file kebesaran)
-        val newAvatarUrl = uploadResult.getOrElse { exception -> 
-            throw IllegalArgumentException(exception.message) 
+
+        val newAvatarUrl = uploadResult.getOrElse { exception: Throwable ->
+            throw IllegalArgumentException(exception.message)
         }
-        
-        // 4. UPDATE DATABASE
+
         user.avatarUrl = newAvatarUrl
         user.updatedAt = LocalDateTime.now()
         userRepository.save(user)
-        
-        // 5. CATAT LOG AUDIT
+
         auditService.log(
             action = ACTION_AVATAR_UPLOAD,
             userId = userId,
             details = "Avatar updated successfully"
         )
-        
+
         return newAvatarUrl
     }
 
     /**
-     * Delete account (soft delete)
+     * Delete account (soft delete) - supports both regular and OAuth users
      */
     @CacheEvict(value = ["publicProfiles"], key = "#userId.toString()")
     @Transactional
-    fun deleteAccount(userId: UUID, request: DeleteAccountRequest): String {
+    fun deleteAccount(userId: UUID, request: DeactivateAccountDto): String {
         val user = userRepository.findById(userId)
-            .orElseThrow { throw IllegalArgumentException("User not found") }
-        
-        if (!passwordEncoder.matches(request.password, user.password)) {
-            throw IllegalArgumentException("Invalid password")
-        }
-        
+            .orElseThrow { IllegalArgumentException("User not found") }
+
+        // Pilih verifier yang cocok berdasarkan tipe user
+        val verifier = deactivationVerifiers.firstOrNull { it.supports(user) }
+            ?: throw IllegalStateException("No verifier found for user type")
+
+        // Jalankan verifikasi
+        verifier.verify(user, request)
+
+        // Soft delete
         user.deletedAt = LocalDateTime.now()
+        user.deactivationReason = request.reason
         user.updatedAt = LocalDateTime.now()
         userRepository.save(user)
-        
+
         val auditDetails = if (!request.reason.isNullOrBlank()) {
             "Account deleted. Reason: ${request.reason}"
         } else {
             "Account deleted"
         }
-        
+
         auditService.log(
             action = ACTION_ACCOUNT_DELETE,
             userId = userId,
             details = auditDetails
         )
-        
+
         return user.deletedAt!!.format(DateTimeFormatter.ISO_DATE_TIME)
     }
 

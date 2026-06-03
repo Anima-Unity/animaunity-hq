@@ -1,16 +1,15 @@
-package com.animaunity.animaunity.controller
+package com.animaunity.animaunity.features.user.controller
 
 import com.animaunity.animaunity.dto.*
-import com.animaunity.animaunity.service.ProfileService
+import com.animaunity.animaunity.features.user.dto.DeactivateAccountDto
+import com.animaunity.animaunity.features.user.service.ProfileService
 import io.swagger.v3.oas.annotations.Operation
 import io.swagger.v3.oas.annotations.tags.Tag
 import io.swagger.v3.oas.annotations.responses.ApiResponse
 import io.swagger.v3.oas.annotations.responses.ApiResponses
-import io.swagger.v3.oas.annotations.media.Content
-import io.swagger.v3.oas.annotations.media.Schema
 import org.springframework.http.HttpStatus
-import org.springframework.http.MediaType
 import org.springframework.http.ResponseEntity
+import org.springframework.security.authentication.BadCredentialsException
 import org.springframework.security.core.Authentication
 import org.springframework.web.bind.annotation.*
 import org.springframework.web.multipart.MultipartFile
@@ -38,7 +37,7 @@ class ProfileController(
     fun getMyProfile(authentication: Authentication): ResponseEntity<Any> {
         val userId = UUID.fromString(authentication.principal.toString())
         val profile = profileService.getProfile(userId)
-        
+
         return ResponseEntity.ok(mapOf(
             "data" to profile,
             "meta" to mapOf(
@@ -67,11 +66,11 @@ class ProfileController(
         @RequestHeader("Idempotency-Key", required = false) idempotencyKey: String?
     ): ResponseEntity<Any> {
         val userId = UUID.fromString(authentication.principal.toString())
-        
-        try {
+
+        return try {
             val profile = profileService.updateProfile(userId, request)
-            
-            return ResponseEntity.ok(mapOf(
+
+            ResponseEntity.ok(mapOf(
                 "data" to profile,
                 "meta" to mapOf(
                     "timestamp" to profileService.getCurrentTimestamp(),
@@ -79,7 +78,7 @@ class ProfileController(
                 )
             ))
         } catch (e: IllegalStateException) {
-            return ResponseEntity.status(HttpStatus.CONFLICT)
+            ResponseEntity.status(HttpStatus.CONFLICT)
                 .body(createErrorResponse(
                     "https://animaunity.com/errors/profile-conflict",
                     "Profile Conflict",
@@ -88,7 +87,7 @@ class ProfileController(
                     "/api/v1/users/me/profile"
                 ))
         } catch (e: Exception) {
-            return ResponseEntity.status(HttpStatus.BAD_REQUEST)
+            ResponseEntity.status(HttpStatus.BAD_REQUEST)
                 .body(createErrorResponse(
                     "https://animaunity.com/errors/profile-update-failed",
                     "Profile Update Failed",
@@ -112,14 +111,13 @@ class ProfileController(
             ApiResponse(responseCode = "500", description = "Upload failed")
         ]
     )
-    @PostMapping("/me/avatar")
+    @PostMapping("/me/avatar", consumes = ["multipart/form-data"])
     fun uploadAvatar(
         authentication: Authentication,
         @RequestParam("file") file: MultipartFile
     ): ResponseEntity<Any> {
         val userId = UUID.fromString(authentication.principal.toString())
-        
-        // Validate file
+
         val allowedTypes = setOf("image/jpeg", "image/png", "image/webp")
         if (file.contentType !in allowedTypes) {
             return ResponseEntity.status(HttpStatus.BAD_REQUEST)
@@ -131,7 +129,7 @@ class ProfileController(
                     "/api/v1/users/me/avatar"
                 ))
         }
-        
+
         if (file.size > 5 * 1024 * 1024) {
             return ResponseEntity.status(HttpStatus.PAYLOAD_TOO_LARGE)
                 .body(createErrorResponse(
@@ -142,12 +140,11 @@ class ProfileController(
                     "/api/v1/users/me/avatar"
                 ))
         }
-        
-        try {
-            // 👇 UPDATE DI SINI: Langsung lempar object MultipartFile
+
+        return try {
             val avatarUrl = profileService.uploadAvatar(userId, file)
-            
-            return ResponseEntity.ok(mapOf(
+
+            ResponseEntity.ok(mapOf(
                 "data" to mapOf("avatar_url" to avatarUrl),
                 "meta" to mapOf(
                     "timestamp" to profileService.getCurrentTimestamp(),
@@ -155,7 +152,7 @@ class ProfileController(
                 )
             ))
         } catch (e: Exception) {
-            return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR)
+            ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR)
                 .body(createErrorResponse(
                     "https://animaunity.com/errors/avatar-upload-failed",
                     "Avatar Upload Failed",
@@ -168,26 +165,26 @@ class ProfileController(
 
     @Operation(
         summary = "Deactivate account",
-        description = "Soft delete the authenticated user's account. Requires password confirmation."
+        description = "Soft delete the authenticated user's account. Regular users require password confirmation. OAuth users are verified via JWT."
     )
     @ApiResponses(
         value = [
             ApiResponse(responseCode = "200", description = "Account deactivated successfully"),
-            ApiResponse(responseCode = "400", description = "Invalid password"),
-            ApiResponse(responseCode = "401", description = "Unauthorized")
+            ApiResponse(responseCode = "400", description = "Invalid request"),
+            ApiResponse(responseCode = "401", description = "Unauthorized or invalid password")
         ]
     )
     @PostMapping("/me/account/deactivate")
     fun deleteAccount(
         authentication: Authentication,
-        @RequestBody request: DeleteAccountRequest
+        @RequestBody request: DeactivateAccountDto
     ): ResponseEntity<Any> {
         val userId = UUID.fromString(authentication.principal.toString())
-        
-        try {
+
+        return try {
             val deletedAt = profileService.deleteAccount(userId, request)
-            
-            return ResponseEntity.ok(mapOf(
+
+            ResponseEntity.ok(mapOf(
                 "data" to mapOf(
                     "deleted_at" to deletedAt,
                     "message" to "Account deactivated successfully"
@@ -197,13 +194,22 @@ class ProfileController(
                     "version" to "1.0"
                 )
             ))
+        } catch (e: BadCredentialsException) {
+            ResponseEntity.status(HttpStatus.UNAUTHORIZED)
+                .body(createErrorResponse(
+                    "https://animaunity.com/errors/invalid-credentials",
+                    "Invalid Credentials",
+                    401,
+                    e.message ?: "Invalid password",
+                    "/api/v1/users/me/account/deactivate"
+                ))
         } catch (e: IllegalArgumentException) {
-            return ResponseEntity.status(HttpStatus.BAD_REQUEST)
+            ResponseEntity.status(HttpStatus.BAD_REQUEST)
                 .body(createErrorResponse(
                     "https://animaunity.com/errors/deactivate-account-failed",
                     "Deactivate Account Failed",
                     400,
-                    e.message ?: "Invalid password",
+                    e.message ?: "Bad request",
                     "/api/v1/users/me/account/deactivate"
                 ))
         }
@@ -224,7 +230,7 @@ class ProfileController(
         return try {
             val userId = UUID.fromString(id)
             val profile = profileService.getPublicProfile(userId)
-            
+
             ResponseEntity.ok(mapOf(
                 "data" to profile,
                 "meta" to mapOf(
