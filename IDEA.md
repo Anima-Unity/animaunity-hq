@@ -3,7 +3,9 @@
 Gunakan berkas ini untuk membuang semua ide liar, fitur baru, atau bug yang Anda temukan saat sedang fokus koding. Jangan langsung menulis kode untuk hal baru sebelum melalui proses triase ``.
 
 ## 📌 Unsorted Backlog (Tulis di sini secara instan)
-- 
+
+
+
 
 ---
 ## 💡 Panduan Triage Mingguan (Setiap Jumat Sore) ``
