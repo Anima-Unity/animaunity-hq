@@ -1,6 +1,7 @@
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { router } from 'expo-router';
 import * as Haptics from 'expo-haptics';
+import { GoogleSignin } from '@react-native-google-signin/google-signin';
 import { useAuthStore } from '@/store/useAuthStore';
 
 export interface RegisterModalConfig {
@@ -16,6 +17,7 @@ export function useRegisterForm() {
   const [password, setPassword] = useState('');
   const [passwordConfirm, setPasswordConfirm] = useState('');
 
+  const [isGoogleLoading, setIsGoogleLoading] = useState(false);
   const [modalVisible, setModalVisible] = useState(false);
   const [modalConfig, setModalConfig] = useState<RegisterModalConfig>({
     title: '',
@@ -25,7 +27,18 @@ export function useRegisterForm() {
   });
 
   const register = useAuthStore((state) => state.register);
-  const isLoading = useAuthStore((state) => state.isLoading);
+  const loginWithOAuth = useAuthStore((state) => state.loginWithOAuth);
+  const isAuthLoading = useAuthStore((state) => state.isLoading);
+  const isLoading = isAuthLoading || isGoogleLoading;
+
+  useEffect(() => {
+    const clientId = process.env.EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID;
+    GoogleSignin.configure({
+      webClientId: clientId || '',
+      offlineAccess: true,
+      scopes: ['profile', 'email'],
+    });
+  }, []);
 
   const showModal = (
     title: string,
@@ -85,8 +98,38 @@ export function useRegisterForm() {
     }
   };
 
-  const handleGoogleRegister = () => {
-    console.log('Register with Google');
+  const handleGoogleRegister = async () => {
+    if (isLoading) return;
+    setIsGoogleLoading(true);
+
+    try {
+      await GoogleSignin.hasPlayServices({ showPlayServicesUpdateDialog: true });
+      try { await GoogleSignin.signOut(); } catch (_) {}
+
+      await GoogleSignin.signIn();
+      const tokens = await GoogleSignin.getTokens();
+
+      if (!tokens.idToken) {
+        showModal('TOKEN ERROR', 'ID Token tidak ditemukan dari Google.', 'error');
+        return;
+      }
+
+      const result = await loginWithOAuth('google', tokens.idToken);
+      Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
+
+      if (result?.mfaRequired) {
+        router.replace('/(auth)/login' as any);
+        return;
+      }
+
+      router.replace('/(tabs)');
+    } catch (error: any) {
+      if (error.code === 'ASYNC_OP_IN_PROGRESS') return;
+      Haptics.notificationAsync(Haptics.NotificationFeedbackType.Error);
+      showModal('GOOGLE AUTH FAILED', error?.message || 'Gagal terhubung ke akun Google.', 'error');
+    } finally {
+      setIsGoogleLoading(false);
+    }
   };
 
   return {
@@ -102,6 +145,7 @@ export function useRegisterForm() {
     modalConfig,
     handleCloseModal,
     isLoading,
+    isGoogleLoading,
     handleRegister,
     handleGoogleRegister,
   };

@@ -236,7 +236,7 @@ export default function LoginForm() {
                     ) : (
                       <>
                         <Ionicons name="logo-google" size={18} color={textColor} style={{ marginRight: 8 }} />
-                        <Text style={[styles.oauthBtnText, { color: textColor }]}>GOOGLE ACCOUNT</Text>
+                        <Text style={[styles.oauthBtnText, { color: textColor }]}>CONTINUE WITH GOOGLE</Text>
                       </>
                     )}
                   </View>
