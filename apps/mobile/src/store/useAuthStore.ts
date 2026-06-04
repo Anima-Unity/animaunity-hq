@@ -158,10 +158,6 @@ export const useAuthStore = create<AuthState>((set, get) => ({
     useProfileStore.getState().reset();
 
     try {
-      const refreshToken = await SecureStore.getItemAsync('refresh_token');
-      if (refreshToken) {
-        await api.post('/auth/revoke', { refreshToken });
-      }
       await api.post('/auth/logout');
     } catch (e) {
       console.warn('Logout session invalidated on client, server token clearance skipped.');

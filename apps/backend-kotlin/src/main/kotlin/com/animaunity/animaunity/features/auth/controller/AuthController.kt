@@ -3,6 +3,7 @@ package com.animaunity.animaunity.controller
 import com.animaunity.animaunity.dto.*
 import com.animaunity.animaunity.service.AuthService
 import com.animaunity.animaunity.service.StorageService
+import com.animaunity.animaunity.service.RefreshTokenService
 import com.animaunity.animaunity.repository.UserRepository
 import io.swagger.v3.oas.annotations.Operation
 import io.swagger.v3.oas.annotations.responses.ApiResponse
@@ -27,7 +28,8 @@ import java.util.UUID
 class AuthController(
     private val authService: AuthService,
     private val storageService: StorageService,
-    private val userRepository: UserRepository
+    private val userRepository: UserRepository,
+    private val refreshTokenService: RefreshTokenService
 ) {
 
     @Operation(
@@ -154,8 +156,14 @@ class AuthController(
         )
     )
     @PostMapping("/logout")
-    fun logout(): ResponseEntity<Map<String, String>> {
-        return ResponseEntity.ok(mapOf("message" to "Logged out successfully"))
+    fun logout(authentication: Authentication): ResponseEntity<Any> {
+        return try {
+            val userId = UUID.fromString(authentication.principal.toString())
+            refreshTokenService.revokeAllUserTokens(userId)
+            ResponseEntity.ok(mapOf("message" to "Logged out successfully"))
+        } catch (e: Exception) {
+            ResponseEntity.ok(mapOf("message" to "Logged out successfully"))
+        }
     }
 
     @Operation(
