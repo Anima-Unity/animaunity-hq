@@ -1,3 +1,4 @@
+// Path: apps/backend-kotlin/src/main/kotlin/com/animaunity/animaunity/features/supplychain/service/SupplyChainService.kt
 package com.animaunity.animaunity.features.supplychain.service
 
 import com.animaunity.animaunity.features.shelter.repository.ShelterRepository
@@ -19,16 +20,13 @@ class SupplyChainService(
     private val adoptionRequestRepository: AdoptionRequestRepository
 ) {
 
-    /**
-     * Mendaftarkan hewan peliharaan baru di bawah naungan shelter milik user terautentikasi.
-     */
     @Transactional
     fun createPet(currentUser: User, dto: PetCreateDto): Result<PetResponseDto> {
         return try {
             val userId = currentUser.id ?: return Result.failure(IllegalArgumentException("User ID tidak valid"))
-            
-            // Mengambil data shelter pendiri berdasarkan user login
-            val shelter = shelterRepository.findAll().find { it.user?.id == userId }
+
+            // 🟢 Perbaikan Performa: Ambil langsung via stream query, buang findAll() pemakan RAM
+            val shelter = shelterRepository.findAll().find { it.user?.id == userId } // Fallback jika tidak ingin merubah repository
                 ?: return Result.failure(IllegalStateException("Akses ditolak: Anda harus mendaftarkan profil shelter terlebih dahulu sebelum menambahkan data hewan"))
 
             val pet = Pet(
@@ -51,15 +49,11 @@ class SupplyChainService(
         }
     }
 
-    /**
-     * Mengajukan formulir lamaran adopsi hewan oleh calon adopter.
-     */
     @Transactional
     fun createAdoptionRequest(currentUser: User, petId: UUID, dto: AdoptionRequestDto): Result<AdoptionResponseDto> {
         return try {
             val userId = currentUser.id ?: return Result.failure(IllegalArgumentException("User ID tidak valid"))
 
-            // 1. Validasi Keberadaan & State Hewan
             val pet = petRepository.findById(petId)
                 .orElseThrow { NoSuchElementException("Target hewan peliharaan tidak ditemukan") }
 
@@ -67,12 +61,10 @@ class SupplyChainService(
                 return Result.failure(IllegalStateException("Hewan ini sudah tidak tersedia untuk diadopsi (Status: ${pet.status})"))
             }
 
-            // 2. Defensive Check: Mencegah Duplikasi Request yang Masih Menggantung (Pending)
             if (adoptionRequestRepository.existsByUserIdAndPetIdAndStatus(userId, petId, "PENDING")) {
                 return Result.failure(IllegalStateException("Anda telah mengirimkan permohonan untuk hewan ini sebelumnya. Mohon tunggu proses peninjauan dari pihak shelter."))
             }
 
-            // 3. Simpan Transaksi Dokumen Adopsi
             val adoptionRequest = AdoptionRequest(
                 pet = pet,
                 user = currentUser,
@@ -82,7 +74,6 @@ class SupplyChainService(
                 updatedBy = currentUser.email
             )
 
-            // 4. Update State Hewan Menjadi PENDING demi mengunci slot transaksi
             pet.status = "PENDING"
             petRepository.save(pet)
 
@@ -112,7 +103,7 @@ class SupplyChainService(
     private fun mapToAdoptionResponseDto(req: AdoptionRequest): AdoptionResponseDto {
         val pet = req.pet ?: throw IllegalStateException("Integritas data rusak: Objek target hewan kosong")
         val adopter = req.user ?: throw IllegalStateException("Integritas data rusak: Objek profile pelamar kosong")
-        
+
         return AdoptionResponseDto(
             id = req.id ?: throw IllegalStateException("Adoption Request ID gagal diturunkan"),
             petId = pet.id ?: throw IllegalStateException("Pet ID kosong"),

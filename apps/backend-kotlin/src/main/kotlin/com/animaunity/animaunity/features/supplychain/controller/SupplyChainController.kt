@@ -1,10 +1,11 @@
+// Path: apps/backend-kotlin/src/main/kotlin/com/animaunity/animaunity/features/supplychain/controller/SupplyChainController.kt
 package com.animaunity.animaunity.features.supplychain.controller
 
 import com.animaunity.animaunity.dto.ErrorResponse
 import com.animaunity.animaunity.features.supplychain.dto.*
 import com.animaunity.animaunity.features.supplychain.repository.PetRepository
 import com.animaunity.animaunity.features.supplychain.service.SupplyChainService
-import com.animaunity.animaunity.model.User
+import com.animaunity.animaunity.repository.UserRepository
 import io.swagger.v3.oas.annotations.Operation
 import io.swagger.v3.oas.annotations.media.ArraySchema
 import io.swagger.v3.oas.annotations.media.Content
@@ -25,25 +26,15 @@ import java.util.UUID
 @RequestMapping("/api/v1")
 class SupplyChainController(
     private val supplyChainService: SupplyChainService,
-    private val petRepository: PetRepository
+    private val petRepository: PetRepository,
+    private val userRepository: UserRepository // 🟢 Injeksikan UserRepository untuk resolusi String -> Entity User
 ) {
 
-    @Operation(
-        summary = "Mengambil seluruh katalog hewan peliharaan aktif (Publik / Anonim)",
-        description = "Mendapatkan daftar hewan peliharaan yang siap diadopsi untuk dikonsumsi oleh halaman utama katalog aplikasi mobile."
-    )
-    @ApiResponses(
-        ApiResponse(
-            responseCode = "200",
-            description = "Daftar katalog hewan berhasil diambil",
-            content = [Content(mediaType = "application/json", array = ArraySchema(schema = Schema(implementation = PetResponseDto::class)))]
-        )
-    )
     @GetMapping("/pets")
     fun getAllPublicPets(): ResponseEntity<Any> {
         return try {
-            // Mengambil hanya hewan yang berstatus AVAILABLE untuk konsumsi publik
-            val pets = petRepository.findByStatus("AVAILABLE").map { pet ->
+            // 🟢 Perbaikan: Gunakan query JOIN FETCH untuk mengunci data anti LazyLoadingException
+            val pets = petRepository.findByStatusWithShelter("AVAILABLE").map { pet ->
                 PetResponseDto(
                     id = pet.id ?: UUID.randomUUID(),
                     shelterId = pet.shelter?.id ?: UUID.randomUUID(),
@@ -63,19 +54,20 @@ class SupplyChainController(
         }
     }
 
-    @Operation(
-        summary = "Mendaftarkan hewan asuhan baru (Khusus Pengelola Shelter)",
-        description = "Memasukkan data profil hewan baru ke rute inventori internal shelter. Membutuhkan akun mitra shelter yang valid.",
-        security = [SecurityRequirement(name = "bearerAuth")]
-    )
-    @PostMapping("/shelter/pets") // Sesuai Spesifikasi: /api/v1/shelter/pets
+    @PostMapping("/shelter/pets")
+    @Operation(summary = "Mendaftarkan hewan asuhan baru (Khusus Pengelola Shelter)", security = [SecurityRequirement(name = "bearerAuth")])
     fun createPet(
         @Valid @RequestBody dto: PetCreateDto
     ): ResponseEntity<Any> {
         return try {
             val authentication = SecurityContextHolder.getContext().authentication
-            val currentUser = authentication.principal as? User 
+            
+            // 🟢 Perbaikan: Ambil principal bertipe String ID
+            val userIdStr = authentication.principal as? String
                 ?: return ResponseEntity.status(HttpStatus.UNAUTHORIZED).body(ErrorResponse("Sesi Anda tidak valid"))
+
+            val currentUser = userRepository.findById(UUID.fromString(userIdStr)).orElse(null)
+                ?: return ResponseEntity.status(HttpStatus.UNAUTHORIZED).body(ErrorResponse("User tidak ditemukan"))
 
             val result = supplyChainService.createPet(currentUser, dto)
             result.fold(
@@ -87,20 +79,21 @@ class SupplyChainController(
         }
     }
 
-    @Operation(
-        summary = "Mengajukan formulir lamaran adopsi hewan resmi",
-        description = "Mengirimkan dokumen permohonan adopsi untuk target hewan tertentu berdasarkan parameter ID rute.",
-        security = [SecurityRequirement(name = "bearerAuth")]
-    )
-    @PostMapping("/pets/{id}/adopt") // Sesuai Spesifikasi Path: {id} menggantikan {petId}
+    @PostMapping("/pets/{id}/adopt")
+    @Operation(summary = "Mengajukan formulir lamaran adopsi hewan resmi", security = [SecurityRequirement(name = "bearerAuth")])
     fun applyForAdoption(
-        @PathVariable id: UUID, // Sinkron dengan rute baru
+        @PathVariable id: UUID,
         @Valid @RequestBody dto: AdoptionRequestDto
     ): ResponseEntity<Any> {
         return try {
             val authentication = SecurityContextHolder.getContext().authentication
-            val currentUser = authentication.principal as? User 
+            
+            // 🟢 Perbaikan: Ambil principal bertipe String ID
+            val userIdStr = authentication.principal as? String
                 ?: return ResponseEntity.status(HttpStatus.UNAUTHORIZED).body(ErrorResponse("Sesi Anda tidak valid"))
+
+            val currentUser = userRepository.findById(UUID.fromString(userIdStr)).orElse(null)
+                ?: return ResponseEntity.status(HttpStatus.UNAUTHORIZED).body(ErrorResponse("User tidak ditemukan"))
 
             val result = supplyChainService.createAdoptionRequest(currentUser, id, dto)
             result.fold(
