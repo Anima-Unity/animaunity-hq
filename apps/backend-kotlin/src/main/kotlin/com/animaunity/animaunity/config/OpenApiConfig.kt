@@ -147,16 +147,50 @@ class OpenApiConfig {
         .pathsToMatch("$API_BASE/auth/oauth2/**")
         .build()
 
+    // MODUL MITRA SHELTER & PAWHELP (TUGAS 2, 3, & 4)
+    @Bean
+    fun shelterApi(): GroupedOpenApi = GroupedOpenApi.builder()
+        .group("5-shelter-management")
+        .displayName("🏠 Shelter Engine")
+        .pathsToMatch(
+            "$API_BASE/shelters/**",
+            "$API_BASE/shelter/pets/**"
+        )
+        .build()
+
+    @Bean
+    fun supplyChainApi(): GroupedOpenApi = GroupedOpenApi.builder()
+        .group("6-pet-adoption")
+        .displayName("🐾 Supply Chain (Pet & Adoption)")
+        .pathsToMatch(
+            "$API_BASE/pets/**",
+            "$API_BASE/adoption-requests/**"
+        )
+        .build()
+
+    @Bean
+    fun donationApi(): GroupedOpenApi = GroupedOpenApi.builder()
+        .group("7-fintech-donation")
+        .displayName("💰 PawHelp (Donation & Webhook)")
+        .pathsToMatch(
+            "$API_BASE/pawhelp/**",
+            "$API_BASE/callback/midtrans"
+        )
+        .build()
+
     @Bean
     fun auditApi(): GroupedOpenApi = GroupedOpenApi.builder()
-        .group("5-audit")
+        .group("8-audit")
         .displayName("📋 Enterprise Audit Logs")
-        .pathsToMatch("$API_BASE/admin/audit/**")
+        .pathsToMatch(
+            "$API_BASE/admin/audit/**",
+            "$API_BASE/admin/**"
+        )
         .build()
 
     @Bean
     fun systemApi(): GroupedOpenApi = GroupedOpenApi.builder()
-        .group("6-system")
+        .group("9-system")
         .displayName("🖥️ Infrastructure & Health")
         .pathsToMatch("/health", "/actuator/**")
         .build()
