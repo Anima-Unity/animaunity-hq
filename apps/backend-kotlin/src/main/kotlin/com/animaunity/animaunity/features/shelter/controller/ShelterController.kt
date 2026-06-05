@@ -1,74 +1,53 @@
 package com.animaunity.animaunity.features.shelter.controller
 
 import com.animaunity.animaunity.dto.ErrorResponse
-import com.animaunity.animaunity.features.shelter.dto.ShelterRegisterDto
-import com.animaunity.animaunity.features.shelter.dto.ShelterResponseDto
 import com.animaunity.animaunity.features.shelter.service.ShelterService
 import com.animaunity.animaunity.model.User
 import io.swagger.v3.oas.annotations.Operation
-import io.swagger.v3.oas.annotations.media.Content
-import io.swagger.v3.oas.annotations.media.Schema
-import io.swagger.v3.oas.annotations.responses.ApiResponse
-import io.swagger.v3.oas.annotations.responses.ApiResponses
 import io.swagger.v3.oas.annotations.security.SecurityRequirement
 import io.swagger.v3.oas.annotations.tags.Tag
-import jakarta.validation.Valid
 import org.springframework.http.HttpStatus
 import org.springframework.http.ResponseEntity
 import org.springframework.security.core.context.SecurityContextHolder
-import org.springframework.web.bind.annotation.PostMapping
-import org.springframework.web.bind.annotation.RequestBody
-import org.springframework.web.bind.annotation.RequestMapping
-import org.springframework.web.bind.annotation.RestController
+import org.springframework.web.bind.annotation.*
 
-@Tag(name = "🏠 Shelter Management", description = "API Endpoint untuk mengelola entitas shelter penampungan (Pendaftaran Mitra Baru)")
+@Tag(name = "🏢 Shelter Management")
 @RestController
 @RequestMapping("/api/v1/shelters")
 class ShelterController(
     private val shelterService: ShelterService
 ) {
-
-    @Operation(
-        summary = "Mengajukan pendaftaran shelter baru",
-        description = "Menerima berkas aplikasi legalitas dan profil shelter untuk diajukan ke sistem. User yang melakukan request otomatis akan ditandai sebagai pemilik shelter.",
-        security = [SecurityRequirement(name = "bearerAuth")]
-    )
-    @ApiResponses(
-        ApiResponse(
-            responseCode = "201",
-            description = "Pendaftaran shelter berhasil diajukan dan masuk antrean moderasi",
-            content = [Content(mediaType = "application/json", schema = Schema(implementation = ShelterResponseDto::class))]
-        ),
-        ApiResponse(
-            responseCode = "422",
-            description = "Validasi data input gagal, aturan bisnis dilanggar, atau data konflik",
-            content = [Content(mediaType = "application/json", schema = Schema(implementation = ErrorResponse::class))]
-        )
-    )
     @PostMapping("/register")
-    fun register(
-        @Valid @RequestBody dto: ShelterRegisterDto
+    @Operation(summary = "Mendaftarkan profil kemitraan shelter baru", security = [SecurityRequirement(name = "bearerAuth")])
+    fun registerShelter(
+        @RequestBody body: Map<String, String>
     ): ResponseEntity<Any> {
         return try {
             val authentication = SecurityContextHolder.getContext().authentication
             val currentUser = authentication.principal as? User 
-                ?: return ResponseEntity.status(HttpStatus.UNAUTHORIZED)
-                    .body(ErrorResponse("Sesi Anda tidak valid atau telah berakhir"))
+                ?: return ResponseEntity.status(HttpStatus.UNAUTHORIZED).body(ErrorResponse("Sesi tidak valid"))
 
-            val result = shelterService.registerShelter(currentUser, dto)
-            
+            val name = body["name"] ?: ""
+            val address = body["address"] ?: ""
+            val city = body["city"] ?: ""
+            val phone = body["phone"] ?: ""
+            val legalDocumentUrl = body["legalDocumentUrl"] ?: ""
+
+            val result = shelterService.registerShelter(name, address, city, phone, legalDocumentUrl, currentUser)
+
             result.fold(
-                onSuccess = { responseDto ->
-                    ResponseEntity.status(HttpStatus.CREATED).body(responseDto)
+                onSuccess = { 
+                    // Menggunakan format map standar yang aman tapi merepresentasikan amplop respons
+                    ResponseEntity.status(HttpStatus.CREATED).body(mapOf(
+                        "status" to "success",
+                        "message" to "Berkas pendaftaran shelter berhasil dikirim ke tim admin",
+                        "data" to it
+                    )) 
                 },
-                onFailure = { error ->
-                    ResponseEntity.status(HttpStatus.UNPROCESSABLE_ENTITY)
-                        .body(ErrorResponse(error.message ?: "Registration failed"))
-                }
+                onFailure = { ResponseEntity.status(HttpStatus.UNPROCESSABLE_ENTITY).body(ErrorResponse(it.message ?: "Failed")) }
             )
         } catch (e: Exception) {
-            ResponseEntity.status(HttpStatus.UNPROCESSABLE_ENTITY)
-                .body(ErrorResponse(e.message ?: "Registration failed"))
+            ResponseEntity.status(HttpStatus.UNPROCESSABLE_ENTITY).body(ErrorResponse(e.message ?: "Failed"))
         }
     }
 }
