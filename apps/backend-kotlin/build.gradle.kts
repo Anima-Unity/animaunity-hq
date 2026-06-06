@@ -66,7 +66,9 @@ dependencies {
 	// 🛡️ AWS S3 SDK untuk integrasi Object Storage
   implementation("software.amazon.awssdk:s3:2.25.20") {
     exclude(group = "org.apache.httpcomponents", module = "httpclient")
+    exclude(group = "software.amazon.awssdk", module = "apache-client")
 }
+  implementation("software.amazon.awssdk:url-connection-client:2.25.20")
 	
 	// OAuth2 Client (for social login)
 	implementation("org.springframework.boot:spring-boot-starter-oauth2-client")
