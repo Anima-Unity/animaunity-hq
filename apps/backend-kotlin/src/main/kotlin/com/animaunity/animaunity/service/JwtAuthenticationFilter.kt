@@ -40,7 +40,7 @@ class JwtAuthenticationFilter(
                     return
                 }
 
-                val authorities = listOf(SimpleGrantedAuthority("ROLE_$role"))
+                val authorities = listOf(SimpleGrantedAuthority("ROLE_${role.uppercase()}"))
                 val authentication = UsernamePasswordAuthenticationToken(
                     userId.toString(),
                     null,
