@@ -4,6 +4,7 @@ import com.animaunity.animaunity.dto.ErrorResponse
 import com.animaunity.animaunity.features.admin.dto.*
 import com.animaunity.animaunity.features.admin.service.AdminModerationService
 import com.animaunity.animaunity.model.User
+import com.animaunity.animaunity.repository.UserRepository // <-- Tambahan Import
 import io.swagger.v3.oas.annotations.Operation
 import io.swagger.v3.oas.annotations.media.Content
 import io.swagger.v3.oas.annotations.media.Schema
@@ -22,8 +23,22 @@ import java.util.UUID
 @RestController
 @RequestMapping("/api/v1/admin")
 class AdminModerationController(
-    private val adminModerationService: AdminModerationService
+    private val adminModerationService: AdminModerationService,
+    private val userRepository: UserRepository // <-- Tambahan Inject Repository
 ) {
+
+    // Helper function untuk mengambil user admin dari JWT Context
+    private fun getAuthenticatedAdmin(): User? {
+        val authentication = SecurityContextHolder.getContext().authentication
+        val principal = authentication.principal as? String ?: return null
+        
+        return try {
+            val adminId = UUID.fromString(principal)
+            userRepository.findById(adminId).orElse(null)
+        } catch (e: Exception) {
+            null
+        }
+    }
 
     @Operation(
         summary = "Memproses verifikasi berkas hukum kemitraan shelter",
@@ -40,9 +55,8 @@ class AdminModerationController(
         @Valid @RequestBody dto: ShelterVerificationDto
     ): ResponseEntity<Any> {
         return try {
-            val authentication = SecurityContextHolder.getContext().authentication
-            val adminUser = authentication.principal as? User 
-                ?: return ResponseEntity.status(HttpStatus.UNAUTHORIZED).body(ErrorResponse("Sesi Anda tidak valid"))
+            val adminUser = getAuthenticatedAdmin()
+                ?: return ResponseEntity.status(HttpStatus.UNAUTHORIZED).body(ErrorResponse("Sesi Anda tidak valid atau admin tidak ditemukan"))
 
             val result = adminModerationService.verifyShelter(shelterId, dto, adminUser)
             result.fold(
@@ -74,9 +88,8 @@ class AdminModerationController(
         @Valid @RequestBody dto: AdoptionApprovalDto
     ): ResponseEntity<Any> {
         return try {
-            val authentication = SecurityContextHolder.getContext().authentication
-            val adminUser = authentication.principal as? User 
-                ?: return ResponseEntity.status(HttpStatus.UNAUTHORIZED).body(ErrorResponse("Sesi Anda tidak valid"))
+            val adminUser = getAuthenticatedAdmin()
+                ?: return ResponseEntity.status(HttpStatus.UNAUTHORIZED).body(ErrorResponse("Sesi Anda tidak valid atau admin tidak ditemukan"))
 
             val result = adminModerationService.reviewAdoptionRequest(requestId, dto, adminUser)
             result.fold(
