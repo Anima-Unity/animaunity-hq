@@ -5,6 +5,7 @@ import org.springframework.boot.runApplication
 import org.springframework.data.jpa.repository.config.EnableJpaAuditing
 
 @EnableJpaAuditing(auditorAwareRef = "auditorProvider")
+@org.springframework.data.envers.repository.config.EnableEnversRepositories
 @SpringBootApplication
 class AnimaunityApplication
 
