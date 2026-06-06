@@ -87,7 +87,9 @@ db-info: ## Cek status Flyway migration
 	cd apps/backend-kotlin && ./gradlew flywayInfo
 
 api-docs: ## Lihat semua endpoint tersedia
-	@curl -s http://localhost:8080/v3/api-docs | jq -r '.paths | keys | (group_by(split("/") | .[3] // "system")[] | "\n📦 FEATURE: \((.[0] | split("/") | .[3] // "system") | ascii_upcase) (\(length) endpoints)\n-----------------------------", .[]), "\n=============================\n📊 GRAND TOTAL: \(length) endpoints\n============================="'
+	@echo "📦 MODULE        │ 🔗 ENDPOINT"
+	@echo "─────────────────┼──────────────────────────────────────────────────────────────"
+	@curl -s http://localhost:8080/v3/api-docs | jq -r '.paths | keys[] | "\((split("/") | .[3] // "system") | ascii_upcase) \(.)"' | awk '{printf "%-16s │ %s\n", $$1, $$2; count++} END {print "─────────────────┼──────────────────────────────────────────────────────────────\n📊 GRAND TOTAL   │ " count " endpoints\n─────────────────┴──────────────────────────────────────────────────────────────"}'
 
 clean: ## Bersihkan cache & build artifacts
 	cd apps/backend-kotlin && ./gradlew clean
