@@ -1,17 +1,65 @@
-# redocly.yaml
+# ==============================================================================
+# REDOCLY ENTERPRISE GOVERNANCE CONFIGURATION
+# Schema: Docs-as-Code & API Quality Assurance Standard
+# ==============================================================================
+
+# Mengadopsi aturan standar industri sebagai fondasi dasar
+extends:
+  - recommended
+
+# ------------------------------------------------------------------------------
+# 1. API Registry & Metadata Management
+# ------------------------------------------------------------------------------
 apis:
   anima-unity@v1:
     root: ./openapi.yaml
+    title: Anima Unity Core API
+    labels:
+      - Production
+      - Core-Service
 
+# ------------------------------------------------------------------------------
+# 2. Advanced Developer Portal Theme (UI/UX Polishing)
+# ------------------------------------------------------------------------------
+theme:
+  openapi:
+    showConsole: true              # Mengaktifkan konsol uji coba API interaktif (Try-it)
+    expandResponses: "200,201"     # Membuka otomatis respons sukses default
+    hideHostname: false            # Tetap menampilkan server URL untuk kejelasan env
+    routingStrategy: hash          # Navigasi cepat tanpa reload halaman
+    theme:
+      colors:
+        primary:
+          main: "#0F172A"          # Slate 900: Warna corporate/professional
+        success:
+          main: "#10B981"          # Emerald 500: Indikator HTTP 200 yang bersih
+        warning:
+          main: "#F59E0B"
+        error:
+          main: "#EF4444"
+      typography:
+        fontSize: "15px"
+        fontFamily: "Inter, sans-serif"
+        headings:
+          fontFamily: "Inter, sans-serif"
+          fontWeight: "600"
+      sidebar:
+        width: "280px"
+        backgroundColor: "#F8FAFC" # Kontras lembut untuk area navigasi kiri
+
+# ------------------------------------------------------------------------------
+# 3. API Governance & Linting Rules
+# ------------------------------------------------------------------------------
 rules:
-  # Error — wajib fix sebelum merge
+  # === USER DEFINED RULES (Fungsionalitas Utama Anda) ===
+  # Error — Wajib lolos validasi sebelum masuk pipeline CI/CD (Gatekeeper)
   operation-summary: error
   no-ambiguous-paths: error
   no-http-verbs-in-paths: error
   path-parameters-defined: error
   no-invalid-media-type-examples: error
 
-  # Warning — boleh merge tapi harus diperhatikan
+  # Warning — Toleransi kualitas, tidak memblokir build tetapi memicu alert
   operation-description: warn
   tag-description: warn
   response-description: warn
@@ -19,6 +67,21 @@ rules:
   path-kebab-case: warn
   parameter-description: warn
 
-  # Info
+  # Info / Metadata Status
   info-contact: warn
   info-license: off
+
+  # === ENTERPRISE ADDITIONS (Tambahan Proteksi Arsitektur) ===
+  spec: error                         # Memastikan kepatuhan mutlak terhadap spesifikasi OpenAPI resmi
+  no-identical-paths: error           # Mencegah duplikasi path yang tidak sengaja
+  no-undefined-server-variable: error # Menghindari error runtime pada variabel URL server
+  security-defined: error             # Mencegah adanya skema autentikasi yang bocor/tidak terdefinisi
+
+# ------------------------------------------------------------------------------
+# 4. Automated API Contract Assertions (SDK & Integration Guard)
+# ------------------------------------------------------------------------------
+  assertions/enforce-operation-id:
+    subject: Operation
+    property: operationId
+    severity: error
+    message: "Setiap endpoint WAJIB memiliki 'operationId' yang unik untuk kebutuhan auto-generate SDK."
