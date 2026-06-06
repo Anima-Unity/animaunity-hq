@@ -3,7 +3,7 @@
 export
 # -----------------------------
 
-.PHONY: help setup dev-api dev-mobile test lint clean
+.PHONY: help setup dev-api dev-mobile test lint clean api-docs db-info
 
 BOLD   := \033[1m
 RESET  := \033[0m
@@ -39,9 +39,10 @@ help: ## Tampilkan menu ini
 	@echo ""
 	@echo "  $(BOLD)$(MAGENTA)🧪 QUALITY$(RESET)  $(DIM)(Test & Lint)$(RESET)"
 	@echo "  $(GRAY)─────────────────────────────────────────────$(RESET)"
-	@printf "  $(CYAN)%-24s$(RESET) $(GRAY)→$(RESET)  %s\n" "test"    "Jalankan semua tests (Backend + Mobile)"
-	@printf "  $(CYAN)%-24s$(RESET) $(GRAY)→$(RESET)  %s\n" "lint"    "Lint Mobile (ESLint)"
-	@printf "  $(CYAN)%-24s$(RESET) $(GRAY)→$(RESET)  %s\n" "db-info" "Cek status Flyway migration"
+	@printf "  $(CYAN)%-24s$(RESET) $(GRAY)→$(RESET)  %s\n" "test"     "Jalankan semua tests (Backend + Mobile)"
+	@printf "  $(CYAN)%-24s$(RESET) $(GRAY)→$(RESET)  %s\n" "lint"     "Lint Mobile (ESLint)"
+	@printf "  $(CYAN)%-24s$(RESET) $(GRAY)→$(RESET)  %s\n" "db-info"  "Cek status Flyway migration"
+	@printf "  $(CYAN)%-24s$(RESET) $(GRAY)→$(RESET)  %s\n" "api-docs" "Lihat semua endpoint tersedia"
 	@echo ""
 	@echo "  $(BOLD)$(YELLOW)🧹 MAINTENANCE$(RESET)"
 	@echo "  $(GRAY)─────────────────────────────────────────────$(RESET)"
@@ -84,6 +85,9 @@ lint: ## Lint semua project
 
 db-info: ## Cek status Flyway migration
 	cd apps/backend-kotlin && ./gradlew flywayInfo
+
+api-docs: ## Lihat semua endpoint tersedia
+	curl -s http://localhost:8080/v3/api-docs | jq '[.paths | keys[]]'
 
 clean: ## Bersihkan cache & build artifacts
 	cd apps/backend-kotlin && ./gradlew clean
