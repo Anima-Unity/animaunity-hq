@@ -1,7 +1,7 @@
-package com.animaunity.animaunity.controller
+package com.animaunity.animaunity.features.auth.controller
 
 import com.animaunity.animaunity.dto.*
-import com.animaunity.animaunity.service.OAuth2Service
+import com.animaunity.animaunity.features.auth.service.OAuth2Service
 import io.swagger.v3.oas.annotations.Operation
 import io.swagger.v3.oas.annotations.tags.Tag
 import io.swagger.v3.oas.annotations.responses.ApiResponse
