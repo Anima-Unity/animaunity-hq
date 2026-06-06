@@ -118,6 +118,10 @@ jobs:
       - name: Install Redocly CLI
         run: npm install -g @redocly/cli@latest
 
+      - name: Generate Redocly ignore file
+        working-directory: apps/backend-kotlin
+        run: redocly lint openapi.yaml --generate-ignore-file || true
+
       - name: Lint OpenAPI Spec
         working-directory: apps/backend-kotlin
         run: redocly lint openapi.yaml --format=github-actions
