@@ -96,6 +96,7 @@ jobs:
           S3_ACCESS_KEY: dummy-access-key-ci
           S3_SECRET_KEY: dummy-secret-key-ci
           S3_BUCKET: media
+          GOOGLE_CLIENT_ID: dummy-google-client-id-ci
         run: |
           ./gradlew bootRun \
             --args='--spring.profiles.active=development' &
