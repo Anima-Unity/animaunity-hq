@@ -4,6 +4,7 @@ import com.animaunity.animaunity.service.JwtAuthenticationFilter
 import jakarta.servlet.DispatcherType
 import org.springframework.context.annotation.Bean
 import org.springframework.context.annotation.Configuration
+import org.springframework.core.env.Environment // <-- Jangan lupa import ini
 import org.springframework.http.HttpMethod
 import org.springframework.security.config.annotation.web.builders.HttpSecurity
 import org.springframework.security.config.annotation.web.configuration.EnableWebSecurity
@@ -18,11 +19,15 @@ import org.springframework.web.filter.CorsFilter
 @EnableWebSecurity
 class SecurityConfig(
     private val jwtAuthenticationFilter: JwtAuthenticationFilter,
-    private val rateLimitFilter: RateLimitFilter
+    private val rateLimitFilter: RateLimitFilter,
+    private val env: Environment // <-- 1. Inject Environment di sini
 ) {
 
     @Bean
     fun securityFilterChain(http: HttpSecurity): SecurityFilterChain {
+        // Cek apakah aktif di profile production
+        val isProd = env.activeProfiles.contains("production")
+
         http
             .cors { }
             .csrf { it.disable() }
@@ -34,12 +39,22 @@ class SecurityConfig(
                 auth.dispatcherTypeMatchers(DispatcherType.ERROR).permitAll()
                 auth.requestMatchers("/error").permitAll()
 
-                // Public Authentication Endpoints
+                // ==========================================
+                // 🛡️ DYNAMIC DOCS & ACTUATOR SECURITY
+                // ==========================================
+                if (isProd) {
+                    auth.requestMatchers("/docs/**", "/v3/api-docs/**", "/swagger-ui/**", "/actuator/**").denyAll()
+                } else {
+                    auth.requestMatchers("/", "/health", "/docs/**", "/v3/api-docs/**", "/swagger-ui/**", "/actuator/**").permitAll()
+                }
+
+                // ==========================================
+                // 🔓 PUBLIC ENDPOINTS
+                // ==========================================
                 auth.requestMatchers(
                     "/api/v1/auth/register",
                     "/api/v1/auth/login",
                     "/api/v1/auth/refresh",
-                    "/api/v1/auth/revoke",
                     "/api/v1/auth/email/verify",
                     "/api/v1/auth/email/verify-link",
                     "/api/v1/auth/email/check",
@@ -50,16 +65,11 @@ class SecurityConfig(
                     "/api/v1/auth/mfa/reset-verify"
                 ).permitAll()
 
+                // ==========================================
+                // 🔒 AUTHENTICATED ENDPOINTS
+                // ==========================================
                 auth.requestMatchers(
-                    "/",
-                    "/health",
-                    "/actuator/**",
-                    "/docs/**",
-                    "/v3/api-docs/**",
-                    "/swagger-ui/**"
-                ).permitAll()
-
-                auth.requestMatchers(
+                    "/api/v1/auth/revoke", // <-- 2. Revoke dipindah ke sini
                     "/api/v1/auth/mfa/**",
                     "/api/v1/auth/me",
                     "/api/v1/auth/logout",
@@ -74,22 +84,23 @@ class SecurityConfig(
                 // 🛡️ MVP CORE BUSINESS MODULES SECURITY PATCH
                 // ==========================================
 
-                // TUGAS 2: Modul Shelter (Akses dasar ROLE_USER untuk mendaftar)
+                // TUGAS 2: Modul Shelter 
                 auth.requestMatchers("/api/v1/shelters/register").authenticated()
 
                 // TUGAS 3: Modul Pet & Adoption (Supply Chain)
-                auth.requestMatchers(HttpMethod.GET, "/api/v1/pets").permitAll() // Katalog Terbuka Anonim
-                auth.requestMatchers("/api/v1/shelter/pets").authenticated() // Diproteksi (Otoritas divalidasi di Service)
-                auth.requestMatchers("/api/v1/pets/{id}/adopt").authenticated() // Mengajukan lamaran wajib login
+                auth.requestMatchers(HttpMethod.GET, "/api/v1/pets").permitAll()
+                auth.requestMatchers("/api/v1/shelter/pets").authenticated()
+                auth.requestMatchers("/api/v1/pets/{id}/adopt").authenticated()
 
                 // TUGAS 4: Modul Finansial & Donasi (PawHelp)
                 auth.requestMatchers("/api/v1/pawhelp/campaigns", "/api/v1/pawhelp/campaigns/**").authenticated()
-                auth.requestMatchers(HttpMethod.POST, "/api/v1/callback/midtrans").permitAll() // Webhook Bypass JWT (Diproteksi SHA512 internal)
+                auth.requestMatchers(HttpMethod.POST, "/api/v1/callback/midtrans").permitAll() 
 
-                // TUGAS 5: Admin Control Plane Engine (Lockdown ketat ROLE_ADMIN)
-                auth.requestMatchers("/api/v1/admin/**").hasAnyAuthority("ADMIN", "ROLE_ADMIN", "admin")
-                auth.requestMatchers("/api/v1/admin/users", "/api/v1/admin/users/**").hasAnyAuthority("ADMIN", "ROLE_ADMIN", "admin")
-                auth.requestMatchers("/api/v1/admin/audit/**").authenticated()
+                // TUGAS 5: Admin Control Plane Engine (Lockdown ketat)
+                val adminRoles = arrayOf("ADMIN", "ROLE_ADMIN", "admin")
+                auth.requestMatchers("/api/v1/admin/audit/**").hasAnyAuthority(*adminRoles) // <-- 3. Audit dipindah ke rule Admin
+                auth.requestMatchers("/api/v1/admin/**").hasAnyAuthority(*adminRoles)
+                auth.requestMatchers("/api/v1/admin/users", "/api/v1/admin/users/**").hasAnyAuthority(*adminRoles)
 
                 auth.anyRequest().authenticated()
             }
