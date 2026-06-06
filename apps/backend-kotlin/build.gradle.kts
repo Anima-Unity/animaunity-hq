@@ -27,8 +27,12 @@ dependencies {
 	implementation("org.springframework.boot:spring-boot-starter-validation")
 	implementation("org.springframework.boot:spring-boot-starter-security")
 	implementation("org.springframework.boot:spring-boot-starter-mail")
-	// Google API Client for OAuth2 Token Verification
-  implementation("com.google.api-client:google-api-client:2.2.0")
+
+  // Google API Client for OAuth2 Token Verification
+  implementation("com.google.api-client:google-api-client:2.2.0") {
+    exclude(group = "commons-logging", module = "commons-logging")
+    exclude(group = "org.apache.httpcomponents", module = "httpclient")
+}
 
 	// redis
   implementation("org.springframework.boot:spring-boot-starter-data-redis")
@@ -60,7 +64,9 @@ dependencies {
 	implementation("dev.samstevens.totp:totp:1.7.1")
 	
 	// 🛡️ AWS S3 SDK untuk integrasi Object Storage
-  implementation("software.amazon.awssdk:s3:2.25.20")
+  implementation("software.amazon.awssdk:s3:2.25.20") {
+    exclude(group = "org.apache.httpcomponents", module = "httpclient")
+}
 	
 	// OAuth2 Client (for social login)
 	implementation("org.springframework.boot:spring-boot-starter-oauth2-client")
