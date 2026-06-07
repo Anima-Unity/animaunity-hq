@@ -2,9 +2,8 @@ import React, { useRef } from 'react';
 import { View, Text, Image, Animated, Pressable, ActivityIndicator, StyleSheet } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { BentoCard } from '@/components/ui';
-import { PALETTE } from '@/constants/Colors'; 
-import { THEME } from '@/constants/Theme';   
-import { useThemeColor } from '@/hooks/useThemeColor'; 
+import { THEME } from '@/constants/Theme';
+import { useThemeColor } from '@/hooks/useThemeColor';
 import { ProfileDisplayData } from '../types';
 import { resolveAvatarUri } from '../utils';
 
@@ -12,42 +11,45 @@ interface ProfileHeroCardProps {
   displayData: ProfileDisplayData;
   isFetchingMe: boolean;
   avatarUploading: boolean;
+  uploadProgress?: number; // ✅ Dari props, bukan hardcode
   onAvatarPress: () => void;
 }
 
 export function ProfileHeroCard({ 
   displayData, 
   isFetchingMe, 
-  avatarUploading, 
+  avatarUploading,
+  uploadProgress = 0,
   onAvatarPress 
 }: ProfileHeroCardProps) {
   const avatarUri = resolveAvatarUri(displayData);
   const hasRealAvatar = !!displayData?.avatar_url && displayData.avatar_url.trim() !== '';
 
-  const textColor = useThemeColor({}, 'text');
-  const cardBg = useThemeColor({}, 'card');
-  const borderColor = useThemeColor({}, 'border');
-  const secondaryColor = useThemeColor({}, 'secondary');
-  const accentColor = useThemeColor({}, 'accent');
-  const successColor = useThemeColor({}, 'success');
+  // ✅ Semua warna lewat useThemeColor — tidak ada PALETTE hardcode
+  const textColor       = useThemeColor({}, 'text');
+  const cardBg          = useThemeColor({}, 'card');
+  const borderColor     = useThemeColor({}, 'border');
+  const secondaryColor  = useThemeColor({}, 'secondary');
+  const accentColor     = useThemeColor({}, 'accent');
+  const successColor    = useThemeColor({}, 'success');
 
-  const subtleBgSuccess = useThemeColor({}, 'subtleBgSuccess');
-  const subtleBgInfo = useThemeColor({}, 'subtleBgInfo');
-  const subtleBgPrimary = useThemeColor({}, 'subtleBgPrimary');
+  const subtleBgSuccess   = useThemeColor({}, 'subtleBgSuccess');
+  const subtleBgInfo      = useThemeColor({}, 'subtleBgInfo');
+  const subtleBgPrimary   = useThemeColor({}, 'subtleBgPrimary');
   const subtleBgSecondary = useThemeColor({}, 'subtleBgSecondary');
-  const subtleBgAccent = useThemeColor({}, 'subtleBgAccent');
+  const subtleBgAccent    = useThemeColor({}, 'subtleBgAccent');
 
-  const subtleTextPrimary = useThemeColor({}, 'subtleTextPrimary');
+  const subtleTextPrimary   = useThemeColor({}, 'subtleTextPrimary');
   const subtleTextSecondary = useThemeColor({}, 'subtleTextSecondary');
 
   const scaleAnim = useRef(new Animated.Value(1)).current;
 
   const handlePressIn = () => {
     Animated.spring(scaleAnim, {
-      toValue: 0.95, 
+      toValue: 0.95,
       useNativeDriver: true,
-      tension: 100,
-      friction: 6,
+      tension: THEME.animation.spring.tension,   // ✅ Dari THEME
+      friction: THEME.animation.spring.friction,  // ✅ Dari THEME
     }).start();
   };
 
@@ -55,62 +57,73 @@ export function ProfileHeroCard({
     Animated.spring(scaleAnim, {
       toValue: 1,
       useNativeDriver: true,
-      tension: 100,
-      friction: 6,
+      tension: THEME.animation.spring.tension,   // ✅ Dari THEME
+      friction: THEME.animation.spring.friction,  // ✅ Dari THEME
     }).start();
   };
 
+  const roleBackgroundColor = displayData?.role === 'admin' ? subtleBgAccent : subtleBgSecondary;
+  const verifiedBgColor     = hasRealAvatar ? subtleBgSuccess : subtleBgInfo;
+  const verifiedDotColor    = hasRealAvatar ? successColor : secondaryColor;
+  const verifiedTextColor   = hasRealAvatar ? successColor : secondaryColor;
+  const verifiedLabel       = hasRealAvatar ? 'VERIFIED' : 'NEWBIE';
+
+  const locationLabel = isFetchingMe
+    ? 'Loading Map...'
+    : displayData?.city
+      ? `${displayData.city}, ${displayData?.country?.toUpperCase() || 'ID'}`
+      : 'Main Lobby';
+
   return (
     <View style={styles.heroWrap}>
-      <BentoCard 
-        bg={cardBg} 
-        shadowBg={borderColor} 
-        radius={THEME.border.radius * 1.2} 
-        style={[styles.heroCard, { borderColor: borderColor, borderWidth: THEME.border.width }]}
+      <BentoCard
+        bg={cardBg}
+        shadowBg={borderColor}
+        radius={THEME.border.radius * 1.2}
+        style={[styles.heroCard, { borderColor, borderWidth: THEME.border.width }]}
       >
+        {/* ===== TOP ROW ===== */}
         <View style={styles.heroTopRow}>
-          
-          {/* ================= FIX AVATAR ZONE (NO GREEN DOT) ================= */}
+
+          {/* AVATAR */}
           <Animated.View style={[styles.avatarWrapper, { transform: [{ scale: scaleAnim }] }]}>
             <Pressable
               onPress={onAvatarPress}
               onPressIn={handlePressIn}
               onPressOut={handlePressOut}
               disabled={avatarUploading}
-              style={[styles.avatarTouchable, { borderColor: borderColor, borderWidth: THEME.border.width }]}
+              style={[styles.avatarTouchable, { borderColor, borderWidth: THEME.border.width }]}
             >
               <Image source={{ uri: avatarUri }} style={styles.avatarImage} />
-              
-              {/* Overlay loading saat proses upload berjalan */}
+
               {avatarUploading && (
-                <View style={styles.avatarUploadActiveOverlay}>
-                  <ActivityIndicator size="small" color={PALETTE.white} />
+                <View style={styles.avatarUploadOverlay}>
+                  <ActivityIndicator size="small" color={textColor} /> {/* ✅ textColor, bukan PALETTE.white */}
                 </View>
               )}
             </Pressable>
 
-            {/* Tombol Kamera diintegrasikan secara presisi di sudut kanan bawah */}
             {!avatarUploading && (
-              <Pressable 
+              <Pressable
                 onPress={onAvatarPress}
-                style={[styles.avatarActionIndicator, { backgroundColor: textColor, borderColor: cardBg }]}
+                style={[styles.avatarCameraBtn, { backgroundColor: textColor, borderColor: cardBg }]}
               >
                 <Ionicons name="camera" size={11} color={cardBg} />
               </Pressable>
             )}
           </Animated.View>
 
-          {/* ================= INFO CONTENT ================= */}
+          {/* INFO */}
           <View style={styles.infoContent}>
             <View style={styles.taglineBadge}>
               <Ionicons name="sparkles" size={10} color={accentColor} />
               <Text style={[styles.greetingText, { color: accentColor }]}>ANABUL'S BESTIE</Text>
             </View>
-            
+
             <Text style={[styles.userName, { color: textColor }]} numberOfLines={1} ellipsizeMode="tail">
               {displayData?.name || 'ADINDA FATIHARKI'}
             </Text>
-            
+
             <Text style={[styles.userEmail, { color: secondaryColor }]} numberOfLines={1} ellipsizeMode="tail">
               {displayData?.email || 'dinda@gmail.com'}
             </Text>
@@ -118,48 +131,40 @@ export function ProfileHeroCard({
 
         </View>
 
-        {/* ================= BADGES ROW ================= */}
+        {/* ===== BADGE ROW ===== */}
         <View style={styles.badgeRow}>
-          <View style={[styles.levelBadge, { backgroundColor: subtleBgPrimary, borderColor: borderColor, borderWidth: THEME.border.microWidth }]}>
+          <View style={[styles.badge, { backgroundColor: subtleBgPrimary, borderColor, borderWidth: THEME.border.microWidth }]}>
             <Ionicons name="star" size={12} color={subtleTextPrimary} />
-            <Text style={[styles.levelBadgeText, { color: subtleTextPrimary }]}>RANK_01</Text>
-          </View>
-          
-          <View style={[
-            styles.roleBadge, 
-            { 
-              backgroundColor: displayData?.role === 'admin' ? subtleBgAccent : subtleBgSecondary, 
-              borderColor: borderColor,
-              borderWidth: THEME.border.microWidth 
-            }
-          ]}>
-            <View style={[styles.roleDot, { backgroundColor: secondaryColor }]} />
-            <Text style={[styles.roleBadgeText, { color: subtleTextSecondary }]}>USER</Text>
+            <Text style={[styles.badgeText, { color: subtleTextPrimary }]}>RANK_01</Text>
           </View>
 
-          <View style={[styles.levelBadge, { backgroundColor: hasRealAvatar ? subtleBgSuccess : subtleBgInfo, borderColor: borderColor, borderWidth: THEME.border.microWidth }]}>
-            <View style={[styles.roleDot, { backgroundColor: hasRealAvatar ? successColor : secondaryColor }]} />
-            <Text style={[styles.levelBadgeText, { color: hasRealAvatar ? successColor : secondaryColor }]}>
-              {hasRealAvatar ? 'VERIFIED' : 'NEWBIE'}
-            </Text>
+          <View style={[styles.badge, { backgroundColor: roleBackgroundColor, borderColor, borderWidth: THEME.border.microWidth }]}>
+            <View style={[styles.dot, { backgroundColor: secondaryColor }]} />
+            <Text style={[styles.badgeText, { color: subtleTextSecondary }]}>USER</Text>
+          </View>
+
+          <View style={[styles.badge, { backgroundColor: verifiedBgColor, borderColor, borderWidth: THEME.border.microWidth }]}>
+            <View style={[styles.dot, { backgroundColor: verifiedDotColor }]} />
+            <Text style={[styles.badgeText, { color: verifiedTextColor }]}>{verifiedLabel}</Text>
           </View>
         </View>
 
+        {/* ===== UPLOAD PROGRESS ===== */}
         {avatarUploading && (
           <View style={styles.uploadSection}>
             <View style={styles.uploadTextRow}>
               <Text style={[styles.uploadText, { color: secondaryColor }]}>Buffing up identity look...</Text>
-              <Text style={[styles.uploadPercent, { color: textColor }]}>70%</Text>
+              <Text style={[styles.uploadPercent, { color: textColor }]}>{uploadProgress}%</Text> {/* ✅ Dari props */}
             </View>
             <View style={[styles.uploadTrack, { backgroundColor: subtleBgSecondary }]}>
-              <View style={[styles.uploadFill, { backgroundColor: secondaryColor }]} />
+              <View style={[styles.uploadFill, { backgroundColor: secondaryColor, width: `${uploadProgress}%` }]} />
             </View>
           </View>
         )}
 
-        <View style={[styles.heroDivider, { backgroundColor: borderColor }]} />
+        <View style={[styles.divider, { backgroundColor: borderColor }]} />
 
-        {/* ================= METADATA GRID ================= */}
+        {/* ===== META GRID ===== */}
         <View style={styles.metaGrid}>
           <View style={[styles.metaChip, { backgroundColor: subtleBgSecondary }]}>
             <Ionicons name="game-controller-outline" size={14} color={secondaryColor} style={styles.metaIcon} />
@@ -176,12 +181,7 @@ export function ProfileHeroCard({
             <View style={styles.metaLabelArea}>
               <Text style={[styles.metaTitle, { color: secondaryColor }]}>CURRENT_MAP</Text>
               <Text style={[styles.metaValue, { color: textColor }]} numberOfLines={1} ellipsizeMode="tail">
-                {isFetchingMe 
-                  ? 'Loading Map...' 
-                  : displayData?.city 
-                    ? `${displayData.city}, ${displayData?.country?.toUpperCase() || 'ID'}`
-                    : 'Main Lobby'
-                }
+                {locationLabel}
               </Text>
             </View>
           </View>
@@ -194,11 +194,11 @@ export function ProfileHeroCard({
 
 const styles = StyleSheet.create({
   heroWrap: {
-    marginBottom: THEME.spacing.md, 
+    marginBottom: THEME.spacing.md,
     width: '100%',
   },
   heroCard: {
-    padding: THEME.spacing.lg - 2, 
+    padding: THEME.spacing.lg - 2,
   },
   heroTopRow: {
     flexDirection: 'row',
@@ -217,7 +217,7 @@ const styles = StyleSheet.create({
   avatarTouchable: {
     width: 68,
     height: 68,
-    borderRadius: 34, 
+    borderRadius: 34,
     overflow: 'hidden',
   },
   avatarImage: {
@@ -225,13 +225,13 @@ const styles = StyleSheet.create({
     height: '100%',
     resizeMode: 'cover',
   },
-  avatarUploadActiveOverlay: {
+  avatarUploadOverlay: {
     ...StyleSheet.absoluteFillObject,
     backgroundColor: 'rgba(0,0,0,0.5)',
     justifyContent: 'center',
     alignItems: 'center',
   },
-  avatarActionIndicator: {
+  avatarCameraBtn: {
     position: 'absolute',
     bottom: 2,
     right: 2,
@@ -255,18 +255,18 @@ const styles = StyleSheet.create({
     marginBottom: 2,
   },
   greetingText: {
-    fontFamily: THEME.font.bold, 
+    fontFamily: THEME.font.bold,
     fontSize: 9,
     letterSpacing: 0.5,
   },
   userName: {
-    fontFamily: THEME.font.bold, 
+    fontFamily: THEME.font.bold,
     fontSize: 20,
     letterSpacing: -0.3,
     lineHeight: 24,
   },
   userEmail: {
-    fontFamily: THEME.font.regular, 
+    fontFamily: THEME.font.regular,
     fontSize: 12,
     marginTop: 1,
   },
@@ -276,7 +276,7 @@ const styles = StyleSheet.create({
     gap: 6,
     marginTop: THEME.spacing.md,
   },
-  levelBadge: {
+  badge: {
     flexDirection: 'row',
     alignItems: 'center',
     paddingHorizontal: 10,
@@ -284,26 +284,15 @@ const styles = StyleSheet.create({
     borderRadius: THEME.border.radius / 1.5,
     gap: 4,
   },
-  levelBadgeText: {
+  badgeText: {
     fontFamily: THEME.font.bold,
     fontSize: 10,
   },
-  roleBadge: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    paddingHorizontal: 10,
-    paddingVertical: 5,
-    borderRadius: THEME.border.radius / 1.5,
-  },
-  roleDot: {
+  dot: {
     width: 6,
     height: 6,
     borderRadius: 3,
-    marginRight: 6,
-  },
-  roleBadgeText: {
-    fontFamily: THEME.font.bold,
-    fontSize: 10,
+    marginRight: 2,
   },
   uploadSection: {
     marginTop: THEME.spacing.md,
@@ -331,10 +320,10 @@ const styles = StyleSheet.create({
   uploadFill: {
     height: '100%',
   },
-  heroDivider: {
-    height: 1, 
+  divider: {
+    height: 1,
     marginVertical: THEME.spacing.md,
-    opacity: 0.08, 
+    opacity: 0.08,
   },
   metaGrid: {
     flexDirection: 'row',
