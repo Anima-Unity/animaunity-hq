@@ -205,7 +205,7 @@ export default function LoginForm() {
                 </Text>
                 {!isLoading && (
                   <Ionicons 
-                    name={isMfaRequired ? 'shield-checkmark' : 'sync-dns'} 
+                    name={isMfaRequired ? 'shield-checkmark' : 'sync'} 
                     size={16} 
                     color={isMfaRequired ? PALETTE.white : PALETTE.paper} 
                   />

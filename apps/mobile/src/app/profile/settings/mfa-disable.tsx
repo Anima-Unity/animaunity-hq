@@ -34,7 +34,6 @@ export default function MfaDisableScreen() {
 
   const disableBtnAnim = useRef(new Animated.Value(0)).current;
 
-  // Judul halaman langsung disatukan ke bar atas bawaan aplikasi
   useEffect(() => {
     navigation.setOptions({
       title: 'DISABLE_MFA',
@@ -44,7 +43,6 @@ export default function MfaDisableScreen() {
     });
   }, [navigation, backgroundBg]);
 
-  // Mengatur jarak otomatis saat papan ketik muncul
   useEffect(() => {
     const showEvent = Platform.OS === 'ios' ? 'keyboardWillShow' : 'keyboardDidShow';
     const hideEvent = Platform.OS === 'ios' ? 'keyboardWillHide' : 'keyboardDidHide';
@@ -76,7 +74,7 @@ export default function MfaDisableScreen() {
       Haptics.notificationAsync(Haptics.NotificationFeedbackType.Warning);
       showAlert({
         title: 'INPUT INVALID',
-        message: 'Please enter the 6-digit verification token from your authenticator app.',
+        message: 'Please enter your active 6-digit verification token so Anima can verify your identity.',
         type: 'warning'
       });
       return;
@@ -94,7 +92,7 @@ export default function MfaDisableScreen() {
 
       showAlert({
         title: 'PROTOCOL DEACTIVATED',
-        message: response.data?.message || 'Multi-Factor Authentication has been successfully removed.',
+        message: response.data?.message || 'Anima has successfully removed the verification lock from your account.',
         type: 'success'
       });
 
@@ -104,7 +102,7 @@ export default function MfaDisableScreen() {
 
     } catch (error: any) {
       Haptics.notificationAsync(Haptics.NotificationFeedbackType.Error);
-      const errMsg = error.response?.data?.message || error.message || "Failed to terminate authentication lock. Token may be invalid or expired.";
+      const errMsg = error.response?.data?.message || error.message || "Anima failed to process this request. Your security token might be expired or invalid.";
       showAlert({
         title: 'TERMINATION FAILED',
         message: errMsg,
@@ -128,18 +126,17 @@ export default function MfaDisableScreen() {
           styles.scrollContent,
           { 
             flexGrow: 1,
-            // Jarak bawah dinamis agar konten tidak tertutup papan ketik
             paddingBottom: insets.bottom + keyboardHeight + 40 
           }
         ]}
       >
         
-        {/* Label Identitas Halaman */}
+        {/* System Tag */}
         <View style={styles.headerSection}>
-          <Text style={styles.sysTag}>SECURITY_NODE // TERMINATION_PROTOCOL</Text>
+          <Text style={styles.sysTag}>ANIMA_SECURITY</Text>
         </View>
 
-        {/* Kotak Peringatan Keamanan */}
+        {/* ================= SECURITY DISCLOSURE CARD ================= */}
         <View style={styles.sectionWrap}>
           <BentoCard 
             bg={subtleAlertBg} 
@@ -149,17 +146,18 @@ export default function MfaDisableScreen() {
           >
             <Ionicons name="warning" size={32} color={alertCoral} style={styles.warnIcon} />
             <Text style={[styles.warnTitle, { color: textColor }]}>Security Disclosure</Text>
+            {/* ✅ UPDATED: Menyebutkan 'Anima' untuk menjaga kepribadian aktif sesuai Bab 3 & 4 */}
             <Text style={[styles.warnText, { color: textColor }]}>
-              Disabling Multi-Factor Authentication (MFA) removes a vital cryptographic layer from your node. 
-              Your profile, logs, and authorized data operations will become highly vulnerable to unauthorized breach.
+              Removing Two-Factor Authentication means taking away Anima's vital shield protecting your node. 
+              Your profile data, rescue logs, and credentials will become significantly more vulnerable to outside threats.
             </Text>
           </BentoCard>
         </View>
 
-        {/* Kolom Isi Kode */}
+        {/* ================= SECURITY TOKEN INPUT FORM ================= */}
         <View style={styles.formSection}>
           <BrutalistInput
-            label="AUTHENTICATOR TOKEN (OTP)"
+            label="VERIFICATION TOKEN (OTP)"
             iconName="key"
             placeholder="000 000"
             isPassword={false}
@@ -169,12 +167,13 @@ export default function MfaDisableScreen() {
             editable={!isLoading}
             maxLength={6}
           />
+          {/* ✅ UPDATED: Mempertegas kehadiran persona pendamping digital Anima */}
           <Text style={[styles.inputHint, { color: textColor }]}>
-            Initialize your generator app (Google Authenticator / Aegis) to fetch the active security signature.
+            Open your generator app (like Google Authenticator or Aegis) so Anima can check your active security token.
           </Text>
         </View>
 
-        {/* Tombol Konfirmasi Utama */}
+        {/* ================= PRIMARY EXECUTE ACTIONS ================= */}
         <Animated.View style={[styles.btnWrapper, { opacity: isLoading ? 0.6 : 1, transform: [{ translateX: disableBtnAnim }, { translateY: disableBtnAnim }] }]}>
           <Pressable
             onPressIn={() => createPressAnimation(THEME.shadow.offset / 2).start()}
@@ -191,7 +190,7 @@ export default function MfaDisableScreen() {
             >
               <View style={styles.actionBtnContent}>
                 <Text style={styles.actionBtnText}>
-                  {isLoading ? 'TERMINATING_AUTH...' : 'CONFIRM_&_REMOVE_2FA'}
+                  {isLoading ? 'TERMINATING_AUTH...' : 'Confirm & Remove 2FA'}
                 </Text>
                 {!isLoading && <Ionicons name="shield-off" size={16} color={PALETTE.white} />}
               </View>
@@ -199,13 +198,13 @@ export default function MfaDisableScreen() {
           </Pressable>
         </Animated.View>
 
-        {/* Tombol Batalkan */}
+        {/* ================= AUXILIARY ABORT LINK ================= */}
         <Pressable 
           style={({ pressed }) => [styles.abortBtn, pressed && styles.linkPressed]} 
           onPress={() => router.back()}
         >
           <Text style={[styles.abortBtnText, { color: textColor }]}>
-            ABORT_PROTOCOL_&_RETURN
+            KEEP 2FA ENABLED
           </Text>
         </Pressable>
 
@@ -214,7 +213,6 @@ export default function MfaDisableScreen() {
   );
 }
 
-// Pengaturan jarak komponen agar seimbang dan pas di layar
 const styles = StyleSheet.create({
   container:        { flex: 1 },
   scrollContent:    { paddingHorizontal: 20, paddingTop: 16 },
