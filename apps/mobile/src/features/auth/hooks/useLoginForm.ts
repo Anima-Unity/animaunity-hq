@@ -1,9 +1,11 @@
+// apps/mobile/src/features/auth/hooks/useLoginForm.ts
 import { useState, useEffect } from 'react';
 import { GoogleSignin } from '@react-native-google-signin/google-signin';
 import { router } from 'expo-router';
 import * as Haptics from 'expo-haptics';
 import { useAuthStore } from '@/store/useAuthStore';
 import { useSecurityStore } from '@/store/useSecurityStore';
+import { useAlertStore } from '@/store/useAlertStore';
 
 export interface ModalConfig {
   title: string;
@@ -15,12 +17,6 @@ export function useLoginForm() {
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [mfaCode, setMfaCode] = useState('');
-  const [modalVisible, setModalVisible] = useState(false);
-  const [modalConfig, setModalConfig] = useState<ModalConfig>({
-    title: '',
-    message: '',
-    type: 'error',
-  });
   const [isGoogleLoading, setIsGoogleLoading] = useState(false);
   const [isOAuthMfa, setIsOAuthMfa] = useState(false);
 
@@ -34,14 +30,30 @@ export function useLoginForm() {
   const resetMfaState = useSecurityStore((state) => state.resetMfaState);
   const isSecurityLoading = useSecurityStore((state) => state.isLoading);
 
+  const showAlert = useAlertStore((state) => state.showAlert);
+  const hideAlert = useAlertStore((state) => state.hideAlert);
+
   const isLoading = isAuthLoading || isSecurityLoading || isGoogleLoading;
 
-  const showModal = (title: string, message: string, type: ModalConfig['type'] = 'error') => {
-    setModalConfig({ title, message, type });
-    setModalVisible(true);
+  // Helper mapping tipe lama -> GlobalAlertModal type baru
+  const mapType = (type: ModalConfig['type']): 'SUCCESS' | 'ERROR' | 'SYSTEM' => {
+    if (type === 'success') return 'SUCCESS';
+    if (type === 'error' || type === 'warning') return 'ERROR';
+    return 'SYSTEM';
   };
 
-  const handleCloseModal = () => setModalVisible(false);
+  const showModal = (title: string, message: string, type: ModalConfig['type'] = 'error') => {
+    showAlert({
+      type: mapType(type),
+      title,
+      message,
+    });
+  };
+
+  // Dummy - dipertahankan agar destructuring di LoginForm.tsx tidak rusak
+  const modalVisible = false;
+  const modalConfig: ModalConfig = { title: '', message: '', type: 'error' };
+  const handleCloseModal = () => hideAlert();
 
   useEffect(() => {
     const clientId = process.env.EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID;

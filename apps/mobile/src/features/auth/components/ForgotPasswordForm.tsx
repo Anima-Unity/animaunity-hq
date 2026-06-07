@@ -15,7 +15,8 @@ import * as Haptics from 'expo-haptics';
 
 import { PALETTE } from '@/constants/Colors';
 import { THEME } from '@/constants/Theme';
-import { BentoCard, BrutalistInput, BrutalistModal } from '@/components/ui';
+// ✅ BrutalistModal diganti menjadi GlobalAlertModal agar konsisten dengan arsitektur store alert
+import { BentoCard, BrutalistInput, GlobalAlertModal } from '@/components/ui';
 import { useThemeColor } from '@/hooks/useThemeColor';
 import { useForgotPasswordForm } from '../hooks/useForgotPasswordForm';
 
@@ -30,14 +31,13 @@ export default function ForgotPasswordForm() {
     handleRequestReset,
   } = useForgotPasswordForm();
 
-  // Dynamic system style hooks for light/dark responsive UI
+  // Dynamic system style hooks untuk konsistensi adaptif
   const textColor = useThemeColor({}, 'text');
   const cardBg = useThemeColor({}, 'card');
   const borderColor = useThemeColor({}, 'border');
   const infoColor = useThemeColor({}, 'info');           // Purple
-  const accentColor = useThemeColor({}, 'accent');       // Coral
+  const secondaryColor = useThemeColor({}, 'secondary');   // Teal
 
-  // Fetch adaptive flat-tint matrix components
   const subtleBgInfo = useThemeColor({}, 'subtleBgInfo');
 
   // Mechanical Pop Micro-interaction Physics
@@ -54,13 +54,8 @@ export default function ForgotPasswordForm() {
 
   return (
     <>
-      <BrutalistModal
-        visible={modalVisible}
-        title={modalConfig.title}
-        message={modalConfig.message}
-        type={modalConfig.type}
-        onClose={handleCloseModal}
-      />
+      {/* ✅ Pemanggilan GlobalAlertModal disesuaikan tanpa menggunakan props */}
+      <GlobalAlertModal />
 
       <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : 'height'} style={styles.container}>
         <ScrollView contentContainerStyle={styles.scrollContent} showsVerticalScrollIndicator={false}>
@@ -73,8 +68,8 @@ export default function ForgotPasswordForm() {
               router.back();
             }}
           >
-            <Ionicons name="arrow-back" size={18} color={textColor} />
-            <Text style={[styles.backBtnText, { color: textColor }]}>Back to Sign In</Text>
+            <Ionicons name="arrow-back" size={14} color={secondaryColor} />
+            <Text style={[styles.backBtnText, { color: secondaryColor }]}>RETURN_TO_HANDSHAKE</Text>
           </Pressable>
 
           {/* ================= BRANDING SECTION ================= */}
@@ -90,22 +85,28 @@ export default function ForgotPasswordForm() {
               </BentoCard>
             </View>
             <View style={[styles.sysTag, { backgroundColor: cardBg, borderColor: borderColor, borderWidth: 1.5 }]}>
-              <Text style={[styles.sysTagText, { color: textColor }]}>ACCOUNT RECOVERY</Text>
+              <Text style={[styles.sysTagText, { color: infoColor }]}>RECOVERY_PROTOCOL</Text>
             </View>
           </View>
 
           {/* ================= TITLES SECTION ================= */}
           <View style={styles.titleSection}>
-            <Text style={[styles.headerTitle, { color: textColor }]}>Forgot Password?</Text>
-            <Text style={[styles.headerSub, { color: textColor }]}>
-              Enter your registered email below and we'll send you recovery instructions
+            <Text style={[styles.headerTitle, { color: textColor }]}>ACCESS_RECOVERY</Text>
+            <Text style={[styles.headerSub, { color: textColor }]}>Initiate remote identity patch override sequence</Text>
+          </View>
+
+          {/* ================= INTRO INFO BANNER ================= */}
+          <View style={[styles.introBanner, { backgroundColor: infoColor + '15', borderColor: infoColor + '30' }]}>
+            <Ionicons name="git-network" size={16} color={infoColor} style={{ marginTop: 2 }} />
+            <Text style={[styles.introText, { color: textColor }]}>
+              Input the registered primary terminal routing address. The core intelligence module will dispatch a cryptographically secured transmission containing link state overrides.
             </Text>
           </View>
 
           {/* ================= DATA INPUT FORM SECTION ================= */}
           <View style={styles.formSection}>
             <BrutalistInput
-              label="REGISTERED EMAIL"
+              label="TARGET_EMAIL_ADDRESS"
               iconName="mail"
               placeholder="guardian@animaunity.org"
               keyboardType="email-address"
@@ -131,10 +132,10 @@ export default function ForgotPasswordForm() {
               style={{ borderColor: borderColor, borderWidth: THEME.border.width }}
             >
               <View style={styles.actionBtnContent}>
-                <Text style={[styles.actionBtnText, { color: cardBg }]}>
-                  {isLoading ? 'SENDING INSTRUCTIONS...' : 'SEND RECOVERY LINK'}
+                <Text style={[styles.actionBtnText, { color: PALETTE.paper }]}>
+                  {isLoading ? 'DISPATCHING_PACKETS...' : 'REQUEST_OVERRIDE_LINK'}
                 </Text>
-                {!isLoading && <Ionicons name="paper-plane" size={18} color={cardBg} />}
+                {!isLoading && <Ionicons name="paper-plane" size={16} color={PALETTE.paper} />}
               </View>
             </BentoCard>
           </Animated.View>
@@ -149,12 +150,12 @@ export default function ForgotPasswordForm() {
 // STYLES
 // ─────────────────────────────────────────────────────────────────────────────
 const styles = StyleSheet.create({
-  container:        { flex: 1 },
+  container:        { flex: 1, backgroundColor: PALETTE.paper },
   scrollContent:    { flexGrow: 1, paddingHorizontal: THEME.spacing.xl, paddingTop: 40, paddingBottom: 40, justifyContent: 'center' },
   
   // --- NAVIGATION BACK LINK ---
   backBtn:          { flexDirection: 'row', alignItems: 'center', gap: 6, marginBottom: 32, alignSelf: 'flex-start', paddingVertical: 4, paddingHorizontal: 2 },
-  backBtnText:      { fontFamily: THEME.font.bold, fontSize: 13, letterSpacing: -0.1 },
+  backBtnText:      { fontFamily: THEME.font.monoBold, fontSize: 11, letterSpacing: 0.2 },
   
   // --- BRANDING SECTION ---
   brandSection:     { alignItems: 'center', marginBottom: 36, position: 'relative' },
@@ -164,10 +165,14 @@ const styles = StyleSheet.create({
   sysTagText:       { fontFamily: THEME.font.monoBold, fontSize: 8, letterSpacing: 0.5 },
   
   // --- TITLES ---
-  titleSection:     { marginBottom: THEME.spacing.xl, alignItems: 'center' },
-  headerTitle:      { fontFamily: THEME.font.bold, fontSize: 34, letterSpacing: -0.8, marginBottom: 6, textAlign: 'center' },
-  headerSub:        { fontFamily: THEME.font.regular, fontSize: 13, opacity: 0.5, textAlign: 'center', lineHeight: 18 },
+  titleSection:     { marginBottom: 16, alignItems: 'center' },
+  headerTitle:      { fontFamily: THEME.font.bold, fontSize: 26, letterSpacing: -0.5, marginBottom: 6, textAlign: 'center' },
+  headerSub:        { fontFamily: THEME.font.monoBold, fontSize: 10, opacity: 0.5, textAlign: 'center', lineHeight: 16, paddingHorizontal: 12 },
   
+  // --- INTRO BANNER ---
+  introBanner:      { flexDirection: 'row', gap: 10, padding: 14, borderRadius: 12, borderWidth: 1, marginBottom: 24 },
+  introText:        { flex: 1, fontFamily: THEME.font.monoBold, fontSize: 10, lineHeight: 16, letterSpacing: 0.2 },
+
   // --- FORM FIELDS & INTERNALS ---
   formSection:      { gap: THEME.spacing.md, marginBottom: THEME.spacing.xl },
   linkPressed:      { opacity: 0.65 },
@@ -175,5 +180,5 @@ const styles = StyleSheet.create({
   // --- BUTTON GRID COMPOSITION ---
   btnWrapper:       { width: '100%' },
   actionBtnContent: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', paddingVertical: THEME.spacing.md },
-  actionBtnText:    { fontFamily: THEME.font.bold, fontSize: 15, letterSpacing: 0.5, marginRight: 8 }
+  actionBtnText:    { fontFamily: THEME.font.monoBold, fontSize: 12, letterSpacing: 1, marginRight: 8 }
 });

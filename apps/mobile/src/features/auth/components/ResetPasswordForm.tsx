@@ -10,12 +10,13 @@ import {
   Animated 
 } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
-import { router } from 'expo-router';
+import { router, Href } from 'expo-router'; // ✅ Href ditambahkan
 import * as Haptics from 'expo-haptics';
 
 import { PALETTE } from '@/constants/Colors';
 import { THEME } from '@/constants/Theme';
-import { BentoCard, BrutalistInput, BrutalistModal } from '@/components/ui';
+// ✅ BrutalistModal diganti menjadi GlobalAlertModal agar seirama dengan useAlertStore global
+import { BentoCard, BrutalistInput, GlobalAlertModal } from '@/components/ui';
 import { useThemeColor } from '@/hooks/useThemeColor';
 import { useResetPasswordForm } from '../hooks/useResetPasswordForm';
 
@@ -27,19 +28,19 @@ export default function ResetPasswordForm() {
     setNewPassword,
     confirmPassword,
     setConfirmPassword,
-    modalVisible,
-    modalConfig,
+    modalVisible, // Dipertahankan agar destructuring tidak rusak
+    modalConfig,  // Dipertahankan agar destructuring tidak rusak
     handleCloseModal,
     isLoading,
     handleResetPassword,
   } = useResetPasswordForm();
 
-  // Dynamic system style hooks for light/dark responsive UI
+  // Dynamic system style hooks untuk konsistensi adaptif
   const textColor = useThemeColor({}, 'text');
   const cardBg = useThemeColor({}, 'card');
   const borderColor = useThemeColor({}, 'border');
   const accentColor = useThemeColor({}, 'accent');       // Coral
-  const primaryColor = useThemeColor({}, 'primary');     // Yellow
+  const secondaryColor = useThemeColor({}, 'secondary');   // Teal
 
   // Fetch adaptive flat-tint matrix components
   const subtleBgAccent = useThemeColor({}, 'subtleBgAccent');
@@ -58,13 +59,8 @@ export default function ResetPasswordForm() {
 
   return (
     <>
-      <BrutalistModal
-        visible={modalVisible}
-        title={modalConfig.title}
-        message={modalConfig.message}
-        type={modalConfig.type}
-        onClose={handleCloseModal}
-      />
+      {/* ✅ Pemanggilan GlobalAlertModal disesuaikan tanpa menggunakan props */}
+      <GlobalAlertModal />
 
       <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : 'height'} style={styles.container}>
         <ScrollView contentContainerStyle={styles.scrollContent} showsVerticalScrollIndicator={false}>
@@ -82,41 +78,49 @@ export default function ResetPasswordForm() {
               </BentoCard>
             </View>
             <View style={[styles.sysTag, { backgroundColor: cardBg, borderColor: borderColor, borderWidth: 1.5 }]}>
-              <Text style={[styles.sysTagText, { color: textColor }]}>CREDENTIAL UPDATE</Text>
+              <Text style={[styles.sysTagText, { color: accentColor }]}>OVERRIDE_MODE</Text>
             </View>
           </View>
 
           {/* ================= TITLES SECTION ================= */}
           <View style={styles.titleSection}>
-            <Text style={[styles.headerTitle, { color: textColor }]}>Reset Password</Text>
+            <Text style={[styles.headerTitle, { color: textColor }]}>RESET_ACCESS_CODE</Text>
             <Text style={[styles.headerSub, { color: textColor }]}>
-              Create a strong new password to secure your helper account
+              Inject structural cryptography parameters to claim terminal node access
+            </Text>
+          </View>
+
+          {/* ================= INTRO INFO BANNER ================= */}
+          <View style={[styles.introBanner, { backgroundColor: accentColor + '15', borderColor: accentColor + '30' }]}>
+            <Ionicons name="alert-circle" size={16} color={accentColor} style={{ marginTop: 2 }} />
+            <Text style={[styles.introText, { color: textColor }]}>
+              ATTENTION: The authorization token is volatile and single-use. Ensure your new access credentials strictly meet protected network policy standards before execution.
             </Text>
           </View>
 
           {/* ================= DATA INPUT FORM SECTION ================= */}
           <View style={styles.formSection}>
             <BrutalistInput
-              label="RECOVERY TOKEN"
+              label="DISPATCHED_RECOVERY_TOKEN"
               iconName="keypad"
-              placeholder="Enter your verification token"
+              placeholder="Enter cryptographic secure token..."
               value={token}
               onChangeText={setToken}
               editable={!isLoading}
             />
             <BrutalistInput
-              label="NEW PASSWORD"
+              label="NEW_ACCESS_CODE"
               iconName="lock-open"
-              placeholder="Enter your new password"
+              placeholder="Deploy new security password..."
               isPassword={true}
               value={newPassword}
               onChangeText={setNewPassword}
               editable={!isLoading}
             />
             <BrutalistInput
-              label="CONFIRM PASSWORD"
+              label="VERIFY_ACCESS_CODE"
               iconName="shield-checkmark"
-              placeholder="Repeat your new password"
+              placeholder="Repeat new security password..."
               isPassword={true}
               value={confirmPassword}
               onChangeText={setConfirmPassword}
@@ -140,9 +144,9 @@ export default function ResetPasswordForm() {
             >
               <View style={styles.actionBtnContent}>
                 <Text style={[styles.actionBtnText, { color: PALETTE.white }]}>
-                  {isLoading ? 'SAVING CHANGES...' : 'UPDATE PASSWORD'}
+                  {isLoading ? 'EXECUTING_OVERRIDE...' : 'COMMIT_CREDENTIAL_PATCH'}
                 </Text>
-                {!isLoading && <Ionicons name="checkmark-done" size={18} color={PALETTE.white} />}
+                {!isLoading && <Ionicons name="checkmark-done" size={16} color={PALETTE.white} />}
               </View>
             </BentoCard>
           </Animated.View>
@@ -152,11 +156,11 @@ export default function ResetPasswordForm() {
             style={({ pressed }) => [styles.abortBtn, pressed && styles.linkPressed]} 
             onPress={() => {
               Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
-              router.replace('/login');
+              router.replace('/login' as Href);
             }}
           >
-            <Text style={[styles.abortBtnText, { color: textColor }]}>
-              Cancel & Return to Sign In
+            <Text style={[styles.abortBtnText, { color: secondaryColor }]}>
+              ABORT_FLOW // RETURN_TO_HANDSHAKE
             </Text>
           </Pressable>
 
@@ -170,7 +174,7 @@ export default function ResetPasswordForm() {
 // STYLES
 // ─────────────────────────────────────────────────────────────────────────────
 const styles = StyleSheet.create({
-  container:        { flex: 1 },
+  container:        { flex: 1, backgroundColor: PALETTE.paper },
   scrollContent:    { flexGrow: 1, paddingHorizontal: THEME.spacing.xl, paddingTop: 60, paddingBottom: 40, justifyContent: 'center' },
   
   // --- BRANDING SECTION ---
@@ -181,10 +185,14 @@ const styles = StyleSheet.create({
   sysTagText:       { fontFamily: THEME.font.monoBold, fontSize: 8, letterSpacing: 0.5 },
   
   // --- TITLES ---
-  titleSection:     { marginBottom: THEME.spacing.xl, alignItems: 'center' },
-  headerTitle:      { fontFamily: THEME.font.bold, fontSize: 34, letterSpacing: -0.8, marginBottom: 6, textAlign: 'center' },
-  headerSub:        { fontFamily: THEME.font.regular, fontSize: 13, opacity: 0.5, textAlign: 'center', lineHeight: 18 },
+  titleSection:     { marginBottom: 16, alignItems: 'center' },
+  headerTitle:      { fontFamily: THEME.font.bold, fontSize: 26, letterSpacing: -0.5, marginBottom: 6, textAlign: 'center' },
+  headerSub:        { fontFamily: THEME.font.monoBold, fontSize: 10, opacity: 0.5, textAlign: 'center', lineHeight: 16, paddingHorizontal: 12 },
   
+  // --- INTRO BANNER ---
+  introBanner:      { flexDirection: 'row', gap: 10, padding: 14, borderRadius: 12, borderWidth: 1, marginBottom: 24 },
+  introText:        { flex: 1, fontFamily: THEME.font.monoBold, fontSize: 10, lineHeight: 16, letterSpacing: 0.2 },
+
   // --- FORM FIELDS & INTERNALS ---
   formSection:      { gap: THEME.spacing.md, marginBottom: THEME.spacing.xl },
   linkPressed:      { opacity: 0.65 },
@@ -192,9 +200,9 @@ const styles = StyleSheet.create({
   // --- BUTTON GRID COMPOSITION ---
   btnWrapper:       { width: '100%', marginBottom: THEME.spacing.md },
   actionBtnContent: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', paddingVertical: THEME.spacing.md },
-  actionBtnText:    { fontFamily: THEME.font.bold, fontSize: 15, letterSpacing: 0.5, marginRight: 8 },
+  actionBtnText:    { fontFamily: THEME.font.monoBold, fontSize: 12, letterSpacing: 1, marginRight: 8 },
   
   // --- ABORT TRIGGER CONTROLS ---
   abortBtn:         { alignItems: 'center', paddingVertical: THEME.spacing.sm, alignSelf: 'center' },
-  abortBtnText:     { fontFamily: THEME.font.mono, fontSize: 11, textDecorationLine: 'underline', opacity: 0.6 }
+  abortBtnText:     { fontFamily: THEME.font.monoBold, fontSize: 11, letterSpacing: 0.2 }
 });

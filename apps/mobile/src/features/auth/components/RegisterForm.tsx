@@ -10,7 +10,7 @@ import {
   Animated,
 } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
-import { router } from 'expo-router';
+import { router, Href } from 'expo-router'; // ✅ Href ditambahkan untuk konsistensi routing
 import * as Haptics from 'expo-haptics';
 
 import { PALETTE } from '@/constants/Colors';
@@ -29,7 +29,6 @@ export default function RegisterForm() {
     setPassword,
     passwordConfirm,
     setPasswordConfirm,
-    // Kita biarkan destructuring ini agar tidak merusak fungsionalitas hook lama
     modalVisible,
     modalConfig,
     handleCloseModal,
@@ -38,14 +37,14 @@ export default function RegisterForm() {
     handleGoogleRegister,
   } = useRegisterForm();
 
-  // Dynamic system style hooks for light/dark responsive UI
+  // Dynamic system style hooks untuk konsistensi adaptif
   const textColor = useThemeColor({}, 'text');
   const cardBg = useThemeColor({}, 'card');
   const borderColor = useThemeColor({}, 'border');
   const successColor = useThemeColor({}, 'success');     // Green
   const accentColor = useThemeColor({}, 'accent');       // Coral
+  const secondaryColor = useThemeColor({}, 'secondary');   // Teal
 
-  // Fetch adaptive flat-tint matrix components
   const subtleBgSuccess = useThemeColor({}, 'subtleBgSuccess');
 
   // Mechanical Pop Micro-interaction Physics
@@ -63,7 +62,6 @@ export default function RegisterForm() {
 
   return (
     <>
-      {/* GlobalAlertModal dipanggil tanpa props karena dikendalikan useAlertStore */}
       <GlobalAlertModal />
 
       <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : 'height'} style={styles.container}>
@@ -78,35 +76,43 @@ export default function RegisterForm() {
                 radius={24}
                 style={[styles.logoBox, { borderColor: borderColor, borderWidth: THEME.border.width }]}
               >
-                <Ionicons name="paw" size={42} color={successColor} />
+                <Ionicons name="shield-half" size={42} color={successColor} />
               </BentoCard>
             </View>
             
             <View style={[styles.sysTag, { backgroundColor: cardBg, borderColor: borderColor, borderWidth: 1.5 }]}>
-              <Text style={[styles.sysTagText, { color: textColor }]}>
-                ANIMA UNITY NETWORK
+              <Text style={[styles.sysTagText, { color: successColor }]}>
+                INITIALIZE_CORE_RECORD
               </Text>
             </View>
           </View>
 
           {/* ================= TITLES SECTION ================= */}
           <View style={styles.titleSection}>
-            <Text style={[styles.headerTitle, { color: textColor }]}>Create Account</Text>
-            <Text style={[styles.headerSub, { color: textColor }]}>Join our community to help animals in need</Text>
+            <Text style={[styles.headerTitle, { color: textColor }]}>CREATE_DOSSIER</Text>
+            <Text style={[styles.headerSub, { color: textColor }]}>Deploy new guardian clearance credentials into the network</Text>
+          </View>
+
+          {/* ================= INTRO INFO BANNER ================= */}
+          <View style={[styles.introBanner, { backgroundColor: successColor + '15', borderColor: successColor + '30' }]}>
+            <Ionicons name="terminal" size={16} color={successColor} style={{ marginTop: 2 }} />
+            <Text style={[styles.introText, { color: textColor }]}>
+              All submitted node profiles undergo immediate secure verification. Ensure your structural encryption password matches protected identity guidelines.
+            </Text>
           </View>
 
           {/* ================= DATA INPUT FORM SECTION ================= */}
           <View style={styles.formSection}>
             <BrutalistInput
-              label="FULL NAME"
+              label="IDENTIFIER_NAME"
               iconName="person"
-              placeholder="Enter your full name"
+              placeholder="Enter operational alias..."
               value={name}
               onChangeText={setName}
               editable={!isLoading}
             />
             <BrutalistInput
-              label="EMAIL ADDRESS"
+              label="EMAIL_ADDRESS"
               iconName="mail"
               placeholder="guardian@animaunity.org"
               keyboardType="email-address"
@@ -116,18 +122,18 @@ export default function RegisterForm() {
               editable={!isLoading}
             />
             <BrutalistInput
-              label="CHOOSE PASSWORD"
+              label="SECURE_PASSWORD"
               iconName="lock-closed"
-              placeholder="Create a strong password"
+              placeholder="Deploy a strong entry code..."
               isPassword={true}
               value={password}
               onChangeText={setPassword}
               editable={!isLoading}
             />
             <BrutalistInput
-              label="CONFIRM PASSWORD"
+              label="CONFIRM_SECURITY_PASSWORD"
               iconName="shield-checkmark"
-              placeholder="Repeat your password"
+              placeholder="Repeat operational entry code..."
               isPassword={true}
               value={passwordConfirm}
               onChangeText={setPasswordConfirm}
@@ -150,10 +156,10 @@ export default function RegisterForm() {
               style={{ borderColor: borderColor, borderWidth: THEME.border.width }}
             >
               <View style={styles.actionBtnContent}>
-                <Text style={[styles.actionBtnText, { color: borderColor }]}>
-                  {isLoading ? 'CREATING ACCOUNT...' : 'GET STARTED'}
+                <Text style={[styles.actionBtnText, { color: PALETTE.paper }]}>
+                  {isLoading ? 'GENERATING_IDENTITY...' : 'PROVISION_ACCOUNT'}
                 </Text>
-                {!isLoading && <Ionicons name="arrow-forward" size={18} color={borderColor} />}
+                {!isLoading && <Ionicons name="key" size={16} color={PALETTE.paper} />}
               </View>
             </BentoCard>
           </Animated.View>
@@ -161,7 +167,7 @@ export default function RegisterForm() {
           {/* ================= OAUTH DIVISION & GOOGLE TRIGGER ================= */}
           <View style={styles.dividerBox}>
             <View style={[styles.dividerLine, { backgroundColor: borderColor }]} />
-            <Text style={[styles.dividerText, { color: textColor }]}>OR SIGN UP WITH</Text>
+            <Text style={[styles.dividerText, { color: textColor }]}>OAUTH_FEDERATED_SIGN_UP</Text>
             <View style={[styles.dividerLine, { backgroundColor: borderColor }]} />
           </View>
 
@@ -179,8 +185,8 @@ export default function RegisterForm() {
               style={{ borderColor: borderColor, borderWidth: THEME.border.width }}
             >
               <View style={styles.actionBtnContent}>
-                <Ionicons name="logo-google" size={18} color={textColor} style={{ marginRight: 8 }} />
-                <Text style={[styles.oauthBtnText, { color: textColor }]}>CONTINUE WITH GOOGLE</Text>
+                <Ionicons name="logo-google" size={16} color={textColor} style={{ marginRight: 8 }} />
+                <Text style={[styles.oauthBtnText, { color: textColor }]}>CONTINUE_WITH_GOOGLE_ID</Text>
               </View>
             </BentoCard>
           </Animated.View>
@@ -193,8 +199,8 @@ export default function RegisterForm() {
               onPress={() => router.back()} 
               disabled={isLoading}
             >
-              <Text style={[styles.toggleBtnText, { color: textColor }]}>Sign In Here</Text>
-              <View style={[styles.squiggle, { backgroundColor: accentColor }]} />
+              <Text style={[styles.toggleBtnText, { color: textColor }]}>Establish Node Handshake</Text>
+              <View style={[styles.squiggle, { backgroundColor: secondaryColor }]} />
             </Pressable>
           </View>
 
@@ -208,7 +214,7 @@ export default function RegisterForm() {
 // STYLES
 // ─────────────────────────────────────────────────────────────────────────────
 const styles = StyleSheet.create({
-  container:        { flex: 1 },
+  container:        { flex: 1, backgroundColor: PALETTE.paper },
   scrollContent:    { flexGrow: 1, paddingHorizontal: THEME.spacing.xl, paddingTop: 60, paddingBottom: 40, justifyContent: 'center' },
   
   // --- BRANDING SECTION ---
@@ -219,10 +225,14 @@ const styles = StyleSheet.create({
   sysTagText:       { fontFamily: THEME.font.monoBold, fontSize: 8, letterSpacing: 0.5 },
   
   // --- TITLES ---
-  titleSection:     { marginBottom: THEME.spacing.xl, alignItems: 'center' },
-  headerTitle:      { fontFamily: THEME.font.bold, fontSize: 34, letterSpacing: -0.8, marginBottom: 6, textAlign: 'center' },
-  headerSub:        { fontFamily: THEME.font.regular, fontSize: 13, opacity: 0.5, textAlign: 'center', lineHeight: 18 },
+  titleSection:     { marginBottom: 16, alignItems: 'center' },
+  headerTitle:      { fontFamily: THEME.font.bold, fontSize: 26, letterSpacing: -0.5, marginBottom: 6, textAlign: 'center' },
+  headerSub:        { fontFamily: THEME.font.monoBold, fontSize: 10, opacity: 0.5, textAlign: 'center', lineHeight: 16, paddingHorizontal: 12 },
   
+  // --- INTRO BANNER ---
+  introBanner:      { flexDirection: 'row', gap: 10, padding: 14, borderRadius: 12, borderWidth: 1, marginBottom: 24 },
+  introText:        { flex: 1, fontFamily: THEME.font.monoBold, fontSize: 10, lineHeight: 16, letterSpacing: 0.2 },
+
   // --- FORM FIELDS & INTERNALS ---
   formSection:      { gap: THEME.spacing.md, marginBottom: THEME.spacing.xl },
   linkPressed:      { opacity: 0.65 },
@@ -230,8 +240,8 @@ const styles = StyleSheet.create({
   // --- BUTTON GRID COMPOSITION ---
   btnWrapper:       { marginBottom: THEME.spacing.md, width: '100%' },
   actionBtnContent: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', paddingVertical: THEME.spacing.md },
-  actionBtnText:    { fontFamily: THEME.font.bold, fontSize: 15, letterSpacing: 0.5, marginRight: 8 },
-  oauthBtnText:     { fontFamily: THEME.font.bold, fontSize: 14, letterSpacing: 0.2 },
+  actionBtnText:    { fontFamily: THEME.font.monoBold, fontSize: 12, letterSpacing: 1, marginRight: 8 },
+  oauthBtnText:     { fontFamily: THEME.font.monoBold, fontSize: 11, letterSpacing: 0.5 },
   
   // --- FLAT DIVISION ELEMENT ---
   dividerBox:       { flexDirection: 'row', alignItems: 'center', marginTop: 8, marginBottom: THEME.spacing.lg },
@@ -240,8 +250,8 @@ const styles = StyleSheet.create({
   
   // --- FOOTER REDIRECT DIRECTORY ---
   footerSection:    { alignItems: 'center', marginTop: THEME.spacing.xl },
-  footerText:       { fontFamily: THEME.font.bold, fontSize: 11, opacity: 0.4, letterSpacing: 0.5, marginBottom: 4 },
+  footerText:       { fontFamily: THEME.font.monoBold, fontSize: 10, opacity: 0.4, letterSpacing: 0.5, marginBottom: 4 },
   toggleBtn:        { position: 'relative', paddingVertical: 4, paddingHorizontal: 6 },
-  toggleBtnText:    { fontFamily: THEME.font.bold, fontSize: 15, letterSpacing: -0.1 },
+  toggleBtnText:    { fontFamily: THEME.font.bold, fontSize: 14, letterSpacing: -0.1 },
   squiggle:         { position: 'absolute', bottom: 2, left: 0, right: 0, height: 3, borderRadius: 2, opacity: 0.8 }
 });
