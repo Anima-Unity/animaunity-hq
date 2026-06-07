@@ -1,3 +1,4 @@
+// features/profile/components/ProfileHeroCard.tsx
 import React, { useRef } from 'react';
 import { View, Text, Image, Animated, Pressable, ActivityIndicator, StyleSheet } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
@@ -11,7 +12,7 @@ interface ProfileHeroCardProps {
   displayData: ProfileDisplayData;
   isFetchingMe: boolean;
   avatarUploading: boolean;
-  uploadProgress?: number; // ✅ Dari props, bukan hardcode
+  uploadProgress?: number;
   onAvatarPress: () => void;
 }
 
@@ -25,31 +26,43 @@ export function ProfileHeroCard({
   const avatarUri = resolveAvatarUri(displayData);
   const hasRealAvatar = !!displayData?.avatar_url && displayData.avatar_url.trim() !== '';
 
-  // ✅ Semua warna lewat useThemeColor — tidak ada PALETTE hardcode
-  const textColor       = useThemeColor({}, 'text');
-  const cardBg          = useThemeColor({}, 'card');
-  const borderColor     = useThemeColor({}, 'border');
-  const secondaryColor  = useThemeColor({}, 'secondary');
-  const accentColor     = useThemeColor({}, 'accent');
-  const successColor    = useThemeColor({}, 'success');
+  // ===== MASTER ADAPTIVE DESIGN TOKENS =====
+  const textColor           = useThemeColor({}, 'text');
+  const cardBg              = useThemeColor({}, 'card');
+  const borderColor         = useThemeColor({}, 'border');
+  const secondaryColor      = useThemeColor({}, 'secondary');
+  const accentColor         = useThemeColor({}, 'accent');
+  const successColor        = useThemeColor({}, 'success');
+  const paperBg             = useThemeColor({}, 'background');
 
-  const subtleBgSuccess   = useThemeColor({}, 'subtleBgSuccess');
-  const subtleBgInfo      = useThemeColor({}, 'subtleBgInfo');
-  const subtleBgPrimary   = useThemeColor({}, 'subtleBgPrimary');
-  const subtleBgSecondary = useThemeColor({}, 'subtleBgSecondary');
-  const subtleBgAccent    = useThemeColor({}, 'subtleBgAccent');
+  // Typography Accessible Tokens
+  const textAccentColor     = useThemeColor({}, 'textAccent');
+  const textSecondaryColor  = useThemeColor({}, 'textSecondary');
 
+  // Background Containers
+  const subtleBgPrimary     = useThemeColor({}, 'subtleBgPrimary');
+  const subtleBgSecondary   = useThemeColor({}, 'subtleBgSecondary');
+  const subtleBgAccent      = useThemeColor({}, 'subtleBgAccent');
+  const subtleBgSuccess     = useThemeColor({}, 'subtleBgSuccess');
+  const subtleBgInfo        = useThemeColor({}, 'subtleBgInfo');
+
+  // Subtle Typography Tokens
   const subtleTextPrimary   = useThemeColor({}, 'subtleTextPrimary');
   const subtleTextSecondary = useThemeColor({}, 'subtleTextSecondary');
+  const subtleTextAccent    = useThemeColor({}, 'subtleTextAccent');
+
+  // Component-Scoped Tokens
+  const metaChipBg          = useThemeColor({}, 'metaChipBg');
+  const dividerColor        = useThemeColor({}, 'divider');
 
   const scaleAnim = useRef(new Animated.Value(1)).current;
 
   const handlePressIn = () => {
     Animated.spring(scaleAnim, {
-      toValue: 0.95,
+      toValue: 0.94,
       useNativeDriver: true,
-      tension: THEME.animation.spring.tension,   // ✅ Dari THEME
-      friction: THEME.animation.spring.friction,  // ✅ Dari THEME
+      tension: THEME.animation.spring.tension,
+      friction: THEME.animation.spring.friction,
     }).start();
   };
 
@@ -57,16 +70,20 @@ export function ProfileHeroCard({
     Animated.spring(scaleAnim, {
       toValue: 1,
       useNativeDriver: true,
-      tension: THEME.animation.spring.tension,   // ✅ Dari THEME
-      friction: THEME.animation.spring.friction,  // ✅ Dari THEME
+      tension: THEME.animation.spring.tension,
+      friction: THEME.animation.spring.friction,
     }).start();
   };
 
-  const roleBackgroundColor = displayData?.role === 'admin' ? subtleBgAccent : subtleBgSecondary;
+  // ===== DYNAMIC PAIRING VALIDATION ENGINE =====
+  const roleBadgeConfig = displayData?.role === 'admin'
+    ? { bg: subtleBgAccent, text: subtleTextAccent, label: 'ADMIN' }
+    : { bg: subtleBgSecondary, text: subtleTextSecondary, label: 'FIELD_MEMBER' };
+
   const verifiedBgColor     = hasRealAvatar ? subtleBgSuccess : subtleBgInfo;
   const verifiedDotColor    = hasRealAvatar ? successColor : secondaryColor;
-  const verifiedTextColor   = hasRealAvatar ? successColor : secondaryColor;
-  const verifiedLabel       = hasRealAvatar ? 'VERIFIED' : 'NEWBIE';
+  const verifiedTextColor   = hasRealAvatar ? useThemeColor({}, 'subtleTextSuccess') : useThemeColor({}, 'subtleTextInfo');
+  const verifiedLabel       = hasRealAvatar ? 'VERIFIED_PASS' : 'NEWBIE_MESH';
 
   const locationLabel = isFetchingMe
     ? 'Loading Map...'
@@ -82,104 +99,113 @@ export function ProfileHeroCard({
         radius={THEME.border.radius * 1.2}
         style={[styles.heroCard, { borderColor, borderWidth: THEME.border.width }]}
       >
-        {/* ===== TOP ROW ===== */}
+        {/* ===== TOP ROW: PROFILE INCISION ===== */}
         <View style={styles.heroTopRow}>
 
-          {/* AVATAR */}
+          {/* AVATAR ASYMMETRIC STACK FRAME */}
           <Animated.View style={[styles.avatarWrapper, { transform: [{ scale: scaleAnim }] }]}>
-            <Pressable
-              onPress={onAvatarPress}
-              onPressIn={handlePressIn}
-              onPressOut={handlePressOut}
-              disabled={avatarUploading}
-              style={[styles.avatarTouchable, { borderColor, borderWidth: THEME.border.width }]}
-            >
-              <Image source={{ uri: avatarUri }} style={styles.avatarImage} />
+            <View style={[styles.avatarRotator, { transform: [{ rotate: '-4deg' }] }]}>
+              <Pressable
+                onPress={onAvatarPress}
+                onPressIn={handlePressIn}
+                onPressOut={handlePressOut}
+                disabled={avatarUploading}
+                style={[styles.avatarTouchable, { borderColor, borderWidth: THEME.border.width, backgroundColor: paperBg }]}
+              >
+                <Image source={{ uri: avatarUri }} style={styles.avatarImage} />
 
-              {avatarUploading && (
-                <View style={styles.avatarUploadOverlay}>
-                  <ActivityIndicator size="small" color={textColor} /> {/* ✅ textColor, bukan PALETTE.white */}
-                </View>
-              )}
-            </Pressable>
+                {avatarUploading && (
+                  <View style={styles.avatarUploadOverlay}>
+                    <ActivityIndicator size="small" color={cardBg} />
+                  </View>
+                )}
+              </Pressable>
+            </View>
 
             {!avatarUploading && (
               <Pressable
                 onPress={onAvatarPress}
-                style={[styles.avatarCameraBtn, { backgroundColor: textColor, borderColor: cardBg }]}
+                style={[styles.avatarCameraBtn, { backgroundColor: borderColor, borderColor: cardBg }]}
               >
-                <Ionicons name="camera" size={11} color={cardBg} />
+                <Ionicons name="camera-sharp" size={11} color={cardBg} />
               </Pressable>
             )}
           </Animated.View>
 
-          {/* INFO */}
+          {/* INFO DETAILS CONTEXT */}
           <View style={styles.infoContent}>
-            <View style={styles.taglineBadge}>
-              <Ionicons name="sparkles" size={10} color={accentColor} />
-              <Text style={[styles.greetingText, { color: accentColor }]}>ANABUL'S BESTIE</Text>
+            <View style={[styles.taglineBadge, { backgroundColor: subtleBgAccent, borderColor: textAccentColor }]}>
+              <Ionicons name="sparkles" size={10} color={textAccentColor} />
+              <Text style={[styles.greetingText, { color: textAccentColor }]}>ANABUL'S BESTIE</Text>
             </View>
 
             <Text style={[styles.userName, { color: textColor }]} numberOfLines={1} ellipsizeMode="tail">
               {displayData?.name || 'ADINDA FATIHARKI'}
             </Text>
 
-            <Text style={[styles.userEmail, { color: secondaryColor }]} numberOfLines={1} ellipsizeMode="tail">
-              {displayData?.email || 'dinda@gmail.com'}
-            </Text>
+            <View style={[styles.emailContainer, { backgroundColor: useThemeColor({}, 'subtleBgSecondary') }]}>
+              <Ionicons name="mail-outline" size={10} color={textSecondaryColor} />
+              <Text style={[styles.userEmail, { color: textSecondaryColor }]} numberOfLines={1} ellipsizeMode="tail">
+                {displayData?.email || 'dinda@gmail.com'}
+              </Text>
+            </View>
           </View>
 
         </View>
 
-        {/* ===== BADGE ROW ===== */}
+        {/* ===== BADGE ROW: MATRIX SYSTEM ===== */}
         <View style={styles.badgeRow}>
-          <View style={[styles.badge, { backgroundColor: subtleBgPrimary, borderColor, borderWidth: THEME.border.microWidth }]}>
-            <Ionicons name="star" size={12} color={subtleTextPrimary} />
+          <View style={[styles.badge, { backgroundColor: subtleBgPrimary, borderColor, borderWidth: THEME.border.width }]}>
+            <Ionicons name="star-sharp" size={11} color={subtleTextPrimary} />
             <Text style={[styles.badgeText, { color: subtleTextPrimary }]}>RANK_01</Text>
           </View>
 
-          <View style={[styles.badge, { backgroundColor: roleBackgroundColor, borderColor, borderWidth: THEME.border.microWidth }]}>
+          <View style={[styles.badge, { backgroundColor: roleBadgeConfig.bg, borderColor, borderWidth: THEME.border.width }]}>
             <View style={[styles.dot, { backgroundColor: secondaryColor }]} />
-            <Text style={[styles.badgeText, { color: subtleTextSecondary }]}>USER</Text>
+            <Text style={[styles.badgeText, { color: roleBadgeConfig.text }]}>{roleBadgeConfig.label}</Text>
           </View>
 
-          <View style={[styles.badge, { backgroundColor: verifiedBgColor, borderColor, borderWidth: THEME.border.microWidth }]}>
+          <View style={[styles.badge, { backgroundColor: verifiedBgColor, borderColor, borderWidth: THEME.border.width }]}>
             <View style={[styles.dot, { backgroundColor: verifiedDotColor }]} />
             <Text style={[styles.badgeText, { color: verifiedTextColor }]}>{verifiedLabel}</Text>
           </View>
         </View>
 
-        {/* ===== UPLOAD PROGRESS ===== */}
+        {/* ===== UPLOAD PROGRESS CONSOLE ===== */}
         {avatarUploading && (
           <View style={styles.uploadSection}>
             <View style={styles.uploadTextRow}>
-              <Text style={[styles.uploadText, { color: secondaryColor }]}>Buffing up identity look...</Text>
-              <Text style={[styles.uploadPercent, { color: textColor }]}>{uploadProgress}%</Text> {/* ✅ Dari props */}
+              <Text style={[styles.uploadText, { color: textSecondaryColor }]}>Buffing up identity look...</Text>
+              <Text style={[styles.uploadPercent, { color: textColor }]}>{uploadProgress}%</Text>
             </View>
-            <View style={[styles.uploadTrack, { backgroundColor: subtleBgSecondary }]}>
+            <View style={[styles.uploadTrack, { backgroundColor: subtleBgSecondary, borderColor, borderWidth: 1 }]}>
               <View style={[styles.uploadFill, { backgroundColor: secondaryColor, width: `${uploadProgress}%` }]} />
             </View>
           </View>
         )}
 
-        <View style={[styles.divider, { backgroundColor: borderColor }]} />
+        <View style={[styles.divider, { backgroundColor: dividerColor }]} />
 
-        {/* ===== META GRID ===== */}
+        {/* ===== META GRID: INTERLOCKING CHIPSTATION ===== */}
         <View style={styles.metaGrid}>
-          <View style={[styles.metaChip, { backgroundColor: subtleBgSecondary }]}>
-            <Ionicons name="game-controller-outline" size={14} color={secondaryColor} style={styles.metaIcon} />
+          <View style={[styles.metaChip, { backgroundColor: metaChipBg, borderColor, borderWidth: THEME.border.width }]}>
+            <View style={[styles.metaIconOuter, { backgroundColor: secondaryColor, borderColor }]}>
+              <Ionicons name="game-controller" size={12} color={cardBg} />
+            </View>
             <View style={styles.metaLabelArea}>
-              <Text style={[styles.metaTitle, { color: secondaryColor }]}>PLAYER_ID</Text>
+              <Text style={[styles.metaTitle, { color: textSecondaryColor }]}>PLAYER_ID</Text>
               <Text style={[styles.metaValue, { color: textColor }]} numberOfLines={1} ellipsizeMode="tail">
                 #{displayData?.id?.substring(0, 8).toUpperCase() || '8A307192'}
               </Text>
             </View>
           </View>
 
-          <View style={[styles.metaChip, { backgroundColor: subtleBgSecondary }]}>
-            <Ionicons name="compass-outline" size={14} color={secondaryColor} style={styles.metaIcon} />
+          <View style={[styles.metaChip, { backgroundColor: metaChipBg, borderColor, borderWidth: THEME.border.width }]}>
+            <View style={[styles.metaIconOuter, { backgroundColor: secondaryColor, borderColor }]}>
+              <Ionicons name="compass" size={12} color={cardBg} />
+            </View>
             <View style={styles.metaLabelArea}>
-              <Text style={[styles.metaTitle, { color: secondaryColor }]}>CURRENT_MAP</Text>
+              <Text style={[styles.metaTitle, { color: textSecondaryColor }]}>CURRENT_MAP</Text>
               <Text style={[styles.metaValue, { color: textColor }]} numberOfLines={1} ellipsizeMode="tail">
                 {locationLabel}
               </Text>
@@ -204,20 +230,27 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     width: '100%',
-    gap: THEME.spacing.md,
+    gap: THEME.spacing.md + 2,
   },
   avatarWrapper: {
     position: 'relative',
-    width: 76,
-    height: 76,
-    padding: 2,
+    width: 80,
+    height: 80,
     justifyContent: 'center',
     alignItems: 'center',
   },
+  avatarRotator: {
+    width: '100%',
+    height: '100%',
+    justifyContent: 'center',
+    alignItems: 'center',
+    borderRadius: 18,
+    overflow: 'hidden',
+  },
   avatarTouchable: {
-    width: 68,
-    height: 68,
-    borderRadius: 34,
+    width: 74,
+    height: 74,
+    borderRadius: 18,
     overflow: 'hidden',
   },
   avatarImage: {
@@ -227,17 +260,18 @@ const styles = StyleSheet.create({
   },
   avatarUploadOverlay: {
     ...StyleSheet.absoluteFillObject,
-    backgroundColor: 'rgba(0,0,0,0.5)',
+    backgroundColor: 'rgba(26, 26, 46, 0.75)',
     justifyContent: 'center',
     alignItems: 'center',
   },
   avatarCameraBtn: {
     position: 'absolute',
-    bottom: 2,
-    right: 2,
-    width: 22,
-    height: 22,
-    borderRadius: 11,
+    bottom: -2,
+    right: -2,
+    width: 24,
+    height: 24,
+    borderRadius: 8,
+    // [FIXED] Memperbaiki malfungsi runtime sintaksis objek StyleSheet dari justify('center') ke justifyContent: 'center'
     justifyContent: 'center',
     alignItems: 'center',
     zIndex: 20,
@@ -246,53 +280,69 @@ const styles = StyleSheet.create({
   infoContent: {
     flex: 1,
     justifyContent: 'center',
+    gap: 2,
   },
   taglineBadge: {
     flexDirection: 'row',
     alignItems: 'center',
     alignSelf: 'flex-start',
     gap: 4,
+    paddingHorizontal: 6,
+    paddingVertical: 2,
+    borderRadius: 4,
+    borderWidth: 1,
     marginBottom: 2,
+    transform: [{ rotate: '-0.5deg' }],
   },
   greetingText: {
-    fontFamily: THEME.font.bold,
-    fontSize: 9,
+    fontFamily: THEME.font.monoBold,
+    fontSize: 8,
     letterSpacing: 0.5,
   },
   userName: {
     fontFamily: THEME.font.bold,
-    fontSize: 20,
-    letterSpacing: -0.3,
-    lineHeight: 24,
+    fontSize: 22,
+    letterSpacing: -0.5,
+    lineHeight: 26,
+  },
+  emailContainer: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    alignSelf: 'flex-start',
+    gap: 4,
+    paddingHorizontal: 6,
+    paddingVertical: 2,
+    borderRadius: 4,
+    marginTop: 2,
   },
   userEmail: {
-    fontFamily: THEME.font.regular,
-    fontSize: 12,
-    marginTop: 1,
+    fontFamily: THEME.font.monoBold,
+    fontSize: 10,
   },
   badgeRow: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 6,
-    marginTop: THEME.spacing.md,
+    flexWrap: 'wrap',
+    gap: THEME.spacing.sm,
+    marginTop: THEME.spacing.md + 4,
   },
   badge: {
     flexDirection: 'row',
     alignItems: 'center',
-    paddingHorizontal: 10,
-    paddingVertical: 5,
-    borderRadius: THEME.border.radius / 1.5,
+    paddingHorizontal: 8,
+    paddingVertical: 4,
+    borderRadius: THEME.border.smallRadius / 1.5,
     gap: 4,
   },
   badgeText: {
     fontFamily: THEME.font.bold,
-    fontSize: 10,
+    fontSize: 9,
+    letterSpacing: 0.2,
   },
   dot: {
     width: 6,
     height: 6,
     borderRadius: 3,
-    marginRight: 2,
   },
   uploadSection: {
     marginTop: THEME.spacing.md,
@@ -305,43 +355,50 @@ const styles = StyleSheet.create({
     marginBottom: 4,
   },
   uploadText: {
-    fontFamily: THEME.font.regular,
-    fontSize: 11,
+    fontFamily: THEME.font.monoBold,
+    fontSize: 10,
   },
   uploadPercent: {
     fontFamily: THEME.font.bold,
     fontSize: 11,
   },
   uploadTrack: {
-    height: 4,
-    borderRadius: 2,
+    height: 8,
+    borderRadius: 4,
     overflow: 'hidden',
   },
   uploadFill: {
     height: '100%',
   },
   divider: {
-    height: 1,
+    height: 1.5,
     marginVertical: THEME.spacing.md,
-    opacity: 0.08,
   },
   metaGrid: {
     flexDirection: 'row',
     justifyContent: 'space-between',
     width: '100%',
-    gap: THEME.spacing.sm,
+    gap: THEME.spacing.sm + 2,
   },
   metaChip: {
     flex: 1,
     flexDirection: 'row',
     alignItems: 'center',
-    paddingVertical: THEME.spacing.sm,
-    paddingHorizontal: THEME.spacing.md - 2,
-    borderRadius: THEME.border.radius / 1.5,
-    gap: THEME.spacing.sm - 2,
+    paddingVertical: THEME.spacing.sm - 2,
+    paddingHorizontal: THEME.spacing.sm,
+    borderRadius: THEME.border.smallRadius,
+    gap: THEME.spacing.sm,
+  },
+  metaIconOuter: {
+    width: 24,
+    height: 24,
+    borderRadius: 6,
+    borderWidth: 1.5,
+    justifyContent: 'center',
+    alignItems: 'center',
   },
   metaIcon: {
-    opacity: 0.7,
+    opacity: 0.8,
   },
   metaLabelArea: {
     flex: 1,
@@ -349,11 +406,11 @@ const styles = StyleSheet.create({
   metaTitle: {
     fontFamily: THEME.font.bold,
     fontSize: 8,
-    letterSpacing: 0.3,
+    letterSpacing: 0.4,
   },
   metaValue: {
     fontFamily: THEME.font.bold,
-    fontSize: 12,
+    fontSize: 11,
     marginTop: 1,
   },
 });

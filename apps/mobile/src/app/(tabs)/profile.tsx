@@ -5,7 +5,10 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 // Hooks
 import { useProfileScreen } from '@/features/profile/hooks/useProfileScreen';
 import { useAvatarUpload } from '@/features/profile/hooks/useAvatarUpload';
-import { useThemeColor } from '@/hooks/useThemeColor'; // ✅ Tambahkan import ini
+import { useThemeColor } from '@/hooks/useThemeColor';
+
+// Constants
+import { THEME } from '@/constants/Theme';
 
 // Components
 import { ProfileHeader } from '@/features/profile/components/ProfileHeader';
@@ -17,7 +20,7 @@ import { ProfileActivitySection } from '@/features/profile/components/ProfileAct
 import { ProfileSignOutButton } from '@/features/profile/components/ProfileSignOutButton';
 
 export default function ProfileScreen() {
-  // ✅ Ambil warna background dinamis mengikuti tema
+  // ===== CENTRALIZED CANVAS BACKGROUND INJECTION =====
   const bgColor = useThemeColor({}, 'background');
 
   const { 
@@ -32,7 +35,6 @@ export default function ProfileScreen() {
   const { avatarUploading, handleAvatarPress } = useAvatarUpload();
 
   return (
-    // ✅ Terapkan bgColor dinamis di sini
     <SafeAreaView style={[styles.container, { backgroundColor: bgColor }]}>
       <ProfileHeader onSettingsPress={handleSettingsPress} />
       
@@ -49,7 +51,6 @@ export default function ProfileScreen() {
         
         <ProfileAboutSection displayData={displayData} />
         
-        {/* Pastikan kode ProfileImpactSection yang baru sudah Anda save di file-nya */}
         <ProfileImpactSection />
         
         <ProfileAdminSection displayData={displayData} />
@@ -68,11 +69,11 @@ export default function ProfileScreen() {
 const styles = StyleSheet.create({
   container: { 
     flex: 1, 
-    // backgroundColor: PALETTE.paper  <-- ❌ Hapus warna statis ini
   },
   scrollContent: { 
-    padding: 16, 
+    padding: THEME.spacing.md, // Diselaraskan menggunakan 16px grid standard terpusat
     paddingBottom: 140, 
-    gap: 24, // ✅ Tambahkan ini: Memberikan jarak otomatis 24px antar setiap section agar tidak mepet!
+    // [ADR] Mengganti nilai hardcoded 24px dengan perhitungan responsif berbasis kelipatan grid 4pt token THEME
+    gap: THEME.spacing.md + THEME.spacing.sm, // 16px (md) + 8px (sm) = 24px presisi sesuai grid token!
   },
 });

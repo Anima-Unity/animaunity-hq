@@ -1,17 +1,9 @@
+// components/navigation/FloatingTabBar.tsx
 import React, { useEffect, useRef } from 'react';
-import {
-  View,
-  Text,
-  Pressable,
-  StyleSheet,
-  Platform,
-  Dimensions,
-  Animated,
-} from 'react-native';
+import { View, Text, Pressable, StyleSheet, Platform, Dimensions, Animated } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import * as Haptics from 'expo-haptics';
 
-import { PALETTE } from '@/constants/Colors';
 import { THEME } from '@/constants/Theme';
 import { BentoCard } from '@/components/ui';
 import { useThemeColor } from '@/hooks/useThemeColor';
@@ -25,7 +17,7 @@ const ISLAND_PAD_H  = 8;
 const TAB_COUNT     = 5;
 const ICON_SIZE      = 22;
 const PILL_HEIGHT    = 54;
-const PILL_RADIUS    = 27;
+const PILL_RADIUS    = 27; // [RESTORED] Kembali ke bentuk kapsul membulat penuh awal
 const INACTIVE_WIDTH = PILL_HEIGHT;
 const ISLAND_INNER_W = SW - ISLAND_MX * 2 - (THEME.border.width * 2) - ISLAND_PAD_H * 2;
 const ACTIVE_WIDTH   = Math.floor(ISLAND_INNER_W - (TAB_COUNT - 1) * INACTIVE_WIDTH);
@@ -37,6 +29,7 @@ type TabDef = {
   iconFocused: keyof typeof Ionicons.glyphMap;
 };
 
+// [RESTORED] Kembali ke daftar penamaan ikon awal Anda murni
 const TABS: TabDef[] = [
   { name: 'index',      label: 'RADAR', icon: 'grid',          iconFocused: 'grid'          },
   { name: 'my-reports', label: 'LOGS',  icon: 'document-text', iconFocused: 'document-text' },
@@ -45,7 +38,7 @@ const TABS: TabDef[] = [
   { name: 'profile',    label: 'ME',    icon: 'person',        iconFocused: 'person'        },
 ];
 
-// ✅ ENTERPRISE OPTIMIZATION 1: Bungkus TabItem dengan React.memo untuk mencegah cascade rerenders
+// BUNGKUS DENGAN REACT.MEMO UNTUK PENCEGAHAN CASCADE RERENDERS
 const TabItem = React.memo(({
   tab,
   colorIndex,
@@ -64,13 +57,14 @@ const TabItem = React.memo(({
       toValue:         focused ? 1 : 0,
       tension:         THEME.animation.spring.tension,
       friction:        THEME.animation.spring.friction,
-      useNativeDriver: false, // Properti layout width memerlukan JS driver, optimasi lewat memoization adalah kunci utama
+      useNativeDriver: false,
     }).start();
   }, [focused]);
 
-  const textColor = useThemeColor({}, 'text');
-  const cardBg = useThemeColor({}, 'card');
-  
+  // ===== ACCESSIBLE CORE INJECTION =====
+  const cardBg            = useThemeColor({}, 'card');
+  const inactiveIconColor = useThemeColor({}, 'tabIconDefault'); 
+
   const activeBgs = [
     useThemeColor({}, 'subtleBgPrimary'),
     useThemeColor({}, 'subtleBgAccent'),
@@ -80,11 +74,11 @@ const TabItem = React.memo(({
   ];
 
   const activeTextColors = [
-    useThemeColor({}, 'subtleTextPrimary'),
-    useThemeColor({}, 'accent'),
-    useThemeColor({}, 'success'),
-    useThemeColor({}, 'subtleTextSecondary'),
-    useThemeColor({}, 'info'),
+    useThemeColor({}, 'subtleTextPrimary'),   
+    useThemeColor({}, 'subtleTextAccent'),    
+    useThemeColor({}, 'subtleTextSuccess'),   
+    useThemeColor({}, 'subtleTextSecondary'), 
+    useThemeColor({}, 'subtleTextInfo'),      
   ];
 
   const activeBg = activeBgs[colorIndex % activeBgs.length];
@@ -127,7 +121,7 @@ const TabItem = React.memo(({
           <Ionicons
             name={focused ? tab.iconFocused : tab.icon}
             size={ICON_SIZE}
-            color={focused ? activeColor : 'rgba(156, 163, 175, 0.65)'}
+            color={focused ? activeColor : inactiveIconColor}
           />
         </View>
 
@@ -140,7 +134,6 @@ const TabItem = React.memo(({
     </Pressable>
   );
 }, (prevProps, nextProps) => {
-  // ✅ Fungsi komparasi ketat: Hanya render ulang jika status fokus benar-benar berganti!
   return prevProps.focused === nextProps.focused && prevProps.colorIndex === nextProps.colorIndex;
 });
 
@@ -153,7 +146,7 @@ export function FloatingTabBar({ state, navigation }: { state: any; navigation: 
       <BentoCard 
         bg={cardBg} 
         shadowBg={borderColor} 
-        radius={36} 
+        radius={36} // [RESTORED] Kembali ke radius melingkar penuh awal Anda
         style={[styles.island, { borderColor: borderColor, borderWidth: THEME.border.width }]}
       >
         {state.routes.map((route: any, index: number) => {
@@ -172,8 +165,6 @@ export function FloatingTabBar({ state, navigation }: { state: any; navigation: 
             });
 
             if (!focused && !event.defaultPrevented) {
-              // 🚀 ENTERPRISE OPTIMIZATION 2: Jadwalkan navigasi secara asinkronus via requestAnimationFrame
-              // Ini membebaskan JS Thread untuk menyelesaikan animasi perluasan pill secara instan tanpa interupsi
               requestAnimationFrame(() => {
                 navigation.navigate(route.name);
               });

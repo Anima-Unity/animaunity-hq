@@ -1,11 +1,10 @@
-import { StyleProp, TouchableOpacityProps } from "react-native"; // 👈 Tambahkan TouchableOpacityProps
+import { StyleProp, TouchableOpacityProps } from "react-native";
 import React from 'react';
 import { View, StyleSheet, ViewStyle, TouchableOpacity } from 'react-native';
 import * as Haptics from 'expo-haptics';
 import { PALETTE } from '@/constants/Colors';
 import { THEME } from '@/constants/Theme';
 
-// 🚀 Perluas kontrak agar BentoCard mendukung onPressIn, onPressOut, dll.
 interface BentoCardProps extends TouchableOpacityProps {
   children: React.ReactNode;
   bg?: string;
@@ -21,11 +20,11 @@ export default function BentoCard({
   radius = THEME.border.radius,
   style,
   onPress,
-  onPressIn,  // 👈 Tangkap properti onPressIn bawaan dari tim Anda
-  onPressOut, // 👈 Tangkap properti onPressOut bawaan dari tim Anda
-  ...rest     // 👈 Ambil sisa properti Touchable lainnya jika ada
+  onPressIn,
+  onPressOut,
+  ...rest
 }: BentoCardProps) {
-  
+
   const handlePress = (e: any) => {
     if (onPress) {
       Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
@@ -33,7 +32,6 @@ export default function BentoCard({
     }
   };
 
-  // Memastikan children disaring dari string kosong/karakter liar sebelum dirender
   const cleanChildren = React.Children.map(children, child => {
     if (typeof child === 'string' && child.trim() === '') {
       return null;
@@ -43,20 +41,32 @@ export default function BentoCard({
 
   const content = (
     <View style={styles.container}>
-      {/* Hard Shadow */}
-      <View 
+      {/* Hard Shadow — offset ke kanan+bawah, ikuti ukuran card */}
+      <View
         style={[
-          styles.hardShadow, 
-          { backgroundColor: shadowBg, borderRadius: radius, top: THEME.shadow.offset, left: THEME.shadow.offset }
-        ]} 
+          styles.hardShadow,
+          {
+            backgroundColor: shadowBg,
+            borderRadius: radius,
+            top: THEME.shadow.offset,
+            left: THEME.shadow.offset,
+            right: -THEME.shadow.offset,
+            bottom: -THEME.shadow.offset,
+          },
+        ]}
       />
-      
+
       {/* Main Card */}
-      <View 
+      <View
         style={[
-          styles.card, 
-          style, 
-          { backgroundColor: bg, borderRadius: radius, borderWidth: THEME.border.width, borderColor: PALETTE.ink }
+          styles.card,
+          style,
+          {
+            backgroundColor: bg,
+            borderRadius: radius,
+            borderWidth: THEME.border.width,
+            borderColor: PALETTE.ink,
+          },
         ]}
       >
         {cleanChildren}
@@ -64,15 +74,14 @@ export default function BentoCard({
     </View>
   );
 
-  // Jika dipasang aksi sentuh, gunakan TouchableOpacity dengan properti lengkap
   if (onPress || onPressIn || onPressOut) {
     return (
-      <TouchableOpacity 
-        activeOpacity={0.9} 
+      <TouchableOpacity
+        activeOpacity={0.9}
         onPress={handlePress}
-        onPressIn={onPressIn}   // 👈 Pasang di sini agar animasi tim jalan
-        onPressOut={onPressOut} // 👈 Pasang di sini agar animasi tim jalan
-        {...rest}               // 👈 Teruskan sisa props bawaan lainnya
+        onPressIn={onPressIn}
+        onPressOut={onPressOut}
+        {...rest}
       >
         {content}
       </TouchableOpacity>
@@ -85,10 +94,16 @@ export default function BentoCard({
 const styles = StyleSheet.create({
   container: {
     position: 'relative',
-    width: '100%',
+    // ✅ DIHAPUS: width: '100%'
+    // Biarkan parent (statsGrid, menuList, dsb) yang mengontrol lebar.
+    // width: '100%' di sini bersaing dengan width: '47.5%' di statCard
+    // dan menyebabkan flex item jatuh ke baris baru / overflow.
   },
   hardShadow: {
-    ...StyleSheet.absoluteFillObject,
+    // ✅ DIPERBAIKI: tidak lagi absoluteFillObject
+    // absoluteFillObject = top/left/right/bottom: 0 → shadow seukuran card persis,
+    // tidak ada offset visual. Sekarang shadow benar-benar offset ke kanan+bawah.
+    position: 'absolute',
   },
   card: {
     overflow: 'hidden',

@@ -1,3 +1,4 @@
+// features/profile/components/ProfileAboutSection.tsx
 import React from 'react';
 import { View, Text, StyleSheet } from 'react-native';
 import { BentoCard } from '@/components/ui';
@@ -10,76 +11,103 @@ interface ProfileAboutSectionProps {
 }
 
 export function ProfileAboutSection({ displayData }: ProfileAboutSectionProps) {
-  const textColor = useThemeColor({}, 'text');
-  const cardBg = useThemeColor({}, 'card');
-  const borderColor = useThemeColor({}, 'border');
-  const successColor = useThemeColor({}, 'success');
-  const accentColor = useThemeColor({}, 'accent');
-  const secondaryColor = useThemeColor({}, 'secondary');
+  // ===== MASTER ADAPTIVE DESIGN TOKENS =====
+  const textColor           = useThemeColor({}, 'text');
+  const cardBg              = useThemeColor({}, 'card');
+  const borderColor         = useThemeColor({}, 'border');
+  const successColor        = useThemeColor({}, 'success');
+  const accentColor         = useThemeColor({}, 'accent');
+  const secondaryColor      = useThemeColor({}, 'secondary');
+  const paperBg             = useThemeColor({}, 'background');
 
-  const subtleBgSuccess = useThemeColor({}, 'subtleBgSuccess');
-  const subtleBgAccent = useThemeColor({}, 'subtleBgAccent');
-  const subtleBgSecondary = useThemeColor({}, 'subtleBgSecondary');
-  const subtleTextSuccess = useThemeColor({}, 'subtleTextSuccess');
+  // Accessible Typography Tokens
+  const textSecondaryColor  = useThemeColor({}, 'textSecondary');
+
+  // Background Containers
+  const subtleBgSuccess     = useThemeColor({}, 'subtleBgSuccess');
+  const subtleBgAccent      = useThemeColor({}, 'subtleBgAccent');
+
+  // Subtle Typography Pairs
+  const subtleTextSuccess   = useThemeColor({}, 'subtleTextSuccess');
+  const subtleTextAccent    = useThemeColor({}, 'subtleTextAccent');
+
+  // Component-Scoped Tokens
+  const dividerColor        = useThemeColor({}, 'divider');
+
+  // ===== DYNAMIC STATUS PAIRING ENGINE =====
+  const statusBadgeConfig = displayData?.email_verified_at
+    ? { bg: subtleBgSuccess, dot: successColor, text: subtleTextSuccess, label: 'VERIFIED_ACCOUNT_PASS' }
+    : { bg: subtleBgAccent, dot: accentColor, text: subtleTextAccent, label: 'PENDING_IDENTITY_CHECK' };
 
   return (
     <View style={styles.sectionWrap}>
+      {/* SECTION HEADER WITH BRUTAL STAMP LOOK */}
       <View style={styles.sectionHeader}>
-        <Text style={[styles.sectionTitle, { color: secondaryColor }]}>DOSSIER_PROFILE</Text>
+        <View style={[styles.titleStamp, { backgroundColor: borderColor }]}>
+          <Text style={[styles.sectionTitle, { color: paperBg }]}>DOSSIER_PROFILE</Text>
+        </View>
       </View>
 
       <BentoCard 
         bg={cardBg} 
         shadowBg={borderColor} 
-        radius={THEME.border.radius * 1.2} // Matching dengan Hero Card
+        radius={THEME.border.radius * 1.2} 
         style={[styles.dossierCard, { borderColor: borderColor, borderWidth: THEME.border.width }]}
       >
-        {/* BIO SECTION - Lebih menonjol */}
+        {/* BIO SECTION - REINVENTED AS BLOCK QUOTE FRAME */}
         <View style={styles.bioWrapper}>
-          <Text style={[styles.dossierLabel, { color: secondaryColor }]}>BIO_DATA</Text>
-          <Text style={[styles.dossierBioText, { color: textColor }]}>
-            {displayData?.bio 
-              ? `"${displayData.bio}"` 
-              : 'No bio shared yet. Tell the community about your mission and passion for animals.'}
-          </Text>
+          <Text style={[styles.dossierLabel, { color: textSecondaryColor }]}>BIO_DATA</Text>
+          <View style={[styles.bioQuoteBlock, { backgroundColor: paperBg, borderColor }]}>
+            <Text style={[styles.dossierBioText, { color: textColor }]}>
+              {displayData?.bio 
+                ? `"${displayData.bio}"` 
+                : 'No bio shared yet. Tell the community about your mission and passion for animals.'}
+            </Text>
+          </View>
         </View>
         
-        <View style={[styles.dossierDivider, { backgroundColor: borderColor }]} />
+        <View style={[styles.dossierDivider, { backgroundColor: dividerColor }]} />
 
-        {/* METADATA GRID - Menggunakan layout bento yang lebih modern */}
+        {/* METADATA GRID - REINVENTED AS MICRO-BORDERED CELLS */}
         <View style={styles.gridContainer}>
           {[
-            { label: 'PHONE', value: displayData?.phone || 'Not added' },
-            { label: 'GENDER', value: displayData?.gender || 'Not added' },
-            { label: 'BIRTHDAY', value: displayData?.date_of_birth || 'Not added' },
-            { label: 'MEMBER SINCE', value: displayData?.created_at ? displayData.created_at.split('T')[0] : '—' }
-          ].map((item, index) => (
-            <View key={index} style={styles.gridItem}>
-              <Text style={[styles.dossierLabel, { color: secondaryColor }]}>{item.label}</Text>
-              <Text style={[styles.dossierValue, { color: textColor }]}>{item.value}</Text>
-            </View>
-          ))}
+            { label: 'PHONE_CONTACT', value: displayData?.phone || 'NOT_ADDED' },
+            { label: 'USER_GENDER', value: displayData?.gender || 'NOT_ADDED' },
+            { label: 'IDENT_BIRTHDAY', value: displayData?.date_of_birth || 'NOT_ADDED' },
+            { label: 'MEMBER_SINCE', value: displayData?.created_at ? displayData.created_at.split('T')[0] : '—' }
+          ].map((item, index) => {
+            // [EXTENDED] Memberikan rotasi minor asimetris bergantian pada kontainer data cell demi karakter Folk-Art zine
+            const rotation = index % 2 === 0 ? '0.5deg' : '-0.5deg';
+            return (
+              <View key={index} style={[styles.gridItem, { backgroundColor: cardBg, borderColor, transform: [{ rotate: rotation }] }]}>
+                <Text style={[styles.cellLabel, { color: textSecondaryColor }]}>{item.label}</Text>
+                <Text style={[styles.dossierValue, { color: textColor }]} numberOfLines={1} ellipsizeMode="tail">
+                  {item.value.toUpperCase()}
+                </Text>
+              </View>
+            );
+          })}
         </View>
 
-        <View style={[styles.dossierDivider, { backgroundColor: borderColor }]} />
+        <View style={[styles.dossierDivider, { backgroundColor: dividerColor }]} />
         
-        {/* ACCOUNT STATUS - Badge yang lebih ringkas */}
+        {/* ACCOUNT STATUS */}
         <View>
-          <Text style={[styles.dossierLabel, { color: secondaryColor, marginBottom: 8 }]}>ACCOUNT_STATUS</Text>
+          <Text style={[styles.dossierLabel, { color: textSecondaryColor, marginBottom: THEME.spacing.sm }]}>ACCOUNT_STATUS</Text>
           <View 
             style={[
               styles.statusBadgeContainer, 
-              { backgroundColor: displayData?.email_verified_at ? subtleBgSuccess : subtleBgAccent }
+              { backgroundColor: statusBadgeConfig.bg, borderColor }
             ]}
           >
             <View 
               style={[
                 styles.statusDot, 
-                { backgroundColor: displayData?.email_verified_at ? successColor : accentColor }
+                { backgroundColor: statusBadgeConfig.dot }
               ]} 
             />
-            <Text style={[styles.statusBadgeText, { color: displayData?.email_verified_at ? subtleTextSuccess : accentColor }]}>
-              {displayData?.email_verified_at ? 'VERIFIED_ACCOUNT' : 'PENDING_VERIFICATION'}
+            <Text style={[styles.statusBadgeText, { color: statusBadgeConfig.text }]}>
+              {statusBadgeConfig.label}
             </Text>
           </View>
         </View>
@@ -88,54 +116,78 @@ export function ProfileAboutSection({ displayData }: ProfileAboutSectionProps) {
   );
 }
 
+// ─────────────────────────────────────────────────────────────────────────────
+// STYLES - REINVENTED FOR HIGH STRUCTURAL DYNAMICS
+// ─────────────────────────────────────────────────────────────────────────────
 const styles = StyleSheet.create({
   sectionWrap: {
     width: '100%',
   },
   sectionHeader: {
-    marginBottom: THEME.spacing.sm,
+    marginBottom: THEME.spacing.sm + 2,
     marginTop: THEME.spacing.md,
+    flexDirection: 'row',
+  },
+  titleStamp: {
+    paddingHorizontal: 10,
+    paddingVertical: 4,
+    borderRadius: 4,
+    transform: [{ rotate: '-0.8deg' }],
   },
   sectionTitle: {
-    fontFamily: THEME.font.bold,
+    fontFamily: THEME.font.monoBold,
     fontSize: 10,
     letterSpacing: 1,
-    textTransform: 'uppercase',
   },
   dossierCard: {
-    padding: THEME.spacing.lg,
+    padding: THEME.spacing.lg - 2,
   },
   bioWrapper: {
-    marginBottom: THEME.spacing.sm,
+    marginBottom: THEME.spacing.xs,
   },
   dossierLabel: {
     fontFamily: THEME.font.bold,
     fontSize: 8,
-    marginBottom: 4,
+    marginBottom: 6,
     letterSpacing: 0.8,
+  },
+  bioQuoteBlock: {
+    padding: THEME.spacing.md - 4,
+    borderRadius: THEME.border.smallRadius,
+    borderWidth: THEME.border.width,
+    borderLeftWidth: THEME.border.width * 2, // Double outline tebal di sisi kiri khas brutalism blockquote
+  },
+  cellLabel: {
+    fontFamily: THEME.font.monoBold,
+    fontSize: 7,
+    letterSpacing: 0.4,
   },
   dossierValue: {
     fontFamily: THEME.font.bold,
     fontSize: 12,
+    marginTop: 1,
   },
   dossierBioText: {
     fontFamily: THEME.font.regular,
-    fontSize: 14,
-    lineHeight: 22,
-    opacity: 0.9,
+    fontSize: 13,
+    lineHeight: 20,
   },
   dossierDivider: {
-    height: 1,
+    height: THEME.border.width,
     marginVertical: THEME.spacing.md,
-    opacity: 0.1,
   },
   gridContainer: {
     flexDirection: 'row',
     flexWrap: 'wrap',
-    gap: THEME.spacing.md,
+    gap: THEME.spacing.sm + 2,
+    justifyContent: 'space-between',
   },
   gridItem: {
-    width: '45%', // Membuat layout 2 kolom yang presisi
+    width: '48.2%', 
+    paddingHorizontal: THEME.spacing.sm,
+    paddingVertical: THEME.spacing.sm + 2,
+    borderWidth: THEME.border.width,
+    borderRadius: THEME.border.smallRadius / 1.5,
     gap: 2,
   },
   statusBadgeContainer: {
@@ -144,7 +196,8 @@ const styles = StyleSheet.create({
     alignSelf: 'flex-start',
     paddingHorizontal: 12,
     paddingVertical: 6,
-    borderRadius: THEME.border.radius / 1.5,
+    borderRadius: THEME.border.smallRadius,
+    borderWidth: THEME.border.width,
   },
   statusDot: {
     width: 6,

@@ -2,13 +2,15 @@ import React, { useState } from 'react';
 import { View, StyleSheet, ScrollView } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
-import { PALETTE } from '@/constants/Colors';
+// Constants & Tokens
+import { THEME } from '@/constants/Theme';
+import { useThemeColor } from '@/hooks/useThemeColor';
 
-// hooks
+// Hooks
 import { useHomeUser } from '@/features/home/hooks/useHomeUser';
 import { useNotification } from '@/features/home/hooks/useNotification';
 
-// components
+// Components
 import { HeaderBar } from '@/features/home/components/HeaderBar';
 import { NotifDropdown } from '@/features/home/components/NotifDropdown';
 import { StatsRow } from '@/features/home/components/StatsRow';
@@ -17,6 +19,9 @@ import { QuickAccessGrid } from '@/features/home/components/QuickAccessGrid';
 import { AreaScanner } from '@/features/home/components/AreaScanner';
 
 export default function HomeScreen() {
+  // ===== CENTRALIZED CANVAS BACKGROUND INJECTION =====
+  const bgColor = useThemeColor({}, 'background'); // Menggantikan PALETTE.paper statis
+
   const { activeUser, avatarUri } = useHomeUser();
 
   const {
@@ -32,7 +37,7 @@ export default function HomeScreen() {
   const [headerBottom, setHeaderBottom] = useState(100);
 
   return (
-    <SafeAreaView style={styles.container}>
+    <SafeAreaView style={[styles.container, { backgroundColor: bgColor }]}>
       <HeaderBar
         activeUser={activeUser}
         avatarUri={avatarUri}
@@ -72,8 +77,20 @@ export default function HomeScreen() {
   );
 }
 
+// ─────────────────────────────────────────────────────────────────────────────
+// STYLES
+// ─────────────────────────────────────────────────────────────────────────────
 const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: PALETTE.paper },
-  scrollContent: { paddingHorizontal: 16, paddingTop: 8, paddingBottom: 160 },
-  section: { marginBottom: 32 },
+  container: { 
+    flex: 1, 
+    // [REMOVED] backgroundColor statis keras telah dibersihkan total dari lembar gaya
+  },
+  scrollContent: { 
+    paddingHorizontal: THEME.spacing.md, // Diselaraskan ke token grid 16px murni
+    paddingTop: THEME.spacing.sm,        // Diselaraskan ke token grid 8px murni
+    paddingBottom: 160,                  // Spacing pengaman khusus untuk Floating Tab Bar area
+  },
+  section: { 
+    marginBottom: THEME.spacing.xl,      // [ADR] Mengganti nilai hardcoded 32px ke token semantik xl
+  },
 });
