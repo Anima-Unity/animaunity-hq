@@ -4,3 +4,4 @@ export { default as BrutalistInput } from './atoms/BrutalistInput';
 
 // 🧬 MOLECULES EXPORTS
 export { default as BrutalistModal } from './molecules/BrutalistModal';
+export { GlobalAlertModal } from './molecules/GlobalAlertModal';

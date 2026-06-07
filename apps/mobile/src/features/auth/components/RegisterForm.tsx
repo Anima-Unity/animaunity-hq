@@ -15,7 +15,7 @@ import * as Haptics from 'expo-haptics';
 
 import { PALETTE } from '@/constants/Colors';
 import { THEME } from '@/constants/Theme';
-import { BentoCard, BrutalistInput, BrutalistModal } from '@/components/ui';
+import { BentoCard, BrutalistInput, GlobalAlertModal } from '@/components/ui';
 import { useThemeColor } from '@/hooks/useThemeColor';
 import { useRegisterForm } from '../hooks/useRegisterForm';
 
@@ -29,6 +29,7 @@ export default function RegisterForm() {
     setPassword,
     passwordConfirm,
     setPasswordConfirm,
+    // Kita biarkan destructuring ini agar tidak merusak fungsionalitas hook lama
     modalVisible,
     modalConfig,
     handleCloseModal,
@@ -62,13 +63,8 @@ export default function RegisterForm() {
 
   return (
     <>
-      <BrutalistModal
-        visible={modalVisible}
-        title={modalConfig.title}
-        message={modalConfig.message}
-        type={modalConfig.type}
-        onClose={handleCloseModal}
-      />
+      {/* GlobalAlertModal dipanggil tanpa props karena dikendalikan useAlertStore */}
+      <GlobalAlertModal />
 
       <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : 'height'} style={styles.container}>
         <ScrollView contentContainerStyle={styles.scrollContent} showsVerticalScrollIndicator={false}>

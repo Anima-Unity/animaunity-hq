@@ -1,8 +1,10 @@
+// apps/mobile/src/features/auth/hooks/useRegisterForm.ts
 import { useState, useEffect } from 'react';
 import { router } from 'expo-router';
 import * as Haptics from 'expo-haptics';
 import { GoogleSignin } from '@react-native-google-signin/google-signin';
 import { useAuthStore } from '@/store/useAuthStore';
+import { useAlertStore } from '@/store/useAlertStore';
 
 export interface RegisterModalConfig {
   title: string;
@@ -16,20 +18,15 @@ export function useRegisterForm() {
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [passwordConfirm, setPasswordConfirm] = useState('');
-
   const [isGoogleLoading, setIsGoogleLoading] = useState(false);
-  const [modalVisible, setModalVisible] = useState(false);
-  const [modalConfig, setModalConfig] = useState<RegisterModalConfig>({
-    title: '',
-    message: '',
-    type: 'error',
-    onCloseAction: null,
-  });
 
   const register = useAuthStore((state) => state.register);
   const loginWithOAuth = useAuthStore((state) => state.loginWithOAuth);
   const isAuthLoading = useAuthStore((state) => state.isLoading);
   const isLoading = isAuthLoading || isGoogleLoading;
+
+  const showAlert = useAlertStore((state) => state.showAlert);
+  const hideAlert = useAlertStore((state) => state.hideAlert);
 
   useEffect(() => {
     const clientId = process.env.EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID;
@@ -40,22 +37,46 @@ export function useRegisterForm() {
     });
   }, []);
 
+  // Helper: mapping type lama → format AlertStore baru
+  const mapType = (type: RegisterModalConfig['type']): 'SUCCESS' | 'ERROR' | 'SYSTEM' => {
+    if (type === 'success') return 'SUCCESS';
+    if (type === 'error' || type === 'warning') return 'ERROR';
+    return 'SYSTEM';
+  };
+
   const showModal = (
     title: string,
     message: string,
     type: RegisterModalConfig['type'] = 'error',
     onCloseAction: (() => void) | null = null
   ) => {
-    setModalConfig({ title, message, type, onCloseAction });
-    setModalVisible(true);
+    showAlert({
+      type: mapType(type),
+      title,
+      message,
+      buttons: onCloseAction
+        ? [
+            {
+              text: 'ACKNOWLEDGE',
+              onPress: () => {
+                hideAlert();
+                onCloseAction();
+              },
+            },
+          ]
+        : [], // fallback button otomatis ditangani GlobalAlertModal
+    });
   };
 
-  const handleCloseModal = () => {
-    setModalVisible(false);
-    if (modalConfig.onCloseAction) {
-      modalConfig.onCloseAction();
-    }
+  // Dummy — dipertahankan agar RegisterForm.tsx tidak perlu diubah
+  const modalVisible = false;
+  const modalConfig: RegisterModalConfig = {
+    title: '',
+    message: '',
+    type: 'error',
+    onCloseAction: null,
   };
+  const handleCloseModal = () => {};
 
   const handleRegister = async () => {
     if (isLoading) return;
@@ -78,7 +99,9 @@ export function useRegisterForm() {
       const response = await register(name, email, password, passwordConfirm);
       Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
 
-      const successMessage = response?.message || 'Registration successful. Please check your email to verify your account.';
+      const successMessage =
+        response?.message ||
+        'Registration successful. Please check your email to verify your account.';
 
       showModal(
         'REGISTRATION SUCCESS',
@@ -87,13 +110,15 @@ export function useRegisterForm() {
         () => {
           router.replace({
             pathname: '/verify-email' as any,
-            params: { email: email.trim() }
+            params: { email: email.trim() },
           });
         }
       );
     } catch (error: any) {
       Haptics.notificationAsync(Haptics.NotificationFeedbackType.Error);
-      const errorMessage = error?.message || (typeof error === 'string' ? error : 'Gagal terhubung ke Core Engine.');
+      const errorMessage =
+        error?.message ||
+        (typeof error === 'string' ? error : 'Gagal terhubung ke Core Engine.');
       showModal('REGISTRATION FAILED', errorMessage, 'error');
     }
   };
@@ -104,7 +129,9 @@ export function useRegisterForm() {
 
     try {
       await GoogleSignin.hasPlayServices({ showPlayServicesUpdateDialog: true });
-      try { await GoogleSignin.signOut(); } catch (_) {}
+      try {
+        await GoogleSignin.signOut();
+      } catch (_) {}
 
       await GoogleSignin.signIn();
       const tokens = await GoogleSignin.getTokens();
@@ -126,7 +153,11 @@ export function useRegisterForm() {
     } catch (error: any) {
       if (error.code === 'ASYNC_OP_IN_PROGRESS') return;
       Haptics.notificationAsync(Haptics.NotificationFeedbackType.Error);
-      showModal('GOOGLE AUTH FAILED', error?.message || 'Gagal terhubung ke akun Google.', 'error');
+      showModal(
+        'GOOGLE AUTH FAILED',
+        error?.message || 'Gagal terhubung ke akun Google.',
+        'error'
+      );
     } finally {
       setIsGoogleLoading(false);
     }
