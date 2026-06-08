@@ -17,7 +17,8 @@ interface QuickAccessItem {
   subtitle: string;
   description: string;
   icon: keyof typeof Ionicons.glyphMap;
-  themeKey: 'accent' | 'info' | 'primary' | 'success' | 'text' | 'secondary';
+  // FIX: Hapus 'text' dari union type — tidak ada card yang valid pakai ini
+  themeKey: 'accent' | 'info' | 'primary' | 'success' | 'secondary';
   route: string;
 }
 
@@ -28,7 +29,7 @@ const QUICK_ACCESS_ITEMS: QuickAccessItem[] = [
     subtitle: 'File a case',
     description: 'Report animal abuse, abandonment, or active emergencies in your local area.',
     icon: 'megaphone',
-    themeKey: 'accent', 
+    themeKey: 'accent',
     route: '/report/create',
   },
   {
@@ -37,7 +38,7 @@ const QUICK_ACCESS_ITEMS: QuickAccessItem[] = [
     subtitle: 'Find a doctor',
     description: 'Locate trusted veterinarians and clinics to keep pets healthy and safe.',
     icon: 'medical',
-    themeKey: 'info', 
+    themeKey: 'info',
     route: '/vet',
   },
   {
@@ -46,7 +47,7 @@ const QUICK_ACCESS_ITEMS: QuickAccessItem[] = [
     subtitle: 'Safe drop-offs',
     description: 'Find nearby shelters and rescue drop-off locations for animals in need.',
     icon: 'home',
-    themeKey: 'primary', 
+    themeKey: 'primary',
     route: '/shelters',
   },
   {
@@ -55,7 +56,7 @@ const QUICK_ACCESS_ITEMS: QuickAccessItem[] = [
     subtitle: 'Support paw fund',
     description: 'Contribute directly to rescue missions, medical care, and food supplies.',
     icon: 'heart',
-    themeKey: 'success', 
+    themeKey: 'success',
     route: '/pawhelp',
   },
   {
@@ -64,7 +65,7 @@ const QUICK_ACCESS_ITEMS: QuickAccessItem[] = [
     subtitle: 'Join the forum',
     description: 'Connect with animal lovers, share stories, and get field rescue insights.',
     icon: 'chatbubbles',
-    themeKey: 'text', 
+    themeKey: 'secondary', // FIX: Dari 'text' → 'secondary' (teal — semantically correct)
     route: '/community',
   },
   {
@@ -73,24 +74,23 @@ const QUICK_ACCESS_ITEMS: QuickAccessItem[] = [
     subtitle: 'Tips & articles',
     description: 'Read helpful expert guides on pet care, behavior training, and welfare.',
     icon: 'document-text',
-    themeKey: 'secondary', 
+    themeKey: 'secondary',
     route: '/articles',
   },
 ];
 
 // Sub-komponen Grid Item untuk mengisolasi logika Animasi Spring per Kartu
-const GridItem = React.memo(({ 
-  item, 
+const GridItem = React.memo(({
+  item,
   index,
-  colorMap, 
-  accessibleTextMap, 
-  subtleBgMap, 
-  textColor, 
-  borderColor, 
-  cardBg, 
-  paperBg, 
+  colorMap,
+  accessibleTextMap,
+  subtleBgMap,
+  textColor,
+  borderColor,
+  cardBg,
   descTextColor,
-  onPress 
+  onPress,
 }: {
   item: QuickAccessItem;
   index: number;
@@ -100,7 +100,6 @@ const GridItem = React.memo(({
   textColor: string;
   borderColor: string;
   cardBg: string;
-  paperBg: string;
   descTextColor: string;
   onPress: () => void;
 }) => {
@@ -124,14 +123,16 @@ const GridItem = React.memo(({
     }).start();
   };
 
-  const itemBrandColor = colorMap[item.themeKey];
+  const itemBrandColor    = colorMap[item.themeKey];
   const itemAccessibleText = accessibleTextMap[item.themeKey];
-  const itemSubtleBg = subtleBgMap[item.themeKey];
-  
-  const finalIconColor = item.id === 'community' ? paperBg : itemBrandColor;
-  
-  // [EXTENDED] Asymmetric Structural Stacking: Kartu ganjil diberi sedikit rotasi minor (-1.5deg) 
-  // untuk memperkuat gaya cetak independen Folk-Art Neo-Brutalist yang organik
+  const itemSubtleBg      = subtleBgMap[item.themeKey];
+
+  // FIX: Hapus workaround `item.id === 'community' ? paperBg : itemBrandColor`
+  // Pakai itemAccessibleText secara konsisten — token ini sudah dikalibrasi
+  // kontras WCAG AA untuk light (#0E7490) dan dark (#38BDF8) di semua card.
+  const finalIconColor = itemAccessibleText;
+
+  // [EXTENDED] Asymmetric Structural Stacking
   const isOdd = index % 2 !== 0;
   const rotationAngle = isOdd ? '-1.5deg' : '0deg';
 
@@ -149,24 +150,24 @@ const GridItem = React.memo(({
           radius={THEME.border.radius}
           style={{ width: '100%', borderColor: borderColor, borderWidth: THEME.border.width, minHeight: 225 }}
         >
-          {/* WATERMARK BACKGROUND ICON - [REINVENTED] Dibuat lebih tebal & kontras melintasi frame */}
+          {/* WATERMARK BACKGROUND ICON */}
           <View style={styles.bgIconWrapper}>
             <Ionicons name={item.icon} size={115} color={itemBrandColor} style={styles.bgIcon} />
           </View>
-          
+
           {/* INNER CONTENT OVERLAY */}
           <View style={styles.modContent}>
-            {/* Icon Block Header dengan Border Solid 2px Khas Neo-Brutalist */}
+            {/* Icon Block Header */}
             <View style={[styles.modIcon, { backgroundColor: itemSubtleBg, borderColor: borderColor }]}>
               <Ionicons name={item.icon} size={18} color={finalIconColor} />
             </View>
-            
+
             <View style={styles.modTextGroup}>
               <Text style={[styles.modTitle, { color: textColor }]} numberOfLines={1}>
                 {item.title}
               </Text>
-              
-              {/* Badge Container untuk Subtitle agar Terpisah secara Hirarki Visual Premium */}
+
+              {/* Subtitle Badge */}
               <View style={[styles.subtitleBadge, { backgroundColor: itemSubtleBg }]}>
                 <Text style={[styles.modSubtitle, { color: itemAccessibleText }]} numberOfLines={1}>
                   {item.subtitle}
@@ -188,35 +189,34 @@ export function QuickAccessGrid() {
   const router = useRouter();
 
   // ===== MASTER ADAPTIVE DESIGN TOKENS =====
-  const textColor    = useThemeColor({}, 'text');
-  const cardBg       = useThemeColor({}, 'card');
-  const borderColor  = useThemeColor({}, 'border');
-  const paperBg      = useThemeColor({}, 'background'); 
-  
+  const textColor   = useThemeColor({}, 'text');
+  const cardBg      = useThemeColor({}, 'card');
+  const borderColor = useThemeColor({}, 'border');
+
+  // FIX: Hapus entry 'text' dari semua maps — tidak ada card yang pakai themeKey: 'text'
   const colorMap = {
-    accent: useThemeColor({}, 'accent'),
-    info: useThemeColor({}, 'info'),
-    primary: useThemeColor({}, 'primary'),
-    success: useThemeColor({}, 'success'),
-    text: useThemeColor({}, 'text'),
+    accent:    useThemeColor({}, 'accent'),
+    info:      useThemeColor({}, 'info'),
+    primary:   useThemeColor({}, 'primary'),
+    success:   useThemeColor({}, 'success'),
     secondary: useThemeColor({}, 'secondary'),
   };
 
   const accessibleTextMap = {
-    accent: useThemeColor({}, 'subtleTextAccent'),       
-    info: useThemeColor({}, 'subtleTextInfo'),           
-    primary: useThemeColor({}, 'subtleTextPrimary'),     
-    success: useThemeColor({}, 'subtleTextSuccess'),     
-    text: useThemeColor({}, 'text'),                     
-    secondary: useThemeColor({}, 'textSecondary'),       
+    accent:    useThemeColor({}, 'subtleTextAccent'),
+    info:      useThemeColor({}, 'subtleTextInfo'),
+    primary:   useThemeColor({}, 'subtleTextPrimary'),
+    success:   useThemeColor({}, 'subtleTextSuccess'),
+    // FIX: Pakai 'subtleTextSecondary' bukan 'textSecondary'
+    // subtleTextSecondary: light=#0E7490, dark=#38BDF8 — kontras ✅ di atas subtleBgSecondary
+    secondary: useThemeColor({}, 'subtleTextSecondary'),
   };
 
   const subtleBgMap = {
-    accent: useThemeColor({}, 'subtleBgAccent'),
-    info: useThemeColor({}, 'subtleBgInfo'),
-    primary: useThemeColor({}, 'subtleBgPrimary'),
-    success: useThemeColor({}, 'subtleBgSuccess'),
-    text: useThemeColor({}, 'text'), 
+    accent:    useThemeColor({}, 'subtleBgAccent'),
+    info:      useThemeColor({}, 'subtleBgInfo'),
+    primary:   useThemeColor({}, 'subtleBgPrimary'),
+    success:   useThemeColor({}, 'subtleBgSuccess'),
     secondary: useThemeColor({}, 'subtleBgSecondary'),
   };
 
@@ -247,7 +247,6 @@ export function QuickAccessGrid() {
             textColor={textColor}
             borderColor={borderColor}
             cardBg={cardBg}
-            paperBg={paperBg}
             descTextColor={descTextColor}
             onPress={() => {
               Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
@@ -261,12 +260,12 @@ export function QuickAccessGrid() {
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
-// STYLES - REINVENTED FOR HIGH VISUAL DYNAMICS
+// STYLES
 // ─────────────────────────────────────────────────────────────────────────────
 const styles = StyleSheet.create({
-  container: { 
+  container: {
     marginTop: THEME.spacing.sm,
-    width: '100%'
+    width: '100%',
   },
   sectionHeader: {
     flexDirection: 'row',
@@ -301,7 +300,7 @@ const styles = StyleSheet.create({
     paddingVertical: THEME.spacing.xs,
   },
   cardWrapper: {
-    width: '48.5%', 
+    width: '48.5%',
     marginBottom: THEME.spacing.md + 4,
   },
   pressableTarget: {
@@ -319,7 +318,7 @@ const styles = StyleSheet.create({
     overflow: 'hidden',
   },
   bgIcon: {
-    opacity: 0.08, // Ditingkatkan sedikit untuk menjaga visibilitas tekstur Folk-Art murni
+    opacity: 0.08,
     transform: [{ rotate: '-15deg' }],
   },
   modContent: {
@@ -328,19 +327,19 @@ const styles = StyleSheet.create({
     justifyContent: 'flex-start',
   },
   modIcon: {
-    width: 36, 
-    height: 36, 
+    width: 36,
+    height: 36,
     borderRadius: 10,
     borderWidth: THEME.border.width,
-    justifyContent: 'center', 
+    justifyContent: 'center',
     alignItems: 'center',
   },
-  modTextGroup: { 
-    marginTop: THEME.spacing.sm, 
-    flex: 1 
+  modTextGroup: {
+    marginTop: THEME.spacing.sm,
+    flex: 1,
   },
   modTitle: {
-    fontFamily: THEME.font.bold, 
+    fontFamily: THEME.font.bold,
     fontSize: 15,
     letterSpacing: -0.3,
     marginBottom: 4,
@@ -352,14 +351,14 @@ const styles = StyleSheet.create({
     borderRadius: 4,
     marginBottom: 8,
   },
-  modSubtitle: { 
-    fontFamily: THEME.font.monoBold, 
-    fontSize: 8, 
+  modSubtitle: {
+    fontFamily: THEME.font.monoBold,
+    fontSize: 8,
     textTransform: 'uppercase',
     letterSpacing: 0.5,
   },
   modDescription: {
-    fontFamily: THEME.font.mono, 
+    fontFamily: THEME.font.mono,
     fontSize: 10,
     lineHeight: 14,
   },
