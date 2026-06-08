@@ -15,6 +15,7 @@ import * as Haptics from 'expo-haptics';
 import { THEME } from '@/constants/Theme';
 import { useThemeColor } from '@/hooks/useThemeColor';
 import { BentoCard } from '@/components/ui';
+import { useAdminAudit, AuditLog } from '@/features/admin/hooks/useAdminAudit';
 
 // ─── Mock Stats ───────────────────────────────────────────────────────────────
 const MOCK_STATS = {
@@ -59,7 +60,7 @@ interface MenuItemProps {
 function StatCard({
   label, value, icon,
   accentBg, accentTxt,
-  cardBg, borderColor, textColor, textSecondaryColor, paperBg,
+  cardBg, borderColor, textColor, textSecondaryColor,
   alert,
 }: StatCardProps) {
   return (
@@ -67,8 +68,6 @@ function StatCard({
       bg={cardBg}
       shadowBg={borderColor}
       radius={THEME.border.radius}
-      // ✅ DIPERBAIKI: style tidak lagi set width di sini.
-      // Lebar dikontrol oleh wrapper View di statsGrid (lihat bawah).
       style={[styles.statCard, { borderWidth: THEME.border.width, borderColor }]}
     >
       <View style={[styles.statIconBox, { backgroundColor: accentBg, borderColor: accentTxt }]}>
@@ -137,6 +136,8 @@ function MenuItem({
 
 // ─── Screen ───────────────────────────────────────────────────────────────────
 export default function AdminIndexScreen() {
+  const { logs, isConnected } = useAdminAudit();
+
   const textColor           = useThemeColor({}, 'text');
   const cardBg              = useThemeColor({}, 'card');
   const borderColor         = useThemeColor({}, 'border');
@@ -167,10 +168,33 @@ export default function AdminIndexScreen() {
 
         {/* ── HEADER ── */}
         <View style={styles.headerSection}>
-          <View style={[styles.headerBadge, { backgroundColor: subtleBgAccent, borderColor: textSubtleAccent }]}>
-            <Ionicons name="shield-checkmark-sharp" size={11} color={textSubtleAccent} />
-            <Text style={[styles.headerBadgeText, { color: textSubtleAccent }]}>ADMIN CONSOLE</Text>
+          <View style={styles.headerBadgesRow}>
+            <View style={[styles.headerBadge, { backgroundColor: subtleBgAccent, borderColor: textSubtleAccent }]}>
+              <Ionicons name="shield-checkmark-sharp" size={11} color={textSubtleAccent} />
+              <Text style={[styles.headerBadgeText, { color: textSubtleAccent }]}>ADMIN CONSOLE</Text>
+            </View>
+
+            {/* Indikator Status Koneksi Live Streaming */}
+            <View style={[
+              styles.statusBadge, 
+              { 
+                backgroundColor: isConnected ? subtleBgSuccess : subtleBgAccent, 
+                borderColor: isConnected ? textSuccessColor : textSubtleAccent 
+              }
+            ]}>
+              <View style={[
+                styles.pulseDot, 
+                { backgroundColor: isConnected ? textSuccessColor : textSubtleAccent }
+              ]} />
+              <Text style={[
+                styles.statusBadgeText, 
+                { color: isConnected ? textSuccessColor : textSubtleAccent }
+              ]}>
+                {isConnected ? 'LIVE MONITOR' : 'OFFLINE'}
+              </Text>
+            </View>
           </View>
+
           <Text style={[styles.headerTitle, { color: textColor }]}>
             System{'\n'}Dashboard
           </Text>
@@ -181,15 +205,6 @@ export default function AdminIndexScreen() {
 
         {/* ── STATS GRID ── */}
         <Text style={[styles.sectionLabel, { color: textSecondaryColor }]}>SYSTEM METRICS</Text>
-
-        {/*
-          ✅ DIPERBAIKI: statsGrid sekarang pakai paddingBottom & paddingRight
-          agar hard shadow (yang di-offset ke kanan+bawah) tidak terpotong.
-          
-          ✅ StatCard dibungkus <View style={styles.statCardWrapper}> supaya
-          lebar '47.5%' dikontrol di luar BentoCard — BentoCard tidak perlu
-          tahu soal lebar, cukup fill parent.
-        */}
         <View style={styles.statsGrid}>
           <View style={styles.statCardWrapper}>
             <StatCard
@@ -258,6 +273,79 @@ export default function AdminIndexScreen() {
           />
         </View>
 
+        {/* ── REAL-TIME AUDIT STREAM TICKER (BRUTALIST VERSION) ── */}
+        <Text style={[styles.sectionLabel, { color: textSecondaryColor }]}>LIVE SECURITY FEED</Text>
+        
+        {logs.length === 0 ? (
+          <BentoCard
+            bg={cardBg}
+            shadowBg={borderColor}
+            radius={THEME.border.radius}
+            style={[styles.tickerCard, { borderWidth: THEME.border.width, borderColor, borderStyle: 'dashed' }]}
+          >
+            <Text style={[styles.emptyTickerText, { color: textSecondaryColor }]}>
+              &gt;_ Menunggu aktivitas jaringan internal sistem...
+            </Text>
+          </BentoCard>
+        ) : (
+          <View style={styles.tickerContainer}>
+            {logs.slice(0, 5).map((item: AuditLog) => {
+              const isFailure = item.action.includes('FAIL');
+              const isAuth = item.action.includes('LOGIN') || item.action.includes('LOGOUT');
+              
+              let actionBg = subtleBgSecondary;
+              let actionTxt = textSubtleSecondary;
+              
+              if (isFailure) {
+                actionBg = '#FF3366'; // Merah Pop Brutalist Elektrik
+                actionTxt = '#000000';
+              } else if (isAuth) {
+                actionBg = '#CCFF00'; // Kuning Neon
+                actionTxt = '#000000';
+              }
+
+              return (
+                <BentoCard
+                  key={item.id}
+                  bg={cardBg}
+                  shadowBg={borderColor}
+                  radius={THEME.border.smallRadius}
+                  style={[
+                    styles.brutalistLogCard, 
+                    { 
+                      borderWidth: THEME.border.width, 
+                      borderColor,
+                      borderLeftWidth: THEME.border.width * 2,
+                      borderLeftColor: isFailure ? '#FF3366' : '#CCFF00'
+                    }
+                  ]}
+                >
+                  <View style={styles.logHeaderRow}>
+                    <View style={[styles.actionBadge, { backgroundColor: actionBg, borderColor }]}>
+                      <Text style={styles.actionBadgeText}>{item.action}</Text>
+                    </View>
+                    
+                    <Text style={[styles.logTime, { color: textSecondaryColor }]}>
+                      {`${String(item.createdAt[3]).padStart(2, '0')}:${String(item.createdAt[4]).padStart(2, '0')}:${String(item.createdAt[5]).padStart(2, '0')}`}
+                    </Text>
+                  </View>
+
+                  <View style={styles.logBody}>
+                    <Text style={[styles.logEntity, { color: textColor }]}>
+                      Target: <Text style={styles.monoText}>{item.entityId || item.ipAddress || 'SYSTEM'}</Text>
+                    </Text>
+                    {item.details && (
+                      <Text style={[styles.logDetailText, { color: textSecondaryColor }]}>
+                        &gt; {item.details}
+                      </Text>
+                    )}
+                  </View>
+                </BentoCard>
+              );
+            })}
+          </View>
+        )}
+
       </ScrollView>
     </SafeAreaView>
   );
@@ -275,10 +363,10 @@ const styles = StyleSheet.create({
 
   // Header
   headerSection: { gap: THEME.spacing.sm, marginBottom: THEME.spacing.md },
+  headerBadgesRow: { flexDirection: 'row', gap: THEME.spacing.xs, alignItems: 'center' },
   headerBadge: {
     flexDirection: 'row',
     alignItems: 'center',
-    alignSelf: 'flex-start',
     gap: 5,
     paddingHorizontal: 10,
     paddingVertical: 4,
@@ -286,6 +374,20 @@ const styles = StyleSheet.create({
     borderWidth: 1.5,
   },
   headerBadgeText: { fontFamily: THEME.font.monoBold, fontSize: 10, letterSpacing: 0.8 },
+  
+  // Status Badge
+  statusBadge: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 5,
+    paddingHorizontal: 8,
+    paddingVertical: 4,
+    borderRadius: THEME.border.pillRadius,
+    borderWidth: 1.5,
+  },
+  statusBadgeText: { fontFamily: THEME.font.monoBold, fontSize: 9, letterSpacing: 0.5 },
+  pulseDot: { width: 6, height: 6, borderRadius: 3 },
+
   headerTitle: { fontFamily: THEME.font.bold, fontSize: 36, letterSpacing: -1.5, lineHeight: 38 },
   headerSubtitle: { fontFamily: THEME.font.mono, fontSize: 12 },
 
@@ -298,28 +400,15 @@ const styles = StyleSheet.create({
     marginBottom: THEME.spacing.xs,
   },
 
-  // ✅ Stats grid — 2 kolom dengan ruang shadow
   statsGrid: {
     flexDirection: 'row',
     flexWrap: 'wrap',
     gap: THEME.spacing.sm,
-    // Ruang untuk hard shadow yang offset ke kanan+bawah agar tidak terpotong
     paddingBottom: THEME.shadow.offset,
     paddingRight: THEME.shadow.offset,
   },
-
-  // ✅ Wrapper yang mengontrol lebar kolom — BentoCard cukup fill parent
-  statCardWrapper: {
-    width: '47.5%',
-  },
-
-  // statCard hanya mengontrol padding & internal style, BUKAN lebar
-  statCard: {
-    padding: THEME.spacing.md,
-    gap: 4,
-    position: 'relative',
-  },
-
+  statCardWrapper: { width: '47.5%' },
+  statCard: { padding: THEME.spacing.md, gap: 4, position: 'relative' },
   statIconBox: {
     width: 36,
     height: 36,
@@ -347,7 +436,6 @@ const styles = StyleSheet.create({
   // Menu list
   menuList: {
     gap: THEME.spacing.sm,
-    // Ruang shadow untuk menu cards juga
     paddingBottom: THEME.shadow.offset,
     paddingRight: THEME.shadow.offset,
   },
@@ -378,4 +466,66 @@ const styles = StyleSheet.create({
     borderWidth: 1,
   },
   menuBadgeText: { fontFamily: THEME.font.monoBold, fontSize: 9, letterSpacing: 0.3 },
+
+  // Ticker Live Security Feed Styles (Brutalist Mode)
+  tickerCard: {
+    padding: THEME.spacing.md,
+    minHeight: 85,
+    justifyContent: 'center',
+    alignItems: 'center',
+    marginBottom: THEME.spacing.md,
+  },
+  emptyTickerText: { 
+    fontFamily: THEME.font.mono, 
+    fontSize: 12, 
+    fontWeight: '600' 
+  },
+  tickerContainer: { 
+    gap: THEME.spacing.sm,
+    paddingBottom: THEME.shadow.offset,
+    paddingRight: THEME.shadow.offset,
+  },
+  brutalistLogCard: {
+    padding: THEME.spacing.sm,
+    gap: THEME.spacing.xs,
+  },
+  logHeaderRow: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    borderBottomWidth: 1,
+    borderBottomColor: '#E2E8F0',
+    paddingBottom: 4,
+    marginBottom: 2,
+  },
+  actionBadge: {
+    paddingHorizontal: 6,
+    paddingVertical: 2,
+    borderWidth: 1.5,
+    borderRadius: 2,
+  },
+  actionBadgeText: {
+    fontFamily: THEME.font.monoBold,
+    fontSize: 10,
+    textTransform: 'uppercase',
+  },
+  logTime: {
+    fontFamily: THEME.font.mono,
+    fontSize: 10,
+  },
+  logBody: {
+    gap: 2,
+  },
+  logEntity: {
+    fontFamily: THEME.font.bold,
+    fontSize: 12,
+  },
+  monoText: {
+    fontFamily: THEME.font.mono,
+    fontWeight: 'normal',
+  },
+  logDetailText: {
+    fontFamily: THEME.font.mono,
+    fontSize: 11,
+  },
 });
