@@ -4,13 +4,17 @@ import com.animaunity.animaunity.model.AuditLog
 import com.animaunity.animaunity.repository.AuditLogRepository
 import org.springframework.data.domain.Page
 import org.springframework.data.domain.Pageable
+import org.springframework.data.redis.core.RedisTemplate
+import org.springframework.data.redis.listener.ChannelTopic
 import org.springframework.stereotype.Service
 import java.time.LocalDateTime
 import java.util.UUID
 
 @Service
 class AuditService(
-    private val auditLogRepository: AuditLogRepository
+    private val auditLogRepository: AuditLogRepository,
+    private val redisTemplate: RedisTemplate<String, Any>, // Inject RedisTemplate (Tugas 2)
+    private val auditTopic: ChannelTopic // Inject Topic Channel dari RedisConfig (Tugas 2)
 ) {
 
     /**
@@ -34,7 +38,19 @@ class AuditService(
             ipAddress = ipAddress,
             userAgent = userAgent
         )
-        auditLogRepository.save(auditLog)
+        
+        // 1. Tetap jalankan fungsi legacy untuk menyimpan ke Database
+        val savedLog = auditLogRepository.save(auditLog)
+        
+        // 2. Kirim ke Redis Channel secara Asinkron untuk Notification Service (Enterprise EDA Pattern)
+        try {
+            redisTemplate.convertAndSend(auditTopic.topic, savedLog)
+        } catch (e: Exception) {
+            // Enterprise Best Practice: Log error broker secara internal agar jika Redis down,
+            // fungsionalitas utama aplikasi/simpan database tidak ikut crash (Fault Tolerance)
+            org.slf4j.LoggerFactory.getLogger(AuditService::class.java)
+                .error("Failed to publish audit log to Redis event broker", e)
+        }
     }
 
     /**

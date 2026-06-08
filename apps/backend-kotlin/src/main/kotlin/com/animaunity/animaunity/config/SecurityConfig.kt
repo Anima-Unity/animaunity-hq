@@ -4,7 +4,7 @@ import com.animaunity.animaunity.service.JwtAuthenticationFilter
 import jakarta.servlet.DispatcherType
 import org.springframework.context.annotation.Bean
 import org.springframework.context.annotation.Configuration
-import org.springframework.core.env.Environment // <-- Jangan lupa import ini
+import org.springframework.core.env.Environment
 import org.springframework.http.HttpMethod
 import org.springframework.security.config.annotation.web.builders.HttpSecurity
 import org.springframework.security.config.annotation.web.configuration.EnableWebSecurity
@@ -20,12 +20,11 @@ import org.springframework.web.filter.CorsFilter
 class SecurityConfig(
     private val jwtAuthenticationFilter: JwtAuthenticationFilter,
     private val rateLimitFilter: RateLimitFilter,
-    private val env: Environment // <-- 1. Inject Environment di sini
+    private val env: Environment
 ) {
 
     @Bean
     fun securityFilterChain(http: HttpSecurity): SecurityFilterChain {
-        // Cek apakah aktif di profile production
         val isProd = env.activeProfiles.contains("production")
 
         http
@@ -35,7 +34,6 @@ class SecurityConfig(
             .formLogin { it.disable() }
             .sessionManagement { it.sessionCreationPolicy(SessionCreationPolicy.STATELESS) }
             .authorizeHttpRequests { auth ->
-                // Dispatcher & Error Whitelisting
                 auth.dispatcherTypeMatchers(DispatcherType.ERROR).permitAll()
                 auth.requestMatchers("/error").permitAll()
 
@@ -65,40 +63,42 @@ class SecurityConfig(
                     "/api/v1/auth/mfa/reset-verify"
                 ).permitAll()
 
+                // 🌐 IJINKAN ENDPOINT WEBSOCKET UNTUK TESTING (TUGAS 3 PATCH)
+                // Di level enterprise produksi, autentikasi dipasang di level WebSocket Handler
+                // menggunakan interseptor token JWT untuk mengamankan koneksi asinkron.
+                auth.requestMatchers("/ws/admin/audit/**").permitAll()
+
                 // ==========================================
                 // 🔒 AUTHENTICATED ENDPOINTS
                 // ==========================================
                 auth.requestMatchers(
-                    "/api/v1/auth/revoke", // <-- 2. Revoke dipindah ke sini
+                    "/api/v1/auth/revoke",
                     "/api/v1/auth/mfa/**",
                     "/api/v1/auth/me",
                     "/api/v1/auth/logout",
                     "/api/v1/auth/sessions/**"
                 ).authenticated()
 
-                // User profile endpoints
                 auth.requestMatchers("/api/v1/users/me/**").authenticated()
                 auth.requestMatchers("/api/v1/users/{id}/profile").permitAll()
 
                 // ==========================================
                 // 🛡️ MVP CORE BUSINESS MODULES SECURITY PATCH
                 // ==========================================
-
-                // TUGAS 2: Modul Shelter 
                 auth.requestMatchers("/api/v1/shelters/register").authenticated()
 
-                // TUGAS 3: Modul Pet & Adoption (Supply Chain)
                 auth.requestMatchers(HttpMethod.GET, "/api/v1/pets").permitAll()
                 auth.requestMatchers("/api/v1/shelter/pets").authenticated()
                 auth.requestMatchers("/api/v1/pets/{id}/adopt").authenticated()
 
-                // TUGAS 4: Modul Finansial & Donasi (PawHelp)
                 auth.requestMatchers("/api/v1/pawhelp/campaigns", "/api/v1/pawhelp/campaigns/**").authenticated()
                 auth.requestMatchers(HttpMethod.POST, "/api/v1/callback/midtrans").permitAll() 
 
-                // TUGAS 5: Admin Control Plane Engine (Lockdown ketat)
+                // ==========================================
+                // ⚙️ ADMIN CONTROL PLANE ENGINE
+                // ==========================================
                 val adminRoles = arrayOf("ADMIN", "ROLE_ADMIN", "admin")
-                auth.requestMatchers("/api/v1/admin/audit/**").hasAnyAuthority(*adminRoles) // <-- 3. Audit dipindah ke rule Admin
+                auth.requestMatchers("/api/v1/admin/audit/**").hasAnyAuthority(*adminRoles)
                 auth.requestMatchers("/api/v1/admin/**").hasAnyAuthority(*adminRoles)
                 auth.requestMatchers("/api/v1/admin/users", "/api/v1/admin/users/**").hasAnyAuthority(*adminRoles)
 
