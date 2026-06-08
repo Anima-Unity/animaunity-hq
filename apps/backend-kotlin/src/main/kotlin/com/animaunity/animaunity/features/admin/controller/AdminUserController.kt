@@ -33,7 +33,7 @@ class AdminUserController(
         @RequestParam(value = "search", required = false) search: String?,
         @RequestParam(value = "role", required = false) role: String?,
         @RequestParam(value = "isVerified", required = false) isVerified: Boolean?,
-        @PageableDefault(size = 10, page = 0, sort = ["createdAt"], direction = Sort.Direction.DESC) pageable: Pageable
+        @PageableDefault(size = 10, page = 0, sort = ["createdAt", "id"], direction = Sort.Direction.DESC) pageable: Pageable
     ): ResponseEntity<Any> {
         val paginatedUsers = adminUserService.getAllUsers(pageable, search, role, isVerified)
         
