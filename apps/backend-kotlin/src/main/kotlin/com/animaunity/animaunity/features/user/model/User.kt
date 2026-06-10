@@ -1,11 +1,10 @@
 package com.animaunity.animaunity.model
 
+import com.animaunity.animaunity.config.PdpAttributeConverter
 import jakarta.persistence.*
 import java.time.LocalDateTime
 import java.util.UUID
-import jakarta.persistence.Version
 import org.hibernate.envers.Audited
-
 
 @Entity
 @Table(name = "users")
@@ -39,9 +38,11 @@ data class User(
     @Column(name = "failed_attempts")
     var failedAttempts: Int = 0,
 
-    // Profile fields
     var bio: String? = null,
 
+    // Tetap aman menggunakan data class, pasang converter di sini
+    @Column(name = "phone")
+    @Convert(converter = PdpAttributeConverter::class)
     var phone: String? = null,
 
     @Column(name = "date_of_birth")
@@ -62,9 +63,6 @@ data class User(
     @Column(name = "deactivation_reason")
     var deactivationReason: String? = null,
 
-    @OneToMany(mappedBy = "user", cascade = [CascadeType.ALL], fetch = FetchType.LAZY)
-    var oauthProviders: MutableList<UserOAuthProvider> = mutableListOf(),
-
     @Version
     @Column(name = "profile_version")
     var profileVersion: Long = 1L,
@@ -74,4 +72,8 @@ data class User(
 
     @Column(name = "updated_at")
     var updatedAt: LocalDateTime = LocalDateTime.now()
-)
+) {
+    // Relasi LAZY tetap wajib berada di dalam body class agar tidak merusak hashCode() data class
+    @OneToMany(mappedBy = "user", cascade = [CascadeType.ALL], fetch = FetchType.LAZY)
+    var oauthProviders: MutableList<UserOAuthProvider> = mutableListOf()
+}
