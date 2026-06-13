@@ -37,7 +37,7 @@ data class Pet(
     var description: String? = null,
 
     @Column(nullable = false)
-    var status: String = "AVAILABLE", // AVAILABLE, PENDING, ADOPTED
+    var status: String = "AVAILABLE", // AVAILABLE, PENDING, ADOPTED, SUSPENDED
 
     @Version
     @Column(nullable = false)
@@ -58,15 +58,42 @@ data class Pet(
     @Column(name = "updated_by")
     var updatedBy: String? = null
 ) {
+    
     @PrePersist
     protected fun onCreate() {
         val now = OffsetDateTime.now(ZoneOffset.UTC)
         createdAt = now
         updatedAt = now
+        
+        // Eksekusi penegakan Kebijakan P-01 saat pembuatan data baru
+        validateAntiCommercialism()
     }
 
     @PreUpdate
     protected fun onUpdate() {
         updatedAt = OffsetDateTime.now(ZoneOffset.UTC)
+        
+        // Eksekusi penegakan Kebijakan P-01 saat terjadi pembaruan data
+        validateAntiCommercialism()
+    }
+
+    /**
+     * Kebijakan Tata Kelola P-01: Filter Transaksional Anti-Komersialisasi Hewan
+     * Diisolasi sebagai fungsi internal yang dipanggil secara konsisten di dalam lifecycle hooks resmi.
+     */
+    fun validateAntiCommercialism() {
+        val checkText = "$name ${description ?: ""}".lowercase()
+
+        // Kamus kata terlarang berbasis standarisasi zero-cost moderation Fase 1
+        val forbiddenKeywords = listOf(
+            "rp", "harga", "nego", "dijual", "jual", "bayar", "membeli",
+            "beli", "mahrit", "fee adopsi", "ongkos ganti", "biaya adopsi"
+        )
+
+        val containsCommercialism = forbiddenKeywords.any { checkText.contains(it) }
+
+        if (containsCommercialism) {
+            this.status = "SUSPENDED"
+        }
     }
 }
