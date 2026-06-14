@@ -104,4 +104,54 @@ class SupplyChainController(
             ResponseEntity.status(HttpStatus.UNPROCESSABLE_ENTITY).body(ErrorResponse(e.message ?: "Failed"))
         }
     }
+
+    // =========================================================================
+    // 🟢 EXTENSION: KEBIJAKAN P-03 DIGITAL ADOPTION AGREEMENT ENDPOINTS
+    // =========================================================================
+
+    @PostMapping("/adoption-requests/{requestId}/approve")
+    @Operation(summary = "Menyetujui permohonan adopsi dan menginisialisasi draf dokumen hukum (Khusus Pemilik/Shelter)", security = [SecurityRequirement(name = "bearerAuth")])
+    fun approveAdoptionRequest(
+        @PathVariable requestId: UUID
+    ): ResponseEntity<Any> {
+        return try {
+            val authentication = SecurityContextHolder.getContext().authentication
+            val userIdStr = authentication.principal as? String
+                ?: return ResponseEntity.status(HttpStatus.UNAUTHORIZED).body(ErrorResponse("Sesi Anda tidak valid"))
+
+            val currentUser = userRepository.findById(UUID.fromString(userIdStr)).orElse(null)
+                ?: return ResponseEntity.status(HttpStatus.UNAUTHORIZED).body(ErrorResponse("User tidak ditemukan"))
+
+            val result = supplyChainService.approveAdoptionAndInitializeAgreement(currentUser, requestId)
+            result.fold(
+                onSuccess = { ResponseEntity.ok(mapOf("message" to it)) },
+                onFailure = { ResponseEntity.status(HttpStatus.UNPROCESSABLE_ENTITY).body(ErrorResponse(it.message ?: "Failed to approve request")) }
+            )
+        } catch (e: Exception) {
+            ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR).body(ErrorResponse(e.message ?: "Internal Server Error"))
+        }
+    }
+
+    @PostMapping("/adoption-agreements/{agreementId}/sign")
+    @Operation(summary = "Menandatangani dokumen kesepakatan adopsi menggunakan segel digital kriptografi (Khusus Adopter)", security = [SecurityRequirement(name = "bearerAuth")])
+    fun signAdoptionAgreement(
+        @PathVariable agreementId: UUID
+    ): ResponseEntity<Any> {
+        return try {
+            val authentication = SecurityContextHolder.getContext().authentication
+            val userIdStr = authentication.principal as? String
+                ?: return ResponseEntity.status(HttpStatus.UNAUTHORIZED).body(ErrorResponse("Sesi Anda tidak valid"))
+
+            val currentUser = userRepository.findById(UUID.fromString(userIdStr)).orElse(null)
+                ?: return ResponseEntity.status(HttpStatus.UNAUTHORIZED).body(ErrorResponse("User tidak ditemukan"))
+
+            val result = supplyChainService.signAdoptionAgreement(currentUser, agreementId)
+            result.fold(
+                onSuccess = { ResponseEntity.ok(mapOf("message" to it)) },
+                onFailure = { ResponseEntity.status(HttpStatus.UNPROCESSABLE_ENTITY).body(ErrorResponse(it.message ?: "Failed to sign agreement")) }
+            )
+        } catch (e: Exception) {
+            ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR).body(ErrorResponse(e.message ?: "Internal Server Error"))
+        }
+    }
 }
