@@ -7,8 +7,11 @@ import org.hibernate.annotations.Where
 import java.time.OffsetDateTime
 import java.time.ZoneOffset
 import java.util.UUID
+import org.hibernate.envers.Audited 
+import org.hibernate.envers.RelationTargetAuditMode
 
 @Entity
+//@Audited
 @Table(name = "adoption_requests")
 @SQLDelete(sql = "UPDATE adoption_requests SET deleted_at = NOW() AT TIME ZONE 'UTC' WHERE id = ?")
 @Where(clause = "deleted_at IS NULL")
@@ -19,6 +22,7 @@ data class AdoptionRequest(
 
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "pet_id", nullable = false)
+    //@Audited(targetAuditMode = RelationTargetAuditMode.NOT_AUDITED)
     var pet: Pet? = null,
 
     @ManyToOne(fetch = FetchType.LAZY)

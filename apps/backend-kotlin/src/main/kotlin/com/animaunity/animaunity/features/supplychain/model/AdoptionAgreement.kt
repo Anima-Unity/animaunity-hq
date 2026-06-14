@@ -8,7 +8,7 @@ import java.util.UUID
 
 @Entity
 @Table(name = "adoption_agreements")
-@Audited // Integrasi otomatis ke Hibernate Envers sesuai spesifikasi ADR-031
+//@Audited // Integrasi otomatis ke Hibernate Envers sesuai spesifikasi ADR-031
 class AdoptionAgreement(
     @Id
     val id: UUID = UUID.randomUUID(),
