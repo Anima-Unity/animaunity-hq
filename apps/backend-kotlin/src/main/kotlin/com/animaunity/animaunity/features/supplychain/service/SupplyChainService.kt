@@ -12,6 +12,9 @@ import org.springframework.stereotype.Service
 import org.springframework.transaction.annotation.Transactional
 import java.time.format.DateTimeFormatter
 import java.util.UUID
+import java.time.OffsetDateTime
+import java.time.ZoneOffset
+
 
 @Service
 class SupplyChainService(
@@ -25,12 +28,24 @@ class SupplyChainService(
         return try {
             val userId = currentUser.id ?: return Result.failure(IllegalArgumentException("User ID tidak valid"))
 
-            // 🟢 Perbaikan Performa: Ambil langsung via stream query, buang findAll() pemakan RAM
-            val shelter = shelterRepository.findAll().find { it.user?.id == userId } // Fallback jika tidak ingin merubah repository
-                ?: return Result.failure(IllegalStateException("Akses ditolak: Anda harus mendaftarkan profil shelter terlebih dahulu sebelum menambahkan data hewan"))
+            // 🟢 Kebijakan P-02: Rolling-Window Quota Check (Maks 3 listing per 30 hari untuk User Reguler)
+            if (currentUser.role.lowercase() == "user") {
+                val thirtyDaysAgo = OffsetDateTime.now(ZoneOffset.UTC).minusDays(30)
+                val currentListingsCount = petRepository.countByCreatedByAndCreatedAtGreaterThanEqual(currentUser.email, thirtyDaysAgo)
+                
+                if (currentListingsCount >= 3) {
+                    return Result.failure(IllegalStateException("Batas kuota adopsi mandiri tercapai: Akun reguler maksimal membuat 3 listing dalam 30 hari."))
+                }
+            }
+
+            // Pengecekan Profil Shelter (Hanya diwajibkan jika role-nya adalah shelter)
+            val shelter = shelterRepository.findAll().find { it.user?.id == userId }
+            if (currentUser.role.lowercase() == "shelter" && shelter == null) {
+                return Result.failure(IllegalStateException("Akses ditolak: Anda harus mendaftarkan profil shelter terlebih dahulu sebelum menambahkan data hewan"))
+            }
 
             val pet = Pet(
-                shelter = shelter,
+                shelter = shelter, // Bisa bernilai null jika adopsi mandiri U2U, sesuai perluasan skema
                 name = dto.name,
                 breed = dto.breed,
                 ageMonths = dto.ageMonths,
@@ -48,6 +63,7 @@ class SupplyChainService(
             Result.failure(e)
         }
     }
+
 
     @Transactional
     fun createAdoptionRequest(currentUser: User, petId: UUID, dto: AdoptionRequestDto): Result<AdoptionResponseDto> {
@@ -85,11 +101,14 @@ class SupplyChainService(
     }
 
     private fun mapToPetResponseDto(pet: Pet): PetResponseDto {
-        val shelter = pet.shelter ?: throw IllegalStateException("Integritas data rusak: Data shelter pelindung kosong")
+        // 🟢 Null-Safe Mapping: Mendukung Adopsi Mandiri U2U jika entitas shelter kosong
+        val shelterId = pet.shelter?.id
+        val shelterName = pet.shelter?.name ?: "Adopsi Mandiri (U2U)"
+
         return PetResponseDto(
             id = pet.id ?: throw IllegalStateException("Pet ID gagal diturunkan"),
-            shelterId = shelter.id ?: throw IllegalStateException("Shelter ID kosong"),
-            shelterName = shelter.name,
+            shelterId = shelterId, // Mengizinkan nilai UUID? null di DTO jika U2U
+            shelterName = shelterName,
             name = pet.name,
             breed = pet.breed,
             ageMonths = pet.ageMonths,
@@ -99,6 +118,7 @@ class SupplyChainService(
             status = pet.status
         )
     }
+
 
     private fun mapToAdoptionResponseDto(req: AdoptionRequest): AdoptionResponseDto {
         val pet = req.pet ?: throw IllegalStateException("Integritas data rusak: Objek target hewan kosong")

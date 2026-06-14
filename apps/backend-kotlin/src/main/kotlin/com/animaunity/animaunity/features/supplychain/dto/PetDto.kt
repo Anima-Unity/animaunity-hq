@@ -33,7 +33,7 @@ data class PetResponseDto(
     val id: UUID,
 
     @field:Schema(description = "ID Shelter yang mengasuh hewan ini (UUID)", example = "b1234567-4183-42e1-950c-d49d97274092")
-    val shelterId: UUID,
+    val shelterId: UUID?,
 
     @field:Schema(description = "Nama shelter pengasuh", example = "Yayasan Sahabat Satwa Jakarta")
     val shelterName: String,
