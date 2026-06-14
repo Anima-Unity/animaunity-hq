@@ -125,7 +125,13 @@ class AuthController(
             val userId = UUID.fromString(authentication.principal.toString())
             val result = authService.getCurrentUser(userId)
             result.fold(
-                onSuccess = { ResponseEntity.ok(mapOf("user" to it)) },
+                onSuccess = { 
+                    val meta = mapOf(
+                        "timestamp" to java.time.LocalDateTime.now().format(java.time.format.DateTimeFormatter.ISO_DATE_TIME),
+                        "version" to "1.0"
+                    )
+                    ResponseEntity.ok(mapOf("data" to it, "meta" to meta)) 
+                },
                 onFailure = {
                     ResponseEntity.status(HttpStatus.UNAUTHORIZED)
                         .body(ErrorResponse(it.message ?: "Unauthorized"))

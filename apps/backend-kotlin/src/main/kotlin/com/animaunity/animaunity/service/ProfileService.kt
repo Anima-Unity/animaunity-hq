@@ -173,8 +173,7 @@ class ProfileService(
             country = user.country,
             avatarUrl = user.avatarUrl,
             profileVersion = user.profileVersion,
-            createdAt = user.createdAt.format(DateTimeFormatter.ISO_DATE_TIME),
-            deletedAt = user.deletedAt?.format(DateTimeFormatter.ISO_DATE_TIME)
+            createdAt = user.createdAt.format(DateTimeFormatter.ISO_DATE_TIME)
         )
     }
 

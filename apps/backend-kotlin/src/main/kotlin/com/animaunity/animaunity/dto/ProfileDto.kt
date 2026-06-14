@@ -31,6 +31,7 @@ data class ProfileResponse(
     val meta: MetaResponse?
 )
 
+// Profile data for /users/me/profile (excludes sensitive internal fields)
 data class ProfileData(
     val id: String,
     val name: String,
@@ -50,9 +51,7 @@ data class ProfileData(
     @JsonProperty("profile_version")
     val profileVersion: Int,
     @JsonProperty("created_at")
-    val createdAt: String,
-    @JsonProperty("deleted_at")
-    val deletedAt: String?
+    val createdAt: String
 )
 
 // Public profile (limited fields)
