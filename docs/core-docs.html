@@ -1,0 +1,2113 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Anima Unity — Strategic Bible v1.0</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Playfair+Display:wght@700;900&family=DM+Sans:wght@300;400;500;600&family=JetBrains+Mono:wght@400;500&display=swap');
+
+  :root {
+    --bg: #F8F5F0;
+    --surface: #FFFFFF;
+    --surface2: #F0ECE4;
+    --border: #E5E0D5;
+    --border2: #D6CFC0;
+    --lime: #2E8B57;
+    --lime-dim: rgba(46,139,87,0.10);
+    --lime-mid: rgba(46,139,87,0.22);
+    --teal: #1A6B5A;
+    --teal-bright: #0E8F75;
+    --amber: #B45309;
+    --amber-dim: rgba(245,166,35,0.12);
+    --red: #D6304A;
+    --red-dim: rgba(255,71,87,0.10);
+    --blue: #2B6CB0;
+    --blue-dim: rgba(74,144,217,0.10);
+    --text: #1A1A22;
+    --muted: #6b6b80;
+    --muted2: #A3A0AE;
+  }
+
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: 'DM Sans', system-ui, sans-serif;
+    font-size: 14px;
+    line-height: 1.6;
+    min-height: 100vh;
+    overflow-x: hidden;
+  }
+
+  /* HEADER */
+  .header {
+    position: fixed;
+    top: 0; left: 0; right: 0;
+    z-index: 100;
+    background: rgba(248,245,240,0.85);
+    backdrop-filter: blur(20px);
+    border-bottom: 1px solid var(--border);
+    display: flex;
+    align-items: center;
+    padding: 0 32px;
+    height: 56px;
+    gap: 32px;
+  }
+
+  .logo {
+    font-family: 'Playfair Display', serif;
+    font-size: 16px;
+    font-weight: 900;
+    color: var(--lime);
+    letter-spacing: -0.5px;
+    white-space: nowrap;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .logo-dot {
+    width: 6px; height: 6px;
+    border-radius: 50%;
+    background: var(--lime);
+    animation: pulse 2s infinite;
+  }
+
+  @keyframes pulse {
+    0%,100% { opacity: 1; transform: scale(1); }
+    50% { opacity: 0.5; transform: scale(0.8); }
+  }
+
+  .nav {
+    display: flex;
+    gap: 2px;
+    flex: 1;
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+  .nav::-webkit-scrollbar { display: none; }
+
+  .nav-btn {
+    background: none;
+    border: none;
+    color: var(--muted);
+    font-family: 'DM Sans', sans-serif;
+    font-size: 12px;
+    font-weight: 500;
+    padding: 6px 14px;
+    border-radius: 6px;
+    cursor: pointer;
+    white-space: nowrap;
+    transition: all 0.2s;
+    letter-spacing: 0.3px;
+  }
+  .nav-btn:hover { color: var(--text); background: var(--surface2); }
+  .nav-btn.active { color: var(--lime); background: var(--lime-dim); }
+
+  .header-badge {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 10px;
+    color: var(--muted);
+    border: 1px solid var(--border2);
+    padding: 3px 10px;
+    border-radius: 20px;
+    white-space: nowrap;
+  }
+
+  /* MAIN */
+  .main {
+    margin-top: 56px;
+    min-height: calc(100vh - 56px);
+  }
+
+  /* SECTIONS */
+  .section {
+    display: none;
+    padding: 48px 32px;
+    max-width: 1100px;
+    margin: 0 auto;
+    animation: fadeIn 0.3s ease;
+  }
+  .section.active { display: block; }
+
+  @keyframes fadeIn {
+    from { opacity: 0; transform: translateY(8px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+
+  /* TYPOGRAPHY */
+  .section-eyebrow {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 10px;
+    color: var(--lime);
+    letter-spacing: 2px;
+    text-transform: uppercase;
+    margin-bottom: 12px;
+  }
+
+  .section-title {
+    font-family: 'Playfair Display', serif;
+    font-size: clamp(28px, 4vw, 48px);
+    font-weight: 900;
+    line-height: 1.1;
+    color: var(--text);
+    margin-bottom: 16px;
+    letter-spacing: -1px;
+  }
+
+  .section-title span { color: var(--lime); }
+
+  .section-sub {
+    color: var(--muted);
+    font-size: 15px;
+    max-width: 620px;
+    line-height: 1.7;
+    margin-bottom: 48px;
+  }
+
+  h2 {
+    font-family: 'Playfair Display', serif;
+    font-size: 22px;
+    font-weight: 700;
+    margin-bottom: 20px;
+    margin-top: 40px;
+    letter-spacing: -0.5px;
+  }
+
+  h3 {
+    font-size: 13px;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 1px;
+    color: var(--muted);
+    margin-bottom: 16px;
+    margin-top: 32px;
+  }
+
+  /* CARDS */
+  .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+  .grid-3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 16px; }
+  .grid-4 { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; }
+  @media(max-width:700px) { .grid-2,.grid-3,.grid-4 { grid-template-columns: 1fr; } }
+
+  .card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 24px;
+    transition: border-color 0.2s;
+  }
+  .card:hover { border-color: var(--border2); }
+
+  .card-lime { border-color: rgba(202,255,185,0.2); background: rgba(202,255,185,0.03); }
+  .card-amber { border-color: rgba(245,166,35,0.2); background: rgba(245,166,35,0.03); }
+  .card-red { border-color: rgba(255,71,87,0.2); background: rgba(255,71,87,0.03); }
+  .card-blue { border-color: rgba(74,144,217,0.2); background: rgba(74,144,217,0.03); }
+  .card-teal { border-color: rgba(34,201,161,0.2); background: rgba(34,201,161,0.03); }
+
+  .card-label {
+    font-size: 10px;
+    font-weight: 600;
+    letter-spacing: 1.5px;
+    text-transform: uppercase;
+    margin-bottom: 8px;
+  }
+  .card-label.lime { color: var(--lime); }
+  .card-label.amber { color: var(--amber); }
+  .card-label.red { color: var(--red); }
+  .card-label.blue { color: var(--blue); }
+  .card-label.teal { color: var(--teal-bright); }
+
+  .card-title {
+    font-family: 'Playfair Display', serif;
+    font-size: 18px;
+    font-weight: 700;
+    margin-bottom: 8px;
+  }
+
+  .card p { color: var(--muted); font-size: 13px; line-height: 1.6; }
+
+  .stat-number {
+    font-family: 'Playfair Display', serif;
+    font-size: 36px;
+    font-weight: 900;
+    line-height: 1;
+    margin-bottom: 4px;
+  }
+  .stat-number.lime { color: var(--lime); }
+  .stat-number.amber { color: var(--amber); }
+  .stat-number.teal { color: var(--teal-bright); }
+  .stat-number.blue { color: var(--blue); }
+
+  .stat-label { font-size: 11px; color: var(--muted); letter-spacing: 0.5px; }
+  .stat-sub { font-size: 12px; color: var(--muted2); margin-top: 4px; }
+
+  /* TABLE */
+  .table-wrap { overflow-x: auto; margin: 24px 0; border-radius: 12px; border: 1px solid var(--border); }
+  table { width: 100%; border-collapse: collapse; }
+  th {
+    background: var(--surface2);
+    font-size: 10px;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 1px;
+    color: var(--muted);
+    padding: 12px 16px;
+    text-align: left;
+    border-bottom: 1px solid var(--border);
+  }
+  td {
+    padding: 12px 16px;
+    font-size: 13px;
+    border-bottom: 1px solid var(--border);
+    vertical-align: top;
+  }
+  tr:last-child td { border-bottom: none; }
+  tr:hover td { background: var(--surface2); }
+
+  /* BADGE */
+  .badge {
+    display: inline-block;
+    font-size: 10px;
+    font-weight: 600;
+    letter-spacing: 0.5px;
+    padding: 3px 10px;
+    border-radius: 20px;
+    white-space: nowrap;
+  }
+  .badge-kritis { background: var(--red-dim); color: var(--red); border: 1px solid rgba(255,71,87,0.3); }
+  .badge-tinggi { background: var(--amber-dim); color: var(--amber); border: 1px solid rgba(245,166,35,0.3); }
+  .badge-sedang { background: var(--blue-dim); color: var(--blue); border: 1px solid rgba(74,144,217,0.3); }
+  .badge-ok { background: var(--lime-dim); color: var(--lime); border: 1px solid rgba(202,255,185,0.3); }
+  .badge-done { background: rgba(34,201,161,0.1); color: var(--teal-bright); border: 1px solid rgba(34,201,161,0.3); }
+
+  /* DIVIDER */
+  .divider {
+    height: 1px;
+    background: var(--border);
+    margin: 40px 0;
+  }
+
+  /* HIGHLIGHT BOX */
+  .highlight {
+    background: var(--lime-dim);
+    border: 1px solid rgba(202,255,185,0.2);
+    border-left: 3px solid var(--lime);
+    border-radius: 8px;
+    padding: 20px 24px;
+    margin: 24px 0;
+  }
+  .highlight p { color: var(--text); font-size: 14px; }
+  .highlight strong { color: var(--lime); }
+
+  .warning {
+    background: var(--amber-dim);
+    border: 1px solid rgba(245,166,35,0.2);
+    border-left: 3px solid var(--amber);
+    border-radius: 8px;
+    padding: 20px 24px;
+    margin: 24px 0;
+  }
+  .warning p { color: var(--text); font-size: 13px; }
+
+  /* HERO */
+  .hero {
+    text-align: center;
+    padding: 80px 32px 48px;
+    position: relative;
+    overflow: hidden;
+  }
+
+  .hero::before {
+    content: '';
+    position: absolute;
+    top: -100px; left: 50%;
+    transform: translateX(-50%);
+    width: 600px; height: 600px;
+    background: radial-gradient(ellipse, rgba(202,255,185,0.06) 0%, transparent 70%);
+    pointer-events: none;
+  }
+
+  .hero-eyebrow {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 11px;
+    color: var(--lime);
+    letter-spacing: 2px;
+    text-transform: uppercase;
+    margin-bottom: 24px;
+    background: var(--lime-dim);
+    border: 1px solid rgba(202,255,185,0.2);
+    padding: 6px 16px;
+    border-radius: 20px;
+  }
+
+  .hero-title {
+    font-family: 'Playfair Display', serif;
+    font-size: clamp(36px, 6vw, 72px);
+    font-weight: 900;
+    line-height: 1.05;
+    letter-spacing: -2px;
+    margin-bottom: 24px;
+  }
+
+  .hero-title .lime { color: var(--lime); }
+  .hero-title .dim { color: var(--muted); }
+
+  .hero-sub {
+    font-size: 16px;
+    color: var(--muted);
+    max-width: 580px;
+    margin: 0 auto 48px;
+    line-height: 1.7;
+  }
+
+  .hero-stats {
+    display: flex;
+    justify-content: center;
+    gap: 2px;
+    flex-wrap: wrap;
+  }
+
+  .hero-stat {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 20px 28px;
+    text-align: center;
+    min-width: 140px;
+  }
+
+  /* SQUAD CARD */
+  .squad-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 24px;
+    position: relative;
+    overflow: hidden;
+  }
+
+  .squad-card::before {
+    content: '';
+    position: absolute;
+    top: 0; left: 0; right: 0;
+    height: 2px;
+  }
+
+  .squad-card.s1::before { background: var(--lime); }
+  .squad-card.s2::before { background: var(--teal-bright); }
+  .squad-card.s3::before { background: var(--amber); }
+  .squad-card.s4::before { background: var(--blue); }
+  .squad-card.s5::before { background: #7C3AED; }
+  .squad-card.s6::before { background: var(--red); }
+
+  .squad-name {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 11px;
+    letter-spacing: 1px;
+    text-transform: uppercase;
+    margin-bottom: 8px;
+    font-weight: 500;
+  }
+  .s1 .squad-name { color: var(--lime); }
+  .s2 .squad-name { color: var(--teal-bright); }
+  .s3 .squad-name { color: var(--amber); }
+  .s4 .squad-name { color: var(--blue); }
+  .s5 .squad-name { color: #7C3AED; }
+  .s6 .squad-name { color: var(--red); }
+
+  .squad-title { font-size: 15px; font-weight: 600; margin-bottom: 12px; }
+  .squad-members { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 12px; }
+  .member-chip {
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    border-radius: 20px;
+    padding: 3px 10px;
+    font-size: 11px;
+    color: var(--muted);
+  }
+  .squad-metric { font-size: 11px; color: var(--muted); border-top: 1px solid var(--border); padding-top: 12px; margin-top: 4px; }
+  .squad-metric span { color: var(--text); font-weight: 500; }
+
+  /* PHASE TIMELINE */
+  .phase-block {
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    overflow: hidden;
+    margin-bottom: 12px;
+  }
+  .phase-header {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    padding: 16px 24px;
+    background: var(--surface);
+    cursor: pointer;
+    user-select: none;
+  }
+  .phase-num {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 11px;
+    font-weight: 500;
+    color: var(--lime);
+    background: var(--lime-dim);
+    border: 1px solid rgba(202,255,185,0.2);
+    padding: 4px 10px;
+    border-radius: 6px;
+    white-space: nowrap;
+  }
+  .phase-title { font-size: 14px; font-weight: 600; flex: 1; }
+  .phase-time { font-size: 11px; color: var(--muted); font-family: 'JetBrains Mono', monospace; }
+  .phase-toggle { color: var(--muted); font-size: 16px; transition: transform 0.2s; }
+  .phase-block.open .phase-toggle { transform: rotate(180deg); }
+
+  .phase-body {
+    display: none;
+    padding: 24px;
+    border-top: 1px solid var(--border);
+    background: var(--surface2);
+  }
+  .phase-block.open .phase-body { display: block; }
+
+  .task-list { list-style: none; display: flex; flex-direction: column; gap: 8px; }
+  .task-item {
+    display: flex;
+    align-items: flex-start;
+    gap: 12px;
+    font-size: 13px;
+    color: var(--muted);
+    line-height: 1.5;
+  }
+  .task-check {
+    width: 16px; height: 16px;
+    border: 1.5px solid var(--border2);
+    border-radius: 4px;
+    flex-shrink: 0;
+    margin-top: 2px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+  .task-item.done .task-check { background: var(--lime-dim); border-color: rgba(202,255,185,0.4); }
+  .task-item.done .task-check::after { content: '✓'; font-size: 9px; color: var(--lime); }
+  .task-item.done span { color: var(--text); }
+
+  /* REVENUE BARS */
+  .revenue-item {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    margin-bottom: 12px;
+  }
+  .revenue-label { min-width: 180px; font-size: 12px; color: var(--text); }
+  .revenue-bar-wrap { flex: 1; background: var(--surface2); border-radius: 4px; height: 8px; }
+  .revenue-bar { height: 100%; border-radius: 4px; background: var(--lime); transition: width 1s ease; }
+  .revenue-val { min-width: 80px; text-align: right; font-family: 'JetBrains Mono', monospace; font-size: 11px; color: var(--lime); }
+
+  /* FUNNEL */
+  .funnel { display: flex; flex-direction: column; gap: 4px; max-width: 700px; }
+  .funnel-step {
+    border-radius: 8px;
+    padding: 16px 24px;
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    position: relative;
+  }
+  .funnel-icon { font-size: 20px; }
+  .funnel-content { flex: 1; }
+  .funnel-name { font-size: 13px; font-weight: 600; margin-bottom: 2px; }
+  .funnel-desc { font-size: 12px; color: var(--muted); }
+  .funnel-metric { font-family: 'JetBrains Mono', monospace; font-size: 11px; white-space: nowrap; }
+
+  /* MODULE ARCH */
+  .arch-grid { display: grid; grid-template-columns: 1fr; gap: 2px; }
+  .arch-layer {
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 16px 20px;
+    display: flex;
+    align-items: center;
+    gap: 16px;
+  }
+  .arch-layer-label {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 9px;
+    letter-spacing: 1px;
+    text-transform: uppercase;
+    min-width: 80px;
+    color: var(--muted);
+  }
+  .arch-modules { display: flex; flex-wrap: wrap; gap: 8px; flex: 1; }
+  .arch-module {
+    background: var(--surface2);
+    border: 1px solid var(--border2);
+    border-radius: 8px;
+    padding: 6px 14px;
+    font-size: 12px;
+    font-weight: 500;
+  }
+
+  /* DARCI */
+  .darci-grid { display: grid; grid-template-columns: auto 1fr 1fr 1fr 1fr 1fr; gap: 1px; background: var(--border); border-radius: 12px; overflow: hidden; }
+  .darci-header {
+    background: var(--surface2);
+    padding: 10px 14px;
+    font-size: 10px;
+    font-weight: 600;
+    letter-spacing: 1px;
+    text-transform: uppercase;
+    color: var(--muted);
+  }
+  .darci-cell {
+    background: var(--surface);
+    padding: 12px 14px;
+    font-size: 12px;
+  }
+  .darci-row-label {
+    background: var(--surface2);
+    padding: 12px 14px;
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--text);
+  }
+  .darci-dot {
+    display: inline-block;
+    width: 8px; height: 8px;
+    border-radius: 50%;
+    margin-right: 4px;
+    vertical-align: middle;
+  }
+  .d-d { background: var(--lime); }
+  .d-a { background: var(--amber); }
+  .d-r { background: var(--blue); }
+  .d-c { background: #7C3AED; }
+  .d-i { background: var(--muted); }
+
+  /* TRANSFER PRICING */
+  .tp-row {
+    display: flex;
+    align-items: center;
+    padding: 12px 0;
+    border-bottom: 1px solid var(--border);
+    gap: 12px;
+  }
+  .tp-from, .tp-to { flex: 1; font-size: 12px; }
+  .tp-arrow { color: var(--lime); font-size: 18px; }
+  .tp-method { flex: 1.5; font-size: 11px; color: var(--muted); }
+  .tp-purpose { flex: 1.5; font-size: 11px; color: var(--muted2); }
+
+  /* DESIGN SYSTEM */
+  .ds-color-row { display: flex; gap: 8px; flex-wrap: wrap; margin: 16px 0; }
+  .ds-color {
+    border-radius: 10px;
+    overflow: hidden;
+    width: 100px;
+    border: 1px solid var(--border);
+  }
+  .ds-swatch { height: 60px; }
+  .ds-color-label { padding: 8px; font-family: 'JetBrains Mono', monospace; font-size: 9px; color: var(--muted); background: var(--surface2); }
+
+  .ds-type-sample { margin: 12px 0; padding: 16px; background: var(--surface2); border-radius: 8px; }
+
+  /* CEO DIRECTIVE */
+  .directive {
+    background: linear-gradient(135deg, rgba(202,255,185,0.05), rgba(26,107,90,0.05));
+    border: 1px solid rgba(202,255,185,0.15);
+    border-radius: 16px;
+    padding: 32px;
+    margin: 32px 0;
+    position: relative;
+    overflow: hidden;
+  }
+
+  .directive::before {
+    content: '"';
+    position: absolute;
+    top: -20px; left: 20px;
+    font-family: 'Playfair Display', serif;
+    font-size: 160px;
+    color: rgba(26,107,90,0.07);
+    line-height: 1;
+    pointer-events: none;
+  }
+
+  .directive p {
+    font-family: 'Playfair Display', serif;
+    font-size: 18px;
+    line-height: 1.6;
+    color: var(--text);
+    position: relative;
+  }
+
+  .directive .signature {
+    margin-top: 16px;
+    font-size: 12px;
+    color: var(--lime);
+    font-family: 'JetBrains Mono', monospace;
+    position: relative;
+  }
+
+  /* NORTH STAR */
+  .north-star {
+    text-align: center;
+    padding: 48px;
+    background: radial-gradient(ellipse at center, rgba(202,255,185,0.06) 0%, transparent 70%);
+    border: 1px solid rgba(202,255,185,0.15);
+    border-radius: 20px;
+    margin: 32px 0;
+    position: relative;
+  }
+
+  .north-star-label {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 10px;
+    color: var(--lime);
+    letter-spacing: 2px;
+    text-transform: uppercase;
+    margin-bottom: 16px;
+  }
+
+  .north-star-number {
+    font-family: 'Playfair Display', serif;
+    font-size: clamp(48px, 8vw, 96px);
+    font-weight: 900;
+    color: var(--lime);
+    line-height: 1;
+    margin-bottom: 8px;
+    letter-spacing: -3px;
+  }
+
+  .north-star-unit {
+    font-size: 16px;
+    color: var(--muted);
+    margin-bottom: 24px;
+  }
+
+  .north-star-sub {
+    font-size: 13px;
+    color: var(--muted2);
+    max-width: 500px;
+    margin: 0 auto;
+  }
+
+  /* FOOTER */
+  .section-footer {
+    margin-top: 80px;
+    padding-top: 32px;
+    border-top: 1px solid var(--border);
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    color: var(--muted);
+    font-size: 11px;
+    font-family: 'JetBrains Mono', monospace;
+  }
+
+  /* CODE */
+  code {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 12px;
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    padding: 2px 8px;
+    border-radius: 4px;
+    color: var(--lime);
+  }
+
+  .code-block {
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 20px 24px;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 12px;
+    color: var(--muted);
+    line-height: 1.8;
+    overflow-x: auto;
+    margin: 16px 0;
+  }
+
+  .code-block .c-key { color: var(--lime); }
+  .code-block .c-val { color: var(--teal-bright); }
+  .code-block .c-str { color: var(--amber); }
+  .code-block .c-com { color: var(--muted2); }
+
+  ul.list { color: var(--muted); font-size: 13px; padding-left: 0; list-style: none; }
+  ul.list li { padding: 4px 0 4px 20px; position: relative; }
+  ul.list li::before { content: '→'; position: absolute; left: 0; color: var(--lime); font-size: 12px; }
+
+  /* INDICATOR BARS for OKR */
+  .okr-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 20px;
+    margin-bottom: 12px;
+  }
+  .okr-objective {
+    font-size: 13px;
+    font-weight: 600;
+    margin-bottom: 12px;
+    display: flex;
+    gap: 10px;
+    align-items: flex-start;
+  }
+  .okr-obj-badge {
+    background: var(--lime-dim);
+    border: 1px solid rgba(202,255,185,0.2);
+    color: var(--lime);
+    font-size: 9px;
+    padding: 2px 8px;
+    border-radius: 4px;
+    letter-spacing: 0.5px;
+    white-space: nowrap;
+    margin-top: 2px;
+    font-family: 'JetBrains Mono', monospace;
+  }
+  .okr-kr { display: flex; align-items: center; gap: 12px; margin-bottom: 8px; }
+  .okr-kr-label { font-size: 12px; color: var(--muted); flex: 1; }
+  .okr-progress-wrap { width: 120px; height: 4px; background: var(--border2); border-radius: 2px; }
+  .okr-progress { height: 100%; background: var(--lime); border-radius: 2px; }
+  .okr-kr-val { font-family: 'JetBrains Mono', monospace; font-size: 11px; color: var(--muted); min-width: 50px; text-align: right; }
+
+</style>
+</head>
+<body>
+
+<!-- HEADER -->
+<header class="header">
+  <div class="logo">
+    <div class="logo-dot"></div>
+    ANIMA UNITY
+  </div>
+  <nav class="nav">
+    <button class="nav-btn active" onclick="showSection('overview')">Overview</button>
+    <button class="nav-btn" onclick="showSection('superapp')">Super App Framework</button>
+    <button class="nav-btn" onclick="showSection('arch')">Arsitektur Platform</button>
+    <button class="nav-btn" onclick="showSection('squads')">Squad Structure</button>
+    <button class="nav-btn" onclick="showSection('roadmap')">Roadmap</button>
+    <button class="nav-btn" onclick="showSection('revenue')">Revenue Model</button>
+    <button class="nav-btn" onclick="showSection('aarrr')">AARRR Funnel</button>
+    <button class="nav-btn" onclick="showSection('okr')">OKR</button>
+    <button class="nav-btn" onclick="showSection('design')">Design System</button>
+    <button class="nav-btn" onclick="showSection('data')">Data & Legal</button>
+  </nav>
+  <div class="header-badge">Strategic Bible v1.0 · 2026</div>
+</header>
+
+<main class="main">
+
+<!-- ═══════════════════════════════════════════ -->
+<!-- SECTION: OVERVIEW                          -->
+<!-- ═══════════════════════════════════════════ -->
+<section class="section active" id="section-overview">
+  <div class="hero">
+    <div class="hero-eyebrow">🐾 CEO Strategic Directive · April 2026</div>
+    <h1 class="hero-title">
+      Indonesia's First<br>
+      <span class="lime">Animal Welfare</span><br>
+      <span class="dim">Super App</span>
+    </h1>
+    <p class="hero-sub">
+      Bukan sekadar aplikasi pet care. Ini adalah ekosistem digital terpadu — telemedis, adopsi, donasi, marketplace, dan komunitas — dibangun di atas arsitektur super app kelas enterprise, dengan ShelterOS sebagai anchor service yang membangun jaringan B2B2C dari bawah ke atas.
+    </p>
+    <div class="hero-stats">
+      <div class="hero-stat">
+        <div class="stat-number lime">$2.3B</div>
+        <div class="stat-label">Pasar Pet Care ID 2023</div>
+        <div class="stat-sub">CAGR 9.5% / tahun</div>
+      </div>
+      <div class="hero-stat">
+        <div class="stat-number amber">67%</div>
+        <div class="stat-label">Rumah tangga ID punya hewan</div>
+        <div class="stat-sub">47% kucing · 10% anjing</div>
+      </div>
+      <div class="hero-stat">
+        <div class="stat-number teal">6</div>
+        <div class="stat-label">Vertikal layanan terintegrasi</div>
+        <div class="stat-sub">1 ekosistem · 1 identitas</div>
+      </div>
+      <div class="hero-stat">
+        <div class="stat-number blue">200M+</div>
+        <div class="stat-label">Anjing terlantar global</div>
+        <div class="stat-sub">Indonesia kontributor signifikan</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="divider"></div>
+
+  <div class="directive">
+    <p>"Anima Unity bukan perusahaan teknologi yang kebetulan peduli hewan. Kita adalah gerakan kesejahteraan hewan yang menggunakan teknologi sebagai senjata. Setiap keputusan arsitektur, setiap fitur, setiap baris kode harus bisa menjawab satu pertanyaan: apakah ini menyelamatkan lebih banyak hewan?"</p>
+    <div class="signature">— Akhmad, CEO & Founder · Anima Unity Platform 2026</div>
+  </div>
+
+  <h2>Mengapa Super App, Bukan Aplikasi Tunggal?</h2>
+  <p class="section-sub">Berdasarkan framework konvergensi multi-bisnis yang telah terbukti di Gojek dan Grab, Anima Unity mengadopsi model super app karena satu alasan mendasar: fragmentasi adalah musuh utama ekosistem penyelamatan hewan.</p>
+
+  <div class="grid-2">
+    <div class="card">
+      <div class="card-label">Masalah saat ini</div>
+      <div class="card-title">Ekosistem yang Terfragmentasi</div>
+      <p>Shelter di WhatsApp. Adopsi di Instagram. Donasi via transfer manual. Konsultasi vet di klinik fisik. Komunitas di grup Facebook. Tidak ada satu titik kendali.</p>
+    </div>
+    <div class="card card-lime">
+      <div class="card-label lime">Solusi Anima Unity</div>
+      <div class="card-title">Satu Ekosistem, Satu Identitas</div>
+      <p>Satu akun. Satu profil hewan. Satu riwayat adopsi. Satu wallet donasi. Satu feed komunitas. Data lintas layanan yang menciptakan pengalaman personal yang tidak bisa direplikasi aplikasi manapun.</p>
+    </div>
+  </div>
+
+  <div class="table-wrap" style="margin-top:32px">
+    <table>
+      <thead>
+        <tr>
+          <th>Dimensi Strategis</th>
+          <th>Aplikasi Pet Care Biasa</th>
+          <th>Anima Unity Super App</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td>Model Bisnis</td>
+          <td style="color:var(--muted)">Spesialisasi satu vertikal</td>
+          <td style="color:var(--lime)">Diversifikasi ekosistem horizontal</td>
+        </tr>
+        <tr>
+          <td>Strategi Data</td>
+          <td style="color:var(--muted)">Data terbatas pada satu domain</td>
+          <td style="color:var(--lime)">Profil hewan + pemilik + shelter terintegrasi</td>
+        </tr>
+        <tr>
+          <td>Struktur Biaya</td>
+          <td style="color:var(--muted)">Infrastruktur terpisah per layanan</td>
+          <td style="color:var(--lime)">Shared infra · Internal Transfer Pricing</td>
+        </tr>
+        <tr>
+          <td>Keterlibatan User</td>
+          <td style="color:var(--muted)">Transaksional dan sporadis</td>
+          <td style="color:var(--lime)">Gaya hidup berkelanjutan (daily engagement)</td>
+        </tr>
+        <tr>
+          <td>Akuisisi Layanan Baru</td>
+          <td style="color:var(--muted)">CAC penuh setiap produk baru</td>
+          <td style="color:var(--lime)">Cross-sell ke existing user base (CAC ≈ 0)</td>
+        </tr>
+        <tr>
+          <td>Risiko Bisnis</td>
+          <td style="color:var(--muted)">Bergantung pada satu pasar</td>
+          <td style="color:var(--lime)">Mitigasi melalui portofolio 6 vertikal</td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+
+  <div class="divider"></div>
+
+  <div class="north-star">
+    <div class="north-star-label">⭐ North Star Metric — Anima Unity Platform</div>
+    <div class="north-star-number">HAD</div>
+    <div class="north-star-unit">Hewan Aktif Dibantu per bulan</div>
+    <div class="north-star-sub">Composite score: adopsi berhasil + konsultasi vet selesai + laporan hewan terlantar tertangani + donasi tersalurkan. Satu angka yang menentukan kesuksesan seluruh platform. Semua OKR department bermuara ke sini.</div>
+  </div>
+
+  <div class="section-footer">
+    <span>ANIMA UNITY PLATFORM · Strategic Bible v1.0 · Confidential</span>
+    <span>April 2026</span>
+  </div>
+</section>
+
+<!-- ═══════════════════════════════════════════ -->
+<!-- SECTION: SUPER APP FRAMEWORK               -->
+<!-- ═══════════════════════════════════════════ -->
+<section class="section" id="section-superapp">
+  <div class="section-eyebrow">Framework Strategis</div>
+  <h1 class="section-title">Konvergensi <span>Multi-Bisnis</span></h1>
+  <p class="section-sub">Implementasi langsung dari arsitektur super app ke dalam ekosistem Anima Unity — mengadopsi pembelajaran dari Gojek (DARCI, Asphalt Design System) dan Grab (ekspansi horizontal) yang disesuaikan dengan konteks animal welfare Indonesia.</p>
+
+  <h2>Anchor Service: ShelterOS sebagai Trojan Horse</h2>
+  <p style="color:var(--muted);font-size:13px;margin-bottom:24px">Dalam super app, layanan dengan frekuensi tinggi berfungsi sebagai "jangkar" yang membangun basis pengguna harian. Untuk Anima Unity, ShelterOS adalah anchor service-nya — gratis selamanya untuk shelter, membangun jaringan B2B yang kemudian membuka pintu ke seluruh ekosistem B2C.</p>
+
+  <div class="grid-3">
+    <div class="card card-lime">
+      <div class="card-label lime">Anchor Service</div>
+      <div class="card-title">🏠 ShelterOS</div>
+      <p>Manajemen laporan penyelamatan + profil hewan + galeri adopsi publik. <strong style="color:var(--lime)">Gratis selamanya.</strong> Setiap shelter onboard = jaringan hewan yang siap diadopsi + donor yang menunggu.</p>
+    </div>
+    <div class="card">
+      <div class="card-label">Layer 2 · Cross-sell</div>
+      <div class="card-title">🐾 B2C Ecosystem</div>
+      <p>Adopter yang masuk via galeri publik → register → aktifkan premium. Donor yang percaya shelter → berdonasi. Pemilik hewan → konsultasi vet.</p>
+    </div>
+    <div class="card">
+      <div class="card-label">Layer 3 · Lock-in</div>
+      <div class="card-title">♾️ Ekosistem Lengkap</div>
+      <p>Setelah user memiliki riwayat adopsi, konsultasi, dan donasi di satu platform — switching cost terlalu tinggi. Ini adalah convenience lock-in yang ethis.</p>
+    </div>
+  </div>
+
+  <div class="highlight">
+    <p><strong>CAC Efficiency Principle:</strong> Biaya akuisisi pelanggan untuk vertikal baru (marketplace, donasi, komunitas) mendekati nol karena platform sudah memiliki akses langsung ke pengguna shelter yang terverifikasi. Ini adalah keunggulan kompetitif yang tidak bisa dibeli oleh kompetitor yang memulai dari satu vertikal.</p>
+  </div>
+
+  <h2>6 Vertikal sebagai Mini-Programs</h2>
+  <p style="color:var(--muted);font-size:13px;margin-bottom:24px">Setiap vertikal dibangun sebagai modul independen — dapat dirilis, di-update, dan di-rollback tanpa mengganggu stabilitas platform inti. Prinsip isolasi ini dipinjam langsung dari arsitektur mini-program WeChat dan Gojek.</p>
+
+  <div class="grid-2">
+    <div class="card">
+      <div style="display:flex;gap:12px;align-items:flex-start;margin-bottom:12px">
+        <span style="font-size:28px">🏠</span>
+        <div>
+          <div class="card-label lime">MODUL 01 · ANCHOR</div>
+          <div class="card-title">ShelterOS</div>
+        </div>
+      </div>
+      <p>Manajemen shelter, profil hewan, laporan penyelamatan, galeri adopsi publik. Target: B2B gratis. Anchor seluruh ekosistem.</p>
+      <div style="margin-top:12px;display:flex;gap:6px">
+        <span class="badge badge-ok">Fase 3 Priority</span>
+        <span class="badge badge-done">MVP Core</span>
+      </div>
+    </div>
+    <div class="card">
+      <div style="display:flex;gap:12px;align-items:flex-start;margin-bottom:12px">
+        <span style="font-size:28px">🩺</span>
+        <div>
+          <div class="card-label teal">MODUL 02</div>
+          <div class="card-title">Telemedis Vet</div>
+        </div>
+      </div>
+      <p>Konsultasi dokter hewan 24/7. Booking via platform, session via Socket.io. Revenue share 70/30 (vet/platform). Verifikasi PDHI.</p>
+      <div style="margin-top:12px;display:flex;gap:6px">
+        <span class="badge badge-tinggi">Bulan 3+</span>
+        <span class="badge badge-sedang">Revenue Generator</span>
+      </div>
+    </div>
+    <div class="card">
+      <div style="display:flex;gap:12px;align-items:flex-start;margin-bottom:12px">
+        <span style="font-size:28px">💸</span>
+        <div>
+          <div class="card-label amber">MODUL 03</div>
+          <div class="card-title">Donasi Transparan</div>
+        </div>
+      </div>
+      <p>Kampanye donasi per shelter/hewan. Real-time traceability dana. Post-Yayasan: izin Kemensos. Pre-Yayasan: feature tunda, UI siap.</p>
+      <div style="margin-top:12px;display:flex;gap:6px">
+        <span class="badge badge-kritis">Post-Yayasan</span>
+        <span class="badge badge-sedang">High Trust</span>
+      </div>
+    </div>
+    <div class="card">
+      <div style="display:flex;gap:12px;align-items:flex-start;margin-bottom:12px">
+        <span style="font-size:28px">🛒</span>
+        <div>
+          <div class="card-label blue">MODUL 04</div>
+          <div class="card-title">Marketplace</div>
+        </div>
+      </div>
+      <p>Produk hewan berkualitas terverifikasi. Komisi 5-10% per transaksi. Kurator ketat: tidak ada produk yang tidak mendukung kesejahteraan hewan.</p>
+      <div style="margin-top:12px;display:flex;gap:6px">
+        <span class="badge badge-tinggi">Bulan 3+</span>
+        <span class="badge badge-ok">Cross-sell Ready</span>
+      </div>
+    </div>
+    <div class="card">
+      <div style="display:flex;gap:12px;align-items:flex-start;margin-bottom:12px">
+        <span style="font-size:28px">🤝</span>
+        <div>
+          <div class="card-label" style="color:#7C3AED">MODUL 05</div>
+          <div class="card-title">Portal Adopsi</div>
+        </div>
+      </div>
+      <p>Proses adopsi end-to-end: cari hewan → apply → verifikasi → follow-up pasca adopsi. Terintegrasi langsung dengan ShelterOS.</p>
+      <div style="margin-top:12px;display:flex;gap:6px">
+        <span class="badge badge-ok">Bundled dengan ShelterOS</span>
+      </div>
+    </div>
+    <div class="card">
+      <div style="display:flex;gap:12px;align-items:flex-start;margin-bottom:12px">
+        <span style="font-size:28px">🌱</span>
+        <div>
+          <div class="card-label red">MODUL 06</div>
+          <div class="card-title">Komunitas & Edukasi</div>
+        </div>
+      </div>
+      <p>Forum, konten edukasi, event komunitas, advokasi kebijakan. Engagement layer yang menjaga retention dan menciptakan Ambassador program.</p>
+      <div style="margin-top:12px;display:flex;gap:6px">
+        <span class="badge badge-sedang">Fase 4+</span>
+        <span class="badge badge-ok">Retention Engine</span>
+      </div>
+    </div>
+  </div>
+
+  <div class="divider"></div>
+
+  <h2>Build-Measure-Learn per Vertikal</h2>
+  <div class="table-wrap">
+    <table>
+      <thead>
+        <tr>
+          <th>Vertikal</th>
+          <th>Hipotesis Utama</th>
+          <th>Metrik Validasi</th>
+          <th>Pivot Trigger</th>
+          <th>Status</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td><strong>ShelterOS</strong></td>
+          <td style="color:var(--muted)">Shelter mau gunakan software gratis jika mudah</td>
+          <td style="color:var(--muted)">3 shelter onboard Fase 1</td>
+          <td style="color:var(--muted)">< 1 shelter setelah 8 minggu</td>
+          <td><span class="badge badge-ok">Validasi Aktif</span></td>
+        </tr>
+        <tr>
+          <td><strong>Adopsi</strong></td>
+          <td style="color:var(--muted)">Galeri publik mendorong adopsi lebih cepat</td>
+          <td style="color:var(--muted)">50 inquiry adopsi bulan ke-3</td>
+          <td style="color:var(--muted)">< 5 inquiry per bulan</td>
+          <td><span class="badge badge-tinggi">Belum Dimulai</span></td>
+        </tr>
+        <tr>
+          <td><strong>Telemedis</strong></td>
+          <td style="color:var(--muted)">Pemilik hewan mau bayar konsultasi online</td>
+          <td style="color:var(--muted)">20 sesi/bulan di bulan ke-4</td>
+          <td style="color:var(--muted)">< 5 sesi/bulan</td>
+          <td><span class="badge badge-tinggi">Belum Dimulai</span></td>
+        </tr>
+        <tr>
+          <td><strong>Marketplace</strong></td>
+          <td style="color:var(--muted)">User adopsi mau beli produk dari platform sama</td>
+          <td style="color:var(--muted)">30% adopter beli di marketplace</td>
+          <td style="color:var(--muted)">< 10% konversi</td>
+          <td><span class="badge badge-tinggi">Belum Dimulai</span></td>
+        </tr>
+        <tr>
+          <td><strong>Donasi</strong></td>
+          <td style="color:var(--muted)">Transparansi mendorong donasi berulang</td>
+          <td style="color:var(--muted)">40% donor lakukan 2+ donasi</td>
+          <td style="color:var(--muted)">< 15% repeat donation</td>
+          <td><span class="badge badge-kritis">Post-Yayasan</span></td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+
+  <div class="section-footer">
+    <span>ANIMA UNITY PLATFORM · Super App Framework</span>
+    <span>Ref: Gojek DARCI · Grab Horizontal · WeChat Mini-Program</span>
+  </div>
+</section>
+
+<!-- ═══════════════════════════════════════════ -->
+<!-- SECTION: ARSITEKTUR PLATFORM               -->
+<!-- ═══════════════════════════════════════════ -->
+<section class="section" id="section-arch">
+  <div class="section-eyebrow">Arsitektur Teknis</div>
+  <h1 class="section-title">Platform <span>Architecture</span></h1>
+  <p class="section-sub">Modular Monolith (Kotlin + Spring Boot) — bukan NestJS, bukan microservices. Feature-driven packaging per domain bisnis (ADR-024) dengan batas modul yang jelas, siap diekstraksi menjadi service terpisah jika suatu saat diperlukan. Mobile-first: satu codebase React Native (Expo) untuk Android — tanpa web client di fase ini, admin panel menyatu dalam app mobile.</p>
+
+  <div class="warning">
+    <p><strong style="color:var(--amber)">Keputusan CEO:</strong> "Works on my machine adalah bug." Docker Compose untuk environment lokal sejak hari pertama (<code>infra/docker</code>). Konfigurasi terpisah per environment — development, staging, production, test — dengan pipeline CI terpisah untuk backend Kotlin dan mobile Expo.</p>
+  </div>
+
+  <h2>Layer Architecture</h2>
+
+  <div class="arch-grid" style="gap:8px;margin-bottom:32px">
+    <div class="arch-layer" style="border-color:rgba(202,255,185,0.3);background:rgba(202,255,185,0.03)">
+      <div class="arch-layer-label" style="color:var(--lime)">PRESENTATION</div>
+      <div class="arch-modules">
+        <div class="arch-module" style="color:var(--lime);border-color:rgba(202,255,185,0.3)">React Native (Expo Router)</div>
+        <div class="arch-module" style="color:var(--lime);border-color:rgba(202,255,185,0.3)">Tab + Stack Navigation</div>
+        <div class="arch-module" style="color:var(--lime);border-color:rgba(202,255,185,0.3)">Neo-Pop Brutalism UI</div>
+        <div class="arch-module" style="color:var(--lime);border-color:rgba(202,255,185,0.3)">Zustand State Stores</div>
+      </div>
+    </div>
+    <div class="arch-layer">
+      <div class="arch-layer-label">API LAYER</div>
+      <div class="arch-modules">
+        <div class="arch-module">Spring Boot REST Controllers</div>
+        <div class="arch-module">JWT Auth Filter</div>
+        <div class="arch-module">Rate Limit Filter</div>
+        <div class="arch-module">springdoc OpenAPI + Redocly</div>
+      </div>
+    </div>
+    <div class="arch-layer" style="border-color:rgba(74,144,217,0.3);background:rgba(74,144,217,0.03)">
+      <div class="arch-layer-label" style="color:var(--blue)">BUSINESS MODULES</div>
+      <div class="arch-modules">
+        <div class="arch-module" style="color:var(--blue);border-color:rgba(74,144,217,0.3)">Auth</div>
+        <div class="arch-module" style="color:var(--blue);border-color:rgba(74,144,217,0.3)">User</div>
+        <div class="arch-module" style="color:var(--blue);border-color:rgba(74,144,217,0.3)">Shelter</div>
+        <div class="arch-module" style="color:var(--blue);border-color:rgba(74,144,217,0.3)">Supply Chain (Pet & Adoption)</div>
+        <div class="arch-module" style="color:var(--blue);border-color:rgba(74,144,217,0.3)">Donation</div>
+        <div class="arch-module" style="color:var(--blue);border-color:rgba(74,144,217,0.3)">Admin</div>
+      </div>
+    </div>
+    <div class="arch-layer">
+      <div class="arch-layer-label">PLATFORM CORE</div>
+      <div class="arch-modules">
+        <div class="arch-module">Identity & Security (JWT · MFA · OAuth2)</div>
+        <div class="arch-module">Audit Trail + Realtime WS</div>
+        <div class="arch-module">PDP Column Encryption</div>
+        <div class="arch-module">Discord Notification</div>
+      </div>
+    </div>
+    <div class="arch-layer" style="border-color:rgba(245,166,35,0.3);background:rgba(245,166,35,0.03)">
+      <div class="arch-layer-label" style="color:var(--amber)">DATA LAYER</div>
+      <div class="arch-modules">
+        <div class="arch-module" style="color:var(--amber);border-color:rgba(245,166,35,0.3)">PostgreSQL (Flyway V1–V17)</div>
+        <div class="arch-module" style="color:var(--amber);border-color:rgba(245,166,35,0.3)">Redis (Cache · Session · Rate Limit)</div>
+        <div class="arch-module" style="color:var(--amber);border-color:rgba(245,166,35,0.3)">S3-Compatible Storage (Media)</div>
+      </div>
+    </div>
+    <div class="arch-layer">
+      <div class="arch-layer-label">INFRA / DEVOPS</div>
+      <div class="arch-modules">
+        <div class="arch-module">Docker Compose (Local)</div>
+        <div class="arch-module">GH Actions — Kotlin CI</div>
+        <div class="arch-module">GH Actions — Mobile CI</div>
+        <div class="arch-module">GH Actions — Release</div>
+        <div class="arch-module">Commitlint</div>
+        <div class="arch-module">Multi-env Config (dev/staging/prod/test)</div>
+      </div>
+    </div>
+  </div>
+
+  <h2>Core Modules — Controller Map</h2>
+
+  <div class="table-wrap">
+    <table>
+      <thead>
+        <tr>
+          <th>Modul</th>
+          <th>Controller Utama</th>
+          <th>Tanggung Jawab</th>
+          <th>ADR Terkait</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td><strong>Auth</strong></td>
+          <td><code>AuthController</code> · <code>OAuth2Controller</code> · <code>MfaController</code> · <code>EmailVerificationController</code> · <code>PasswordResetController</code> · <code>RefreshTokenController</code></td>
+          <td style="color:var(--muted)">Login/register, OAuth2 social login, MFA (TOTP) + recovery, verifikasi email, reset password, refresh token rotation</td>
+          <td style="color:var(--muted)">002 · 008 · 011 · 019</td>
+        </tr>
+        <tr>
+          <td><strong>User</strong></td>
+          <td><code>ProfileController</code> · <code>SessionController</code></td>
+          <td style="color:var(--muted)">Profil pengguna, manajemen sesi konkuren, deaktivasi akun terverifikasi (password/OAuth)</td>
+          <td style="color:var(--muted)">010 · 020 · 026</td>
+        </tr>
+        <tr>
+          <td><strong>Shelter</strong></td>
+          <td><code>ShelterController</code></td>
+          <td style="color:var(--muted)">Registrasi & manajemen profil shelter</td>
+          <td style="color:var(--muted)">—</td>
+        </tr>
+        <tr>
+          <td><strong>Supply Chain</strong></td>
+          <td><code>SupplyChainController</code></td>
+          <td style="color:var(--muted)">Listing hewan (pet), pengajuan & perjanjian adopsi digital, filter anti-komersialisasi, kuota & rate limit listing</td>
+          <td style="color:var(--muted)">029 · 030 · 031</td>
+        </tr>
+        <tr>
+          <td><strong>Donation</strong></td>
+          <td><code>DonationController</code></td>
+          <td style="color:var(--muted)">Kampanye donasi & pencatatan transaksi donasi</td>
+          <td style="color:var(--muted)">—</td>
+        </tr>
+        <tr>
+          <td><strong>Admin</strong></td>
+          <td><code>AdminUserController</code> · <code>AdminModerationController</code> · <code>AuditController</code></td>
+          <td style="color:var(--muted)">Manajemen user, moderasi konten, audit log + stream realtime via WebSocket</td>
+          <td style="color:var(--muted)">009 · 021 · 027</td>
+        </tr>
+        <tr>
+          <td><strong>Platform</strong></td>
+          <td><code>HealthController</code></td>
+          <td style="color:var(--muted)">Health check & readiness probe</td>
+          <td style="color:var(--muted)">—</td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+
+  <div class="highlight">
+    <p><strong>Catatan implementasi:</strong> Skema database untuk modul <strong style="color:var(--lime)">Vet/Telemedicine, Community, Articles, dan Transactions</strong> sudah disiapkan via Flyway (V13–V16), namun feature package di kode aplikasi belum dibuat — menyusul sesuai urutan roadmap squad.</p>
+  </div>
+
+  <h2>Database Schema — Entity Relationship</h2>
+  <div class="code-block">
+    <span class="c-com">-- Identity & Security (V1, V3, V7, V10)</span><br>
+    <span class="c-key">users</span> { id, email, password_hash, name, role, profile_photo, created_at, updated_at }<br>
+    <span class="c-key">user_oauth_providers</span> { id, user_id, provider, provider_user_id }<br>
+    <span class="c-key">refresh_tokens</span> { id, user_id, token_hash, expires_at, revoked_at }<br>
+    <span class="c-key">login_attempts</span> { id, user_id, ip_address, success, attempted_at }<br>
+    <br>
+    <span class="c-com">-- Verifikasi & Recovery (V2, V4, V5)</span><br>
+    <span class="c-key">email_verification_tokens</span> { id, user_id, token, expires_at }<br>
+    <span class="c-key">password_reset_tokens</span> { id, user_id, token, expires_at }<br>
+    <span class="c-key">mfa_tokens / mfa_reset_tokens</span> { id, user_id, secret, recovery_codes }<br>
+    <br>
+    <span class="c-com">-- Audit Trail — Dual Audit Pattern (V6, V9 · Hibernate Envers)</span><br>
+    <span class="c-key">audit_logs</span> { id, actor_id, action, entity, entity_id, metadata, created_at }<br>
+    <span class="c-key">*_aud + revinfo</span> { revision history per entity }<br>
+    <br>
+    <span class="c-com">-- Shelter, Pet & Adoption (V11, V12, V17)</span><br>
+    <span class="c-key">shelters</span> { id, user_id, name, address, verified, tier, capacity }<br>
+    <span class="c-key">pets</span> { id, shelter_id, name, species, breed, age, status, photos[] }<br>
+    <span class="c-key">reports</span> { id, reporter_id, pet_id, description, status }<br>
+    <span class="c-key">adoption_requests</span> { id, user_id, pet_id, status, interview_at }<br>
+    <span class="c-key">adoption_agreements</span> { id, request_id, signed_at, document_url }<br>
+    <br>
+    <span class="c-com">-- Donation (V11)</span><br>
+    <span class="c-key">donation_campaigns</span> { id, shelter_id, title, target_amount, raised_amount }<br>
+    <span class="c-key">donations</span> { id, user_id, campaign_id, amount, payment_ref }<br>
+    <br>
+    <span class="c-com">-- Skema siap, modul aplikasi menyusul (V13–V16)</span><br>
+    <span class="c-val">articles · community · vet · transactions</span>
+  </div>
+
+  <div class="section-footer">
+    <span>ANIMA UNITY PLATFORM · Platform Architecture</span>
+    <span>Stack: Kotlin · Spring Boot · PostgreSQL · Redis · React Native (Expo) · Docker</span>
+  </div>
+</section>
+
+
+<!-- ═══════════════════════════════════════════ -->
+<!-- SECTION: SQUAD STRUCTURE                   -->
+<!-- ═══════════════════════════════════════════ -->
+<section class="section" id="section-squads">
+  <div class="section-eyebrow">Organisasi</div>
+  <h1 class="section-title">Squad <span>Structure</span></h1>
+  <p class="section-sub">Mengadopsi model lintas fungsi dari Gojek — bukan departemen silo. Setiap squad memiliki otonomi penuh atas vertikal mereka, beroperasi end-to-end dari produk hingga operasional, dengan satu North Star bersama: HAD (Hewan Aktif Dibantu).</p>
+
+  <div class="highlight">
+    <p><strong>Fase 1-2 (Minggu 1-16):</strong> Semua squad dijalankan oleh Founder + 6 AI agents Discord (Delix/Alba/Artha/Arogya/Sadhana/Akasha). <strong>Rekrut manusia pertama dimulai Bulan 10 — hanya ketika bottleneck tidak bisa diselesaikan oleh tools.</strong></p>
+  </div>
+
+  <div class="grid-2">
+    <div class="squad-card s1">
+      <div class="squad-name">Squad 01 · Platform</div>
+      <div class="squad-title">Core Infrastructure & Shared Services</div>
+      <div class="squad-members">
+        <div class="member-chip">👤 Founder (Lead)</div>
+        <div class="member-chip">🤖 Delix (Ops)</div>
+      </div>
+      <p style="font-size:12px;color:var(--muted);margin-bottom:12px">Identity/Auth, Notification System, Payment Gateway, Shared Database, CI/CD Pipeline, Security & Compliance (UU PDP)</p>
+      <div class="squad-metric">North Star Contribution: <span>Stabilitas sistem 99.9% uptime</span></div>
+    </div>
+    <div class="squad-card s2">
+      <div class="squad-name">Squad 02 · ShelterOS</div>
+      <div class="squad-title">B2B Shelter Onboarding & Management</div>
+      <div class="squad-members">
+        <div class="member-chip">👤 Founder (Lead)</div>
+        <div class="member-chip">🤖 Arogya (Vet)</div>
+      </div>
+      <p style="font-size:12px;color:var(--muted);margin-bottom:12px">Onboarding shelter, manajemen laporan, profil hewan, galeri adopsi publik, SLA monitoring, MoU template, vet partnership</p>
+      <div class="squad-metric">OKR: <span>10 shelter aktif bulan ke-6</span></div>
+    </div>
+    <div class="squad-card s3">
+      <div class="squad-name">Squad 03 · Growth</div>
+      <div class="squad-title">Acquisition, Activation & Retention</div>
+      <div class="squad-members">
+        <div class="member-chip">👤 Founder (Lead)</div>
+        <div class="member-chip">🤖 Alba (Content)</div>
+      </div>
+      <p style="font-size:12px;color:var(--muted);margin-bottom:12px">SEO, social media, influencer micro, waitlist, PR campaign, AARRR funnel optimization, referral program</p>
+      <div class="squad-metric">OKR: <span>1.000 MAU bulan ke-12</span></div>
+    </div>
+    <div class="squad-card s4">
+      <div class="squad-name">Squad 04 · Revenue</div>
+      <div class="squad-title">Marketplace, Telemedis & Monetization</div>
+      <div class="squad-members">
+        <div class="member-chip">👤 Founder (Lead)</div>
+        <div class="member-chip">🤖 Artha (Finance)</div>
+      </div>
+      <p style="font-size:12px;color:var(--muted);margin-bottom:12px">Vet onboarding, marketplace curation, payment integration, subscription model, pricing strategy, Internal Transfer Pricing</p>
+      <div class="squad-metric">OKR: <span>Rp 30 juta ARR bulan ke-12</span></div>
+    </div>
+    <div class="squad-card s5">
+      <div class="squad-name">Squad 05 · Community</div>
+      <div class="squad-title">Content, Community & Engagement</div>
+      <div class="squad-members">
+        <div class="member-chip">👤 Founder (Lead)</div>
+        <div class="member-chip">🤖 Sadhana (Comm)</div>
+      </div>
+      <p style="font-size:12px;color:var(--muted);margin-bottom:12px">Discord management, content calendar, rescue stories, edukasi hewan, Ambassador program, weekly events</p>
+      <div class="squad-metric">OKR: <span>D30 Retention > 20%</span></div>
+    </div>
+    <div class="squad-card s6">
+      <div class="squad-name">Squad 06 · Impact & Legal</div>
+      <div class="squad-title">Advocacy, Compliance & Governance</div>
+      <div class="squad-members">
+        <div class="member-chip">👤 Founder (Lead)</div>
+        <div class="member-chip">🤖 Akasha (Advocacy)</div>
+      </div>
+      <p style="font-size:12px;color:var(--muted);margin-bottom:12px">UU PDP compliance, Yayasan setup, donasi regulation, impact reporting, kebijakan advokasi, CSR partnership</p>
+      <div class="squad-metric">OKR: <span>Yayasan terbentuk bulan ke-6</span></div>
+    </div>
+  </div>
+
+  <div class="divider"></div>
+
+  <h2>DARCI Framework — Decision Matrix</h2>
+  <p style="color:var(--muted);font-size:13px;margin-bottom:20px">Diadopsi dari Gojek. Setiap keputusan penting memiliki satu <strong style="color:var(--lime)">D</strong>ecision-maker, satu pihak yang <strong style="color:var(--amber)">A</strong>ccountable, tim yang <strong style="color:var(--blue)">R</strong>esponsible, pihak yang <strong style="color:#7C3AED">C</strong>onsulted, dan pihak yang harus di-<strong style="color:var(--muted)">I</strong>nform.</p>
+
+  <div class="table-wrap">
+    <table>
+      <thead>
+        <tr>
+          <th>Keputusan</th>
+          <th><span style="color:var(--lime)">D</span> Decision</th>
+          <th><span style="color:var(--amber)">A</span> Accountable</th>
+          <th><span style="color:var(--blue)">R</span> Responsible</th>
+          <th><span style="color:#7C3AED">C</span> Consulted</th>
+          <th><span style="color:var(--muted)">I</span> Informed</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td><strong>Fitur baru masuk roadmap</strong></td>
+          <td style="color:var(--lime)">CEO/Founder</td>
+          <td style="color:var(--amber)">Squad Platform</td>
+          <td style="color:var(--blue)">Squad relevan</td>
+          <td style="color:#7C3AED">Semua squad</td>
+          <td style="color:var(--muted)">Discord community</td>
+        </tr>
+        <tr>
+          <td><strong>Onboard shelter baru</strong></td>
+          <td style="color:var(--lime)">Squad ShelterOS</td>
+          <td style="color:var(--amber)">Founder</td>
+          <td style="color:var(--blue)">Ops ShelterOS</td>
+          <td style="color:#7C3AED">Squad Legal</td>
+          <td style="color:var(--muted)">Squad Growth</td>
+        </tr>
+        <tr>
+          <td><strong>Harga vet / komisi</strong></td>
+          <td style="color:var(--lime)">CEO/Founder</td>
+          <td style="color:var(--amber)">Squad Revenue</td>
+          <td style="color:var(--blue)">Squad Revenue</td>
+          <td style="color:#7C3AED">Vet partners</td>
+          <td style="color:var(--muted)">Semua squad</td>
+        </tr>
+        <tr>
+          <td><strong>Campaign donasi launch</strong></td>
+          <td style="color:var(--lime)">CEO/Founder</td>
+          <td style="color:var(--amber)">Squad Impact</td>
+          <td style="color:var(--blue)">Squad Revenue</td>
+          <td style="color:#7C3AED">Legal · Shelter</td>
+          <td style="color:var(--muted)">Squad Growth</td>
+        </tr>
+        <tr>
+          <td><strong>Desain UI baru</strong></td>
+          <td style="color:var(--lime)">Squad Platform</td>
+          <td style="color:var(--amber)">Founder</td>
+          <td style="color:var(--blue)">Desainer</td>
+          <td style="color:#7C3AED">Squad Growth</td>
+          <td style="color:var(--muted)">Semua squad</td>
+        </tr>
+        <tr>
+          <td><strong>Pivot / major change</strong></td>
+          <td style="color:var(--lime)">CEO/Founder</td>
+          <td style="color:var(--amber)">CEO/Founder</td>
+          <td style="color:var(--blue)">Semua squad</td>
+          <td style="color:#7C3AED">Investor · Advisor</td>
+          <td style="color:var(--muted)">Community</td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+
+  <div class="section-footer">
+    <span>ANIMA UNITY PLATFORM · Squad Structure</span>
+    <span>Model: Gojek Squad · DARCI Framework · 6 AI Agents (Delix/Alba/Artha/Arogya/Sadhana/Akasha)</span>
+  </div>
+</section>
+
+<!-- ═══════════════════════════════════════════ -->
+<!-- SECTION: ROADMAP                           -->
+<!-- ═══════════════════════════════════════════ -->
+<section class="section" id="section-roadmap">
+  <div class="section-eyebrow">Product Roadmap</div>
+  <h1 class="section-title">5 Fase, <span>48+ Minggu</span></h1>
+  <p class="section-sub">Ship smart, not just fast. Setiap fase berakhir dengan validated learning, bukan hanya deliverable teknis. Klik setiap fase untuk melihat detail sprint.</p>
+
+  <div class="phase-block open" id="phase1">
+    <div class="phase-header" onclick="togglePhase('phase1')">
+      <div class="phase-num">FASE 1 · Minggu 1–8</div>
+      <div class="phase-title">Ideation & Validation</div>
+      <div class="phase-time">8 minggu · 15–20 jam/minggu</div>
+      <div class="phase-toggle">▼</div>
+    </div>
+    <div class="phase-body">
+      <div class="grid-2" style="margin-bottom:20px">
+        <div><p style="font-size:13px;color:var(--muted)"><strong style="color:var(--text)">Tujuan:</strong> Validasi asumsi paling berisiko sebelum satu baris kode ditulis. Output bukan fitur — output adalah kepastian.</p></div>
+        <div>
+          <p style="font-size:11px;color:var(--muted);margin-bottom:8px">SUCCESS METRICS</p>
+          <p style="font-size:12px;color:var(--lime)">✓ >80% respons positif dari 20 wawancara shelter</p>
+          <p style="font-size:12px;color:var(--lime)">✓ 2–3 shelter komitmen beta di Jabodetabek</p>
+          <p style="font-size:12px;color:var(--lime)">✓ 1 BMC final tervalidasi</p>
+        </div>
+      </div>
+      <ul class="task-list">
+        <li class="task-item"><div class="task-check"></div><span>Problem Statement Final — wawancara 20 stakeholder (shelter, vet, relawan, adopter)</span></li>
+        <li class="task-item"><div class="task-check"></div><span>Laporan Analisis Kompetitif — peta kompetitor: Fawna, Wagginton, Bubu+, PawFriends</span></li>
+        <li class="task-item"><div class="task-check"></div><span>Business Model Canvas (BMC) Tervalidasi</span></li>
+        <li class="task-item"><div class="task-check"></div><span>Figma prototype ShelterOS (low-fi)</span></li>
+        <li class="task-item"><div class="task-check"></div><span>Domain + repo GitHub setup + CI/CD pipeline awal</span></li>
+        <li class="task-item"><div class="task-check"></div><span>MoU template shelter + Privacy Policy draft</span></li>
+        <li class="task-item"><div class="task-check"></div><span>Waitlist landing page live (target: 200 email)</span></li>
+        <li class="task-item"><div class="task-check"></div><span>Discord community seed (target: 50 member awal)</span></li>
+      </ul>
+    </div>
+  </div>
+
+  <div class="phase-block" id="phase2">
+    <div class="phase-header" onclick="togglePhase('phase2')">
+      <div class="phase-num">FASE 2 · Minggu 9–16</div>
+      <div class="phase-title">Design & Architecture</div>
+      <div class="phase-time">8 minggu · 15–20 jam/minggu</div>
+      <div class="phase-toggle">▼</div>
+    </div>
+    <div class="phase-body">
+      <ul class="task-list">
+        <li class="task-item"><div class="task-check"></div><span>ERD database lengkap — semua entity, relasi, constraint</span></li>
+        <li class="task-item"><div class="task-check"></div><span>OpenAPI spec seluruh endpoint — versi final yang tidak bisa diubah sembarangan</span></li>
+        <li class="task-item"><div class="task-check"></div><span>"Paw Design System" — token warna, tipografi, komponen dasar (lihat tab Design System)</span></li>
+        <li class="task-item"><div class="task-check"></div><span>ShelterOS wireframe → high-fidelity Figma</span></li>
+        <li class="task-item"><div class="task-check"></div><span>Security threat model — UU PDP No.27/2022 compliance checklist</span></li>
+        <li class="task-item"><div class="task-check"></div><span>Docker multi-stage setup — dev + staging + production environment</span></li>
+        <li class="task-item"><div class="task-check"></div><span>Konsultasi Notaris — mulai proses pendirian Yayasan</span></li>
+        <li class="task-item"><div class="task-check"></div><span>Social media presence: 500 followers Instagram, konten edukasi rutin</span></li>
+      </ul>
+    </div>
+  </div>
+
+  <div class="phase-block" id="phase3">
+    <div class="phase-header" onclick="togglePhase('phase3')">
+      <div class="phase-num">FASE 3 · Minggu 17–40</div>
+      <div class="phase-title">Development — Ship Smart</div>
+      <div class="phase-time">24 minggu · Sprint 2 minggu</div>
+      <div class="phase-toggle">▼</div>
+    </div>
+    <div class="phase-body">
+      <div class="grid-2" style="margin-bottom:20px">
+        <div><p style="font-size:13px;color:var(--muted)"><strong style="color:var(--text)">Prinsip:</strong> Fase terpanjang. Ship dalam urutan nilai bisnis, bukan urutan teknis. ShelterOS terlebih dahulu karena ia adalah anchor service yang membuka seluruh ekosistem.</p></div>
+        <div style="background:var(--surface2);border-radius:8px;padding:16px">
+          <p style="font-size:11px;color:var(--amber);margin-bottom:8px">⚡ REKRUT PERTAMA: BULAN 10</p>
+          <p style="font-size:12px;color:var(--muted)">Hanya jika bottleneck nyata tidak bisa diselesaikan tools. Prioritas: Designer (UI/UX) atau Backend Dev #2.</p>
+        </div>
+      </div>
+      <ul class="task-list">
+        <li class="task-item"><div class="task-check"></div><span><strong>Sprint 1–2:</strong> ShelterOS backend — manajemen laporan + profil hewan + auth shelter</span></li>
+        <li class="task-item"><div class="task-check"></div><span><strong>Sprint 3–4:</strong> Galeri adopsi publik + API publik (GET /animals)</span></li>
+        <li class="task-item"><div class="task-check"></div><span><strong>Sprint 5–6:</strong> Telemedicine booking + Socket.io session + vet dashboard</span></li>
+        <li class="task-item"><div class="task-check"></div><span><strong>Sprint 7–8:</strong> Marketplace MVP — listing, order, payment gateway (Xendit)</span></li>
+        <li class="task-item"><div class="task-check"></div><span><strong>Sprint 9–10:</strong> Mobile app React Native — core screens</span></li>
+        <li class="task-item"><div class="task-check"></div><span><strong>Sprint 11–12:</strong> Donasi UI (tanpa fitur aktif, menunggu Yayasan) + Admin dashboard</span></li>
+        <li class="task-item"><div class="task-check"></div><span><strong>Sprint 1–12:</strong> QA otomatis — Jest unit test + E2E test tiap sprint</span></li>
+        <li class="task-item"><div class="task-check"></div><span><strong>Ongoing:</strong> Sentry error tracking + GitHub Actions CI/CD setiap push</span></li>
+      </ul>
+    </div>
+  </div>
+
+  <div class="phase-block" id="phase4">
+    <div class="phase-header" onclick="togglePhase('phase4')">
+      <div class="phase-num">FASE 4 · Minggu 41–48</div>
+      <div class="phase-title">Launch — Jabodetabek Soft Launch</div>
+      <div class="phase-time">8 minggu · Full deployment</div>
+      <div class="phase-toggle">▼</div>
+    </div>
+    <div class="phase-body">
+      <ul class="task-list">
+        <li class="task-item"><div class="task-check"></div><span>Beta test tertutup dengan 3–5 shelter partner Jabodetabek</span></li>
+        <li class="task-item"><div class="task-check"></div><span>Soft launch publik — invite-only via waitlist</span></li>
+        <li class="task-item"><div class="task-check"></div><span>Monitoring full stack: Sentry + Grafana + uptime alerts</span></li>
+        <li class="task-item"><div class="task-check"></div><span>PR campaign: press release ke media pet care Indonesia</span></li>
+        <li class="task-item"><div class="task-check"></div><span>Influencer micro-campaign (3 creator, 10K–100K followers)</span></li>
+        <li class="task-item"><div class="task-check"></div><span>Pre-seed investor pitch — target USD 50K–100K</span></li>
+        <li class="task-item"><div class="task-check"></div><span>Donasi aktif (jika Yayasan sudah terbentuk)</span></li>
+        <li class="task-item"><div class="task-check"></div><span>App Store + Play Store submission</span></li>
+      </ul>
+    </div>
+  </div>
+
+  <div class="phase-block" id="phase5">
+    <div class="phase-header" onclick="togglePhase('phase5')">
+      <div class="phase-num">FASE 5 · Bulan 13+</div>
+      <div class="phase-title">Post-Launch Scale — Ekspansi Nasional</div>
+      <div class="phase-time">Ongoing · Target ARR Rp 650 juta tahun ke-2</div>
+      <div class="phase-toggle">▼</div>
+    </div>
+    <div class="phase-body">
+      <ul class="task-list">
+        <li class="task-item"><div class="task-check"></div><span>Ekspansi kota: Surabaya → Bandung → Medan (urutan berdasarkan shelter density)</span></li>
+        <li class="task-item"><div class="task-check"></div><span>Enterprise ShelterOS — fitur premium untuk shelter besar (multi-branch, laporan lanjutan)</span></li>
+        <li class="task-item"><div class="task-check"></div><span>API publik untuk integrasi klinik vet eksternal</span></li>
+        <li class="task-item"><div class="task-check"></div><span>Seed funding raise: USD 300K–500K</span></li>
+        <li class="task-item"><div class="task-check"></div><span>Rekrut tim inti: Growth Lead, Backend Dev #2, Designer full-time</span></li>
+        <li class="task-item"><div class="task-check"></div><span>AI-powered: rekomendasi adopsi, triage telemedicine, prediksi donasi</span></li>
+        <li class="task-item"><div class="task-check"></div><span>State of Animal Welfare in Indonesia — laporan tahunan publik</span></li>
+      </ul>
+    </div>
+  </div>
+
+  <div class="section-footer">
+    <span>ANIMA UNITY PLATFORM · Product Roadmap 2026–2028</span>
+    <span>Total: 48+ minggu · 15-20 jam/minggu · Solo → Tim Inti</span>
+  </div>
+</section>
+
+<!-- ═══════════════════════════════════════════ -->
+<!-- SECTION: REVENUE MODEL                     -->
+<!-- ═══════════════════════════════════════════ -->
+<section class="section" id="section-revenue">
+  <div class="section-eyebrow">Model Keuangan</div>
+  <h1 class="section-title">Revenue <span>Architecture</span></h1>
+  <p class="section-sub">6 stream pendapatan yang saling memperkuat. Tidak ada satu titik kegagalan finansial. Dirancang dengan Internal Transfer Pricing untuk transparansi biaya antar modul — mengikuti best practice super app enterprise.</p>
+
+  <div class="grid-4">
+    <div class="card">
+      <div class="stat-number lime" style="font-size:24px">5–10%</div>
+      <div class="stat-label">Komisi Marketplace</div>
+      <div class="stat-sub">Mulai Bulan 3</div>
+    </div>
+    <div class="card">
+      <div class="stat-number amber" style="font-size:24px">30%</div>
+      <div class="stat-label">Fee Telemedicine</div>
+      <div class="stat-sub">Revenue share per sesi</div>
+    </div>
+    <div class="card">
+      <div class="stat-number teal" style="font-size:24px">Rp 29K</div>
+      <div class="stat-label">Premium Subscription</div>
+      <div class="stat-sub">/bulan · Mulai Bulan 6</div>
+    </div>
+    <div class="card">
+      <div class="stat-number blue" style="font-size:24px">3–5%</div>
+      <div class="stat-label">Fee Donasi Operasional</div>
+      <div class="stat-sub">Post-Yayasan saja</div>
+    </div>
+  </div>
+
+  <h2>Proyeksi Revenue — Tahun Pertama</h2>
+
+  <div style="margin:24px 0">
+    <div class="revenue-item">
+      <div class="revenue-label">Komisi Marketplace</div>
+      <div class="revenue-bar-wrap"><div class="revenue-bar" style="width:65%"></div></div>
+      <div class="revenue-val">Rp 200 jt/thn</div>
+    </div>
+    <div class="revenue-item">
+      <div class="revenue-label">Fee Telemedicine</div>
+      <div class="revenue-bar-wrap"><div class="revenue-bar" style="width:50%;background:var(--teal-bright)"></div></div>
+      <div class="revenue-val" style="color:var(--teal-bright)">Rp 120 jt/thn</div>
+    </div>
+    <div class="revenue-item">
+      <div class="revenue-label">Premium Subscription</div>
+      <div class="revenue-bar-wrap"><div class="revenue-bar" style="width:45%;background:var(--amber)"></div></div>
+      <div class="revenue-val" style="color:var(--amber)">Rp 150 jt/thn</div>
+    </div>
+    <div class="revenue-item">
+      <div class="revenue-label">Iklan Mitra Resmi</div>
+      <div class="revenue-bar-wrap"><div class="revenue-bar" style="width:35%;background:var(--blue)"></div></div>
+      <div class="revenue-val" style="color:var(--blue)">Rp 100 jt/thn</div>
+    </div>
+    <div class="revenue-item">
+      <div class="revenue-label">Sponsorship & CSR</div>
+      <div class="revenue-bar-wrap"><div class="revenue-bar" style="width:28%;background:#7C3AED"></div></div>
+      <div class="revenue-val" style="color:#7C3AED">Rp 80 jt/thn</div>
+    </div>
+    <div class="revenue-item">
+      <div class="revenue-label">Fee Donasi (post-Yayasan)</div>
+      <div class="revenue-bar-wrap"><div class="revenue-bar" style="width:20%;background:var(--red)"></div></div>
+      <div class="revenue-val" style="color:var(--red)">Rp 30 jt/thn</div>
+    </div>
+  </div>
+
+  <div class="card card-lime" style="margin-top:12px">
+    <div style="display:flex;justify-content:space-between;align-items:center">
+      <div>
+        <div class="card-label lime">Total Target ARR Tahun 2</div>
+        <div class="stat-number lime" style="font-size:42px">Rp 650 jt</div>
+        <div class="stat-sub">~USD 40K ARR · Seed-fundable milestone</div>
+      </div>
+      <div style="text-align:right">
+        <div style="font-size:11px;color:var(--muted);margin-bottom:4px">RUNWAY</div>
+        <div style="font-size:24px;font-family:'Playfair Display',serif;font-weight:700;color:var(--amber)">18+ bulan</div>
+        <div style="font-size:11px;color:var(--muted)">Post-seed funding</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="divider"></div>
+
+  <h2>Internal Transfer Pricing</h2>
+  <p style="color:var(--muted);font-size:13px;margin-bottom:20px">Setiap modul beroperasi seperti profit center mandiri. Biaya infrastruktur, engineering, dan support dialokasikan secara transparan antar unit — memastikan keputusan manajerial tidak terdistorsi oleh subsidi silang tersembunyi.</p>
+
+  <div class="table-wrap">
+    <table>
+      <thead>
+        <tr>
+          <th>Komponen Biaya</th>
+          <th>Metode Alokasi</th>
+          <th>Tujuan Finansial</th>
+          <th>Review</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td><strong>Infrastruktur Cloud</strong></td>
+          <td style="color:var(--muted)">Berdasarkan konsumsi API/bandwidth per modul</td>
+          <td style="color:var(--muted)">Transparansi biaya operasional per vertikal</td>
+          <td><span class="badge badge-ok">Bulanan</span></td>
+        </tr>
+        <tr>
+          <td><strong>Engineering Core</strong></td>
+          <td style="color:var(--muted)">Dibagi rata ke 5 modul bisnis pengguna</td>
+          <td style="color:var(--muted)">Efisiensi R&D shared infrastructure</td>
+          <td><span class="badge badge-sedang">Kuartalan</span></td>
+        </tr>
+        <tr>
+          <td><strong>CAC (Akuisisi)</strong></td>
+          <td style="color:var(--muted)">Diatribusikan ke layanan konversi pertama</td>
+          <td style="color:var(--muted)">Optimalisasi marketing spend per vertikal</td>
+          <td><span class="badge badge-ok">Bulanan</span></td>
+        </tr>
+        <tr>
+          <td><strong>Keamanan & Compliance</strong></td>
+          <td style="color:var(--muted)">Alokasi tetap per unit bisnis</td>
+          <td style="color:var(--muted)">Mitigasi risiko UU PDP & regulasi donasi</td>
+          <td><span class="badge badge-tinggi">Tahunan</span></td>
+        </tr>
+        <tr>
+          <td><strong>Support & Ops</strong></td>
+          <td style="color:var(--muted)">Berdasarkan volume tiket per modul</td>
+          <td style="color:var(--muted)">Insentif modul untuk reduce support cost</td>
+          <td><span class="badge badge-ok">Bulanan</span></td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+
+  <div class="section-footer">
+    <span>ANIMA UNITY PLATFORM · Revenue Model & Financial Architecture</span>
+    <span>Target: Rp 650 jt ARR Tahun 2 · Seed USD 300K–500K</span>
+  </div>
+</section>
+
+<!-- ═══════════════════════════════════════════ -->
+<!-- SECTION: AARRR FUNNEL                      -->
+<!-- ═══════════════════════════════════════════ -->
+<section class="section" id="section-aarrr">
+  <div class="section-eyebrow">Growth Framework</div>
+  <h1 class="section-title">AARRR <span>Funnel</span></h1>
+  <p class="section-sub">Retention Loop Anima Unity — setiap tahap dirancang untuk mendorong pengguna lebih dalam ke ekosistem, bukan sekadar mencapai transaksi tunggal.</p>
+
+  <div class="funnel">
+    <div class="funnel-step" style="background:rgba(202,255,185,0.06);border:1px solid rgba(202,255,185,0.15)">
+      <div class="funnel-icon">📢</div>
+      <div class="funnel-content">
+        <div class="funnel-name" style="color:var(--lime)">ACQUISITION — Belum kenal → Install</div>
+        <div class="funnel-desc">Viral referral, ASO, PR media, micro-influencer seeding, komunitas Facebook pecinta kucing (50+ grup), word of mouth shelter partner</div>
+      </div>
+      <div class="funnel-metric" style="color:var(--lime)">CPI · Organic vs Paid ratio</div>
+    </div>
+    <div style="text-align:center;padding:4px 0;color:var(--muted)">▼</div>
+    <div class="funnel-step" style="background:rgba(34,201,161,0.05);border:1px solid rgba(34,201,161,0.15)">
+      <div class="funnel-icon">⚡</div>
+      <div class="funnel-content">
+        <div class="funnel-name" style="color:var(--teal-bright)">ACTIVATION — Install → "Aha Moment"</div>
+        <div class="funnel-desc">"Temukan 1 hewan yang cocok dalam 2 menit onboarding." Personalisasi dari awal: pilih species, location, preferensi adopsi. Aha moment = melihat hewan pertama yang bisa diadopsi hari ini.</div>
+      </div>
+      <div class="funnel-metric" style="color:var(--teal-bright)">Onboarding completion · Time to first action</div>
+    </div>
+    <div style="text-align:center;padding:4px 0;color:var(--muted)">▼</div>
+    <div class="funnel-step" style="background:rgba(74,144,217,0.05);border:1px solid rgba(74,144,217,0.15)">
+      <div class="funnel-icon">🔄</div>
+      <div class="funnel-content">
+        <div class="funnel-name" style="color:var(--blue)">RETENTION — User balik D1, D7, D30</div>
+        <div class="funnel-desc">Streak mechanic (hari merawat hewan), push notif personalisasi ("Si Mochi sudah 2 minggu menunggu adopter"), Pet Journal reminder, weekly community highlight</div>
+      </div>
+      <div class="funnel-metric" style="color:var(--blue)">D1: >40% · D7: >20% · D30: >10%</div>
+    </div>
+    <div style="text-align:center;padding:4px 0;color:var(--muted)">▼</div>
+    <div class="funnel-step" style="background:rgba(245,166,35,0.05);border:1px solid rgba(245,166,35,0.15)">
+      <div class="funnel-icon">💰</div>
+      <div class="funnel-content">
+        <div class="funnel-name" style="color:var(--amber)">REVENUE — User bayar / generate value</div>
+        <div class="funnel-desc">Freemium → Premium setelah 3x konsultasi vet gratis. Donasi mikro: "Rp 5.000 = 1 hari makan untuk Si Comel." Marketplace: rekomendasi produk berdasarkan species hewan peliharaan.</div>
+      </div>
+      <div class="funnel-metric" style="color:var(--amber)">ARPU · Premium conversion rate</div>
+    </div>
+    <div style="text-align:center;padding:4px 0;color:var(--muted)">▼</div>
+    <div class="funnel-step" style="background:rgba(255,71,87,0.05);border:1px solid rgba(255,71,87,0.15)">
+      <div class="funnel-icon">🌟</div>
+      <div class="funnel-content">
+        <div class="funnel-name" style="color:var(--red)">REFERRAL — User aktif → invite baru</div>
+        <div class="funnel-desc">"Ajak 3 teman → 1 bulan premium gratis." Badge Animal Ambassador. Share to story: foto adopsi berhasil dengan overlay branding Anima Unity. Shelter sebagai referrer B2B.</div>
+      </div>
+      <div class="funnel-metric" style="color:var(--red)">K-factor · Referral conversion rate</div>
+    </div>
+  </div>
+
+  <div class="divider"></div>
+
+  <h2>Cross-Service Data — The Super App Advantage</h2>
+  <p style="color:var(--muted);font-size:13px;margin-bottom:20px">Data lintas layanan adalah moat terkuat Anima Unity. Tidak ada kompetitor single-vertical yang bisa mereplikasi ini.</p>
+
+  <div class="grid-3">
+    <div class="card">
+      <div class="card-label lime">Signal Adopsi</div>
+      <p style="font-size:12px;color:var(--muted)">User lihat profil kucing 5x → trigger push notif: "Si Mochi belum diadopsi. Mau kenal lebih?" → 3x lebih tinggi konversi dibanding random push.</p>
+    </div>
+    <div class="card">
+      <div class="card-label teal">Signal Marketplace</div>
+      <p style="font-size:12px;color:var(--muted)">User adopsi kucing bulan lalu → tampilkan produk makanan kucing, vaksin, grooming. CAC marketplace = 0 karena cross-sell ke existing adopter.</p>
+    </div>
+    <div class="card">
+      <div class="card-label amber">Signal Donasi</div>
+      <p style="font-size:12px;color:var(--muted)">User yang aktif di komunitas dan sudah adopsi → candidate donor terkuat. Personalisasi kampanye berdasarkan species hewan yang mereka punya.</p>
+    </div>
+  </div>
+
+  <div class="section-footer">
+    <span>ANIMA UNITY PLATFORM · AARRR Growth Framework</span>
+    <span>Target D30 Retention: >10% · K-factor: >1.2</span>
+  </div>
+</section>
+
+<!-- ═══════════════════════════════════════════ -->
+<!-- SECTION: OKR                               -->
+<!-- ═══════════════════════════════════════════ -->
+<section class="section" id="section-okr">
+  <div class="section-eyebrow">Objectives & Key Results</div>
+  <h1 class="section-title">OKR <span>Per Vertikal</span></h1>
+  <p class="section-sub">Setiap squad memiliki OKR yang otonom namun bermuara ke satu North Star: HAD (Hewan Aktif Dibantu per bulan). OKR ini di-review setiap kuartal dan disesuaikan berdasarkan validated learning.</p>
+
+  <div class="highlight">
+    <p><strong>North Star:</strong> HAD (Hewan Aktif Dibantu) = adopsi berhasil + konsultasi vet selesai + laporan hewan tertangani + (donasi tersalurkan / 100.000). Target Kuartal 4 Tahun 1: <strong>HAD = 150/bulan</strong></p>
+  </div>
+
+  <!-- Q1 OKR -->
+  <h2>Q1 2026 — Fase Validasi (Minggu 1–12)</h2>
+
+  <div class="okr-card">
+    <div class="okr-objective"><div class="okr-obj-badge">Squad ShelterOS</div>Membangun fondasi B2B yang kuat sebagai anchor ekosistem</div>
+    <div class="okr-kr">
+      <div class="okr-kr-label">KR1: 3 shelter partner aktif di Jabodetabek</div>
+      <div class="okr-progress-wrap"><div class="okr-progress" style="width:0%"></div></div>
+      <div class="okr-kr-val">0 / 3</div>
+    </div>
+    <div class="okr-kr">
+      <div class="okr-kr-label">KR2: 20 wawancara stakeholder selesai</div>
+      <div class="okr-progress-wrap"><div class="okr-progress" style="width:0%"></div></div>
+      <div class="okr-kr-val">0 / 20</div>
+    </div>
+    <div class="okr-kr">
+      <div class="okr-kr-label">KR3: BMC final divalidasi + MoU template siap</div>
+      <div class="okr-progress-wrap"><div class="okr-progress" style="width:0%"></div></div>
+      <div class="okr-kr-val">0 / 1</div>
+    </div>
+  </div>
+
+  <div class="okr-card">
+    <div class="okr-objective"><div class="okr-obj-badge">Squad Growth</div>Membangun pre-launch audience yang relevan dan terverifikasi</div>
+    <div class="okr-kr">
+      <div class="okr-kr-label">KR1: 500 email waitlist terdaftar</div>
+      <div class="okr-progress-wrap"><div class="okr-progress" style="width:0%"></div></div>
+      <div class="okr-kr-val">0 / 500</div>
+    </div>
+    <div class="okr-kr">
+      <div class="okr-kr-label">KR2: 2.000 followers Instagram</div>
+      <div class="okr-progress-wrap"><div class="okr-progress" style="width:0%"></div></div>
+      <div class="okr-kr-val">0 / 2K</div>
+    </div>
+    <div class="okr-kr">
+      <div class="okr-kr-label">KR3: 100 member Discord aktif</div>
+      <div class="okr-progress-wrap"><div class="okr-progress" style="width:0%"></div></div>
+      <div class="okr-kr-val">0 / 100</div>
+    </div>
+  </div>
+
+  <div class="okr-card">
+    <div class="okr-objective"><div class="okr-obj-badge">Squad Impact & Legal</div>Fondasi hukum dan kepatuhan yang tidak bisa dikompromikan</div>
+    <div class="okr-kr">
+      <div class="okr-kr-label">KR1: Privacy Policy + ToS published</div>
+      <div class="okr-progress-wrap"><div class="okr-progress" style="width:0%"></div></div>
+      <div class="okr-kr-val">0 / 1</div>
+    </div>
+    <div class="okr-kr">
+      <div class="okr-kr-label">KR2: Konsultasi Notaris untuk Yayasan dimulai</div>
+      <div class="okr-progress-wrap"><div class="okr-progress" style="width:0%"></div></div>
+      <div class="okr-kr-val">0 / 1</div>
+    </div>
+    <div class="okr-kr">
+      <div class="okr-kr-label">KR3: UU PDP compliance checklist 100% diaudit</div>
+      <div class="okr-progress-wrap"><div class="okr-progress" style="width:0%"></div></div>
+      <div class="okr-kr-val">0 / 1</div>
+    </div>
+  </div>
+
+  <!-- Q3-Q4 OKR -->
+  <h2>Q3–Q4 2026 — Fase Launch (Minggu 33–48)</h2>
+
+  <div class="okr-card">
+    <div class="okr-objective"><div class="okr-obj-badge">Platform Wide</div>Mencapai Product-Market Fit di Jabodetabek sebelum ekspansi</div>
+    <div class="okr-kr">
+      <div class="okr-kr-label">KR1: 1.000 MAU (Monthly Active Users)</div>
+      <div class="okr-progress-wrap"><div class="okr-progress" style="width:0%"></div></div>
+      <div class="okr-kr-val">0 / 1K</div>
+    </div>
+    <div class="okr-kr">
+      <div class="okr-kr-label">KR2: 10 shelter aktif menggunakan ShelterOS</div>
+      <div class="okr-progress-wrap"><div class="okr-progress" style="width:0%"></div></div>
+      <div class="okr-kr-val">0 / 10</div>
+    </div>
+    <div class="okr-kr">
+      <div class="okr-kr-label">KR3: 50 hewan berhasil diadopsi via platform</div>
+      <div class="okr-progress-wrap"><div class="okr-progress" style="width:0%"></div></div>
+      <div class="okr-kr-val">0 / 50</div>
+    </div>
+    <div class="okr-kr">
+      <div class="okr-kr-label">KR4: Rp 30 juta ARR dari telemedis + marketplace</div>
+      <div class="okr-progress-wrap"><div class="okr-progress" style="width:0%"></div></div>
+      <div class="okr-kr-val">Rp 0 / 30 jt</div>
+    </div>
+    <div class="okr-kr">
+      <div class="okr-kr-label">KR5: NPS Shelter ≥ 50, NPS Adopter ≥ 60</div>
+      <div class="okr-progress-wrap"><div class="okr-progress" style="width:0%"></div></div>
+      <div class="okr-kr-val">TBD</div>
+    </div>
+  </div>
+
+  <div class="section-footer">
+    <span>ANIMA UNITY PLATFORM · OKR Framework · Review Kuartalan</span>
+    <span>North Star: HAD 150/bulan di Q4 2026</span>
+  </div>
+</section>
+
+<!-- ═══════════════════════════════════════════ -->
+<!-- SECTION: DESIGN SYSTEM                     -->
+<!-- ═══════════════════════════════════════════ -->
+<section class="section" id="section-design">
+  <div class="section-eyebrow">Brand & Design</div>
+  <h1 class="section-title">Paw Design <span>System</span></h1>
+  <p class="section-sub">Diadopsi dari Asphalt Design System Gojek — satu sumber kebenaran untuk seluruh identitas visual Anima Unity. Memastikan konsistensi di 6 modul, 2 platform (mobile + web), dan semua touchpoint komunikasi.</p>
+
+  <div class="highlight">
+    <p><strong>Prinsip Inti:</strong> Warm-tech. Bukan dingin dan korporat, bukan juga naif dan playful. Anima Unity harus terasa seperti platform yang serius menyelamatkan hewan, bukan aplikasi adopsi kasual. Setiap elemen visual harus memancarkan kepercayaan dan empati secara bersamaan.</p>
+  </div>
+
+  <h2>Color Palette</h2>
+
+  <div class="ds-color-row">
+    <div class="ds-color">
+      <div class="ds-swatch" style="background:#CAFFB9"></div>
+      <div class="ds-color-label">Electric Lime<br>#CAFFB9<br>Primary Accent</div>
+    </div>
+    <div class="ds-color">
+      <div class="ds-swatch" style="background:#1A6B5A"></div>
+      <div class="ds-color-label">Deep Teal<br>#1A6B5A<br>Brand Green</div>
+    </div>
+    <div class="ds-color">
+      <div class="ds-swatch" style="background:#22C9A1"></div>
+      <div class="ds-color-label">Bright Teal<br>#22C9A1<br>Success State</div>
+    </div>
+    <div class="ds-color">
+      <div class="ds-swatch" style="background:#F5A623"></div>
+      <div class="ds-color-label">Warm Amber<br>#F5A623<br>Warning/CTA</div>
+    </div>
+    <div class="ds-color">
+      <div class="ds-swatch" style="background:#0A0A0A"></div>
+      <div class="ds-color-label">Void Black<br>#0A0A0A<br>Dark Mode BG</div>
+    </div>
+    <div class="ds-color">
+      <div class="ds-swatch" style="background:#F8F5F0"></div>
+      <div class="ds-color-label">Warm White<br>#F8F5F0<br>Light Mode BG</div>
+    </div>
+  </div>
+
+  <h2>Typography System</h2>
+
+  <div class="ds-type-sample">
+    <div style="font-family:'Playfair Display',serif;font-size:36px;font-weight:900;letter-spacing:-1px;margin-bottom:8px">Playfair Display — Heading</div>
+    <div style="font-size:11px;color:var(--muted);font-family:'JetBrains Mono',monospace">Display · H1 · H2 · Feature Text · Mission Statements</div>
+  </div>
+
+  <div class="ds-type-sample">
+    <div style="font-family:'DM Sans',sans-serif;font-size:16px;font-weight:400;margin-bottom:8px">DM Sans — Body & Interface</div>
+    <div style="font-size:11px;color:var(--muted);font-family:'JetBrains Mono',monospace">Body · Labels · Buttons · Navigation · Descriptions</div>
+  </div>
+
+  <div class="ds-type-sample">
+    <div style="font-family:'JetBrains Mono',monospace;font-size:13px;margin-bottom:8px">JetBrains Mono — Data & Technical</div>
+    <div style="font-size:11px;color:var(--muted);font-family:'JetBrains Mono',monospace">Metrics · Codes · API · Timestamps · Badges</div>
+  </div>
+
+  <h2>Component Principles</h2>
+
+  <div class="grid-3">
+    <div class="card">
+      <div class="card-label lime">Incremental Change</div>
+      <div class="card-title">No Radical Redesign</div>
+      <p>Pembelajaran dari kegagalan redesign Gojek: perubahan UI harus inkremental. Elemen familiar dipertahankan. Perubahan besar hanya via A/B test dengan grup kontrol minimum 1.000 user.</p>
+    </div>
+    <div class="card">
+      <div class="card-label teal">Consistency First</div>
+      <div class="card-title">Satu Design Token</div>
+      <p>Warna, spacing, radius, shadow — semua dari satu sumber CSS Variables. Tidak ada magic number di kode. Perubahan tema harus bisa dilakukan dalam 1 file, 5 menit.</p>
+    </div>
+    <div class="card">
+      <div class="card-label amber">Empathy-First</div>
+      <div class="card-title">Reduce Cognitive Load</div>
+      <p>Navigasi multi-layanan harus terasa mudah, bukan overwhelming. Maximum 3 tap ke aksi utama dari home screen. Onboarding maksimal 2 menit.</p>
+    </div>
+  </div>
+
+  <div class="section-footer">
+    <span>ANIMA UNITY · Paw Design System v1.0</span>
+    <span>Ref: Gojek Asphalt · Grab Design System · Linear</span>
+  </div>
+</section>
+
+<!-- ═══════════════════════════════════════════ -->
+<!-- SECTION: DATA & LEGAL                      -->
+<!-- ═══════════════════════════════════════════ -->
+<section class="section" id="section-data">
+  <div class="section-eyebrow">Tata Kelola</div>
+  <h1 class="section-title">Data, Security <span>& Legal</span></h1>
+  <p class="section-sub">Akumulasi data lintas 6 vertikal menciptakan risiko keamanan dan privasi yang signifikan. Kepatuhan UU PDP Indonesia adalah non-negotiable — bukan hanya karena hukum, tapi karena kepercayaan pengguna adalah aset terpenting platform animal welfare.</p>
+
+  <div class="warning">
+    <p><strong style="color:var(--amber)">⚠ CEO Mandate:</strong> Donasi ZERO COMMINGLING. Tidak ada satupun rupiah donasi yang boleh masuk ke rekening operasional sebelum Yayasan terbentuk dan izin Kemensos diperoleh. Pelanggaran ini bisa membunuh perusahaan sebelum launch.</p>
+  </div>
+
+  <div class="grid-2">
+    <div>
+      <h2>Legal Compliance Roadmap</h2>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Milestone</th>
+              <th>Timeline</th>
+              <th>Prioritas</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td>Privacy Policy + ToS</td>
+              <td>Minggu 2</td>
+              <td><span class="badge badge-kritis">KRITIS</span></td>
+            </tr>
+            <tr>
+              <td>UU PDP Compliance Audit</td>
+              <td>Minggu 6</td>
+              <td><span class="badge badge-kritis">KRITIS</span></td>
+            </tr>
+            <tr>
+              <td>MoU Template Shelter</td>
+              <td>Minggu 4</td>
+              <td><span class="badge badge-tinggi">TINGGI</span></td>
+            </tr>
+            <tr>
+              <td>Pendirian Yayasan</td>
+              <td>Bulan 6</td>
+              <td><span class="badge badge-tinggi">TINGGI</span></td>
+            </tr>
+            <tr>
+              <td>Izin Donasi (Kemensos)</td>
+              <td>Post-Yayasan</td>
+              <td><span class="badge badge-tinggi">TINGGI</span></td>
+            </tr>
+            <tr>
+              <td>PDHI Vet Verification SOP</td>
+              <td>Bulan 3</td>
+              <td><span class="badge badge-sedang">SEDANG</span></td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+    <div>
+      <h2>UU PDP Checklist</h2>
+      <ul class="task-list">
+        <li class="task-item"><div class="task-check"></div><span>Halaman Kebijakan Privasi & Syarat Ketentuan yang jelas</span></li>
+        <li class="task-item"><div class="task-check"></div><span>Mekanisme persetujuan eksplisit saat registrasi</span></li>
+        <li class="task-item"><div class="task-check"></div><span>Enkripsi data at-rest (database) dan in-transit (HTTPS)</span></li>
+        <li class="task-item"><div class="task-check"></div><span>Mekanisme akses/penghapusan data untuk subjek data</span></li>
+        <li class="task-item"><div class="task-check"></div><span>Tujuan pemrosesan data hewan/pelapor secara transparan</span></li>
+        <li class="task-item"><div class="task-check"></div><span>Isolasi modul — kegagalan satu tidak expose data lain</span></li>
+        <li class="task-item"><div class="task-check"></div><span>Audit log semua akses data sensitif</span></li>
+        <li class="task-item"><div class="task-check"></div><span>Penetration testing sebelum launch</span></li>
+      </ul>
+    </div>
+  </div>
+
+  <div class="divider"></div>
+
+  <h2>Security Architecture</h2>
+
+  <div class="grid-3">
+    <div class="card card-lime">
+      <div class="card-label lime">Authentication</div>
+      <div class="card-title">JWT + OAuth2</div>
+      <p>Multi-factor auth untuk shelter admin. OAuth2 (Google, Apple) untuk user biasa. Token rotation setiap 7 hari. Refresh token dengan sliding window.</p>
+    </div>
+    <div class="card">
+      <div class="card-label">Data Isolation</div>
+      <div class="card-title">Module Boundary</div>
+      <p>Setiap modul hanya bisa akses data sendiri via internal API. Tidak ada direct database cross-access. Kegagalan modul marketplace tidak boleh expose data telemedicine.</p>
+    </div>
+    <div class="card card-amber">
+      <div class="card-label amber">Donasi Safety</div>
+      <div class="card-title">Zero Commingling</div>
+      <p>Rekening terpisah: Operasional / Donasi / Investasi. Donasi diblokir secara teknis sampai Yayasan terbentuk. Laporan donasi publik setiap 30 hari.</p>
+    </div>
+  </div>
+
+  <div class="section-footer">
+    <span>ANIMA UNITY PLATFORM · Data Governance & Legal Compliance</span>
+    <span>Ref: UU PDP No.27/2022 · Regulasi Donasi Kemensos · PDHI</span>
+  </div>
+</section>
+
+</main>
+
+<script>
+function showSection(id) {
+  document.querySelectorAll('.section').forEach(s => s.classList.remove('active'));
+  document.querySelectorAll('.nav-btn').forEach(b => b.classList.remove('active'));
+  document.getElementById('section-' + id).classList.add('active');
+  event.target.classList.add('active');
+  window.scrollTo({ top: 0, behavior: 'smooth' });
+}
+
+function togglePhase(id) {
+  const block = document.getElementById(id);
+  block.classList.toggle('open');
+}
+
+// Animate revenue bars on section show
+function animateBars() {
+  document.querySelectorAll('.revenue-bar').forEach(bar => {
+    const w = bar.style.width;
+    bar.style.width = '0%';
+    setTimeout(() => { bar.style.width = w; }, 100);
+  });
+}
+
+document.querySelector('[onclick*="revenue"]').addEventListener('click', () => {
+  setTimeout(animateBars, 100);
+});
+</script>
+</body>
+</html>
