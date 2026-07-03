@@ -6,7 +6,7 @@ import { useRouter } from 'expo-router';
 import * as Haptics from 'expo-haptics';
 
 import { THEME } from '@/constants/Theme';
-import { BentoCard } from '@/components/ui';
+import { BentoCard } from '@/components/ui'; // Menggunakan Clean Card adaptif kita
 import { useThemeColor } from '@/hooks/useThemeColor';
 
 const { width: SW } = Dimensions.get('window');
@@ -17,7 +17,6 @@ interface QuickAccessItem {
   subtitle: string;
   description: string;
   icon: keyof typeof Ionicons.glyphMap;
-  // FIX: Hapus 'text' dari union type — tidak ada card yang valid pakai ini
   themeKey: 'accent' | 'info' | 'primary' | 'success' | 'secondary';
   route: string;
 }
@@ -65,7 +64,7 @@ const QUICK_ACCESS_ITEMS: QuickAccessItem[] = [
     subtitle: 'Join the forum',
     description: 'Connect with animal lovers, share stories, and get field rescue insights.',
     icon: 'chatbubbles',
-    themeKey: 'secondary', // FIX: Dari 'text' → 'secondary' (teal — semantically correct)
+    themeKey: 'secondary',
     route: '/community',
   },
   {
@@ -79,10 +78,9 @@ const QUICK_ACCESS_ITEMS: QuickAccessItem[] = [
   },
 ];
 
-// Sub-komponen Grid Item untuk mengisolasi logika Animasi Spring per Kartu
+// Sub-komponen Grid Item (React.memo)
 const GridItem = React.memo(({
   item,
-  index,
   colorMap,
   accessibleTextMap,
   subtleBgMap,
@@ -108,8 +106,8 @@ const GridItem = React.memo(({
   const handlePressIn = () => {
     Animated.spring(scaleAnim, {
       toValue: 0.96,
-      tension: THEME.animation.spring.tension,
-      friction: THEME.animation.spring.friction,
+      tension: 140, // Mengunci nilai langsung agar aman dari crash undefined
+      friction: 14,
       useNativeDriver: true,
     }).start();
   };
@@ -117,27 +115,19 @@ const GridItem = React.memo(({
   const handlePressOut = () => {
     Animated.spring(scaleAnim, {
       toValue: 1,
-      tension: THEME.animation.spring.tension,
-      friction: THEME.animation.spring.friction,
+      tension: 140,
+      friction: 14,
       useNativeDriver: true,
     }).start();
   };
 
-  const itemBrandColor    = colorMap[item.themeKey];
+  const itemBrandColor     = colorMap[item.themeKey];
   const itemAccessibleText = accessibleTextMap[item.themeKey];
-  const itemSubtleBg      = subtleBgMap[item.themeKey];
-
-  // FIX: Hapus workaround `item.id === 'community' ? paperBg : itemBrandColor`
-  // Pakai itemAccessibleText secara konsisten — token ini sudah dikalibrasi
-  // kontras WCAG AA untuk light (#0E7490) dan dark (#38BDF8) di semua card.
-  const finalIconColor = itemAccessibleText;
-
-  // [EXTENDED] Asymmetric Structural Stacking
-  const isOdd = index % 2 !== 0;
-  const rotationAngle = isOdd ? '-1.5deg' : '0deg';
+  const itemSubtleBg       = subtleBgMap[item.themeKey];
+  const finalIconColor     = itemAccessibleText;
 
   return (
-    <Animated.View style={[styles.cardWrapper, { transform: [{ scale: scaleAnim }, { rotate: rotationAngle }] }]}>
+    <Animated.View style={[styles.cardWrapper, { transform: [{ scale: scaleAnim }] }]}>
       <Pressable
         onPressIn={handlePressIn}
         onPressOut={handlePressOut}
@@ -146,19 +136,20 @@ const GridItem = React.memo(({
       >
         <BentoCard
           bg={cardBg}
-          shadowBg={borderColor}
+          borderColor={borderColor}
           radius={THEME.border.radius}
-          style={{ width: '100%', borderColor: borderColor, borderWidth: THEME.border.width, minHeight: 225 }}
+          noShadow={false} // Menggunakan soft ambient shadow premium baru
+          style={styles.cleanCardContainer}
         >
           {/* WATERMARK BACKGROUND ICON */}
           <View style={styles.bgIconWrapper}>
-            <Ionicons name={item.icon} size={115} color={itemBrandColor} style={styles.bgIcon} />
+            <Ionicons name={item.icon} size={110} color={itemBrandColor} style={styles.bgIcon} />
           </View>
 
           {/* INNER CONTENT OVERLAY */}
           <View style={styles.modContent}>
             {/* Icon Block Header */}
-            <View style={[styles.modIcon, { backgroundColor: itemSubtleBg, borderColor: borderColor }]}>
+            <View style={[styles.modIcon, { backgroundColor: itemSubtleBg, borderColor: 'transparent' }]}>
               <Ionicons name={item.icon} size={18} color={finalIconColor} />
             </View>
 
@@ -167,7 +158,7 @@ const GridItem = React.memo(({
                 {item.title}
               </Text>
 
-              {/* Subtitle Badge */}
+              {/* Subtitle Badge Kapsul Lembut */}
               <View style={[styles.subtitleBadge, { backgroundColor: itemSubtleBg }]}>
                 <Text style={[styles.modSubtitle, { color: itemAccessibleText }]} numberOfLines={1}>
                   {item.subtitle}
@@ -183,6 +174,8 @@ const GridItem = React.memo(({
       </Pressable>
     </Animated.View>
   );
+}, (prevProps, nextProps) => {
+  return prevProps.item.id === nextProps.item.id && prevProps.textColor === nextProps.textColor;
 });
 
 export function QuickAccessGrid() {
@@ -192,8 +185,9 @@ export function QuickAccessGrid() {
   const textColor   = useThemeColor({}, 'text');
   const cardBg      = useThemeColor({}, 'card');
   const borderColor = useThemeColor({}, 'border');
+  const primaryTint = useThemeColor({}, 'tint'); // Forest Green
+  const descTextColor = useThemeColor({}, 'textSecondary');
 
-  // FIX: Hapus entry 'text' dari semua maps — tidak ada card yang pakai themeKey: 'text'
   const colorMap = {
     accent:    useThemeColor({}, 'accent'),
     info:      useThemeColor({}, 'info'),
@@ -207,8 +201,6 @@ export function QuickAccessGrid() {
     info:      useThemeColor({}, 'subtleTextInfo'),
     primary:   useThemeColor({}, 'subtleTextPrimary'),
     success:   useThemeColor({}, 'subtleTextSuccess'),
-    // FIX: Pakai 'subtleTextSecondary' bukan 'textSecondary'
-    // subtleTextSecondary: light=#0E7490, dark=#38BDF8 — kontras ✅ di atas subtleBgSecondary
     secondary: useThemeColor({}, 'subtleTextSecondary'),
   };
 
@@ -220,14 +212,13 @@ export function QuickAccessGrid() {
     secondary: useThemeColor({}, 'subtleBgSecondary'),
   };
 
-  const descTextColor = useThemeColor({}, 'textSecondary');
-
   return (
     <View style={styles.container}>
-      {/* ================= SECTION HEADER ================= */}
+      {/* ================= SECTION HEADER (CLEAN MULTI-MODE) ================= */}
       <View style={styles.sectionHeader}>
-        <View style={[styles.titleStamp, { backgroundColor: useThemeColor({}, 'primary'), borderColor }]}>
-          <Text style={[styles.sectionTitle, { color: borderColor }]}>QUICK ACCESS</Text>
+        <View style={styles.titleRow}>
+          <Ionicons name="apps" size={16} color={primaryTint} style={styles.headerIcon} />
+          <Text style={[styles.sectionTitle, { color: textColor }]}>Quick Actions</Text>
         </View>
       </View>
       <Text style={[styles.sectionDesc, { color: descTextColor }]}>
@@ -260,7 +251,7 @@ export function QuickAccessGrid() {
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
-// STYLES
+// STYLES - ALIGNED FOR SOFT CLEAN MINIMALISM
 // ─────────────────────────────────────────────────────────────────────────────
 const styles = StyleSheet.create({
   container: {
@@ -271,26 +262,27 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'center',
-    marginBottom: THEME.spacing.sm,
+    marginBottom: THEME.spacing.xs,
+    paddingHorizontal: 4,
   },
-  titleStamp: {
-    paddingHorizontal: 10,
-    paddingVertical: 4,
-    borderWidth: THEME.border.width,
-    borderRadius: THEME.border.smallRadius / 2,
-    transform: [{ rotate: '-1deg' }],
+  titleRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+  },
+  headerIcon: {
+    marginRight: 6,
   },
   sectionTitle: {
     fontFamily: THEME.font.bold,
-    fontSize: 12,
-    letterSpacing: 0.8,
+    fontSize: 16,
+    letterSpacing: -0.3,
   },
   sectionDesc: {
-    fontFamily: THEME.font.mono,
-    fontSize: 11,
-    lineHeight: 16,
+    fontFamily: THEME.font.regular, // Menggunakan font rileks untuk body text yang menenangkan
+    fontSize: 13,
+    lineHeight: 18,
     marginBottom: THEME.spacing.md,
-    paddingLeft: 2,
+    paddingHorizontal: 4,
   },
   modGrid: {
     flexDirection: 'row',
@@ -301,65 +293,68 @@ const styles = StyleSheet.create({
   },
   cardWrapper: {
     width: '48.5%',
-    marginBottom: THEME.spacing.md + 4,
+    marginBottom: THEME.spacing.md,
   },
   pressableTarget: {
     width: '100%',
   },
+  cleanCardContainer: {
+    width: '100%', 
+    minHeight: 210,
+  },
   bgIconWrapper: {
     position: 'absolute',
-    right: -16,
-    bottom: -20,
-    width: 120,
-    height: 120,
+    right: -12,
+    bottom: -16,
+    width: 110,
+    height: 110,
     justifyContent: 'center',
     alignItems: 'center',
     zIndex: -1,
     overflow: 'hidden',
   },
   bgIcon: {
-    opacity: 0.08,
-    transform: [{ rotate: '-15deg' }],
+    opacity: 0.04, // Dibuat super tipis samar-samar agar premium dan clean
+    transform: [{ rotate: '-10deg' }],
   },
   modContent: {
     flex: 1,
-    padding: THEME.spacing.md - 2,
+    padding: 14,
     justifyContent: 'flex-start',
   },
   modIcon: {
-    width: 36,
-    height: 36,
+    width: 34,
+    height: 34,
     borderRadius: 10,
-    borderWidth: THEME.border.width,
     justifyContent: 'center',
     alignItems: 'center',
   },
   modTextGroup: {
-    marginTop: THEME.spacing.sm,
+    marginTop: 12,
     flex: 1,
   },
   modTitle: {
     fontFamily: THEME.font.bold,
     fontSize: 15,
-    letterSpacing: -0.3,
+    letterSpacing: -0.2,
     marginBottom: 4,
   },
   subtitleBadge: {
     alignSelf: 'flex-start',
-    paddingHorizontal: 6,
+    paddingHorizontal: 8,
     paddingVertical: 2,
-    borderRadius: 4,
+    borderRadius: 99, // Menjadi bentuk kapsul sesuai pakem baru tombol
     marginBottom: 8,
   },
   modSubtitle: {
-    fontFamily: THEME.font.monoBold,
-    fontSize: 8,
-    textTransform: 'uppercase',
-    letterSpacing: 0.5,
+    fontFamily: THEME.font.bold,
+    fontSize: 9,
+    textTransform: 'capitalize', // Mengubah kapitalisasi kaku siber menjadi ramah
+    letterSpacing: 0.1,
   },
   modDescription: {
-    fontFamily: THEME.font.mono,
-    fontSize: 10,
-    lineHeight: 14,
+    fontFamily: THEME.font.regular, // Diubah dari mono ke regular agar tidak melelahkan mata
+    fontSize: 11,
+    lineHeight: 15,
   },
 });

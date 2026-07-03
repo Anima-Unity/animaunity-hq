@@ -9,16 +9,18 @@ import {
   Platform,
   ScrollView,
   Animated,
+  Keyboard,
 } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { router } from 'expo-router';
 import * as Haptics from 'expo-haptics';
 
 import { THEME } from '@/constants/Theme';
-import BentoCard from '@/components/ui/atoms/BentoCard'; // Menggunakan Clean BentoCard adaptif kita
+import BentoCard from '@/components/ui/atoms/BentoCard'; 
 import { BrutalistInput, GlobalAlertModal } from '@/components/ui';
 import { useThemeColor } from '@/hooks/useThemeColor';
 import { useRegisterForm } from '../hooks/useRegisterForm';
+import { useAlertStore } from '@/store/useAlertStore'; // ✅ Menambahkan impor store peringatan global
 
 export default function RegisterForm() {
   const {
@@ -35,18 +37,21 @@ export default function RegisterForm() {
     handleGoogleRegister,
   } = useRegisterForm();
 
-  // Dynamic system style hooks untuk konsistensi adaptif (Light/Dark Mode)
-  const appBackground = useThemeColor({}, 'background');
-  const textColor = useThemeColor({}, 'text');
-  const textSecondary = useThemeColor({}, 'textSecondary');
-  const cardBg = useThemeColor({}, 'card');
-  const borderDefault = useThemeColor({}, 'border');
+  // ===== MASTER ADAPTIVE DESIGN TOKENS (Light/Dark Mode Aware) =====
+  const appBackground      = useThemeColor({}, 'background');
+  const textColor           = useThemeColor({}, 'text');
+  const textSecondary       = useThemeColor({}, 'textSecondary');
+  const cardBg              = useThemeColor({}, 'card');
+  const borderDefault       = useThemeColor({}, 'border');
   
-  const primaryTint = useThemeColor({}, 'tint');       // Forest Green (#1A4D33)
-  const successColor = useThemeColor({}, 'success');   // Calm Green (#2E7D5B)
-  const subtleBgSuccess = useThemeColor({}, 'subtleBgSuccess');
+  const primaryTint         = useThemeColor({}, 'tint');         // Forest Green (#1A4D33)
+  const successColor        = useThemeColor({}, 'success');      // Calm Green (#2E7D5B)
+  const subtleBgSuccess     = useThemeColor({}, 'subtleBgSuccess');
 
-  // MODIFIKASI ANIMASI: Menggunakan Skala (Scale) agar tombol membal premium & Anti-Crash
+  // Akses fungsi pemicu modal alert global dari client side
+  const showAlert = useAlertStore((state) => state.showAlert);
+
+  // Micro-interaction Animation Scale Physics (Anti-Crash)
   const registerBtnScale = useRef(new Animated.Value(1)).current;
   const googleBtnScale = useRef(new Animated.Value(1)).current;
 
@@ -57,6 +62,62 @@ export default function RegisterForm() {
       tension: 140,
       friction: 14,
     });
+  };
+
+  // ===========================================================================
+  // CLIENT-SIDE VALIDATION CORE BARRIER (Server Mirroring Checks)
+  // ===========================================================================
+  const validateAndRegister = () => {
+    Keyboard.dismiss();
+
+    // 1. Validasi Kolom Nama Lengkap
+    if (!name.trim()) {
+      Haptics.notificationAsync(Haptics.NotificationFeedbackType.Warning);
+      showAlert({
+        title: 'Name Required',
+        message: 'Please enter your full name to set up your identity node.',
+        type: 'warning'
+      });
+      return;
+    }
+
+    // 2. Validasi Format Struktur Email (Regex Check)
+    const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+    if (!email.trim() || !emailRegex.test(email)) {
+      Haptics.notificationAsync(Haptics.NotificationFeedbackType.Warning);
+      showAlert({
+        title: 'Invalid Email',
+        message: 'Please provide a valid email address so Anima can reach you.',
+        type: 'warning'
+      });
+      return;
+    }
+
+    // 3. Validasi Batas Minimum Karakter Kata Sandi (Standard Compliance Check)
+    if (!password || password.length < 8) {
+      Haptics.notificationAsync(Haptics.NotificationFeedbackType.Warning);
+      showAlert({
+        title: 'Weak Password',
+        message: 'For network security, your password must be at least 8 characters long.',
+        type: 'warning'
+      });
+      return;
+    }
+
+    // 4. Validasi Konfirmasi Validasi Persamaan Sandi
+    if (password !== passwordConfirm) {
+      Haptics.notificationAsync(Haptics.NotificationFeedbackType.Warning);
+      showAlert({
+        title: 'Passwords Mismatch',
+        message: 'The confirmation password does not match. Please verify your typing.',
+        type: 'warning'
+      });
+      return;
+    }
+
+    // Lolos Barrier: Eksekusi Handshake Registrasi ke Jaringan Server
+    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
+    handleRegister();
   };
 
   return (
@@ -79,18 +140,18 @@ export default function RegisterForm() {
                 noShadow={true}
                 style={styles.logoBox}
               >
-                <Ionicons name="paw" size={36} color={successColor} />
+                <Ionicons name="paw-outline" size={34} color={successColor} />
               </BentoCard>
             </View>
             
-            <View style={[styles.sysTag, { backgroundColor: cardBg, borderColor: borderDefault, borderWidth: THEME.border.width }]}>
+            <View style={[styles.sysTag, { backgroundColor: borderDefault + '25' }]}>
               <Text style={[styles.sysTagText, { color: successColor }]}>
-                BECOME A GUARDIAN
+                Become a Guardian
               </Text>
             </View>
           </View>
 
-          {/* ================= TITLES SECTION (RE-COPYWRITING) ================= */}
+          {/* ================= TITLES SECTION ================= */}
           <View style={styles.titleSection}>
             <Text style={[styles.headerTitle, { color: textColor }]}>Create Account</Text>
             <Text style={[styles.headerSub, { color: textSecondary }]}>
@@ -99,8 +160,8 @@ export default function RegisterForm() {
           </View>
 
           {/* ================= INTRO INFO BANNER ================= */}
-          <View style={[styles.introBanner, { backgroundColor: borderDefault + '30', borderColor: borderDefault }]}>
-            <Ionicons name="heart-circle" size={18} color={successColor} style={{ marginTop: 1 }} />
+          <View style={[styles.introBanner, { backgroundColor: borderDefault + '20', borderColor: borderDefault }]}>
+            <Ionicons name="heart-circle-outline" size={18} color={successColor} style={{ marginTop: 1 }} />
             <Text style={[styles.introText, { color: textSecondary }]}>
               By creating an account, you help build a trusted network for emergency dispatch, animal identification, and welfare management.
             </Text>
@@ -151,24 +212,21 @@ export default function RegisterForm() {
             <Pressable
               onPressIn={() => createPressAnimation(registerBtnScale, 0.96).start()}
               onPressOut={() => createPressAnimation(registerBtnScale, 1).start()}
-              onPress={() => {
-                Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
-                handleRegister();
-              }}
+              onPress={validateAndRegister} // ✅ KUNCI PERBAIKAN: Dialihkan melewati fungsi pengecekan client
               disabled={isLoading}
               style={styles.pressableContainer}
             >
               <BentoCard 
-                bg={primaryTint} // Menggunakan Forest Green sebagai identitas tombol utama aplikasi
+                bg={primaryTint} 
                 borderColor="transparent" 
-                radius={THEME.border.pillRadius} // Menggunakan kelengkungan pil bulat penuh modern
+                radius={THEME.border.pillRadius} 
                 noShadow={true}
                 style={styles.actionBtnContent}
               >
                 <Text style={styles.actionBtnText}>
                   {isLoading ? 'Creating Account...' : 'Create Account'}
                 </Text>
-                {!isLoading && <Ionicons name="arrow-forward" size={16} color="#FFFFFF" />}
+                {!isLoading && <Ionicons name="arrow-forward-outline" size={16} color="#FFFFFF" />}
               </BentoCard>
             </Pressable>
           </Animated.View>
@@ -225,47 +283,40 @@ export default function RegisterForm() {
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
-// STYLES
+// STYLES - PREMIUM SOFT MINIMALISM
 // ─────────────────────────────────────────────────────────────────────────────
 const styles = StyleSheet.create({
   container:        { flex: 1 },
-  scrollContent:    { flexGrow: 1, paddingHorizontal: 28, paddingTop: 40, paddingBottom: 40, justifyContent: 'center' },
+  scrollContent:    { flexGrow: 1, paddingHorizontal: 24, paddingTop: 32, paddingBottom: 40, justifyContent: 'center' },
   
-  // --- BRANDING SECTION ---
-  brandSection:     { alignItems: 'center', marginBottom: 24, position: 'relative' },
-  logoFrame:        { width: 72, height: 72, overflow: 'visible' },
+  brandSection:     { alignItems: 'center', marginBottom: 20, gap: 12 },
+  logoFrame:        { width: 72, height: 72 },
   logoBox:          { width: '100%', height: '100%', justifyContent: 'center', alignItems: 'center' },
-  sysTag:           { position: 'absolute', bottom: -10, paddingHorizontal: 12, paddingVertical: 3, borderRadius: 20 },
-  sysTagText:       { fontFamily: THEME.font.bold, fontSize: 8, letterSpacing: 0.5 },
+  sysTag:           { paddingHorizontal: 12, paddingVertical: 3, borderRadius: 99 },
+  sysTagText:       { fontFamily: THEME.font.bold, fontSize: 10, letterSpacing: -0.1 },
   
-  // --- TITLES ---
-  titleSection:     { marginBottom: 20, alignItems: 'center' },
-  headerTitle:      { fontFamily: THEME.font.bold, fontSize: 24, letterSpacing: -0.5, marginBottom: 6, textAlign: 'center' },
+  titleSection:     { marginBottom: 16, alignItems: 'center' },
+  headerTitle:      { fontFamily: THEME.font.bold, fontSize: 26, letterSpacing: -0.5, marginBottom: 4, textAlign: 'center' },
   headerSub:        { fontFamily: THEME.font.regular, fontSize: 13, textAlign: 'center', lineHeight: 18, paddingHorizontal: 16 },
   
-  // --- INTRO BANNER ---
-  introBanner:      { flexDirection: 'row', gap: 10, padding: 12, borderRadius: 12, borderWidth: 1, marginBottom: 24 },
-  introText:        { flex: 1, fontFamily: THEME.font.regular, fontSize: 11, lineHeight: 16 },
+  introBanner:      { flexDirection: 'row', gap: 10, padding: 12, borderRadius: 12, borderWidth: 1, marginBottom: 20 },
+  introText:        { flex: 1, fontFamily: THEME.font.regular, fontSize: 12, lineHeight: 17 },
 
-  // --- FORM FIELDS & INTERNALS ---
-  formSection:      { gap: THEME.spacing.md, marginBottom: 24 },
+  formSection:      { gap: 14, marginBottom: 20 },
   linkPressed:      { opacity: 0.5 },
   
-  // --- BUTTON GRID COMPOSITION ---
-  btnWrapper:       { width: '100%', marginBottom: 12 },
+  btnWrapper:       { width: '100%', marginBottom: 10 },
   pressableContainer: { width: '100%' },
   actionBtnContent: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', height: 48, gap: 6 },
   actionBtnText:    { fontFamily: THEME.font.bold, fontSize: 14, color: '#FFFFFF' },
   oauthRow:         { flexDirection: 'row', alignItems: 'center', justifyContent: 'center' },
   oauthBtnText:     { fontFamily: THEME.font.bold, fontSize: 13 },
   
-  // --- FLAT DIVISION ELEMENT ---
-  dividerBox:       { flexDirection: 'row', alignItems: 'center', marginTop: 8, marginBottom: 20 },
-  dividerLine:      { flex: 1, height: 1, opacity: 0.4 },
-  dividerText:      { marginHorizontal: 12, fontSize: 12, opacity: 0.6, fontFamily: THEME.font.regular },
+  dividerBox:       { flexDirection: 'row', alignItems: 'center', marginTop: 6, marginBottom: 16 },
+  dividerLine:      { flex: 1, height: 1, opacity: 0.3 },
+  dividerText:      { marginHorizontal: 12, fontSize: 12, opacity: 0.7, fontFamily: THEME.font.regular },
   
-  // --- FOOTER REDIRECT DIRECTORY ---
-  footerSection:    { alignItems: 'center', marginTop: 20, flexDirection: 'row', justifyContent: 'center', gap: 4 },
+  footerSection:    { alignItems: 'center', marginTop: 16, flexDirection: 'row', justifyContent: 'center', gap: 4 },
   footerText:       { fontFamily: THEME.font.regular, fontSize: 13 },
   toggleBtn:        { paddingVertical: 4, paddingHorizontal: 2 },
   toggleBtnText:    { fontFamily: THEME.font.bold, fontSize: 13, textDecorationLine: 'underline' }

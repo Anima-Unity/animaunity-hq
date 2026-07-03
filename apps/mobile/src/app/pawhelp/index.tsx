@@ -1,96 +1,182 @@
-import React from 'react';
-import { View, Text, StyleSheet, ScrollView, TouchableOpacity } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
+// apps/mobile/src/app/directory/paw-fund.tsx atau lokasi file PawFundScreen Anda
+import React, { useRef } from 'react';
+import { View, Text, StyleSheet, ScrollView, Animated, Pressable, ActivityIndicator } from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context'; // ✅ Diimpor dengan benar dari safe-area-context
 import { Ionicons } from '@expo/vector-icons';
 import { useRouter } from 'expo-router';
+import * as Haptics from 'expo-haptics';
 
-// IMPORT THEME ENGINE
-import { PALETTE } from '@/constants/Colors';
 import { THEME } from '@/constants/Theme';
-import { BentoCard } from '@/components/ui';
+import BentoCard from '@/components/ui/atoms/BentoCard'; // Menggunakan Clean Card adaptif kita
+import { useThemeColor } from '@/hooks/useThemeColor';
 
 interface Campaign {
   id: string;
   title: string;
-  target_amount: number;
-  current_amount: number;
-  is_active: boolean;
-  featured_image_path?: string;
+  description: string;
+  targetAmount: number;
+  currentAmount: number;
+  isActive: boolean;
+  donorCount: number;
+  daysLeft: number;
+  category: string;
 }
 
 export default function PawFundScreen() {
   const router = useRouter();
 
+  // ===== MASTER ADAPTIVE DESIGN TOKENS (Light/Dark Mode Aware) =====
+  const appBackground      = useThemeColor({}, 'background');
+  const textColor           = useThemeColor({}, 'text');
+  const textSecondaryColor  = useThemeColor({}, 'textSecondary');
+  const cardBg              = useThemeColor({}, 'card');
+  const borderDefault       = useThemeColor({}, 'border');
+  
+  const primaryTint         = useThemeColor({}, 'tint');         // Forest Green (#1A4D33)
+  const successColor        = useThemeColor({}, 'success');      // Calm Green
+  const accentColor         = useThemeColor({}, 'accent');       // Soft Red State
+
+  const subtleBgSuccess     = useThemeColor({}, 'subtleBgSuccess');
+  const subtleBgPrimary     = useThemeColor({}, 'subtleBgPrimary');
+
+  // KOMPLEKSITAS METADATA BARU: Data realisitis representasi program penggalangan dana medis & operasional hewan
   const CAMPAIGNS: Campaign[] = [
     {
       id: 'uuid-camp-1',
-      title: 'EMERGENCY_SURGERY_UNIT_01',
-      target_amount: 5000000,
-      current_amount: 3250000,
-      is_active: true
+      title: 'Emergency Surgery Unit 01',
+      description: 'Bantuan darurat pembiayaan operasi bedah fraktur dan perawatan intensif kucing liar korban tabrak lari.',
+      targetAmount: 5000000,
+      currentAmount: 3250000,
+      isActive: true,
+      donorCount: 42,
+      daysLeft: 5,
+      category: 'Medical Surgery'
+    },
+    {
+      id: 'uuid-camp-2',
+      title: 'Shelter Food Supply',
+      description: 'Pengadaan pasokan makanan nutrisi premium harian bagi 120+ anjing terlantar di pusat evakuasi transit.',
+      targetAmount: 12000000,
+      currentAmount: 9600000,
+      isActive: true,
+      donorCount: 88,
+      daysLeft: 12,
+      category: 'Food Supplies'
     }
   ];
 
+  // Premium Micro-interaction Animation Scale Physics (Anti-Crash)
+  const backScale = useRef(new Animated.Value(1)).current;
+
+  // Track dynamic list scale arrays map
+  const scaleAnims = useRef<{ [key: string]: Animated.Value }>({}).current;
+  CAMPAIGNS.forEach((item) => {
+    if (!scaleAnims[item.id]) {
+      scaleAnims[item.id] = new Animated.Value(1);
+    }
+  });
+
+  const createPressAnimation = (animatedValue: Animated.Value, toValue: number) => {
+    return Animated.spring(animatedValue, {
+      toValue,
+      useNativeDriver: true,
+      tension: 140,
+      friction: 14,
+    });
+  };
+
   return (
-    <SafeAreaView style={styles.container} edges={['top', 'left', 'right']}>
+    <SafeAreaView style={[styles.container, { backgroundColor: appBackground }]} edges={['top', 'left', 'right']}>
       
-      {/* ================= HEADER: LEFT HUD ALIGNED (Sesuai Komponen Global) ================= */}
-      <View style={styles.header}>
-        <TouchableOpacity onPress={() => router.back()} style={styles.backBtn} activeOpacity={0.7}>
-          <Ionicons name="arrow-back" size={24} color={PALETTE.ink} />
-        </TouchableOpacity>
+      {/* ================= HEADER SECTION (CLEAN MINIMALIST) ================= */}
+      <View style={[styles.header, { borderBottomColor: borderDefault }]}>
+        <Animated.View style={{ transform: [{ scale: backScale }] }}>
+          <Pressable 
+            onPressIn={() => createPressAnimation(backScale, 0.92).start()}
+            onPressOut={() => createPressAnimation(backScale, 1).start()}
+            onPress={() => router.back()} 
+            style={styles.backBtn}
+            hitSlop={12}
+          >
+            <Ionicons name="arrow-back" size={24} color={textColor} />
+          </Pressable>
+        </Animated.View>
+        
         <View style={styles.headerTitleWrap}>
-          <Text style={styles.sysTag}>MOD_04 // RESOURCE_MGMT</Text>
-          <Text style={styles.headerTitle}>PAW_FUND</Text>
+          <Text style={[styles.sysTag, { color: primaryTint }]}>Resource Management</Text>
+          <Text style={[styles.headerTitle, { color: textColor }]}>Paw Fund</Text>
         </View>
       </View>
 
       {/* ================= SCROLLABLE CAMPAIGNS ================= */}
       <ScrollView contentContainerStyle={styles.scrollContent} showsVerticalScrollIndicator={false}>
         {CAMPAIGNS.map((item) => {
-          const progress = (item.current_amount / item.target_amount) * 100;
+          const progress = (item.currentAmount / item.targetAmount) * 100;
+          const itemScale = scaleAnims[item.id];
+
           return (
-            /* Pembungkus luar statis untuk memberikan ruang bagi bayangan Bento tanpa tabrakan vertikal */
             <View key={item.id} style={styles.cardWrapper}>
-              <BentoCard bg={PALETTE.card} shadowBg={PALETTE.green} radius={32} style={styles.campCard}>
+              <BentoCard bg={cardBg} borderColor={borderDefault} radius={THEME.border.radius} noShadow={false} style={styles.campCard}>
                 
-                {/* Meta HUD Top */}
+                {/* Meta Header Row Block */}
                 <View style={styles.campHeader}>
-                  <Text style={styles.campId}>ID: {item.id.substring(0, 8).toUpperCase()}</Text>
-                  <View style={styles.activePill}>
-                    <Text style={styles.activeText}>ACTIVE</Text>
+                  <View style={[styles.categoryChip, { backgroundColor: borderDefault + '18' }]}>
+                    <Text style={[styles.categoryText, { color: primaryTint }]}>{item.category}</Text>
+                  </View>
+                  <View style={[styles.activePill, { backgroundColor: subtleBgSuccess }]}>
+                    <View style={[styles.pulseDot, { backgroundColor: successColor }]} />
+                    <Text style={[styles.activeText, { color: successColor }]}>Active</Text>
                   </View>
                 </View>
                 
-                {/* Judul Kampanye */}
-                <Text style={styles.campTitle}>{item.title}</Text>
+                {/* Judul & Deskripsi Kampanye */}
+                <Text style={[styles.campTitle, { color: textColor }]} numberOfLines={1}>
+                  {item.title}
+                </Text>
+                <Text style={[styles.campDescription, { color: textSecondaryColor }]} numberOfLines={2}>
+                  {item.description}
+                </Text>
                 
                 {/* Progress Bar Container */}
                 <View style={styles.progressContainer}>
                   <View style={styles.progressLabelRow}>
-                    <Text style={styles.progLabel}>FUND_COLLECTED</Text>
-                    <Text style={styles.progVal}>{progress.toFixed(1)}%</Text>
+                    <Text style={[styles.progLabel, { color: textSecondaryColor }]}>Fund Collected</Text>
+                    <Text style={[styles.progVal, { color: textColor }]}>{progress.toFixed(1)}%</Text>
                   </View>
-                  <View style={styles.track}>
-                    <View style={[styles.fill, { width: `${progress}%` }]} />
+                  <View style={[styles.track, { backgroundColor: borderDefault + '25' }]}>
+                    <View style={[styles.fill, { backgroundColor: primaryTint, width: `${Math.min(progress, 100)}%` }]} />
                   </View>
                 </View>
 
                 {/* Grid Statistik Target & Tombol Aksi Bersama */}
                 <View style={styles.actionRow}>
                   <View style={styles.targetBlock}>
-                    <Text style={styles.statLabel}>TARGET</Text>
-                    <Text style={styles.statVal}>Rp {item.target_amount.toLocaleString()}</Text>
+                    <Text style={[styles.statLabel, { color: textSecondaryColor }]}>Target Amount</Text>
+                    <Text style={[styles.statVal, { color: textColor }]}>
+                      Rp {item.currentAmount.toLocaleString()} <Text style={[styles.targetMaxLabel, { color: textSecondaryColor }]}>/ Rp {item.targetAmount.toLocaleString()}</Text>
+                    </Text>
+                    
+                    {/* Micro Metadata Metrics (Complex Upgrade) */}
+                    <Text style={[styles.microMetaText, { color: textSecondaryColor }]}>
+                      <Ionicons name="people-outline" size={11} color={textSecondaryColor} /> {item.donorCount} Donors • {item.daysLeft} Days Left
+                    </Text>
                   </View>
                   
-                  {/* Mengganti BentoCard dengan TouchableOpacity Brutalist Murni ber-lebar tetap */}
-                  <TouchableOpacity 
-                    style={styles.donateBtn} 
-                    onPress={() => console.log('Donate to:', item.id)}
-                    activeOpacity={0.8}
-                  >
-                    <Text style={styles.donateText}>DONATE</Text>
-                  </TouchableOpacity>
+                  {/* Booking Trigger Button (Premium Micro-interaction Loaded) */}
+                  <Animated.View style={{ transform: [{ scale: itemScale }] }}>
+                    <Pressable 
+                      onPressIn={() => createPressAnimation(itemScale, 0.94).start()}
+                      onPressOut={() => createPressAnimation(itemScale, 1).start()}
+                      style={[styles.donateBtn, { backgroundColor: primaryTint }]} 
+                      onPress={() => {
+                        Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+                        console.log('Donate to ID:', item.id);
+                      }}
+                    >
+                      <Text style={styles.donateText}>Donate</Text>
+                      <Ionicons name="heart-outline" size={14} color="#FFFFFF" />
+                    </Pressable>
+                  </Animated.View>
                 </View>
 
               </BentoCard>
@@ -102,54 +188,176 @@ export default function PawFundScreen() {
   );
 }
 
+// ─────────────────────────────────────────────────────────────────────────────
+// STYLES - RE-DESIGNED FOR PREMIUM SOFT CLEAN MINIMALISM
+// ─────────────────────────────────────────────────────────────────────────────
 const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: PALETTE.paper },
-  scrollContent: { paddingHorizontal: 20, paddingTop: 12, paddingBottom: 40 },
+  container: { 
+    flex: 1 
+  },
+  scrollContent: { 
+    paddingHorizontal: 24, // Konsistensi mutlak spasial 24px grid horizontal utuh ekosistem
+    paddingTop: 16, 
+    paddingBottom: 40 
+  },
   
-  // --- HEADER ARCHITECTURE (LEFT HUD) ---
-  header: { flexDirection: 'row', alignItems: 'center', paddingHorizontal: 16, paddingTop: 8, paddingBottom: 16 },
-  backBtn: { padding: 8, marginRight: 8, marginLeft: -8, borderWidth: 2, borderColor: PALETTE.ink, borderRadius: 12, backgroundColor: PALETTE.card },
-  headerTitleWrap: { flex: 1, marginLeft: 4 },
-  sysTag: { fontFamily: THEME.font.monoBold, fontSize: 9, color: PALETTE.green, letterSpacing: 1, marginBottom: 2 },
-  headerTitle: { fontFamily: THEME.font.bold, fontSize: 22, color: PALETTE.ink, textTransform: 'uppercase' },
+  // --- HEADER ARCHITECTURE ---
+  header: { 
+    flexDirection: 'row', 
+    alignItems: 'center', 
+    paddingHorizontal: 24, 
+    paddingTop: 8, 
+    paddingBottom: 16, 
+    borderBottomWidth: 1, 
+  },
+  backBtn: { 
+    width: 36,
+    height: 36,
+    justifyContent: 'center',
+    alignItems: 'flex-start',
+    marginRight: 6,
+  },
+  headerTitleWrap: { 
+    flex: 1, 
+  },
+  sysTag: { 
+    fontFamily: THEME.font.bold, 
+    fontSize: 11, 
+    letterSpacing: -0.1, 
+    marginBottom: 2, 
+    textTransform: 'uppercase' 
+  },
+  headerTitle: { 
+    fontFamily: THEME.font.bold, 
+    fontSize: 22, 
+    letterSpacing: -0.4 
+  },
 
-  // --- CARD CONTAINER COMPONENT ---
-  cardWrapper: { marginBottom: 36, overflow: 'visible' },
-  campCard: { paddingHorizontal: 20, paddingTop: 24, paddingBottom: 24 },
-  campHeader: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 16 },
-  campId: { fontFamily: THEME.font.monoBold, fontSize: 9, color: PALETTE.gray, letterSpacing: 0.5 },
+  // --- CARD LAYOUT STRUCTURE ---
+  cardWrapper: { 
+    marginBottom: 14, 
+    overflow: 'visible' 
+  },
+  campCard: { 
+    paddingHorizontal: 16, 
+    paddingVertical: 16 
+  },
+  campHeader: { 
+    flexDirection: 'row', 
+    justifyContent: 'space-between', 
+    alignItems: 'center', 
+    marginBottom: 12 
+  },
+  categoryChip: {
+    paddingHorizontal: 8,
+    paddingVertical: 3,
+    borderRadius: 6,
+  },
+  categoryText: {
+    fontFamily: THEME.font.bold,
+    fontSize: 11,
+  },
+  activePill: { 
+    flexDirection: 'row',
+    alignItems: 'center', 
+    paddingHorizontal: 8, 
+    paddingVertical: 3, 
+    borderRadius: 99 // Bentuk bulat kapsul modern penuh
+  },
+  pulseDot: {
+    width: 6,
+    height: 6,
+    borderRadius: 3,
+    marginRight: 4,
+  },
+  activeText: { 
+    fontFamily: THEME.font.bold, 
+    fontSize: 11, 
+  },
   
-  activePill: { backgroundColor: PALETTE.green + '10', borderWidth: 1, borderColor: PALETTE.green, paddingHorizontal: 8, paddingVertical: 4, borderRadius: 6 },
-  activeText: { fontFamily: THEME.font.monoBold, fontSize: 7, color: PALETTE.green, letterSpacing: 0.5 },
+  campTitle: { 
+    fontFamily: THEME.font.bold, 
+    fontSize: 18, 
+    letterSpacing: -0.3,
+    marginBottom: 4 
+  },
+  campDescription: {
+    fontFamily: THEME.font.regular,
+    fontSize: 13,
+    lineHeight: 18,
+    marginBottom: 16,
+  },
   
-  campTitle: { fontFamily: THEME.font.bold, fontSize: 18, color: PALETTE.ink, marginBottom: 24, letterSpacing: 0.2 },
+  // --- PROGRESS METRICS ---
+  progressContainer: { 
+    marginBottom: 16 
+  },
+  progressLabelRow: { 
+    flexDirection: 'row', 
+    justifyContent: 'space-between', 
+    marginBottom: 6 
+  },
+  progLabel: { 
+    fontFamily: THEME.font.regular, 
+    fontSize: 12, 
+  },
+  progVal: { 
+    fontFamily: THEME.font.bold, 
+    fontSize: 12, 
+  },
+  track: { 
+    height: 6, 
+    borderRadius: 99, 
+    overflow: 'hidden' 
+  },
+  fill: { 
+    height: '100%', 
+    borderRadius: 99 
+  },
   
-  // --- PROGRESS HUD BAR ---
-  progressContainer: { marginBottom: 24 },
-  progressLabelRow: { flexDirection: 'row', justifyContent: 'space-between', marginBottom: 8 },
-  progLabel: { fontFamily: THEME.font.monoBold, fontSize: 9, color: PALETTE.gray, letterSpacing: 0.2 },
-  progVal: { fontFamily: THEME.font.monoBold, fontSize: 10, color: PALETTE.ink },
-  track: { height: 12, backgroundColor: PALETTE.paper, borderRadius: 6, borderWidth: 2, borderColor: PALETTE.ink, overflow: 'hidden' },
-  fill: { height: '100%', backgroundColor: PALETTE.green },
+  // --- BOTTOM ACTION ROW ---
+  actionRow: { 
+    flexDirection: 'row', 
+    justifyContent: 'space-between', 
+    alignItems: 'flex-end', 
+    width: '100%',
+    gap: 12
+  },
+  targetBlock: { 
+    flex: 1, 
+  },
+  statLabel: { 
+    fontFamily: THEME.font.regular, 
+    fontSize: 11, 
+    marginBottom: 2, 
+  },
+  statVal: { 
+    fontFamily: THEME.font.bold, 
+    fontSize: 15, 
+    letterSpacing: -0.1
+  },
+  targetMaxLabel: {
+    fontFamily: THEME.font.regular,
+    fontSize: 11,
+  },
+  microMetaText: {
+    fontFamily: THEME.font.regular,
+    fontSize: 11,
+    marginTop: 3,
+  },
   
-  // --- LOWER GRID: ACTION & PARAMETERS ---
-  // Menggunakan space-between dan memastikan kontainer anak membagi porsi flex dengan adil
-  actionRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'flex-end', width: '100%' },
-  targetBlock: { flex: 1, marginRight: 12 },
-  statLabel: { fontFamily: THEME.font.monoBold, fontSize: 9, color: PALETTE.gray, marginBottom: 4, letterSpacing: 0.2 },
-  statVal: { fontFamily: THEME.font.bold, fontSize: 20, color: PALETTE.ink },
-  
-  // Membatasi lebar tombol DONATE menggunakan minWidth dan height solid agar pas di dalam kartu
   donateBtn: { 
-    minWidth: 110,
-    height: 44,
+    height: 36,
     flexDirection: 'row',
     alignItems: 'center', 
     justifyContent: 'center',
-    borderWidth: 2,
-    borderColor: PALETTE.ink,
-    borderRadius: 12,
-    backgroundColor: PALETTE.card
+    paddingHorizontal: 16,
+    borderRadius: 99, // Tombol kapsul melengkung bersih penuh mewah
+    gap: 4
   },
-  donateText: { fontFamily: THEME.font.monoBold, fontSize: 10, color: PALETTE.ink, letterSpacing: 1 }
+  donateText: { 
+    fontFamily: THEME.font.bold, 
+    fontSize: 13, 
+    color: '#FFFFFF',
+  }
 });

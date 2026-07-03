@@ -1,13 +1,24 @@
+// apps/mobile/src/app/profile/security/mfa-disable.tsx atau lokasi file MfaDisableScreen Anda
 import React, { useState, useRef, useEffect } from 'react';
-import { View, Text, StyleSheet, Platform, ScrollView, Animated, Pressable, Keyboard } from 'react-native';
+import { 
+  View, 
+  Text, 
+  StyleSheet, 
+  Platform, 
+  ScrollView, 
+  Animated, 
+  Pressable, 
+  Keyboard, 
+  TextInput, 
+  ActivityIndicator 
+} from 'react-native';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
 import { router, useNavigation } from 'expo-router';
 import * as Haptics from 'expo-haptics';
 
-import { PALETTE } from '@/constants/Colors';
 import { THEME } from '@/constants/Theme';
-import { BentoCard, BrutalistInput, GlobalAlertModal } from '@/components/ui';
+import BentoCard from '@/components/ui/atoms/BentoCard'; // Menggunakan Clean Card adaptif kita
 import { useThemeColor } from '@/hooks/useThemeColor';
 import { useAuthStore } from '@/store/useAuthStore';
 import { useAlertStore } from '@/store/useAlertStore';
@@ -24,24 +35,29 @@ export default function MfaDisableScreen() {
   const checkAuth = useAuthStore((state) => state.checkAuth);
   const showAlert = useAlertStore((state) => state.showAlert);
 
-  const textColor = useThemeColor({}, 'text');               
-  const cardBg = useThemeColor({}, 'card');                 
-  const borderColor = useThemeColor({}, 'border');           
-  const backgroundBg = useThemeColor({}, 'background');     
+  // ===== MASTER ADAPTIVE DESIGN TOKENS (Light/Dark Mode Aware) =====
+  const appBackground      = useThemeColor({}, 'background');
+  const textColor           = useThemeColor({}, 'text');
+  const textSecondaryColor  = useThemeColor({}, 'textSecondary');
+  const cardBg              = useThemeColor({}, 'card');
+  const borderDefault       = useThemeColor({}, 'border');
   
-  const alertCoral = '#ff6b6b'; 
-  const subtleAlertBg = '#fff5f5'; 
+  const primaryTint         = useThemeColor({}, 'tint');         // Forest Green (#1A4D33)
+  const accentColor         = useThemeColor({}, 'accent');       // Soft Red State
+  const subtleBgAccent      = useThemeColor({}, 'subtleBgAccent'); // Soft Red Pastel
 
-  const disableBtnAnim = useRef(new Animated.Value(0)).current;
+  // Premium Micro-interaction Animation Scale Physics (Anti-Crash)
+  const btnScale = useRef(new Animated.Value(1)).current;
 
   useEffect(() => {
     navigation.setOptions({
-      title: 'DISABLE_MFA',
-      headerTitleStyle: { fontFamily: THEME.font.monoBold, fontSize: 14 },
+      title: 'Disable 2FA',
+      headerTitleStyle: { fontFamily: THEME.font.bold, fontSize: 16, color: textColor },
       headerShadowVisible: false,
-      headerStyle: { backgroundColor: backgroundBg },
+      headerStyle: { backgroundColor: appBackground },
+      headerTintColor: textColor,
     });
-  }, [navigation, backgroundBg]);
+  }, [navigation, appBackground, textColor]);
 
   useEffect(() => {
     const showEvent = Platform.OS === 'ios' ? 'keyboardWillShow' : 'keyboardDidShow';
@@ -61,11 +77,11 @@ export default function MfaDisableScreen() {
   }, []);
 
   const createPressAnimation = (toValue: number) => {
-    return Animated.spring(disableBtnAnim, {
+    return Animated.spring(btnScale, {
       toValue,
       useNativeDriver: true,
-      tension: THEME.animation.spring.tension,
-      friction: THEME.animation.spring.friction,
+      tension: 140,
+      friction: 14,
     });
   };
 
@@ -73,7 +89,7 @@ export default function MfaDisableScreen() {
     if (!code.trim() || code.length < 6) {
       Haptics.notificationAsync(Haptics.NotificationFeedbackType.Warning);
       showAlert({
-        title: 'INPUT INVALID',
+        title: 'Invalid Token',
         message: 'Please enter your active 6-digit verification token so Anima can verify your identity.',
         type: 'warning'
       });
@@ -91,7 +107,7 @@ export default function MfaDisableScreen() {
       await checkAuth();
 
       showAlert({
-        title: 'PROTOCOL DEACTIVATED',
+        title: '2FA Disabled',
         message: response.data?.message || 'Anima has successfully removed the verification lock from your account.',
         type: 'success'
       });
@@ -104,7 +120,7 @@ export default function MfaDisableScreen() {
       Haptics.notificationAsync(Haptics.NotificationFeedbackType.Error);
       const errMsg = error.response?.data?.message || error.message || "Anima failed to process this request. Your security token might be expired or invalid.";
       showAlert({
-        title: 'TERMINATION FAILED',
+        title: 'Deactivation Failed',
         message: errMsg,
         type: 'error'
       });
@@ -114,9 +130,8 @@ export default function MfaDisableScreen() {
   };
 
   return (
-    <SafeAreaView style={[styles.container, { backgroundColor: backgroundBg }]} edges={['left', 'right']}>
-      <GlobalAlertModal />
-
+    <SafeAreaView style={[styles.container, { backgroundColor: appBackground }]} edges={['left', 'right']}>
+      
       <ScrollView 
         style={{ flex: 1 }}
         showsVerticalScrollIndicator={false}
@@ -124,30 +139,27 @@ export default function MfaDisableScreen() {
         automaticallyAdjustKeyboardInsets={true}
         contentContainerStyle={[
           styles.scrollContent,
-          { 
-            flexGrow: 1,
-            paddingBottom: insets.bottom + keyboardHeight + 40 
-          }
+          { paddingBottom: insets.bottom + keyboardHeight + 40 }
         ]}
       >
         
-        {/* System Tag */}
+        {/* Sub-Header Section */}
         <View style={styles.headerSection}>
-          <Text style={styles.sysTag}>ANIMA_SECURITY</Text>
+          <Text style={[styles.sysTag, { color: primaryTint }]}>Two-Factor Authentication</Text>
         </View>
 
         {/* ================= SECURITY DISCLOSURE CARD ================= */}
         <View style={styles.sectionWrap}>
           <BentoCard 
-            bg={subtleAlertBg} 
-            shadowBg={borderColor} 
+            bg={subtleBgAccent} 
+            borderColor={accentColor + '20'} 
             radius={THEME.border.radius} 
-            style={{ padding: 16, alignItems: 'center', borderColor: alertCoral, borderWidth: 1.5 }}
+            noShadow={false}
+            style={styles.disclosureCard}
           >
-            <Ionicons name="warning" size={32} color={alertCoral} style={styles.warnIcon} />
+            <Ionicons name="warning-outline" size={28} color={accentColor} style={styles.warnIcon} />
             <Text style={[styles.warnTitle, { color: textColor }]}>Security Disclosure</Text>
-            {/* ✅ UPDATED: Menyebutkan 'Anima' untuk menjaga kepribadian aktif sesuai Bab 3 & 4 */}
-            <Text style={[styles.warnText, { color: textColor }]}>
+            <Text style={[styles.warnText, { color: textSecondaryColor }]}>
               Removing Two-Factor Authentication means taking away Anima's vital shield protecting your node. 
               Your profile data, rescue logs, and credentials will become significantly more vulnerable to outside threats.
             </Text>
@@ -155,46 +167,45 @@ export default function MfaDisableScreen() {
         </View>
 
         {/* ================= SECURITY TOKEN INPUT FORM ================= */}
-        <View style={styles.formSection}>
-          <BrutalistInput
-            label="VERIFICATION TOKEN (OTP)"
-            iconName="key"
-            placeholder="000 000"
-            isPassword={false}
-            keyboardType="number-pad"
-            value={code}
-            onChangeText={(text: string) => setCode(text.replace(/[^0-9]/g, ''))}
-            editable={!isLoading}
-            maxLength={6}
-          />
-          {/* ✅ UPDATED: Mempertegas kehadiran persona pendamping digital Anima */}
-          <Text style={[styles.inputHint, { color: textColor }]}>
+        <View style={styles.sectionWrap}>
+          <Text style={[styles.sectionLabel, { color: textColor }]}>Verification Code</Text>
+          <View style={[styles.cleanInputWrapper, { borderColor: borderDefault, backgroundColor: cardBg }]}>
+            <Ionicons name="key-outline" size={16} color={primaryTint} style={{ marginRight: 8 }} />
+            <TextInput
+              style={[styles.cleanInput, { color: textColor }]}
+              placeholder="000 000"
+              placeholderTextColor={textSecondaryColor}
+              keyboardType="number-pad"
+              maxLength={6}
+              value={code}
+              onChangeText={(text: string) => setCode(text.replace(/[^0-9]/g, ''))}
+              editable={!isLoading}
+            />
+          </View>
+          <Text style={[styles.inputHint, { color: textSecondaryColor }]}>
             Open your generator app (like Google Authenticator or Aegis) so Anima can check your active security token.
           </Text>
         </View>
 
-        {/* ================= PRIMARY EXECUTE ACTIONS ================= */}
-        <Animated.View style={[styles.btnWrapper, { opacity: isLoading ? 0.6 : 1, transform: [{ translateX: disableBtnAnim }, { translateY: disableBtnAnim }] }]}>
+        {/* ================= PRIMARY EXECUTE ACTIONS WITH SPRING SCALE ================= */}
+        <Animated.View style={[styles.btnWrapper, { opacity: isLoading ? 0.6 : 1, transform: [{ scale: btnScale }] }]}>
           <Pressable
-            onPressIn={() => createPressAnimation(THEME.shadow.offset / 2).start()}
-            onPressOut={() => createPressAnimation(0).start()}
+            onPressIn={() => createPressAnimation(0.95).start()}
+            onPressOut={() => createPressAnimation(1).start()}
             onPress={handleDisableMfa}
             disabled={isLoading}
             style={styles.pressableContainer}
           >
-            <BentoCard
-              bg={alertCoral}
-              shadowBg={borderColor}
-              radius={16}
-              style={{ width: '100%', borderColor: borderColor, borderWidth: 2 }}
-            >
-              <View style={styles.actionBtnContent}>
-                <Text style={styles.actionBtnText}>
-                  {isLoading ? 'TERMINATING_AUTH...' : 'Confirm & Remove 2FA'}
-                </Text>
-                {!isLoading && <Ionicons name="shield-off" size={16} color={PALETTE.white} />}
-              </View>
-            </BentoCard>
+            <View style={[styles.actionBtn, { backgroundColor: accentColor }]}>
+              {isLoading ? (
+                <ActivityIndicator color="#FFFFFF" size="small" />
+              ) : (
+                <View style={styles.actionBtnContent}>
+                  <Text style={styles.actionBtnText}>Confirm and Remove 2FA</Text>
+                  <Ionicons name="shield-off-outline" size={16} color="#FFFFFF" />
+                </View>
+              )}
+            </View>
           </Pressable>
         </Animated.View>
 
@@ -204,7 +215,7 @@ export default function MfaDisableScreen() {
           onPress={() => router.back()}
         >
           <Text style={[styles.abortBtnText, { color: textColor }]}>
-            KEEP 2FA ENABLED
+            Keep 2FA Enabled
           </Text>
         </Pressable>
 
@@ -213,27 +224,116 @@ export default function MfaDisableScreen() {
   );
 }
 
+// ─────────────────────────────────────────────────────────────────────────────
+// STYLES
+// ─────────────────────────────────────────────────────────────────────────────
 const styles = StyleSheet.create({
-  container:        { flex: 1 },
-  scrollContent:    { paddingHorizontal: 20, paddingTop: 16 },
-  
-  headerSection:    { marginBottom: 16 },
-  sysTag:           { fontFamily: THEME.font.monoBold, fontSize: 9, color: '#ff6b6b', letterSpacing: 1 },
-  
-  sectionWrap:      { marginBottom: 20, width: '100%' },
-  warnIcon:         { marginBottom: 6 },
-  warnTitle:        { fontFamily: THEME.font.bold, fontSize: 15, marginBottom: 6, letterSpacing: -0.2 },
-  warnText:         { fontFamily: THEME.font.regular, fontSize: 12, textAlign: 'center', lineHeight: 17, opacity: 0.8 },
-  
-  formSection:      { marginBottom: 20, width: '100%' },
-  inputHint:        { fontFamily: THEME.font.regular, fontSize: 10, opacity: 0.5, marginTop: 6, paddingHorizontal: 2, lineHeight: 14 },
-  
-  btnWrapper:       { width: '100%', marginTop: 4 },
-  pressableContainer: { width: '100%', overflow: 'visible' },
-  actionBtnContent: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', paddingVertical: 14 },
-  actionBtnText:    { fontFamily: THEME.font.bold, fontSize: 14, letterSpacing: 0.5, marginRight: 8, color: PALETTE.white },
-  
-  abortBtn:         { alignItems: 'center', paddingVertical: 12, alignSelf: 'center', marginTop: 12 },
-  abortBtnText:     { fontFamily: THEME.font.monoBold, fontSize: 10, textDecorationLine: 'underline', opacity: 0.6 },
-  linkPressed:      { opacity: 0.65 }
+  container: { 
+    flex: 1 
+  },
+  scrollContent: { 
+    paddingHorizontal: 24, 
+    paddingTop: 16 
+  },
+  headerSection: { 
+    marginBottom: 12 
+  },
+  sysTag: { 
+    fontFamily: THEME.font.bold, 
+    fontSize: 12, 
+    letterSpacing: -0.2, 
+    textTransform: 'uppercase' 
+  },
+  sectionWrap: { 
+    marginBottom: 18, 
+    width: '100%' 
+  },
+  disclosureCard: {
+    padding: 16, 
+    alignItems: 'center', 
+    borderWidth: 1,
+  },
+  warnIcon: { 
+    marginBottom: 6 
+  },
+  warnTitle: { 
+    fontFamily: THEME.font.bold, 
+    fontSize: 15, 
+    marginBottom: 6, 
+    letterSpacing: -0.2 
+  },
+  warnText: { 
+    fontFamily: THEME.font.regular, 
+    fontSize: 12, 
+    textAlign: 'center', 
+    lineHeight: 17, 
+  },
+  sectionLabel: { 
+    fontFamily: THEME.font.bold, 
+    fontSize: 14, 
+    marginBottom: 8, 
+    letterSpacing: -0.1 
+  },
+  cleanInputWrapper: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    borderWidth: 1,
+    borderRadius: THEME.border.smallRadius,
+    paddingHorizontal: 12,
+    height: 46,
+  },
+  cleanInput: {
+    flex: 1,
+    fontFamily: THEME.font.bold,
+    fontSize: 14,
+    padding: 0,
+    margin: 0,
+  },
+  inputHint: { 
+    fontFamily: THEME.font.regular, 
+    fontSize: 12, 
+    opacity: 0.7, 
+    marginTop: 6, 
+    paddingHorizontal: 2, 
+    lineHeight: 16 
+  },
+  btnWrapper: { 
+    width: '100%', 
+    marginTop: 10 
+  },
+  pressableContainer: { 
+    width: '100%' 
+  },
+  actionBtn: {
+    height: 48,
+    borderRadius: THEME.border.radius - 8,
+    justifyContent: 'center',
+    alignItems: 'center',
+    width: '100%',
+  },
+  actionBtnContent: { 
+    flexDirection: 'row', 
+    alignItems: 'center', 
+    justifyContent: 'center' 
+  },
+  actionBtnText: { 
+    fontFamily: THEME.font.bold, 
+    fontSize: 14, 
+    marginRight: 6, 
+    color: '#FFFFFF' 
+  },
+  abortBtn: { 
+    alignItems: 'center', 
+    paddingVertical: 12, 
+    alignSelf: 'center', 
+    marginTop: 14 
+  },
+  abortBtnText: { 
+    fontFamily: THEME.font.bold, 
+    fontSize: 13, 
+    textDecorationLine: 'underline', 
+  },
+  linkPressed: { 
+    opacity: 0.6 
+  }
 });

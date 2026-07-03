@@ -1,12 +1,12 @@
+// apps/mobile/src/app/(tabs)/community.tsx atau lokasi berkas CommunityScreen Anda
 import React, { useRef } from 'react';
 import { View, Text, StyleSheet, ScrollView, Animated, Pressable } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
 import * as Haptics from 'expo-haptics';
 
-import { PALETTE } from '@/constants/Colors';
 import { THEME } from '@/constants/Theme';
-import { BentoCard } from '@/components/ui';
+import { BentoCard } from '@/components/ui'; // Menggunakan Clean Card adaptif kita
 import { useThemeColor } from '@/hooks/useThemeColor';
 
 // Import Custom Hooks & Sub-Components
@@ -24,28 +24,30 @@ export default function CommunityScreen() {
     handleCreatePostPress
   } = useCommunity();
 
-  // Extract automated, dynamic design tokens for light/dark mode harmony
+  // Master Adaptive Design Tokens (Light/Dark Mode Aware)
+  const appBackground = useThemeColor({}, 'background');
   const textColor = useThemeColor({}, 'text');
+  const textSecondary = useThemeColor({}, 'textSecondary');
   const cardBg = useThemeColor({}, 'card');
-  const borderColor = useThemeColor({}, 'border');
-  const secondaryColor = useThemeColor({}, 'secondary'); // Teal
-  const accentColor = useThemeColor({}, 'accent');       // Coral
-  const infoColor = useThemeColor({}, 'info');           // Purple
+  const borderDefault = useThemeColor({}, 'border');
+  
+  const primaryTint = useThemeColor({}, 'tint');       // Forest Green (#1A4D33)
+  const accentColor = useThemeColor({}, 'accent');       // Soft Red State
 
-  // Mechanical Pop Press Animations for Master Controls
-  const rulesBtnAnim = useRef(new Animated.Value(0)).current;
-  const fabAnim = useRef(new Animated.Value(0)).current;
+  // MODIFIKASI ANIMASI: Migrasi penuh ke Skala (Scale) premium anti-crash
+  const rulesBtnScale = useRef(new Animated.Value(1)).current;
+  const fabScale = useRef(new Animated.Value(1)).current;
 
   const createPressAnimation = (animatedValue: Animated.Value, toValue: number) => {
     return Animated.spring(animatedValue, {
       toValue,
       useNativeDriver: true,
-      tension: THEME.animation.spring.tension,
-      friction: THEME.animation.spring.friction,
+      tension: 140,
+      friction: 14,
     });
   };
 
-  // Modern Clean Copywriting Matrix for Filter Pills
+  // Modern Clean Copywriting Matrix untuk Filter Pills
   const filterOptions: { type: TopicFilter; label: string }[] = [
     { type: 'ALL',         label: 'All Topics' },
     { type: 'RESCUE_LOGS', label: 'Rescue Logs' },
@@ -54,27 +56,31 @@ export default function CommunityScreen() {
   ];
 
   return (
-    <SafeAreaView style={styles.container} edges={['top', 'left', 'right']}>
+    <SafeAreaView style={[styles.container, { backgroundColor: appBackground }]} edges={['top', 'left', 'right']}>
       
       {/* ================= HEADER SECTION ================= */}
-      <View style={styles.header}>
+      <View style={[styles.header, { borderBottomColor: borderDefault }]}>
         <View style={styles.headerTitleWrap}>
-          <Text style={[styles.sysTag, { color: accentColor }]}>ANIMA COMMUNITY NETWORK</Text>
+          <Text style={[styles.sysTag, { color: primaryTint }]}>Unity Hub</Text>
           <Text style={[styles.headerTitle, { color: textColor }]}>Community Forum</Text>
         </View>
         
-        <Animated.View style={{ transform: [{ translateX: rulesBtnAnim }, { translateY: rulesBtnAnim }] }}>
+        <Animated.View style={{ transform: [{ scale: rulesBtnScale }] }}>
           <Pressable 
-            style={({ pressed }) => [styles.rulesBtn, { borderColor: borderColor, borderWidth: THEME.border.width, backgroundColor: cardBg }, pressed && styles.controlPressed]}
-            onPressIn={() => createPressAnimation(rulesBtnAnim, THEME.shadow.offset / 2).start()}
-            onPressOut={() => createPressAnimation(rulesBtnAnim, 0).start()}
+            style={({ pressed }) => [
+              styles.rulesBtn, 
+              { borderColor: borderDefault, borderWidth: THEME.border.width, backgroundColor: cardBg }, 
+              pressed && styles.controlPressed
+            ]}
+            onPressIn={() => createPressAnimation(rulesBtnScale, 0.95).start()}
+            onPressOut={() => createPressAnimation(rulesBtnScale, 1).start()}
             onPress={() => {
               Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
               handleGuidelinesPress();
             }}
           >
-            <Ionicons name="shield-checkmark" size={14} color={textColor} />
-            <Text style={[styles.rulesText, { color: textColor }]}>GUIDELINES</Text>
+            <Ionicons name="shield-checkmark-outline" size={15} color={primaryTint} />
+            <Text style={[styles.rulesText, { color: primaryTint }]}>Guidelines</Text>
           </Pressable>
         </Animated.View>
       </View>
@@ -89,7 +95,7 @@ export default function CommunityScreen() {
                 key={opt.type}
                 type={opt.type}
                 label={opt.label}
-                shadowColor={borderColor} // Fixed: Synced to support unified modern shadow color
+                shadowColor={borderDefault} 
                 isSelected={activeFilter === opt.type}
                 onPress={() => {
                   Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
@@ -104,7 +110,10 @@ export default function CommunityScreen() {
         {activeFilter === 'ALL' && pinnedThread && (
           <View style={styles.threadBlockWrap}>
             <View style={styles.sectionHeader}>
-              <Text style={[styles.sectionTitle, { color: textColor }]}>PINNED UPDATES</Text>
+              <View style={styles.titleRow}>
+                <Ionicons name="pin" size={14} color={accentColor} style={{ marginRight: 6 }} />
+                <Text style={[styles.sectionTitle, { color: textColor }]}>Pinned Announcements</Text>
+              </View>
             </View>
             <ThreadCard data={pinnedThread} />
           </View>
@@ -113,7 +122,10 @@ export default function CommunityScreen() {
         {/* ================= LIVE FEED SECTION ================= */}
         <View style={styles.threadBlockWrap}>
           <View style={styles.sectionHeader}>
-            <Text style={[styles.sectionTitle, { color: textColor }]}>LIVE FEED</Text>
+            <View style={styles.titleRow}>
+              <Ionicons name="chatbubbles" size={14} color={primaryTint} style={{ marginRight: 6 }} />
+              <Text style={[styles.sectionTitle, { color: textColor }]}>Recent Discussions</Text>
+            </View>
           </View>
 
           {filteredFeeds.map((feed) => (
@@ -126,21 +138,20 @@ export default function CommunityScreen() {
       </ScrollView>
 
       {/* ================= FLOATING ACTION BUTTON (CREATE POST) ================= */}
-      <Animated.View style={[styles.fabWrap, { transform: [{ translateX: fabAnim }, { translateY: fabAnim }] }]}>
-         <BentoCard 
-           bg={borderColor} // Solid theme inverted contrast for the primary trigger button
-           shadowBg={secondaryColor} 
-           radius={18} 
-           onPressIn={() => createPressAnimation(fabAnim, THEME.shadow.offset / 2).start()}
-           onPressOut={() => createPressAnimation(fabAnim, 0).start()}
+      <Animated.View style={[styles.fabWrap, { transform: [{ scale: fabScale }] }]}>
+         <Pressable
+           onPressIn={() => createPressAnimation(fabScale, 0.92).start()}
+           onPressOut={() => createPressAnimation(fabScale, 1).start()}
            onPress={() => {
              Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
              handleCreatePostPress();
-           }} 
-           style={{ width: '100%', height: '100%', justifyContent: 'center', alignItems: 'center' }}
+           }}
+           style={styles.pressableFAB}
          >
-           <Ionicons name="create" size={26} color={cardBg} />
-         </BentoCard>
+           <BentoCard bg={primaryTint} borderColor="transparent" radius={28} noShadow={true} style={styles.fabInner}>
+             <Ionicons name="create-outline" size={26} color="#FFFFFF" />
+           </BentoCard>
+         </Pressable>
       </Animated.View>
 
     </SafeAreaView>
@@ -148,15 +159,13 @@ export default function CommunityScreen() {
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
-// STYLES
+// STYLES - RE-DESIGNED FOR PREMIUM SOFT MINIMALISM
 // ─────────────────────────────────────────────────────────────────────────────
 const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: PALETTE.paper },
+  container: { flex: 1 },
   scrollContent: { 
-    paddingLeft: THEME.spacing.md, 
-    // FIX: Mengunci keselarasan grid pembatas sisi kanan agar sejajar lurus ke bawah
-    paddingRight: THEME.spacing.md + THEME.shadow.offset, 
-    paddingTop: THEME.spacing.sm, 
+    paddingHorizontal: 24,
+    paddingTop: 12, 
     paddingBottom: 120 
   },
 
@@ -165,31 +174,34 @@ const styles = StyleSheet.create({
     flexDirection: 'row', 
     justifyContent: 'space-between', 
     alignItems: 'center', 
-    paddingLeft: THEME.spacing.md, 
-    paddingRight: THEME.spacing.md + THEME.shadow.offset, 
-    paddingTop: THEME.spacing.sm, 
-    paddingBottom: THEME.spacing.md 
+    paddingHorizontal: 24, 
+    paddingTop: 8, 
+    paddingBottom: 16,
+    borderBottomWidth: 1,
   },
   headerTitleWrap: { flex: 1 },
-  sysTag: { fontFamily: THEME.font.monoBold, fontSize: 9, letterSpacing: 0.8, marginBottom: 2 },
-  headerTitle: { fontFamily: THEME.font.bold, fontSize: 24, letterSpacing: -0.5 },
-  rulesBtn: { flexDirection: 'row', alignItems: 'center', height: 38, paddingHorizontal: 12, borderRadius: THEME.border.smallRadius },
-  rulesText: { fontFamily: THEME.font.bold, fontSize: 10, marginLeft: 6, letterSpacing: 0.5 },
+  sysTag: { fontFamily: THEME.font.bold, fontSize: 11, letterSpacing: 0.1, marginBottom: 2, textTransform: 'uppercase' },
+  headerTitle: { fontFamily: THEME.font.bold, fontSize: 22, letterSpacing: -0.4 },
+  rulesBtn: { flexDirection: 'row', alignItems: 'center', height: 36, paddingHorizontal: 12, borderRadius: 99, gap: 4 },
+  rulesText: { fontFamily: THEME.font.bold, fontSize: 12 },
 
   // --- HORIZONTAL QUICK FILTERS ---
-  filterScrollWrap: { marginRight: -THEME.shadow.offset, marginBottom: THEME.spacing.md },
+  filterScrollWrap: { marginBottom: 16, marginTop: 4 },
   filterScroll: { overflow: 'visible' },
-  filterScrollContent: { gap: THEME.spacing.xs, paddingBottom: 6 },
+  filterScrollContent: { gap: 8, paddingBottom: 2 },
 
   // --- SECTION SUB-TITLES ---
-  sectionHeader: { marginBottom: THEME.spacing.sm, paddingLeft: 2 },
-  sectionTitle: { fontFamily: THEME.font.bold, fontSize: 12, letterSpacing: 0.5, opacity: 0.6 },
+  sectionHeader: { marginBottom: 12, paddingHorizontal: 2 },
+  titleRow: { flexDirection: 'row', alignItems: 'center' },
+  sectionTitle: { fontFamily: THEME.font.bold, fontSize: 16, letterSpacing: -0.2 },
   
   // --- CARDS LAYOUT GAP MANAGEMENT ---
-  threadBlockWrap: { marginBottom: THEME.spacing.md, width: '100%' },
-  feedCardSpacing: { marginBottom: THEME.spacing.sm },
+  threadBlockWrap: { marginBottom: 20, width: '100%' },
+  feedCardSpacing: { marginBottom: 12 },
 
   // --- INTERACTIVE ACTIONS & FAB ---
-  fabWrap: { position: 'absolute', bottom: 20, right: 20 + THEME.shadow.offset, width: 54, height: 54 },
-  controlPressed: { opacity: 0.72, backgroundColor: 'rgba(156, 163, 175, 0.05)' }
+  fabWrap: { position: 'absolute', bottom: 24, right: 24, width: 56, height: 56 },
+  pressableFAB: { width: '100%', height: '100%' },
+  fabInner: { width: '100%', height: '100%', justifyContent: 'center', alignItems: 'center' },
+  controlPressed: { opacity: 0.6 }
 });

@@ -3,33 +3,35 @@ import React, { useEffect, useRef } from 'react';
 import { View, Text, StyleSheet, Animated, Easing } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { THEME } from '@/constants/Theme';
-import { BentoCard } from '@/components/ui';
+import BentoCard from '@/components/ui/atoms/BentoCard'; // Menggunakan Clean Card adaptif kita
 import { useThemeColor } from '@/hooks/useThemeColor';
 
 export function AreaScanner() {
-  // ===== MASTER ADAPTIVE DESIGN TOKENS =====
+  // 1. DEKLARASI SEMUA HOOKS DI LEVEL TERATAS (TOP-LEVEL)
   const textColor           = useThemeColor({}, 'text');
+  const textSecondaryColor  = useThemeColor({}, 'textSecondary');
   const cardBg              = useThemeColor({}, 'card');
-  const borderColor         = useThemeColor({}, 'border');
+  const borderDefault       = useThemeColor({}, 'border');
   const paperBg             = useThemeColor({}, 'background');
   
-  const accentColor         = useThemeColor({}, 'accent');       // Solid Coral
-  const primaryColor        = useThemeColor({}, 'primary');      // Solid Yellow
-  const secondaryColor      = useThemeColor({}, 'secondary');    // Solid Teal
+  const primaryTint         = useThemeColor({}, 'tint');         // Forest Green (#1A4D33)
+  const mintDark            = useThemeColor({}, 'secondary');    // Mint Dark Hover depth
+  const accentColor         = useThemeColor({}, 'accent');       // Soft Red State
+  const warningColor        = useThemeColor({}, 'warning');      // Gentle Amber State
 
-  // Accessible Typography & Component Custom Tokens
-  const textSecondaryColor  = useThemeColor({}, 'textSecondary');
-  const textSuccessColor    = useThemeColor({}, 'subtleTextSuccess');
-  const dividerColor        = useThemeColor({}, 'divider');
+  // Ekstraksi hook penunjang dari dalam JSX untuk mencegah pelanggaran Rules of Hooks
+  const subtleBgAccent      = useThemeColor({}, 'subtleBgAccent');
+  const subtleTextAccent    = useThemeColor({}, 'subtleTextAccent');
+  const subtleTextSuccess   = useThemeColor({}, 'subtleTextSuccess');
 
-  // Radar Continuous Sweep Infinite Animation
+  // Radar Continuous Sweep Animation
   const sweepAnim = useRef(new Animated.Value(0)).current;
 
   useEffect(() => {
     Animated.loop(
       Animated.timing(sweepAnim, {
         toValue: 1,
-        duration: 3500,
+        duration: 4000, // Diperhalus jalannya dari 3500ms ke 4000ms agar lebih menenangkan
         easing: Easing.linear,
         useNativeDriver: true,
       })
@@ -43,58 +45,58 @@ export function AreaScanner() {
 
   return (
     <View style={styles.container}>
-      {/* ================= SECTION HEADER ================= */}
+      {/* ================= SECTION HEADER (CLEAN MINI MALIST) ================= */}
       <View style={styles.sectionHeader}>
-        <View style={[styles.titleStamp, { backgroundColor: secondaryColor, borderColor }]}>
-          <Ionicons name="radar-outline" size={12} color={cardBg} style={styles.headerIcon} />
-          <Text style={[styles.sectionTitle, { color: cardBg }]}>AREA SCANNER</Text>
+        <View style={styles.titleRow}>
+          <Ionicons name="location" size={16} color={primaryTint} style={styles.headerIcon} />
+          <Text style={[styles.sectionTitle, { color: textColor }]}>Nearby Activity</Text>
         </View>
       </View>
 
-      {/* ================= TACTICAL RADAR INSTRUMENT CARD ================= */}
+      {/* ================= CLEAN RADAR MONITOR CARD ================= */}
       <BentoCard
         bg={cardBg}
-        shadowBg={borderColor}
+        borderColor={borderDefault}
         radius={THEME.border.radius}
-        onPress={() => console.log('Open Full Radar')}
-        style={{ borderColor: borderColor, borderWidth: THEME.border.width, height: 160 }}
+        noShadow={false} // Memanfaatkan soft ambient blur shadow premium baru
+        style={styles.cardLayout}
       >
         <View style={styles.radarHUD}>
           
-          {/* RADAR CORE GRAPHIC LAYER (Asymmetric Layer Stacking) */}
-          <View style={[styles.radarCircleOuter, { borderColor }]}>
+          {/* RADAR GRAPHIC LAYER (Clean Ambient Circles) */}
+          <View style={[styles.radarCircleOuter, { borderColor: borderDefault }]}>
             {/* Dashed Mid Ring */}
-            <View style={[styles.radarCircleMid, { borderColor: textSecondaryColor }]} />
+            <View style={[styles.radarCircleMid, { borderColor: borderDefault, opacity: 0.6 }]} />
             {/* Solid Inner Base Container */}
-            <View style={[styles.radarCircleInner, { backgroundColor: paperBg, borderColor }]} />
+            <View style={[styles.radarCircleInner, { backgroundColor: paperBg, borderColor: borderDefault }]} />
             
             {/* Animated Sweeper Arm */}
             <Animated.View style={[styles.sweepArmWrapper, { transform: [{ rotate: sweepRotation }] }]}>
-              <View style={[styles.sweepArmLine, { backgroundColor: secondaryColor }]} />
+              <View style={[styles.sweepArmLine, { backgroundColor: mintDark }]} />
             </Animated.View>
 
-            {/* Tactical Incident Pings — Solid Hard Bordered Dots */}
-            <View style={[styles.ping, { top: 12, left: 28, backgroundColor: accentColor, borderColor }]} />
-            <View style={[styles.ping, { bottom: 22, right: 20, backgroundColor: primaryColor, borderColor }]} />
+            {/* Incident Pings — Soft Pastel Ambient Dots */}
+            <View style={[styles.ping, { top: 16, left: 32, backgroundColor: accentColor, borderColor: cardBg }]} />
+            <View style={[styles.ping, { bottom: 24, right: 24, backgroundColor: warningColor, borderColor: cardBg }]} />
             
             {/* Center Master Position Node */}
-            <View style={[styles.radarCenter, { backgroundColor: borderColor, borderColor: cardBg }]} />
+            <View style={[styles.radarCenter, { backgroundColor: primaryTint, borderColor: cardBg }]} />
           </View>
 
-          {/* RADAR TERMINAL MONITOR TEXT */}
+          {/* RADAR INFO TEXT (COMPASSIONATE COPYWRITING) */}
           <View style={styles.radarTerminal}>
-            <View style={[styles.incidentAlertBadge, { backgroundColor: useThemeColor({}, 'subtleBgAccent'), borderColor: accentColor }]}>
-              <Ionicons name="warning-sharp" size={12} color={useThemeColor({}, 'subtleTextAccent')} />
-              <Text style={[styles.termText, { color: textColor }]}>2 INCIDENTS DETECTED</Text>
+            <View style={[styles.incidentAlertBadge, { backgroundColor: subtleBgAccent, borderColor: 'transparent' }]}>
+              <Ionicons name="alert-circle" size={14} color={subtleTextAccent} />
+              <Text style={[styles.termText, { color: subtleTextAccent }]}>2 Reports Nearby</Text>
             </View>
             
-            {/* Console Subtitle Ticker Area */}
-            <View style={[styles.consoleRow, { borderLeftColor: secondaryColor }]}>
+            {/* Info Subtitle Area */}
+            <View style={[styles.consoleRow, { borderLeftColor: mintDark }]}>
               <Text style={[styles.termSub, { color: textSecondaryColor }]}>
-                RANGE: SCANNING 5.0 KM
+                Scanning within 5.0 km
               </Text>
-              <Text style={[styles.termMeshText, { color: textSuccessColor }]}>
-                SECURE_MESH_NODE: OK
+              <Text style={[styles.termMeshText, { color: subtleTextSuccess }]}>
+                System Active
               </Text>
             </View>
           </View>
@@ -106,7 +108,7 @@ export function AreaScanner() {
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
-// STYLES - REINVENTED FOR IMMERSIVE TACTICAL FEEL
+// STYLES - RE-DESIGNED FOR SOFT CLEAN MINIMALISM
 // ─────────────────────────────────────────────────────────────────────────────
 const styles = StyleSheet.create({
   container: {
@@ -118,35 +120,34 @@ const styles = StyleSheet.create({
     justifyContent: 'space-between',
     alignItems: 'center',
     marginBottom: THEME.spacing.sm,
+    paddingHorizontal: 4,
   },
-  titleStamp: {
+  titleRow: {
     flexDirection: 'row',
     alignItems: 'center',
-    paddingHorizontal: 10,
-    paddingVertical: 4,
-    borderWidth: THEME.border.width,
-    borderRadius: THEME.border.smallRadius / 2,
-    transform: [{ rotate: '0.5deg' }],
   },
   headerIcon: {
     marginRight: 6,
   },
   sectionTitle: {
-    fontFamily: THEME.font.monoBold,
-    fontSize: 12,
-    letterSpacing: 0.8,
+    fontFamily: THEME.font.bold,
+    fontSize: 16,
+    letterSpacing: -0.3,
+  },
+  cardLayout: {
+    height: 144,
   },
   radarHUD: { 
     flex: 1, 
     flexDirection: 'row', 
     alignItems: 'center', 
-    paddingHorizontal: THEME.spacing.md + 4,
+    paddingHorizontal: THEME.spacing.md,
   },
   radarCircleOuter: {
-    width: 114, 
-    height: 114, 
-    borderRadius: 57,
-    borderWidth: THEME.border.width,
+    width: 100, 
+    height: 100, 
+    borderRadius: 50,
+    borderWidth: 1,
     justifyContent: 'center', 
     alignItems: 'center',
     position: 'relative',
@@ -154,18 +155,18 @@ const styles = StyleSheet.create({
   },
   radarCircleMid: {
     position: 'absolute',
-    width: 76,
-    height: 76,
-    borderRadius: 38,
-    borderWidth: 1.5,
+    width: 66,
+    height: 66,
+    borderRadius: 33,
+    borderWidth: 1,
     borderStyle: 'dashed',
   },
   radarCircleInner: {
     position: 'absolute',
-    width: 38,
-    height: 38,
-    borderRadius: 19,
-    borderWidth: THEME.border.width,
+    width: 32,
+    height: 32,
+    borderRadius: 16,
+    borderWidth: 1,
   },
   sweepArmWrapper: {
     position: 'absolute',
@@ -177,59 +178,55 @@ const styles = StyleSheet.create({
   sweepArmLine: {
     position: 'absolute',
     top: 0,
-    width: 2.5,
+    width: 2,
     height: '50%',
-    opacity: 0.7,
+    opacity: 0.4, // Dibuat lebih transparan agar sapuan radar terasa teduh
   },
   radarCenter: { 
-    width: 10, 
-    height: 10, 
-    borderRadius: 5, 
-    borderWidth: 1.5,
+    width: 8, 
+    height: 8, 
+    borderRadius: 4, 
+    borderWidth: 1,
     zIndex: 10,
   },
   ping: {
     position: 'absolute', 
-    width: 12, 
-    height: 12,
-    borderRadius: 6, 
-    borderWidth: THEME.border.width,
+    width: 10, 
+    height: 10,
+    borderRadius: 5, 
+    borderWidth: 1.5,
     zIndex: 5,
   },
   radarTerminal: { 
-    marginLeft: THEME.spacing.md + 4, 
+    marginLeft: THEME.spacing.lg, 
     flex: 1, 
     justifyContent: 'center',
-    gap: THEME.spacing.sm,
+    gap: 10,
   },
   incidentAlertBadge: {
     flexDirection: 'row',
     alignItems: 'center',
     alignSelf: 'flex-start',
-    paddingHorizontal: 8,
-    paddingVertical: 5,
-    borderWidth: 1.5,
-    borderRadius: THEME.border.smallRadius / 2,
-    gap: 6,
+    paddingHorizontal: 10,
+    paddingVertical: 4,
+    borderRadius: 20, // Kapsul membulat penuh sesuai CTA Button guide gambar 4
+    gap: 4,
   },
   termText: { 
     fontFamily: THEME.font.bold, 
     fontSize: 12, 
-    letterSpacing: -0.2,
   },
   consoleRow: {
-    paddingLeft: 8,
+    paddingLeft: 10,
     borderLeftWidth: 2,
-    gap: 2,
+    gap: 3,
   },
   termSub: { 
-    fontFamily: THEME.font.monoBold, 
-    fontSize: 9, 
-    letterSpacing: 0.3,
+    fontFamily: THEME.font.regular, // Menggunakan font rileks untuk kenyamanan baca data
+    fontSize: 12, 
   },
   termMeshText: {
-    fontFamily: THEME.font.monoBold,
-    fontSize: 8,
-    letterSpacing: 0.2,
+    fontFamily: THEME.font.bold,
+    fontSize: 11,
   },
 });

@@ -9,16 +9,18 @@ import {
   Platform,
   ScrollView,
   Animated,
+  Keyboard, // ✅ Menambahkan impor Keyboard untuk dismiss event
 } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { router, Href } from 'expo-router';
 import * as Haptics from 'expo-haptics';
 
 import { THEME } from '@/constants/Theme';
-import BentoCard from '@/components/ui/atoms/BentoCard'; // Menggunakan Clean BentoCard adaptif kita
+import BentoCard from '@/components/ui/atoms/BentoCard'; 
 import { BrutalistInput, GlobalAlertModal } from '@/components/ui';
 import { useThemeColor } from '@/hooks/useThemeColor';
 import { useLoginForm } from '../hooks/useLoginForm';
+import { useAlertStore } from '@/store/useAlertStore'; // ✅ Menambahkan impor store peringatan global
 
 export default function LoginForm() {
   const {
@@ -36,21 +38,24 @@ export default function LoginForm() {
     handleResetMfa,
   } = useLoginForm();
 
-  // Dynamic system style hooks untuk konsistensi adaptif (Light/Dark Mode)
-  const appBackground = useThemeColor({}, 'background');
-  const textColor = useThemeColor({}, 'text');
-  const textSecondary = useThemeColor({}, 'textSecondary');
-  const cardBg = useThemeColor({}, 'card');
-  const borderDefault = useThemeColor({}, 'border');
+  // ===== MASTER ADAPTIVE DESIGN TOKENS (Light/Dark Mode Aware) =====
+  const appBackground      = useThemeColor({}, 'background');
+  const textColor           = useThemeColor({}, 'text');
+  const textSecondary       = useThemeColor({}, 'textSecondary');
+  const cardBg              = useThemeColor({}, 'card');
+  const borderDefault       = useThemeColor({}, 'border');
   
-  const primaryTint = useThemeColor({}, 'tint');       // Forest Green (#1A4D33)
-  const successColor = useThemeColor({}, 'success');   // Calm Green
-  const errorColor = useThemeColor({}, 'error');       // Soft Red
+  const primaryTint         = useThemeColor({}, 'tint');         // Forest Green (#1A4D33)
+  const successColor        = useThemeColor({}, 'success');      // Calm Green
+  const accentColor         = useThemeColor({}, 'accent');       // Soft Red State
 
-  const subtleBgSuccess = useThemeColor({}, 'subtleBgSuccess');
-  const subtleBgAccent = useThemeColor({}, 'subtleBgAccent');
+  const subtleBgSuccess     = useThemeColor({}, 'subtleBgSuccess');
+  const subtleBgAccent      = useThemeColor({}, 'subtleBgAccent');
 
-  // MODIFIKASI ANIMASI: Menggunakan Skala (Scale) agar tombol membal premium ala iOS & Anti-Crash
+  // Akses fungsi pemicu modal alert global dari client side
+  const showAlert = useAlertStore((state) => state.showAlert);
+
+  // Micro-interaction Animation Scale Physics (Anti-Crash)
   const loginBtnScale = useRef(new Animated.Value(1)).current;
   const googleBtnScale = useRef(new Animated.Value(1)).current;
 
@@ -61,6 +66,57 @@ export default function LoginForm() {
       tension: 140,
       friction: 14,
     });
+  };
+
+  // ===========================================================================
+  // CLIENT-SIDE VALIDATION CORE BARRIER (Dual-State Conditional Checks)
+  // ===========================================================================
+  const validateAndLogin = () => {
+    Keyboard.dismiss();
+
+    if (!isMfaRequired) {
+      // --- ALUR CHECK 1: LOGIN REGULER (EMAIL & PASSWORD) ---
+      
+      // 1. Validasi Format Struktur Email (Regex Verification)
+      const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+      if (!email.trim() || !emailRegex.test(email)) {
+        Haptics.notificationAsync(Haptics.NotificationFeedbackType.Warning);
+        showAlert({
+          title: 'Invalid Email',
+          message: 'Please provide a valid email address to authenticate your identity.',
+          type: 'warning'
+        });
+        return;
+      }
+
+      // 2. Validasi Kehadiran Kata Sandi
+      if (!password) {
+        Haptics.notificationAsync(Haptics.NotificationFeedbackType.Warning);
+        showAlert({
+          title: 'Password Required',
+          message: 'Please enter your account password to secure clearance.',
+          type: 'warning'
+        });
+        return;
+      }
+    } else {
+      // --- ALUR CHECK 2: VERIFIKASI MULTI-FACTOR AUTHENTICATION (MFA) ---
+      
+      // 1. Validasi Batas Kelengkapan 6-Digit Token Keamanan
+      if (!mfaCode.trim() || mfaCode.length < 6) {
+        Haptics.notificationAsync(Haptics.NotificationFeedbackType.Warning);
+        showAlert({
+          title: 'Invalid Code',
+          message: 'Please enter your complete 6-digit multi-factor verification code.',
+          type: 'warning'
+        });
+        return;
+      }
+    }
+
+    // Lolos Barrier Keamanan Client: Lakukan Handshake Otentikasi ke Server Jaringan
+    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
+    handleLogin();
   };
 
   return (
@@ -84,21 +140,21 @@ export default function LoginForm() {
                 style={styles.logoBox}
               >
                 <Ionicons 
-                  name={isMfaRequired ? 'shield-checkmark' : 'heart'} 
-                  size={36} 
-                  color={isMfaRequired ? errorColor : successColor} 
+                  name={isMfaRequired ? 'shield-checkmark-outline' : 'heart-outline'} 
+                  size={34} 
+                  color={isMfaRequired ? accentColor : successColor} 
                 />
               </BentoCard>
             </View>
             
-            <View style={[styles.sysTag, { backgroundColor: cardBg, borderColor: borderDefault, borderWidth: THEME.border.width }]}>
-              <Text style={[styles.sysTagText, { color: isMfaRequired ? errorColor : successColor }]}>
-                {isMfaRequired ? 'SECURITY VERIFICATION' : 'ANIMA UNITY IDENTITY'}
+            <View style={[styles.sysTag, { backgroundColor: borderDefault + '15' }]}>
+              <Text style={[styles.sysTagText, { color: isMfaRequired ? accentColor : successColor }]}>
+                {isMfaRequired ? 'Security Verification' : 'Anima Identity Network'}
               </Text>
             </View>
           </View>
 
-          {/* ================= TITLES SECTION (RE-COPYWRITING) ================= */}
+          {/* ================= TITLES SECTION ================= */}
           <View style={styles.titleSection}>
             <Text style={[styles.headerTitle, { color: textColor }]}>
               {isMfaRequired ? 'Security Check' : 'Welcome back!'}
@@ -111,8 +167,8 @@ export default function LoginForm() {
           </View>
 
           {/* ================= INTRO INFO BANNER ================= */}
-          <View style={[styles.introBanner, { backgroundColor: borderDefault + '30', borderColor: borderDefault }]}>
-            <Ionicons name="information-circle" size={16} color={textSecondary} style={{ marginTop: 2 }} />
+          <View style={[styles.introBanner, { backgroundColor: borderDefault + '20', borderColor: borderDefault }]}>
+            <Ionicons name="information-circle-outline" size={18} color={textSecondary} style={{ marginTop: 1 }} />
             <Text style={[styles.introText, { color: textSecondary }]}>
               {isMfaRequired 
                 ? 'Enter the 6-digit authentication token from your trusted authenticator app to authorize access.' 
@@ -150,7 +206,7 @@ export default function LoginForm() {
                   disabled={isLoading}
                   style={({ pressed }) => [styles.recoverBtn, pressed && styles.linkPressed]}
                 >
-                  <Text style={[styles.recoverText, { color: textSecondary }]}>
+                  <Text style={[styles.recoverText, { color: primaryTint }]}>
                     Forgot password?
                   </Text>
                 </Pressable>
@@ -160,7 +216,7 @@ export default function LoginForm() {
                 <BrutalistInput
                   label="Verification Code"
                   iconName="phone-portrait"
-                  placeholder="6-digit verification sequence..."
+                  placeholder="000 000"
                   keyboardType="number-pad"
                   autoCapitalize="none"
                   value={mfaCode}
@@ -174,14 +230,14 @@ export default function LoginForm() {
                     disabled={isLoading}
                     style={({ pressed }) => [styles.mfaBackBtn, pressed && styles.linkPressed]}
                   >
-                    <Ionicons name="arrow-back" size={12} color={errorColor} />
-                    <Text style={[styles.mfaBackText, { color: errorColor }]}>Cancel</Text>
+                    <Ionicons name="arrow-back-outline" size={14} color={accentColor} />
+                    <Text style={[styles.mfaBackText, { color: accentColor }]}>Cancel</Text>
                   </Pressable>
                   
                   <Pressable 
                     onPress={() => router.push('/mfa-recovery' as Href)}
                     disabled={isLoading}
-                    style={({ pressed }) => pressed && styles.linkPressed}
+                    style={({ pressed }) => [styles.toggleBtn, pressed && styles.linkPressed]}
                   >
                     <Text style={[styles.mfaRecoverText, { color: textSecondary }]}>
                       Emergency Bypass
@@ -197,17 +253,14 @@ export default function LoginForm() {
             <Pressable
               onPressIn={() => createPressAnimation(loginBtnScale, 0.96).start()}
               onPressOut={() => createPressAnimation(loginBtnScale, 1).start()}
-              onPress={() => {
-                Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
-                handleLogin();
-              }}
+              onPress={validateAndLogin} // ✅ KUNCI PERBAIKAN: Dialihkan melewati fungsi penghalang client
               disabled={isLoading}
               style={styles.pressableContainer}
             >
               <BentoCard
-                bg={isMfaRequired ? errorColor : primaryTint} // Forest Green sebagai tombol utama sesuai Screen 5
+                bg={isMfaRequired ? accentColor : primaryTint} 
                 borderColor="transparent"
-                radius={THEME.border.pillRadius} // Menggunakan struktur pil bulat penuh baru
+                radius={THEME.border.pillRadius} 
                 noShadow={true}
                 style={styles.actionBtnContent}
               >
@@ -216,7 +269,7 @@ export default function LoginForm() {
                 </Text>
                 {!isLoading && (
                   <Ionicons 
-                    name={isMfaRequired ? 'shield-checkmark' : 'arrow-forward'} 
+                    name={isMfaRequired ? 'shield-checkmark-outline' : 'arrow-forward-outline'} 
                     size={16} 
                     color="#FFFFFF" 
                   />
@@ -284,53 +337,48 @@ export default function LoginForm() {
   );
 }
 
+// ─────────────────────────────────────────────────────────────────────────────
+// STYLES - RE-DESIGNED FOR PREMIUM SOFT CLEAN MINIMALISM
+// ─────────────────────────────────────────────────────────────────────────────
 const styles = StyleSheet.create({
   container:        { flex: 1 },
-  scrollContent:    { flexGrow: 1, paddingHorizontal: 28, paddingTop: 40, paddingBottom: 40, justifyContent: 'center' },
+  scrollContent:    { flexGrow: 1, paddingHorizontal: 24, paddingTop: 32, paddingBottom: 40, justifyContent: 'center' },
   
-  // --- BRANDING ---
-  brandSection:     { alignItems: 'center', marginBottom: 24, position: 'relative' },
-  logoFrame:        { width: 72, height: 72, overflow: 'visible' },
+  brandSection:     { alignItems: 'center', marginBottom: 20, gap: 12 },
+  logoFrame:        { width: 72, height: 72 },
   logoBox:          { width: '100%', height: '100%', justifyContent: 'center', alignItems: 'center' },
-  sysTag:           { position: 'absolute', bottom: -10, paddingHorizontal: 10, paddingVertical: 3, borderRadius: 20 },
-  sysTagText:       { fontFamily: THEME.font.bold, fontSize: 8, letterSpacing: 0.5 },
+  sysTag:           { paddingHorizontal: 12, paddingVertical: 3, borderRadius: 99 },
+  sysTagText:       { fontFamily: THEME.font.bold, fontSize: 10, letterSpacing: -0.1 },
   
-  // --- TITLES ---
-  titleSection:     { marginBottom: 20, alignItems: 'center' },
-  headerTitle:      { fontFamily: THEME.font.bold, fontSize: 24, letterSpacing: -0.5, marginBottom: 6, textAlign: 'center' },
+  titleSection:     { marginBottom: 16, alignItems: 'center' },
+  headerTitle:      { fontFamily: THEME.font.bold, fontSize: 26, letterSpacing: -0.5, marginBottom: 4, textAlign: 'center' },
   headerSub:        { fontFamily: THEME.font.regular, fontSize: 13, textAlign: 'center', lineHeight: 18, paddingHorizontal: 16 },
   
-  // --- INTRO BANNER ---
-  introBanner:      { flexDirection: 'row', gap: 10, padding: 12, borderRadius: 12, borderWidth: 1, marginBottom: 24 },
-  introText:        { flex: 1, fontFamily: THEME.font.regular, fontSize: 11, lineHeight: 16 },
+  introBanner:      { flexDirection: 'row', gap: 10, padding: 12, borderRadius: 12, borderWidth: 1, marginBottom: 20 },
+  introText:        { flex: 1, fontFamily: THEME.font.regular, fontSize: 12, lineHeight: 17 },
   
-  // --- FORM FIELDS ---
-  formSection:      { gap: THEME.spacing.md, marginBottom: 24 },
+  formSection:      { gap: 14, marginBottom: 20 },
   recoverBtn:       { alignSelf: 'flex-end', marginTop: -2, paddingVertical: 4 },
-  recoverText:      { fontFamily: THEME.font.bold, fontSize: 12 },
+  recoverText:      { fontFamily: THEME.font.bold, fontSize: 13, textDecorationLine: 'underline' },
   linkPressed:      { opacity: 0.5 },
   
-  // --- MFA EXTRA ACTIONS ---
   mfaActionsRow:    { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginTop: 4 },
   mfaBackBtn:       { flexDirection: 'row', alignItems: 'center', gap: 4, paddingVertical: 4 },
-  mfaBackText:      { fontFamily: THEME.font.bold, fontSize: 12 },
-  mfaRecoverText:   { fontFamily: THEME.font.bold, fontSize: 12, textDecorationLine: 'underline' },
+  mfaBackText:      { fontFamily: THEME.font.bold, fontSize: 13 },
+  mfaRecoverText:   { fontFamily: THEME.font.bold, fontSize: 13, textDecorationLine: 'underline' },
   
-  // --- BUTTON CODES ---
-  btnWrapper:       { width: '100%', marginBottom: 12 },
+  btnWrapper:       { width: '100%', marginBottom: 10 },
   pressableContainer: { width: '100%' },
   actionBtnContent: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', height: 48, gap: 6 },
   actionBtnText:    { fontFamily: THEME.font.bold, fontSize: 14, color: '#FFFFFF' },
   oauthRow:         { flexDirection: 'row', alignItems: 'center', justifyContent: 'center' },
   oauthBtnText:     { fontFamily: THEME.font.bold, fontSize: 13 },
   
-  // --- DIVIDERS ---
-  dividerBox:       { flexDirection: 'row', alignItems: 'center', marginTop: 8, marginBottom: 20 },
-  dividerLine:      { flex: 1, height: 1, opacity: 0.4 },
-  dividerText:      { marginHorizontal: 12, fontSize: 12, opacity: 0.6, fontFamily: THEME.font.regular },
+  dividerBox:       { flexDirection: 'row', alignItems: 'center', marginTop: 6, marginBottom: 16 },
+  dividerLine:      { flex: 1, height: 1, opacity: 0.3 },
+  dividerText:      { marginHorizontal: 12, fontSize: 12, opacity: 0.7, fontFamily: THEME.font.regular },
   
-  // --- FOOTER REDIRECT ---
-  footerSection:    { alignItems: 'center', marginTop: 20, flexDirection: 'row', justifyContent: 'center', gap: 4 },
+  footerSection:    { alignItems: 'center', marginTop: 16, flexDirection: 'row', justifyContent: 'center', gap: 4 },
   footerText:       { fontFamily: THEME.font.regular, fontSize: 13 },
   toggleBtn:        { paddingVertical: 4, paddingHorizontal: 2 },
   toggleBtnText:    { fontFamily: THEME.font.bold, fontSize: 13, textDecorationLine: 'underline' }

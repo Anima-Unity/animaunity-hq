@@ -1,77 +1,77 @@
 // features/home/components/StatsRow.tsx
 import React from 'react';
-import { View, Text, StyleSheet, Dimensions } from 'react-native';
+import { View, Text, StyleSheet } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { THEME } from '@/constants/Theme';
-import { BentoCard } from '@/components/ui';
+import BentoCard from '@/components/ui/atoms/BentoCard'; // Menggunakan Clean Card adaptif kita
 import { useThemeColor } from '@/hooks/useThemeColor';
 
-const { width: SW } = Dimensions.get('window');
-
 export function StatsRow() {
-  // ===== MASTER ADAPTIVE DESIGN TOKENS =====
+  // 1. DEKLARASI SEMUA HOOKS DI LEVEL TERATAS (TOP-LEVEL HOOKS)
   const textColor           = useThemeColor({}, 'text');
+  const textSecondaryColor  = useThemeColor({}, 'textSecondary');
   const cardBg              = useThemeColor({}, 'card');
-  const borderColor         = useThemeColor({}, 'border');
+  const borderDefault       = useThemeColor({}, 'border');
   const paperBg             = useThemeColor({}, 'background');
   
-  const accentColor         = useThemeColor({}, 'accent');       // Solid Coral
-  const primaryColor        = useThemeColor({}, 'primary');      // Solid Yellow
-  const secondaryColor      = useThemeColor({}, 'secondary');    // Solid Teal
+  const primaryTint         = useThemeColor({}, 'tint');         // Forest Green (#1A4D33)
+  const accentColor         = useThemeColor({}, 'accent');       // Soft Red State
+  const successColor        = useThemeColor({}, 'success');      // Calm Green
 
-  // Accessible Typography & Component Custom Tokens
-  const textSuccessColor    = useThemeColor({}, 'subtleTextSuccess');
-  const textSecondaryColor  = useThemeColor({}, 'textSecondary');
-  const textAccentColor     = useThemeColor({}, 'subtleTextAccent');
+  // Relokasi & pengumpulan seluruh token mikro pembantu demi mematuhi Rules of Hooks
+  const subtleBgSecondary   = useThemeColor({}, 'subtleBgSecondary');
+  const subtleBgSuccess     = useThemeColor({}, 'subtleBgSuccess');
+  const subtleTextSuccess   = useThemeColor({}, 'subtleTextSuccess');
+  const subtleBgInfo        = useThemeColor({}, 'subtleBgInfo');
+  const subtleTextInfo       = useThemeColor({}, 'subtleTextInfo');
 
   return (
     <View style={styles.telemetryRow}>
       
-      {/* ===== LEFT COLUMN: TOTAL CONTRIBUTIONS (Asymmetric Anchor) ===== */}
+      {/* ===== LEFT COLUMN: TOTAL CONTRIBUTIONS ===== */}
       <View style={styles.colLarge}>
         <BentoCard 
           bg={cardBg} 
-          shadowBg={borderColor} // Menjaga pakem Neo-Brutalist dengan hard shadow ink pekat
-          radius={16} 
-          style={[styles.telemetryBox, { borderColor, borderWidth: THEME.border.width }]}
+          borderColor={borderDefault}
+          radius={THEME.border.radius} 
+          noShadow={false} // Mengaktifkan soft ambient shadow premium baru
+          style={styles.telemetryBox}
         >
-          {/* Decorative Corner Block [EXTENDED] untuk memberikan nilai kedalaman visual */}
-          <View style={[styles.asymmetricCorner, { backgroundColor: accentColor, borderColor }]} />
-          
           <View style={styles.metaStack}>
-            <View style={[styles.labelBadge, { backgroundColor: useThemeColor({}, 'subtleBgSecondary') }]}>
-              <Text style={[styles.telLabel, { color: textSecondaryColor }]}>TOTAL CONTRIBUTIONS</Text>
+            <View style={[styles.labelBadge, { backgroundColor: subtleBgSecondary }]}>
+              <Text style={[styles.telLabel, { color: primaryTint }]}>Total Impact</Text>
             </View>
             
             <Text style={[styles.telValue, { color: textColor }]}>128</Text>
             
-            {/* Trend Row wrapped inside a clean micro-block container */}
-            <View style={[styles.trendRow, { backgroundColor: useThemeColor({}, 'subtleBgSuccess'), borderColor: textSuccessColor }]}>
-              <Ionicons name="trending-up" size={12} color={textSuccessColor} />
-              <Text style={[styles.trendText, { color: textSuccessColor }]}>+12% THIS WEEK</Text>
+            {/* Lencana Tren Kemajuan Lembut */}
+            <View style={[styles.trendRow, { backgroundColor: subtleBgSuccess }]}>
+              <Ionicons name="trending-up" size={12} color={subtleTextSuccess} />
+              <Text style={[styles.trendText, { color: subtleTextSuccess }]}>+12% this week</Text>
             </View>
           </View>
         </BentoCard>
       </View>
 
-      {/* ===== RIGHT COLUMN: CITY RANK (Interlocking Block) ===== */}
+      {/* ===== RIGHT COLUMN: CITY RANK ===== */}
       <View style={styles.colSmall}>
         <BentoCard 
-          bg={primaryColor} // Menggunakan brand yellow solid sebagai penyuntik energi Folk-Art
-          shadowBg={borderColor} 
-          radius={16} 
-          style={[styles.telemetryBox, { borderColor, borderWidth: THEME.border.width }]}
+          bg={cardBg} // Mengubah kuning pekat menjadi warna bersih agar seimbang & minimalis
+          borderColor={borderDefault}
+          radius={THEME.border.radius} 
+          noShadow={false}
+          style={styles.telemetryBox}
         >
           <View style={styles.metaStack}>
-            <View style={[styles.labelBadge, { backgroundColor: borderColor }]}>
-              <Text style={[styles.telLabel, { color: primaryColor }]}>CITY RANK</Text>
+            <View style={[styles.labelBadge, { backgroundColor: subtleBgInfo }]}>
+              <Text style={[styles.telLabel, { color: subtleTextInfo }]}>Local Rank</Text>
             </View>
             
-            <Text style={[styles.telValue, { color: borderColor }]}>#12</Text>
+            <Text style={[styles.telValue, { color: textColor }]}>#12</Text>
             
-            <View style={[styles.rankBadge, { backgroundColor: paperBg, borderColor }]}>
-              <Ionicons name="ribbon-sharp" size={10} color={textAccentColor} />
-              <Text style={[styles.telSub, { color: borderColor }]}>IN YOUR AREA</Text>
+            <View style={[styles.rankBadge, { backgroundColor: paperBg, borderColor: borderDefault }]}>
+              <Ionicons name="ribbon-outline" size={12} color={primaryTint} />
+              <Text style={[styles.telSub, { color: textSecondaryColor }]}>Active Rescuer</Text>
             </View>
           </View>
         </BentoCard>
@@ -82,87 +82,72 @@ export function StatsRow() {
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
-// STYLES - REINVENTED FOR HIGH VISUAL PERFORMANCE
+// STYLES - RE-DESIGNED FOR PREMIUM SOFT MINIMALISM
 // ─────────────────────────────────────────────────────────────────────────────
 const styles = StyleSheet.create({
   telemetryRow: { 
     flexDirection: 'row', 
-    gap: THEME.spacing.md, // Diselaraskan ke sistem spasi modular 16px grid
+    gap: 14, 
     width: '100%',
+    paddingHorizontal: 4,
   },
   colLarge: { 
-    flex: 1.3 
+    flex: 1.2 
   },
   colSmall: { 
     flex: 1 
   },
   telemetryBox: { 
-    minHeight: 116, 
+    minHeight: 110, 
     justifyContent: 'center',
-    padding: THEME.spacing.md - 2,
-    position: 'relative',
-    overflow: 'hidden',
-  },
-  asymmetricCorner: {
-    position: 'absolute',
-    top: -12,
-    right: -12,
-    width: 28,
-    height: 28,
-    borderWidth: THEME.border.width,
-    transform: [{ rotate: '45deg' }],
-    zIndex: 1,
+    padding: 14,
   },
   metaStack: {
-    zIndex: 2,
     alignItems: 'flex-start',
-    gap: THEME.spacing.xs,
+    gap: 4,
   },
   labelBadge: {
-    paddingHorizontal: 6,
+    paddingHorizontal: 8,
     paddingVertical: 2,
-    borderRadius: 4,
+    borderRadius: 99, // Mengubah bentuk sudut kaku menjadi kapsul bulat penuh
   },
   telLabel: {
-    fontFamily: THEME.font.monoBold,
-    fontSize: 8,
-    letterSpacing: 0.5,
+    fontFamily: THEME.font.bold, // Menyingkirkan tipe font terminal siber monospaced
+    fontSize: 9,
+    letterSpacing: -0.1,
   },
   telValue: {
     fontFamily: THEME.font.bold,
-    fontSize: 32,
-    lineHeight: 36,
-    letterSpacing: -0.5,
+    fontSize: 28,
+    lineHeight: 32,
+    letterSpacing: -0.4,
     marginTop: 2,
   },
   trendRow: { 
     flexDirection: 'row', 
     alignItems: 'center', 
-    paddingHorizontal: 6,
+    paddingHorizontal: 8,
     paddingVertical: 3,
-    borderRadius: 4,
-    borderWidth: 1,
+    borderRadius: 99, // Kapsul bulat penuh premium
     marginTop: 2,
   },
   trendText: { 
-    fontFamily: THEME.font.monoBold, 
-    fontSize: 8, 
-    letterSpacing: 0.2,
+    fontFamily: THEME.font.bold, 
+    fontSize: 9, 
     marginLeft: 4, 
   },
   rankBadge: {
     flexDirection: 'row',
     alignItems: 'center',
-    paddingHorizontal: 6,
+    paddingHorizontal: 8,
     paddingVertical: 2,
-    borderRadius: 4,
-    borderWidth: 1.5,
+    borderRadius: 99, // Kapsul bulat penuh premium
+    borderWidth: 1,
     gap: 4,
-    marginTop: 4,
+    marginTop: 2,
   },
   telSub: { 
-    fontFamily: THEME.font.monoBold, 
-    fontSize: 8, 
-    letterSpacing: 0.2,
+    fontFamily: THEME.font.bold, 
+    fontSize: 9, 
   },
 });

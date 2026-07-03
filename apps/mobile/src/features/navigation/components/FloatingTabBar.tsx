@@ -5,7 +5,7 @@ import { Ionicons } from '@expo/vector-icons';
 import * as Haptics from 'expo-haptics';
 
 import { THEME } from '@/constants/Theme';
-import { BentoCard } from '@/components/ui';
+import BentoCard from '@/components/ui/atoms/BentoCard'; // Menggunakan Clean BentoCard adaptif kita
 import { useThemeColor } from '@/hooks/useThemeColor';
 
 const { width: SW } = Dimensions.get('window');
@@ -15,26 +15,27 @@ const ISLAND_PB     = Platform.OS === 'ios' ? 32 : 20;
 const ISLAND_MX     = 20;
 const ISLAND_PAD_H  = 8;
 const TAB_COUNT     = 5;
-const ICON_SIZE      = 22;
+const ICON_SIZE      = 20; // Diperkecil sedikit menjadi 20 agar terlihat lebih sleek dan seimbang
 const PILL_HEIGHT    = 54;
-const PILL_RADIUS    = 27; // Kembali ke bentuk kapsul membulat penuh awal
+const PILL_RADIUS    = 27; 
 const INACTIVE_WIDTH = PILL_HEIGHT;
 const ISLAND_INNER_W = SW - ISLAND_MX * 2 - (THEME.border.width * 2) - ISLAND_PAD_H * 2;
 const ACTIVE_WIDTH   = Math.floor(ISLAND_INNER_W - (TAB_COUNT - 1) * INACTIVE_WIDTH);
 
 type TabDef = {
   name:        string;
-  label: string;
+  label:       string;
   icon:        keyof typeof Ionicons.glyphMap;
   iconFocused: keyof typeof Ionicons.glyphMap;
 };
 
+// COMPASSIONATE COPYWRITING & ICON SINKRONISASI
 const TABS: TabDef[] = [
-  { name: 'index',      label: 'RADAR', icon: 'grid',          iconFocused: 'grid'          },
-  { name: 'my-reports', label: 'LOGS',  icon: 'document-text', iconFocused: 'document-text' },
-  { name: 'my-pets',    label: 'PETS',  icon: 'paw',           iconFocused: 'paw'           },
-  { name: 'community',  label: 'COMM',  icon: 'radio',         iconFocused: 'radio'         },
-  { name: 'profile',    label: 'ME',    icon: 'person',        iconFocused: 'person'        },
+  { name: 'index',      label: 'Radar',     icon: 'grid-outline',          iconFocused: 'grid'          },
+  { name: 'my-reports', label: 'Reports',   icon: 'document-text-outline', iconFocused: 'document-text' },
+  { name: 'my-pets',    label: 'Pets',      icon: 'paw-outline',           iconFocused: 'paw'           },
+  { name: 'community',  label: 'Community', icon: 'chatbubbles-outline',    iconFocused: 'chatbubbles'   }, // Diubah ke chatbubbles agar seragam dengan forum
+  { name: 'profile',    label: 'Profile',   icon: 'person-outline',        iconFocused: 'person'        },
 ];
 
 // BUNGKUS DENGAN REACT.MEMO UNTUK PENCEGAHAN CASCADE RERENDERS
@@ -54,8 +55,8 @@ const TabItem = React.memo(({
   useEffect(() => {
     Animated.spring(anim, {
       toValue:         focused ? 1 : 0,
-      tension:         THEME.animation.spring.tension,
-      friction:        THEME.animation.spring.friction,
+      tension:         140, 
+      friction:        14,
       useNativeDriver: false,
     }).start();
   }, [focused]);
@@ -67,10 +68,10 @@ const TabItem = React.memo(({
   // Mapping array ke token subtle background baru (Anima Unity Soft Palette)
   const activeBgs = [
     useThemeColor({}, 'subtleBgPrimary'),   // Mint Soft - Radar
-    useThemeColor({}, 'subtleBgAccent'),    // Soft Red - Logs
+    useThemeColor({}, 'subtleBgAccent'),    // Soft Red - Reports
     useThemeColor({}, 'subtleBgSuccess'),   // Calm Green - Pets
-    useThemeColor({}, 'subtleBgWarning'),   // Gentle Amber - Comm
-    useThemeColor({}, 'subtleBgInfo'),      // Cool Blue - Me
+    useThemeColor({}, 'subtleBgWarning'),   // Gentle Amber - Community
+    useThemeColor({}, 'subtleBgInfo'),      // Cool Blue - Profile
   ];
 
   // Mapping array ke token subtle text baru dengan kontras aman WCAG 2.1
@@ -97,7 +98,7 @@ const TabItem = React.memo(({
 
   const textMaxWidth = anim.interpolate({
     inputRange:  [0, 1],
-    outputRange: [0, 75],
+    outputRange: [0, 85], // Dinaikkan sedikit ke 85 agar teks panjang seperti "Community" tidak terpotong
   });
 
   const finalBgColor = anim.interpolate({
@@ -146,8 +147,9 @@ export function FloatingTabBar({ state, navigation }: { state: any; navigation: 
     <View style={styles.outerWrap}>
       <BentoCard 
         bg={cardBg} 
-        shadowBg={borderColor} 
-        radius={36} // Kembali ke radius melingkar penuh awal
+        borderColor={borderColor}
+        radius={36} 
+        noShadow={false} 
         style={[styles.island, { borderColor: borderColor, borderWidth: THEME.border.width }]}
       >
         {state.routes.map((route: any, index: number) => {
@@ -224,8 +226,8 @@ const styles = StyleSheet.create({
   },
   tabLabel: { 
     fontFamily: THEME.font.bold, 
-    fontSize: 11, 
-    letterSpacing: 0.5, 
+    fontSize: 12, // Disesuaikan ke 12px agar teks proporsional dengan ikon baru
+    letterSpacing: -0.2, 
     includeFontPadding: false,
     marginRight: 14,
   },

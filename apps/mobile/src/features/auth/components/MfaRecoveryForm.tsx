@@ -1,3 +1,4 @@
+// features/auth/components/MfaRecoveryForm.tsx
 import React, { useRef } from 'react';
 import { 
   View, 
@@ -7,20 +8,22 @@ import {
   Platform, 
   ScrollView, 
   Pressable,
-  Animated 
+  Animated,
+  TextInput,
+  ActivityIndicator
 } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
 import { router } from 'expo-router';
 import * as Haptics from 'expo-haptics';
 
-import { PALETTE } from '@/constants/Colors';
 import { THEME } from '@/constants/Theme';
-import { BentoCard, BrutalistInput } from '@/components/ui'; // BrutalistModal dihapus dari import
+import BentoCard from '@/components/ui/atoms/BentoCard';
 import { useThemeColor } from '@/hooks/useThemeColor';
 import { useMfaRecoveryForm } from '../hooks/useMfaRecoveryForm';
 
 export default function MfaRecoveryForm() {
-  // Hanya mendestruktur state yang masih aktif di useMfaRecoveryForm terbaru
+  const insets = useSafeAreaInsets();
   const {
     otpCode,
     otpSent,
@@ -30,189 +33,335 @@ export default function MfaRecoveryForm() {
     handleOtpChange,
   } = useMfaRecoveryForm();
 
-  // Dynamic system style hooks for light/dark responsive UI
-  const textColor = useThemeColor({}, 'text');
-  const cardBg = useThemeColor({}, 'card');
-  const borderColor = useThemeColor({}, 'border');
-  const accentColor = useThemeColor({}, 'accent');       // Coral / Red Alert State
-  const subtleBgAccent = useThemeColor({}, 'subtleBgAccent');
+  // ===== MASTER ADAPTIVE DESIGN TOKENS (Light/Dark Mode Aware) =====
+  const appBackground      = useThemeColor({}, 'background');
+  const textColor           = useThemeColor({}, 'text');
+  const textSecondaryColor  = useThemeColor({}, 'textSecondary');
+  const cardBg              = useThemeColor({}, 'card');
+  const borderDefault       = useThemeColor({}, 'border');
+  
+  const primaryTint         = useThemeColor({}, 'tint');         // Forest Green (#1A4D33)
+  const accentColor         = useThemeColor({}, 'accent');       // Soft Red State
+  const subtleBgAccent      = useThemeColor({}, 'subtleBgAccent'); // Soft Red Pastel
 
-  // Mechanical Pop Micro-interaction Physics
-  const requestBtnAnim = useRef(new Animated.Value(0)).current;
-  const verifyBtnAnim = useRef(new Animated.Value(0)).current;
+  // Premium Micro-interaction Animation Scale Physics (Anti-Crash)
+  const requestScale = useRef(new Animated.Value(1)).current;
+  const verifyScale = useRef(new Animated.Value(1)).current;
 
   const createPressAnimation = (animatedValue: Animated.Value, toValue: number) => {
     return Animated.spring(animatedValue, {
       toValue,
       useNativeDriver: true,
-      tension: THEME.animation.spring.tension,
-      friction: THEME.animation.spring.friction,
+      tension: 140,
+      friction: 14,
     });
   };
 
   return (
-    <>
-      {/* BrutalistModal lokal lama telah dihapus sepenuhnya dari sini */}
+    <KeyboardAvoidingView 
+      behavior={Platform.OS === 'ios' ? 'padding' : 'height'} 
+      style={[styles.container, { backgroundColor: appBackground }]}
+    >
+      {/* ================= FIXED TOP HEADER BAR ================= */}
+      <View style={[styles.topHeader, { paddingTop: insets.top + 8, borderBottomColor: borderDefault + '20' }]}>
+        <Pressable 
+          style={({ pressed }) => [styles.backBtn, pressed && styles.linkPressed]} 
+          onPress={() => {
+            Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+            router.back();
+          }}
+          disabled={isLoading}
+          hitSlop={12}
+        >
+          <Ionicons name="arrow-back-outline" size={18} color={primaryTint} />
+          <Text style={[styles.backBtnText, { color: primaryTint }]}>Back to Login</Text>
+        </Pressable>
+      </View>
 
-      <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : 'height'} style={styles.container}>
-        <ScrollView contentContainerStyle={styles.scrollContent} showsVerticalScrollIndicator={false}>
+      <ScrollView 
+        contentContainerStyle={[styles.scrollContent, { paddingBottom: insets.bottom + 32 }]} 
+        showsVerticalScrollIndicator={false}
+      >
 
-          {/* ================= BACK TO LOGIN TRIGGER ================= */}
-          <Pressable 
-            style={({ pressed }) => [styles.backBtn, pressed && styles.linkPressed]} 
-            onPress={() => {
-              Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
-              router.back();
-            }}
-            disabled={isLoading}
+        {/* ================= BRANDING AREA (FIXED OVERLAP BUG) ================= */}
+        <View style={styles.brandSection}>
+          <BentoCard 
+            bg={subtleBgAccent} 
+            borderColor={accentColor + '15'} 
+            radius={24} 
+            noShadow={false}
+            style={styles.logoBox}
           >
-            <Ionicons name="arrow-back" size={18} color={textColor} />
-            <Text style={[styles.backBtnText, { color: textColor }]}>Cancel & Return</Text>
-          </Pressable>
-
-          {/* ================= BRANDING SECTION ================= */}
-          <View style={styles.brandSection}>
-            <View style={styles.logoFrame}>
-              <BentoCard 
-                bg={subtleBgAccent} 
-                shadowBg={borderColor} 
-                radius={24} 
-                style={[styles.logoBox, { borderColor: borderColor, borderWidth: THEME.border.width }]}
-              >
-                <Ionicons name="warning" size={42} color={accentColor} />
-              </BentoCard>
-            </View>
-            <View style={[styles.sysTag, { backgroundColor: cardBg, borderColor: borderColor, borderWidth: 1.5 }]}>
-              <Text style={[styles.sysTagText, { color: textColor }]}>EMERGENCY BYPASS</Text>
-            </View>
-          </View>
-
-          {/* ================= TITLES SECTION ================= */}
-          <View style={styles.titleSection}>
-            <Text style={[styles.headerTitle, { color: textColor }]}>MFA Recovery</Text>
-            <Text style={[styles.headerSub, { color: textColor }]}>IDENTITY VERIFICATION REQUIRED</Text>
-          </View>
+            <Ionicons name="alert-circle-outline" size={36} color={accentColor} />
+          </BentoCard>
           
-          {/* ================= COMPLIANT WARNING DISCLOSURE ================= */}
-          <View style={[styles.infoBox, { backgroundColor: subtleBgAccent, borderColor: accentColor }]}>
-            <Text style={[styles.infoText, { color: textColor }]}>
-              <Text style={{ fontFamily: THEME.font.bold, color: accentColor }}>Warning:</Text> Proceeding with this protocol will permanently reset your active 2FA security configuration.
-            </Text>
+          {/* Berubah menjadi Stack Vertikal Alami untuk melenyapkan overlap tabrakan teks */}
+          <View style={[styles.sysTag, { backgroundColor: borderDefault + '15' }]}>
+            <Text style={[styles.sysTagText, { color: textColor }]}>Account Recovery</Text>
           </View>
+        </View>
 
-          {/* ================= STATE 1: REQUEST CODE OPTION ================= */}
-          {!otpSent ? (
-            <View style={styles.stateWrapper}>
-              <Text style={[styles.stateDescText, { color: textColor }]}>
-                We will send a 6-digit one-time verification token to the registered email address tied to your helper account.
-              </Text>
-              
-              <Animated.View style={{ transform: [{ translateX: requestBtnAnim }, { translateY: requestBtnAnim }] }}>
-                <Pressable
-                  onPressIn={() => createPressAnimation(requestBtnAnim, THEME.shadow.offset / 2).start()}
-                  onPressOut={() => createPressAnimation(requestBtnAnim, 0).start()}
-                  onPress={() => {
-                    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
-                    handleRequestOtp();
-                  }}
-                  disabled={isLoading}
-                >
-                  <BentoCard
-                    bg={borderColor}
-                    shadowBg={accentColor}
-                    radius={THEME.border.smallRadius}
-                    style={{ width: '100%', borderColor: borderColor, borderWidth: THEME.border.width }}
-                  >
-                    <View style={styles.actionBtnContent}>
-                      <Text style={[styles.actionBtnText, { color: cardBg }]}>
-                        {isLoading ? 'SENDING TOKEN...' : 'REQUEST RECOVERY OTP'}
-                      </Text>
-                      {!isLoading && <Ionicons name="mail" size={16} color={cardBg} />}
-                    </View>
-                  </BentoCard>
-                </Pressable>
-              </Animated.View>
-            </View>
-          ) : (
-            /* ================= STATE 2: TOKEN CONFIRMATION FORM ================= */
-            <View style={styles.formSection}>
-              <BrutalistInput
-                label="6-DIGIT SECURITY OTP"
-                iconName="keypad"
-                placeholder="000 000"
-                keyboardType="number-pad"
-                maxLength={6}
-                value={otpCode}
-                onChangeText={handleOtpChange}
-                editable={!isLoading}
-              />
-              
-              <Animated.View style={[styles.btnWrapper, { opacity: isLoading ? 0.6 : 1, transform: [{ translateX: verifyBtnAnim }, { translateY: verifyBtnAnim }] }]}>
-                <Pressable
-                  onPressIn={() => createPressAnimation(verifyBtnAnim, THEME.shadow.offset / 2).start()}
-                  onPressOut={() => createPressAnimation(verifyBtnAnim, 0).start()}
-                  onPress={() => {
-                    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Heavy);
-                    handleVerifyOtp();
-                  }}
-                  disabled={isLoading}
-                >
-                  <BentoCard
-                    bg={accentColor}
-                    shadowBg={borderColor}
-                    radius={THEME.border.smallRadius}
-                    style={{ width: '100%', borderColor: borderColor, borderWidth: THEME.border.width }}
-                  >
-                    <View style={styles.actionBtnContent}>
-                      <Text style={[styles.actionBtnText, { color: PALETTE.white }]}>
-                        {isLoading ? 'RESETTING MFA...' : 'RESET SECURITY LOCK'}
-                      </Text>
-                      {!isLoading && <Ionicons name="flame" size={16} color={PALETTE.white} />}
-                    </View>
-                  </BentoCard>
-                </Pressable>
-              </Animated.View>
+        {/* ================= TITLES SECTION ================= */}
+        <View style={styles.titleSection}>
+          <Text style={[styles.headerTitle, { color: textColor }]}>MFA Recovery</Text>
+          <Text style={[styles.headerSub, { color: textSecondaryColor }]}>Verification Required</Text>
+        </View>
+        
+        {/* ================= COMPLIANT WARNING DISCLOSURE ================= */}
+        <View style={[styles.infoBox, { backgroundColor: subtleBgAccent, borderColor: accentColor + '15' }]}>
+          <Text style={[styles.infoText, { color: textSecondaryColor }]}>
+            <Text style={{ fontFamily: THEME.font.bold, color: accentColor }}>Notice:</Text> Proceeding will reset your active security keys. Anima will guide you to establish a new safety layer once verified.
+          </Text>
+        </View>
 
-              <Pressable 
-                style={({ pressed }) => [styles.resendBtn, pressed && styles.linkPressed]}
-                onPress={handleRequestOtp}
+        {/* ================= STATE 1: REQUEST CODE OPTION ================= */}
+        {!otpSent ? (
+          <View style={styles.stateWrapper}>
+            <Text style={[styles.stateDescText, { color: textSecondaryColor }]}>
+              We will send a 6-digit one-time verification token to the registered email address tied to your account.
+            </Text>
+            
+            <Animated.View style={{ transform: [{ scale: requestScale }] }}>
+              <Pressable
+                onPressIn={() => createPressAnimation(requestScale, 0.96).start()}
+                onPressOut={() => createPressAnimation(requestScale, 1).start()}
+                onPress={() => {
+                  Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
+                  handleRequestOtp();
+                }}
                 disabled={isLoading}
+                style={styles.pressableContainer}
               >
-                <Text style={[styles.resendBtnText, { color: textColor }]}>
-                  Resend Verification Email
-                </Text>
+                <View style={[styles.actionBtn, { backgroundColor: primaryTint }]}>
+                  {isLoading ? (
+                    <ActivityIndicator color="#FFFFFF" size="small" />
+                  ) : (
+                    <View style={styles.actionBtnContent}>
+                      <Text style={styles.actionBtnText}>Send Recovery Code</Text>
+                      <Ionicons name="mail-outline" size={16} color="#FFFFFF" />
+                    </View>
+                  )}
+                </View>
               </Pressable>
+            </Animated.View>
+          </View>
+        ) : (
+          /* ================= STATE 2: TOKEN CONFIRMATION FORM ================= */
+          <View style={styles.formSection}>
+            <View style={styles.inputGroup}>
+              <Text style={[styles.inputLabel, { color: textColor }]}>Verification Code</Text>
+              <View style={[styles.cleanInputWrapper, { borderColor: borderDefault, backgroundColor: cardBg }]}>
+                <Ionicons name="keypad-outline" size={16} color={primaryTint} style={{ marginRight: 8 }} />
+                <TextInput
+                  style={[styles.cleanInput, { color: textColor }]}
+                  placeholder="000 000"
+                  placeholderTextColor={textSecondaryColor}
+                  keyboardType="number-pad"
+                  maxLength={6}
+                  value={otpCode}
+                  onChangeText={handleOtpChange}
+                  editable={!isLoading}
+                />
+              </View>
             </View>
-          )}
+            
+            <Animated.View style={[styles.btnWrapper, { opacity: isLoading ? 0.6 : 1, transform: [{ scale: verifyScale }] }]}>
+              <Pressable
+                onPressIn={() => createPressAnimation(verifyScale, 0.96).start()}
+                onPressOut={() => createPressAnimation(verifyScale, 1).start()}
+                onPress={() => {
+                  Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Heavy);
+                  handleVerifyOtp();
+                }}
+                disabled={isLoading}
+                style={styles.pressableContainer}
+              >
+                <View style={[styles.actionBtn, { backgroundColor: accentColor }]}>
+                  {isLoading ? (
+                    <ActivityIndicator color="#FFFFFF" size="small" />
+                  ) : (
+                    <View style={styles.actionBtnContent}>
+                      <Text style={styles.actionBtnText}>Reset Security Keys</Text>
+                      <Ionicons name="flame-outline" size={16} color="#FFFFFF" />
+                    </View>
+                  )}
+                </View>
+              </Pressable>
+            </Animated.View>
 
-        </ScrollView>
-      </KeyboardAvoidingView>
-    </>
+            <Pressable 
+              style={({ pressed }) => [styles.resendBtn, pressed && styles.linkPressed]}
+              onPress={handleRequestOtp}
+              disabled={isLoading}
+            >
+              <Text style={[styles.resendBtnText, { color: primaryTint }]}>
+                Resend Verification Email
+              </Text>
+            </Pressable>
+          </View>
+        )}
+
+      </ScrollView>
+    </KeyboardAvoidingView>
   );
 }
 
+// ─────────────────────────────────────────────────────────────────────────────
+// STYLES - RE-DESIGNED FOR PREMIUM SOFT CLEAN MINIMALISM
+// ─────────────────────────────────────────────────────────────────────────────
 const styles = StyleSheet.create({
-  container:        { flex: 1 },
-  scrollContent:    { flexGrow: 1, paddingHorizontal: THEME.spacing.xl, paddingTop: 40, paddingBottom: 40, justifyContent: 'center' },
-  backBtn:          { flexDirection: 'row', alignItems: 'center', gap: 6, marginBottom: 32, alignSelf: 'flex-start', paddingVertical: 4, paddingHorizontal: 2 },
-  backBtnText:      { fontFamily: THEME.font.bold, fontSize: 13, letterSpacing: -0.1 },
-  brandSection:     { alignItems: 'center', marginBottom: 36, position: 'relative' },
-  logoFrame:        { width: 88, height: 88, overflow: 'visible' },
-  logoBox:          { width: '100%', height: '100%', justifyContent: 'center', alignItems: 'center' },
-  sysTag:           { position: 'absolute', bottom: -12, paddingHorizontal: 12, paddingVertical: 4, borderRadius: 6 },
-  sysTagText:       { fontFamily: THEME.font.monoBold, fontSize: 8, letterSpacing: 0.5 },
-  titleSection:     { marginBottom: THEME.spacing.md, alignItems: 'center' },
-  headerTitle:      { fontFamily: THEME.font.bold, fontSize: 34, letterSpacing: -0.8, marginBottom: 6, textAlign: 'center' },
-  headerSub:        { fontFamily: THEME.font.monoBold, fontSize: 10, opacity: 0.4, textAlign: 'center', letterSpacing: 1 },
-  infoBox:          { padding: THEME.spacing.md, borderRadius: 12, borderWidth: 1, marginBottom: THEME.spacing.xl },
-  infoText:         { fontFamily: THEME.font.regular, fontSize: 13, lineHeight: 18, textAlign: 'center' },
-  stateWrapper:     { width: '100%' },
-  stateDescText:    { fontFamily: THEME.font.regular, fontSize: 13, lineHeight: 18, textAlign: 'center', marginBottom: THEME.spacing.xl, opacity: 0.6 },
-  formSection:      { gap: THEME.spacing.md, width: '100%' },
-  linkPressed:      { opacity: 0.65 },
-  btnWrapper:       { width: '100%', marginTop: THEME.spacing.sm },
-  actionBtnContent: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', paddingVertical: THEME.spacing.md },
-  actionBtnText:    { fontFamily: THEME.font.bold, fontSize: 15, letterSpacing: 0.5, marginRight: 8 },
-  resendBtn:        { alignItems: 'center', paddingVertical: THEME.spacing.sm, alignSelf: 'center', marginTop: 4 },
-  resendBtnText:    { fontFamily: THEME.font.mono, fontSize: 11, textDecorationLine: 'underline', opacity: 0.6 }
+  container: { 
+    flex: 1 
+  },
+  topHeader: {
+    width: '100%',
+    paddingHorizontal: 24,
+    paddingBottom: 12,
+    borderBottomWidth: 1,
+    borderBottomColor: 'transparent',
+  },
+  backBtn: { 
+    flexDirection: 'row', 
+    alignItems: 'center', 
+    gap: 6, 
+    alignSelf: 'flex-start', 
+    paddingVertical: 6, 
+  },
+  backBtnText: { 
+    fontFamily: THEME.font.bold, 
+    fontSize: 14, 
+    letterSpacing: -0.1 
+  },
+  scrollContent: { 
+    flexGrow: 1, 
+    paddingHorizontal: 24, // Konsistensi mutlak grid spasial horizontal 24px utama
+    paddingTop: 24, 
+  },
+  brandSection: { 
+    alignItems: 'center', 
+    marginBottom: 20, 
+    gap: 12, // Memberikan sela tumpukan vertikal alami yang lega & aman
+  },
+  logoBox: { 
+    width: 76, 
+    height: 76, 
+    justifyContent: 'center', 
+    alignItems: 'center',
+    borderWidth: 1,
+  },
+  sysTag: { 
+    paddingHorizontal: 12, 
+    paddingVertical: 3, 
+    borderRadius: 99, 
+  },
+  sysTagText: { 
+    fontFamily: THEME.font.bold, 
+    fontSize: 11, 
+    letterSpacing: -0.1 
+  },
+  titleSection: { 
+    marginBottom: 16, 
+    alignItems: 'center' 
+  },
+  headerTitle: { 
+    fontFamily: THEME.font.bold, 
+    fontSize: 26, 
+    letterSpacing: -0.5, 
+    marginBottom: 4, 
+    textAlign: 'center' 
+  },
+  headerSub: { 
+    fontFamily: THEME.font.bold, 
+    fontSize: 12, 
+    textAlign: 'center', 
+    letterSpacing: -0.1 
+  },
+  infoBox: { 
+    padding: 14, 
+    borderRadius: THEME.border.radius - 8, 
+    borderWidth: 1, 
+    marginBottom: 20 
+  },
+  infoText: { 
+    fontFamily: THEME.font.regular, 
+    fontSize: 13, 
+    lineHeight: 18, 
+    textAlign: 'center' 
+  },
+  stateWrapper: { 
+    width: '100%' 
+  },
+  stateDescText: { 
+    fontFamily: THEME.font.regular, 
+    fontSize: 13, 
+    lineHeight: 18, 
+    textAlign: 'center', 
+    marginBottom: 24, 
+  },
+  formSection: { 
+    gap: 14, 
+    width: '100%' 
+  },
+  inputGroup: {
+    marginBottom: 4
+  },
+  inputLabel: {
+    fontFamily: THEME.font.bold,
+    fontSize: 14,
+    marginBottom: 8,
+    letterSpacing: -0.1
+  },
+  cleanInputWrapper: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    borderWidth: 1,
+    borderRadius: THEME.border.smallRadius,
+    paddingHorizontal: 12,
+    height: 46,
+  },
+  cleanInput: {
+    flex: 1,
+    fontFamily: THEME.font.bold,
+    fontSize: 14,
+    padding: 0,
+    margin: 0,
+  },
+  linkPressed: { 
+    opacity: 0.6 
+  },
+  btnWrapper: { 
+    width: '100%', 
+  },
+  pressableContainer: {
+    width: '100%'
+  },
+  actionBtn: {
+    height: 48,
+    borderRadius: THEME.border.radius - 8,
+    justifyContent: 'center',
+    alignItems: 'center',
+    width: '100%',
+  },
+  actionBtnContent: { 
+    flexDirection: 'row', 
+    alignItems: 'center', 
+    justifyContent: 'center',
+  },
+  actionBtnText: { 
+    fontFamily: THEME.font.bold, 
+    fontSize: 14, 
+    marginRight: 6,
+    color: '#FFFFFF'
+  },
+  resendBtn: { 
+    alignItems: 'center', 
+    paddingVertical: 10, 
+    alignSelf: 'center', 
+    marginTop: 6 
+  },
+  resendBtnText: { 
+    fontFamily: THEME.font.bold, 
+    fontSize: 13, 
+    textDecorationLine: 'underline', 
+  }
 });

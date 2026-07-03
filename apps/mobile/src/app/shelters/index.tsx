@@ -1,163 +1,429 @@
-import React from 'react';
-import { View, Text, StyleSheet, ScrollView, TouchableOpacity } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
+// apps/mobile/src/app/directory/shelters.tsx atau lokasi file ShelterHub Anda
+import React, { useRef } from 'react';
+import { View, Text, StyleSheet, ScrollView, Animated, Pressable, ActivityIndicator } from 'react-native';
+import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context'; // ✅ KUNCI PERBAIKAN: Diimpor dengan benar dari safe-area-context
 import { Ionicons } from '@expo/vector-icons';
 import { useRouter } from 'expo-router';
+import * as Haptics from 'expo-haptics';
 
-// IMPORT THEME ENGINE
-import { PALETTE } from '@/constants/Colors';
 import { THEME } from '@/constants/Theme';
-import { BentoCard } from '@/components/ui';
+import BentoCard from '@/components/ui/atoms/BentoCard'; 
+import { useThemeColor } from '@/hooks/useThemeColor';
 
 interface ShelterEntity {
   id: string;
   name: string;
   description: string;
   address: string;
-  phone_number: string;
+  phoneNumber: string;
   email: string;
-  status: 'pending' | 'approved' | string;
-  website?: string;
+  status: 'pending' | 'approved' | 'rejected';
+  capacityCurrent: number;
+  capacityMax: number;
+  distance: string;
+  facilities: string[];
+  acceptedAnimals: string;
 }
 
 export default function ShelterHub() {
   const router = useRouter();
+  const insets = useSafeAreaInsets();
+
+  // ===== MASTER ADAPTIVE DESIGN TOKENS (Light/Dark Mode Aware) =====
+  const appBackground      = useThemeColor({}, 'background');
+  const textColor           = useThemeColor({}, 'text');
+  const textSecondaryColor  = useThemeColor({}, 'textSecondary');
+  const cardBg              = useThemeColor({}, 'card');
+  const borderDefault       = useThemeColor({}, 'border');
+  
+  const primaryTint         = useThemeColor({}, 'tint');         // Forest Green (#1A4D33)
+  const successColor        = useThemeColor({}, 'success');      // Calm Green
+  const accentColor         = useThemeColor({}, 'accent');       // Soft Red State
+
+  const subtleBgPrimary     = useThemeColor({}, 'subtleBgPrimary');
+  const subtleBgSuccess     = useThemeColor({}, 'subtleBgSuccess');
 
   const SHELTER_LIST: ShelterEntity[] = [
     {
       id: 'uuid-shelter-1',
-      name: 'BEKASI_CENTRAL_SHELTER',
+      name: 'Central Bekasi Shelter',
       description: 'Pusat evakuasi utama area Bekasi Timur.',
       address: 'Jl. Ahmad Yani No. 12, Bekasi',
-      phone_number: '0812-9902-XXXX',
+      phoneNumber: '0812-9902-1422',
       email: 'hq@bekasishelter.id',
-      status: 'approved'
+      status: 'approved',
+      capacityCurrent: 38,
+      capacityMax: 50,
+      distance: '1.8 km',
+      facilities: ['Medical Care', 'Quarantine Room', 'Play Area'],
+      acceptedAnimals: 'Dogs, Cats & Small Mammals'
+    },
+    {
+      id: 'uuid-shelter-2',
+      name: 'Galaxy Rescue Sanctuary',
+      description: 'Penampungan khusus rehabilitasi domestik.',
+      address: 'Grand Galaxy City, Blok RGB No. 45, Bekasi',
+      phoneNumber: '0815-4421-9981',
+      email: 'galaxy@rescue.or.id',
+      status: 'approved',
+      capacityCurrent: 12,
+      capacityMax: 30,
+      distance: '3.4 km',
+      facilities: ['Rehabilitation', 'Grooming Station'],
+      acceptedAnimals: 'Cats Only'
     }
   ];
 
+  // Premium Micro-interaction Animation Scale Physics (Anti-Crash)
+  const backScale = useRef(new Animated.Value(1)).current;
+
+  const scaleAnims = useRef<{ [key: string]: Animated.Value }>({}).current;
+  SHELTER_LIST.forEach((shelter) => {
+    if (!scaleAnims[shelter.id]) {
+      scaleAnims[shelter.id] = new Animated.Value(1);
+    }
+  });
+
+  const createPressAnimation = (animatedValue: Animated.Value, toValue: number) => {
+    return Animated.spring(animatedValue, {
+      toValue,
+      useNativeDriver: true,
+      tension: 140,
+      friction: 14,
+    });
+  };
+
   return (
-    <SafeAreaView style={styles.container} edges={['top', 'left', 'right']}>
+    <SafeAreaView style={[styles.container, { backgroundColor: appBackground }]} edges={['top', 'left', 'right']}>
       
-      {/* ================= HEADER: LEFT HUD ALIGNED (Sesuai 1000140250.jpg) ================= */}
-      <View style={styles.header}>
-        <TouchableOpacity onPress={() => router.back()} style={styles.backBtn} activeOpacity={0.7}>
-          <Ionicons name="arrow-back" size={24} color={PALETTE.ink} />
-        </TouchableOpacity>
+      {/* ================= HEADER SECTION ================= */}
+      <View style={[styles.header, { borderBottomColor: borderDefault }]}>
+        <Animated.View style={{ transform: [{ scale: backScale }] }}>
+          <Pressable 
+            onPressIn={() => createPressAnimation(backScale, 0.92).start()}
+            onPressOut={() => createPressAnimation(backScale, 1).start()}
+            onPress={() => router.back()} 
+            style={styles.backBtn}
+            hitSlop={12}
+          >
+            <Ionicons name="arrow-back" size={24} color={textColor} />
+          </Pressable>
+        </Animated.View>
+        
         <View style={styles.headerTitleWrap}>
-          <Text style={styles.sysTag}>MOD_03 // LOGISTICS_UNIT</Text>
-          <Text style={styles.headerTitle}>SHELTER_HUB</Text>
+          <Text style={[styles.sysTag, { color: primaryTint }]}>Logistics Unit</Text>
+          <Text style={[styles.headerTitle, { color: textColor }]}>Shelter Hub</Text>
         </View>
       </View>
 
-      <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={styles.scrollContent}>
-        
-        {/* ================= SECTION: ACTIVE_STATIONS ================= */}
+      {/* ================= SCROLLABLE SPACE STATIONS ================= */}
+      <ScrollView 
+        showsVerticalScrollIndicator={false} 
+        contentContainerStyle={[styles.scrollContent, { paddingBottom: insets.bottom + 32 }]}
+      >
         <View style={styles.sectionWrap}>
           <View style={styles.sectionHeader}>
-            <Text style={styles.sectionTitle}>ACTIVE_STATIONS // NEARBY</Text>
-            <Text style={styles.sectionLink}>[ MAP_VIEW ]</Text>
+            <Text style={[styles.sectionTitle, { color: textColor }]}>Active Stations Nearby</Text>
+            <Pressable 
+              onPress={() => console.log('Navigate to Map View')}
+              style={({ pressed }) => pressed && { opacity: 0.6 }}
+            >
+              <Text style={[styles.sectionLink, { color: primaryTint }]}>Map View</Text>
+            </Pressable>
           </View>
 
-          {SHELTER_LIST.map((shelter) => (
-            <BentoCard key={shelter.id} bg={PALETTE.card} shadowBg={PALETTE.ink} radius={32} style={styles.shelterCard}>
-              
-              {/* Top HUD Area */}
-              <View style={styles.cardTop}>
-                <View style={styles.titleArea}>
-                  <Text style={styles.shelterName}>{shelter.name}</Text>
-                  <View style={styles.statusRow}>
-                    <View style={[styles.statusDot, { backgroundColor: shelter.status === 'approved' ? PALETTE.green : PALETTE.yellow }]} />
-                    <Text style={styles.statusText}>SYS_STATUS: {shelter.status.toUpperCase()}</Text>
+          {SHELTER_LIST.map((shelter) => {
+            const itemScale = scaleAnims[shelter.id];
+            const occupancyRate = shelter.capacityCurrent / shelter.capacityMax;
+            const isFull = occupancyRate >= 0.9;
+
+            return (
+              <View key={shelter.id} style={styles.cardWrapper}>
+                <BentoCard bg={cardBg} borderColor={borderDefault} radius={THEME.border.radius} noShadow={false} style={styles.shelterCard}>
+                  
+                  {/* Top Header Row Block */}
+                  <View style={styles.cardTop}>
+                    <View style={styles.titleArea}>
+                      <Text style={[styles.shelterName, { color: textColor }]} numberOfLines={1}>
+                        {shelter.name}
+                      </Text>
+                      <View style={styles.statusRow}>
+                        <View style={[styles.statusDot, { backgroundColor: successColor }]} />
+                        <Text style={[styles.statusText, { color: textSecondaryColor }]}>
+                          Operational • {shelter.distance} away
+                        </Text>
+                      </View>
+                    </View>
+                    <View style={[styles.iconBox, { backgroundColor: subtleBgPrimary }]}>
+                      <Ionicons name="business-outline" size={20} color={primaryTint} />
+                    </View>
                   </View>
-                </View>
-                <Ionicons name="business-outline" size={24} color={PALETTE.ink} style={styles.buildingIcon} />
-              </View>
 
-              <View style={styles.cardDivider} />
+                  {/* Capacity Visual Progress Bar */}
+                  <View style={styles.capacityContainer}>
+                    <View style={styles.capacityTextRow}>
+                      <Text style={[styles.capacityLabel, { color: textSecondaryColor }]}>Availability Capacity</Text>
+                      <Text style={[styles.capacityValue, { color: isFull ? accentColor : textColor }]}>
+                        {shelter.capacityCurrent}/{shelter.capacityMax} Beds Filled
+                      </Text>
+                    </View>
+                    <View style={[styles.progressTrack, { backgroundColor: borderDefault + '30' }]}>
+                      <View 
+                        style={[
+                          styles.progressBar, 
+                          { 
+                            backgroundColor: isFull ? accentColor : primaryTint, 
+                            width: `${Math.min(occupancyRate * 100, 100)}%` 
+                          }
+                        ]} 
+                      />
+                    </View>
+                  </View>
 
-              {/* Info Grid Data */}
-              <View style={styles.infoGrid}>
-                <View style={styles.infoItem}>
-                  <Text style={styles.infoLabel}>LOC_DATA</Text>
-                  <Text style={styles.infoValue}>{shelter.address.toUpperCase()}</Text>
-                </View>
-                <View style={styles.infoItem}>
-                  <Text style={styles.infoLabel}>COM_LINK</Text>
-                  <Text style={styles.infoValue}>{shelter.phone_number}</Text>
-                </View>
-              </View>
+                  <View style={[styles.cardDivider, { backgroundColor: borderDefault }]} />
 
-              {/* Action Area Brutalist Button */}
-              <View style={styles.actionArea}>
-                <TouchableOpacity style={styles.requestBtn} onPress={() => {}} activeOpacity={0.8}>
-                  <Text style={styles.requestText}>REQUEST_EXTRACTION_POINT</Text>
-                  <Ionicons name="chevron-forward" size={14} color={PALETTE.ink} />
-                </TouchableOpacity>
-              </View>
+                  {/* Operational Feature Chips Grid */}
+                  <View style={styles.metaDataBlock}>
+                    <Text style={[styles.metaLabel, { color: textSecondaryColor }]}>Accepted Intake</Text>
+                    <Text style={[styles.metaValue, { color: textColor }]}>{shelter.acceptedAnimals}</Text>
+                    
+                    <View style={styles.chipsRow}>
+                      {shelter.facilities.map((fac, index) => (
+                        <View key={index} style={[styles.facilityChip, { backgroundColor: borderDefault + '20' }]}>
+                          <Text style={[styles.facilityText, { color: textColor }]}>{fac}</Text>
+                        </View>
+                      ))}
+                    </View>
+                  </View>
 
-              {/* HUD Decoration Meta */}
-              <View style={styles.hudOverlay}>
-                <Text style={styles.hudText}>ID: {shelter.id.substring(0, 8).toUpperCase()}</Text>
+                  <View style={[styles.cardDivider, { backgroundColor: borderDefault }]} />
+
+                  {/* Core Interactive Action Segment */}
+                  <View style={styles.actionArea}>
+                    <View style={styles.contactDetails}>
+                      <Text style={[styles.addressText, { color: textSecondaryColor }]} numberOfLines={1}>
+                        {shelter.address}
+                      </Text>
+                      <Text style={[styles.phoneText, { color: textSecondaryColor }]}>
+                        {shelter.phoneNumber} • {shelter.email}
+                      </Text>
+                    </View>
+
+                    <Animated.View style={{ transform: [{ scale: itemScale }] }}>
+                      <Pressable
+                        onPressIn={() => createPressAnimation(itemScale, 0.94).start()}
+                        onPressOut={() => createPressAnimation(itemScale, 1).start()}
+                        style={[styles.requestBtn, { backgroundColor: primaryTint }]}
+                        onPress={() => {
+                          Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+                          console.log('Request Extraction Point for ID:', shelter.id);
+                        }}
+                      >
+                        <Text style={styles.requestText}>Request Drop-off</Text>
+                        <Ionicons name="arrow-forward-outline" size={14} color="#FFFFFF" />
+                      </Pressable>
+                    </Animated.View>
+                  </View>
+
+                </BentoCard>
               </View>
-            </BentoCard>
-          ))}
+            );
+          })}
         </View>
-
       </ScrollView>
     </SafeAreaView>
   );
 }
 
 const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: PALETTE.paper },
-  scrollContent: { paddingHorizontal: 20, paddingTop: 12, paddingBottom: 40 },
-
-  // --- HEADER ARCHITECTURE (LEFT STACKED) ---
-  header: { flexDirection: 'row', alignItems: 'center', paddingHorizontal: 16, paddingTop: 8, paddingBottom: 16 },
-  backBtn: { padding: 8, marginRight: 8, marginLeft: -8, borderWidth: 2, borderColor: PALETTE.ink, borderRadius: 12, backgroundColor: PALETTE.card },
-  headerTitleWrap: { flex: 1, marginLeft: 4 },
-  sysTag: { fontFamily: THEME.font.monoBold, fontSize: 9, color: PALETTE.yellow, letterSpacing: 1, marginBottom: 2 },
-  headerTitle: { fontFamily: THEME.font.bold, fontSize: 22, color: PALETTE.ink, textTransform: 'uppercase' },
-
-  // --- SECTION TITLE ---
-  sectionWrap: { marginBottom: 24 },
-  sectionHeader: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 16 },
-  sectionTitle: { fontFamily: THEME.font.monoBold, fontSize: 10, color: PALETTE.ink, letterSpacing: 1 },
-  sectionLink: { fontFamily: THEME.font.monoBold, fontSize: 9, color: PALETTE.teal, letterSpacing: 0.5 },
-
-  // --- MONOLITHIC SHELTER CARD ---
-  shelterCard: { paddingHorizontal: 20, paddingTop: 24, paddingBottom: 32, position: 'relative' },
-  cardTop: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'flex-start' },
-  titleArea: { flex: 1 },
-  shelterName: { fontFamily: THEME.font.bold, fontSize: 18, color: PALETTE.ink, letterSpacing: 0.2 },
-  statusRow: { flexDirection: 'row', alignItems: 'center', marginTop: 6 },
-  statusDot: { width: 6, height: 6, borderRadius: 3, marginRight: 6 },
-  statusText: { fontFamily: THEME.font.monoBold, fontSize: 8, color: PALETTE.gray, letterSpacing: 0.5 },
-  buildingIcon: { marginTop: 2, opacity: 0.85 },
-  
-  cardDivider: { height: 1, backgroundColor: PALETTE.ink + '15', marginVertical: 20 },
-
-  infoGrid: { gap: 16, marginBottom: 20 },
-  infoItem: { width: '100%' },
-  infoLabel: { fontFamily: THEME.font.monoBold, fontSize: 8, color: '#A0A0A0', marginBottom: 6, letterSpacing: 0.5 },
-  infoValue: { fontFamily: THEME.font.bold, fontSize: 13, color: PALETTE.ink, letterSpacing: 0.3 },
-
-  // --- BRUTALIST BUTTON PATTERN ---
-  actionArea: { marginTop: 8 },
+  container: { 
+    flex: 1 
+  },
+  header: { 
+    flexDirection: 'row', 
+    alignItems: 'center', 
+    paddingHorizontal: 24, 
+    paddingTop: 8, 
+    paddingBottom: 16,
+    borderBottomWidth: 1,
+  },
+  backBtn: { 
+    width: 36,
+    height: 36,
+    justifyContent: 'center',
+    alignItems: 'flex-start',
+    marginRight: 6,
+  },
+  headerTitleWrap: { 
+    flex: 1, 
+  },
+  sysTag: { 
+    fontFamily: THEME.font.bold, 
+    fontSize: 11, 
+    letterSpacing: -0.1, 
+    marginBottom: 2, 
+    textTransform: 'uppercase' 
+  },
+  headerTitle: { 
+    fontFamily: THEME.font.bold, 
+    fontSize: 22, 
+    letterSpacing: -0.4 
+  },
+  scrollContent: { 
+    paddingHorizontal: 24, 
+    paddingTop: 16,
+  },
+  sectionWrap: { 
+    marginBottom: 24 
+  },
+  sectionHeader: { 
+    flexDirection: 'row', 
+    justifyContent: 'space-between', 
+    alignItems: 'center', 
+    marginBottom: 14,
+    paddingHorizontal: 2,
+  },
+  sectionTitle: { 
+    fontFamily: THEME.font.bold, 
+    fontSize: 15, 
+    letterSpacing: -0.2 
+  },
+  sectionLink: { 
+    fontFamily: THEME.font.bold, 
+    fontSize: 13, 
+    textDecorationLine: 'underline',
+  },
+  cardWrapper: {
+    marginBottom: 14,
+    overflow: 'visible',
+  },
+  shelterCard: { 
+    paddingHorizontal: 16, 
+    paddingVertical: 16, 
+  },
+  cardTop: { 
+    flexDirection: 'row', 
+    justifyContent: 'space-between', 
+    alignItems: 'center' 
+  },
+  titleArea: { 
+    flex: 1,
+    marginRight: 12,
+  },
+  shelterName: { 
+    fontFamily: THEME.font.bold, 
+    fontSize: 16, 
+    letterSpacing: -0.2,
+  },
+  statusRow: { 
+    flexDirection: 'row', 
+    alignItems: 'center', 
+    marginTop: 4 
+  },
+  statusDot: { 
+    width: 6, 
+    height: 6, 
+    borderRadius: 3, 
+    marginRight: 6 
+  },
+  statusText: { 
+    fontFamily: THEME.font.regular, 
+    fontSize: 12, 
+  },
+  iconBox: {
+    width: 38,
+    height: 38,
+    borderRadius: 10,
+    justifyContent: 'center',
+    alignItems: 'center',
+  },
+  capacityContainer: {
+    marginTop: 14,
+    gap: 6,
+  },
+  capacityTextRow: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+  },
+  capacityLabel: {
+    fontFamily: THEME.font.regular,
+    fontSize: 12,
+  },
+  capacityValue: {
+    fontFamily: THEME.font.bold,
+    fontSize: 12,
+  },
+  progressTrack: {
+    height: 6,
+    borderRadius: 99,
+    overflow: 'hidden',
+  },
+  progressBar: {
+    height: '100%',
+    borderRadius: 99,
+  },
+  cardDivider: { 
+    height: 1, 
+    marginVertical: 14,
+    opacity: 0.4,
+  },
+  metaDataBlock: {
+    gap: 2,
+  },
+  metaLabel: {
+    fontFamily: THEME.font.regular,
+    fontSize: 11,
+  },
+  metaValue: {
+    fontFamily: THEME.font.bold,
+    fontSize: 13,
+  },
+  chipsRow: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    gap: 6,
+    marginTop: 8,
+  },
+  facilityChip: {
+    paddingHorizontal: 8,
+    paddingVertical: 3,
+    borderRadius: 6,
+  },
+  facilityText: {
+    fontFamily: THEME.font.bold,
+    fontSize: 11,
+  },
+  actionArea: { 
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    gap: 12,
+  },
+  contactDetails: {
+    flex: 1,
+    gap: 1,
+  },
+  addressText: {
+    fontFamily: THEME.font.bold,
+    fontSize: 12,
+  },
+  phoneText: {
+    fontFamily: THEME.font.regular,
+    fontSize: 11,
+  },
   requestBtn: { 
     flexDirection: 'row', 
     alignItems: 'center', 
     justifyContent: 'center', 
-    height: 48,
-    borderWidth: 2,
-    borderColor: PALETTE.ink,
-    borderRadius: 14,
-    backgroundColor: PALETTE.card,
-    gap: 4
+    height: 36,
+    paddingHorizontal: 14,
+    borderRadius: 99, 
+    gap: 4,
   },
-  requestText: { fontFamily: THEME.font.monoBold, fontSize: 10, color: PALETTE.ink, letterSpacing: 1 },
-
-  // --- ABSOLUTE METADATA ---
-  hudOverlay: { position: 'absolute', bottom: 10, right: 16 },
-  hudText: { fontFamily: THEME.font.monoBold, fontSize: 7, color: PALETTE.gray, letterSpacing: 0.5 }
+  requestText: { 
+    fontFamily: THEME.font.bold, 
+    fontSize: 12, 
+    color: '#FFFFFF', 
+  },
 });

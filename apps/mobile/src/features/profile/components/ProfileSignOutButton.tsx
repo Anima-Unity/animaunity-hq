@@ -1,3 +1,4 @@
+// features/profile/components/ProfileSignOutButton.tsx
 import React, { useRef, useState } from 'react';
 import {
   View,
@@ -14,26 +15,25 @@ import * as Haptics from 'expo-haptics';
 import { THEME } from '@/constants/Theme';
 import { useThemeColor } from '@/hooks/useThemeColor';
 
-const TRACK_HEIGHT  = 68;
-const THUMB_SIZE    = 58;
+const TRACK_HEIGHT  = 60; // Diperlembut ke dimensi ergonomis premium
+const THUMB_SIZE    = 50; // Disesuaikan proporsional terhadap tinggi track
 const TRACK_PAD     = 5;
-const BORDER_RADIUS = 22;
+const BORDER_RADIUS = THEME.border.pillRadius; // Menggunakan bulat kapsul penuh (99px) menggantikan sudut bento kaku
 
 export interface ProfileSignOutButtonProps {
   onLogout: () => void;
 }
 
 export function ProfileSignOutButton({ onLogout }: ProfileSignOutButtonProps) {
-  // ===== CENTRALIZED ACCESSIBLE TOKEN INJECTION =====
+  // ===== MASTER ADAPTIVE DESIGN TOKENS (Light/Dark Mode Aware) =====
   const paperBg         = useThemeColor({}, 'background');
-  const inkColor        = useThemeColor({}, 'text');
-  const accentColor     = useThemeColor({}, 'accent');
-  const borderColor     = useThemeColor({}, 'border');
-
-  // Accessible Typography & Component Custom Tokens [EXTENDED]
-  const textAccentColor = useThemeColor({}, 'subtleTextAccent'); 
-  const trackBgColor    = useThemeColor({}, 'subtleBgAccent'); // Menggunakan landasan terpadu v1.0
-  const trackBorder     = useThemeColor({}, 'textAccent');     // Border dipertegas demi aksesibilitas batas objek
+  const textColor       = useThemeColor({}, 'text');
+  const accentColor     = useThemeColor({}, 'accent');       // Soft Red State
+  const borderDefault   = useThemeColor({}, 'border');
+  
+  // Custom subtle state tokens for premium clean aesthetics
+  const trackBgColor    = useThemeColor({}, 'subtleBgAccent'); 
+  const trackBorder     = useThemeColor({}, 'border');
 
   const [trackWidth, setTrackWidth] = useState(0);
   const trackWidthRef = useRef(0);
@@ -60,8 +60,8 @@ export function ProfileSignOutButton({ onLogout }: ProfileSignOutButtonProps) {
     hasFiredHalf.current = false;
     Animated.spring(dragX, {
       toValue: 0,
-      tension: THEME.animation?.spring?.tension ?? 140, // Diselaraskan dengan THEME config terbaru
-      friction: THEME.animation?.spring?.friction ?? 14, // Diselaraskan dengan THEME config terbaru
+      tension: 140, // Mengunci nilai langsung anti-crash fisis
+      friction: 14,
       useNativeDriver: false,
     }).start();
   };
@@ -74,7 +74,7 @@ export function ProfileSignOutButton({ onLogout }: ProfileSignOutButtonProps) {
 
     Animated.timing(expandProgress, {
       toValue: 1,
-      duration: 320,
+      duration: 280,
       easing: Easing.out(Easing.cubic),
       useNativeDriver: false,
     }).start(() => {
@@ -101,8 +101,8 @@ export function ProfileSignOutButton({ onLogout }: ProfileSignOutButtonProps) {
           dragX.setValue(0);
           expandProgress.setValue(0);
           hasFiredHalf.current = false;
-        }, 600);
-      }, 900);
+        }, 400);
+      }, 800);
     });
   };
 
@@ -128,7 +128,7 @@ export function ProfileSignOutButton({ onLogout }: ProfileSignOutButtonProps) {
         const max = getMaxPan();
         if (max <= 0) return;
         const released = Math.min(Math.max(gs.dx, 0), max);
-        if (released >= max - 2) {
+        if (released >= max - 4) {
           triggerExpand(max);
         } else {
           Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
@@ -152,14 +152,14 @@ export function ProfileSignOutButton({ onLogout }: ProfileSignOutButtonProps) {
   const isLoading   = phase === 'loading';
 
   return (
-    <View style={[styles.outerWrapper, { shadowColor: borderColor }]}>
+    <View style={styles.outerWrapper}>
       <View
         style={[
           styles.track,
           {
             backgroundColor: trackBgColor,
             borderColor: trackBorder,
-            borderWidth: THEME.border.width, // Konsistensi ketebalan garis 2px sesuai arsitektur THEME
+            borderWidth: THEME.border.width,
           },
         ]}
         onLayout={handleLayout}
@@ -168,7 +168,7 @@ export function ProfileSignOutButton({ onLogout }: ProfileSignOutButtonProps) {
           const maxPan   = getMaxPan();
           const maxThumb = getMaxThumb();
 
-          const safeLabelEnd = Math.max(maxPan * 0.3, 1);
+          const safeLabelEnd = Math.max(maxPan * 0.4, 1);
           const labelOpacity = dragX.interpolate({
             inputRange:  [0, safeLabelEnd],
             outputRange: [1, 0],
@@ -189,7 +189,7 @@ export function ProfileSignOutButton({ onLogout }: ProfileSignOutButtonProps) {
 
           const thumbBg = expandProgress.interpolate({
             inputRange:  [0, 1],
-            outputRange: [inkColor, accentColor],
+            outputRange: [accentColor, accentColor],
             extrapolate: 'clamp',
           });
 
@@ -205,19 +205,16 @@ export function ProfileSignOutButton({ onLogout }: ProfileSignOutButtonProps) {
 
           return (
             <>
-              {/* Label background — "SLIDE TO SIGN OUT" */}
+              {/* Label Latar Belakang (Friendly Casing) */}
               {isIdle && (
-                <Animated.View
-                  pointerEvents="none"
-                  style={[styles.absoluteCenter, { opacity: labelOpacity }]}
-                >
-                  <Text style={[styles.labelText, { color: textAccentColor }]}>
-                    SLIDE TO SIGN OUT
+                <Animated.View pointerEvents="none" style={[styles.absoluteCenter, { opacity: labelOpacity }]}>
+                  <Text style={[styles.labelText, { color: accentColor }]}>
+                    Slide to sign out
                   </Text>
                 </Animated.View>
               )}
 
-              {/* Trail — Area konfirmasi geser */}
+              {/* Trail — Area konfirmasi visual yang halus */}
               {isIdle && (
                 <Animated.View
                   pointerEvents="none"
@@ -227,29 +224,28 @@ export function ProfileSignOutButton({ onLogout }: ProfileSignOutButtonProps) {
                     top: TRACK_PAD,
                     bottom: TRACK_PAD,
                     width: trailWidth,
-                    borderRadius: BORDER_RADIUS - 5,
-                    backgroundColor: inkColor,
+                    borderRadius: BORDER_RADIUS,
+                    backgroundColor: accentColor + '20',
                     overflow: 'hidden',
                     justifyContent: 'center',
-                    paddingLeft: 16,
+                    paddingLeft: 20,
                   }}
                 >
                   <Animated.Text
                     style={{
-                      color: paperBg,
-                      fontSize: 11,
-                      letterSpacing: 2.4,
-                      fontFamily: THEME.font.monoBold,
-                      fontWeight: '800',
+                      color: accentColor,
+                      fontSize: 13,
+                      fontFamily: THEME.font.bold,
                       opacity: trailTextOpacity,
+                      letterSpacing: -0.2,
                     }}
                   >
-                    SIGN OUT
+                    Sign out
                   </Animated.Text>
                 </Animated.View>
               )}
 
-              {/* Thumb */}
+              {/* Tombol Geser (Symmetrical Round Thumb) */}
               <Animated.View
                 {...(isIdle ? panResponder.panHandlers : {})}
                 style={[
@@ -257,7 +253,7 @@ export function ProfileSignOutButton({ onLogout }: ProfileSignOutButtonProps) {
                   isIdle
                     ? {
                         width: THUMB_SIZE,
-                        backgroundColor: inkColor,
+                        backgroundColor: accentColor,
                         transform: [{ translateX: dragX }],
                         zIndex: 2,
                       }
@@ -276,17 +272,12 @@ export function ProfileSignOutButton({ onLogout }: ProfileSignOutButtonProps) {
               >
                 {isLoading ? (
                   <Animated.View style={{ transform: [{ rotate: spin }] }}>
-                    <View style={[styles.spinnerOuter, { borderColor: 'rgba(255, 248, 240, 0.35)' }]}>
-                      <View
-                        style={[
-                          styles.spinnerArc,
-                          { borderTopColor: paperBg, borderRightColor: paperBg },
-                        ]}
-                      />
+                    <View style={[styles.spinnerOuter, { borderColor: 'rgba(255, 255, 255, 0.35)' }]}>
+                      <View style={[styles.spinnerArc, { borderTopColor: '#FFFFFF', borderRightColor: '#FFFFFF' }]} />
                     </View>
                   </Animated.View>
                 ) : (
-                  <Ionicons name="power" size={22} color={paperBg} />
+                  <Ionicons name="log-out-outline" size={20} color="#FFFFFF" />
                 )}
               </Animated.View>
             </>
@@ -297,19 +288,20 @@ export function ProfileSignOutButton({ onLogout }: ProfileSignOutButtonProps) {
   );
 }
 
+// ─────────────────────────────────────────────────────────────────────────────
+// STYLES - RE-DESIGNED FOR SOFT CLEAN MINIMALISM
+// ─────────────────────────────────────────────────────────────────────────────
 const styles = StyleSheet.create({
   outerWrapper: {
-    height: TRACK_HEIGHT + 10,
-    marginBottom: THEME.spacing.xl,
+    height: TRACK_HEIGHT,
+    marginBottom: 12,
     justifyContent: 'center',
-    // [RESTORED] Mengembalikan Hard Shadow tanda tangan visual Neo-Brutalist Anima Unity
-    shadowOffset: { 
-      width: THEME.shadow.offset, 
-      height: THEME.shadow.offset 
-    },
-    shadowOpacity: THEME.shadow.opacity,
-    shadowRadius: 0, // Solid shadow wajib bernilai radius 0
-    elevation: 4,
+    width: '100%',
+    shadowColor: '#000000',
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.03,
+    shadowRadius: 6,
+    elevation: 2,
   },
   track: {
     height: TRACK_HEIGHT,
@@ -324,36 +316,34 @@ const styles = StyleSheet.create({
     alignItems: 'center',
   },
   labelText: {
-    fontSize: 12,
-    letterSpacing: 2.8,
-    fontFamily: THEME.font.monoBold,
-    fontWeight: '800',
+    fontFamily: THEME.font.bold, // Menyingkirkan tipe font terminal monospaced kaku
+    fontSize: 14,
+    letterSpacing: -0.2,
   },
   thumb: {
     position: 'absolute',
     left: TRACK_PAD,
-    height: TRACK_HEIGHT - TRACK_PAD * 2,
-    borderRadius: BORDER_RADIUS - 5,
+    height: THUMB_SIZE,
+    borderRadius: BORDER_RADIUS, // Lingkaran sempurna mengikuti track luar
     flexDirection: 'row',
     justifyContent: 'center',
     alignItems: 'center',
-    // Menghilangkan soft shadow internal thumb untuk menjaga kedatasan aset Neo-Brutalist
     elevation: 0,
   },
   spinnerOuter: {
-    width: 30,
-    height: 30,
-    borderRadius: 15,
-    borderWidth: 2.5,
+    width: 24,
+    height: 24,
+    borderRadius: 12,
+    borderWidth: 2,
     justifyContent: 'center',
     alignItems: 'center',
   },
   spinnerArc: {
     position: 'absolute',
-    width: 30,
-    height: 30,
-    borderRadius: 15,
-    borderWidth: 2.5,
+    width: 24,
+    height: 24,
+    borderRadius: 12,
+    borderWidth: 2,
     borderColor: 'transparent',
   },
 });

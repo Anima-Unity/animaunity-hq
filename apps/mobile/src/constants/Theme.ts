@@ -17,11 +17,12 @@ export const THEME = {
 
   /**
    * 🌬️ AMBIENT SOFT SHADOW SYSTEM
-   * Menyediakan 'amount' untuk komponen lama yang membutuhkan angka mentah (biar tidak crash),
-   * dan 'iosOffset' untuk render bayangan halus khas premium iOS apps.
+   * Menyediakan 'offset' dan 'amount' berupa angka mentah untuk backward compatibility 
+   * agar komponen lama tidak crash, serta 'iosOffset' untuk render bayangan halus premium iOS.
    */
   shadow: {
-    amount: 4,                         // Angka mentah (fallback aman jika ada komponen lama yang manggil)
+    offset: 4,                          // MASTER FALLBACK: Mencegah error NaN di ProfileHeader dkk
+    amount: 4,                          // Angka mentah (fallback aman jika ada komponen lama yang manggil)
     iosOffset: { width: 0, height: 4 }, // Spesifik objek untuk properti shadowOffset iOS
     radius: 12,                        // Blur radius yang lembut
     opacity: 0.06,                     // Transparansi tinggi agar bayangan terlihat samar & natural

@@ -1,105 +1,105 @@
-import React, { useState } from 'react';
+// apps/mobile/src/app/notifications.tsx atau lokasi file NotificationsScreen Anda
+import React, { useState, useRef } from 'react';
 import {
   View,
   Text,
   StyleSheet,
   ScrollView,
   Pressable,
+  Animated,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
 import { useRouter } from 'expo-router';
 
-import { PALETTE } from '@/constants/Colors';
 import { THEME } from '@/constants/Theme';
+import { useThemeColor } from '@/hooks/useThemeColor';
 
-// ─────────────────────────────────────────────
-// DUMMY DATA (same source of truth, grouped)
-// ─────────────────────────────────────────────
 type NotifItem = {
   id: string;
   icon: React.ComponentProps<typeof Ionicons>['name'];
-  iconColor: string;
+  themeKey: 'accent' | 'success' | 'info' | 'secondary' | 'warning';
   title: string;
   body: string;
   time: string;
   unread: boolean;
 };
 
+// COMPASSIONATE COPYWRITING MATRIX (Friendly Natural Casing)
 const NOTIFICATIONS: { group: string; data: NotifItem[] }[] = [
   {
-    group: 'HARI INI',
+    group: 'Hari Ini',
     data: [
       {
         id: '1',
-        icon: 'alert-circle',
-        iconColor: PALETTE.coral,
-        title: 'Insiden Baru Didekatmu',
-        body: 'Kucing terjebak di Bekasi Barat, 2.4km dari lokasimu. Tim sedang dalam perjalanan.',
+        icon: 'alert-circle-outline',
+        themeKey: 'accent',
+        title: 'Laporan Insiden Terdekat',
+        body: 'Seekor kucing membutuhkan bantuan di Bekasi Barat (2.4 km dari lokasimu). Tim relawan sedang bergerak.',
         time: '2 menit lalu',
         unread: true,
       },
       {
         id: '2',
-        icon: 'checkmark-circle',
-        iconColor: PALETTE.green,
-        title: 'Laporan #INC-9901 Selesai',
-        body: 'Tim relawan berhasil menyelamatkan hewan. Terima kasih atas kontribusimu!',
+        icon: 'checkmark-circle-outline',
+        themeKey: 'success',
+        title: 'Penyelamatan Berhasil',
+        body: 'Hewan telantar pada laporan #INC-9901 berhasil dievakuasi dengan aman. Terima kasih atas kepedulianmu!',
         time: '1 jam lalu',
         unread: true,
       },
       {
         id: '3',
-        icon: 'heart',
-        iconColor: PALETTE.purple,
-        title: 'Donasi Berhasil Dikonfirmasi',
-        body: 'Donasi Rp50.000 ke PAW_FUND telah dikonfirmasi dan sedang diproses.',
+        icon: 'heart-outline',
+        themeKey: 'info',
+        title: 'Donasi Diterima',
+        body: 'Terima kasih! Kontribusi sebesar Rp50.000 telah kami terima untuk mendukung operasional posko darurat.',
         time: '3 jam lalu',
         unread: false,
       },
     ],
   },
   {
-    group: 'KEMARIN',
+    group: 'Kemarin',
     data: [
       {
         id: '4',
-        icon: 'chatbubble',
-        iconColor: PALETTE.teal,
-        title: 'Balasan di Forum',
-        body: 'Seseorang membalas postinganmu di COMM_FORUM tentang perawatan kucing liar.',
+        icon: 'chatbubble-outline',
+        themeKey: 'secondary',
+        title: 'Tanggapan Diskusi',
+        body: 'Seseorang membalas catatanmu tentang panduan penanganan kucing liar di forum komunitas.',
         time: '1 hari lalu',
         unread: false,
       },
       {
         id: '5',
-        icon: 'star',
-        iconColor: PALETTE.yellow,
-        title: 'Lencana Baru Terbuka',
-        body: 'Kamu mendapatkan lencana "FIRST_REPORT" karena telah membuat laporan pertamamu.',
+        icon: 'award-outline',
+        themeKey: 'warning',
+        title: 'Apresiasi Baru Terbuka',
+        body: 'Selamat! Kamu menerima lencana "First Responder" atas kontribusi pengiriman laporan darurat pertamamu.',
         time: '1 hari lalu',
         unread: false,
       },
       {
         id: '6',
-        icon: 'location',
-        iconColor: PALETTE.coral,
-        title: 'Shelter Terdekat Penuh',
-        body: 'Shelter Bekasi Barat kini penuh. Lihat shelter alternatif di sekitarmu.',
+        icon: 'location-outline',
+        themeKey: 'accent',
+        title: 'Kapasitas Shelter Penuh',
+        body: 'Shelter mitra di area Bekasi Barat saat ini telah mencapai kapasitas maksimum. Cek alternatif lokasi terdekat.',
         time: '1 hari lalu',
         unread: false,
       },
     ],
   },
   {
-    group: 'MINGGU INI',
+    group: 'Minggu Ini',
     data: [
       {
         id: '7',
-        icon: 'people',
-        iconColor: PALETTE.teal,
-        title: 'Kamu Bergabung ke Komunitas',
-        body: 'Selamat datang di ANIMA_UNITY! Mulai eksplorasi fitur dan bergabunglah bersama ribuan relawan.',
+        icon: 'people-outline',
+        themeKey: 'secondary',
+        title: 'Selamat Bergabung!',
+        body: 'Terima kasih telah mengambil peran pelindung bersama ribuan relawan aktif di ekosistem Anima Unity.',
         time: '5 hari lalu',
         unread: false,
       },
@@ -108,7 +108,7 @@ const NOTIFICATIONS: { group: string; data: NotifItem[] }[] = [
 ];
 
 // ─────────────────────────────────────────────
-// NOTIF ITEM COMPONENT
+// NOTIF ITEM COMPONENT (ADAPTIVE DESIGN)
 // ─────────────────────────────────────────────
 function NotifCard({
   item,
@@ -117,48 +117,84 @@ function NotifCard({
   item: NotifItem;
   onPress: (id: string) => void;
 }) {
+  const textColor = useThemeColor({}, 'text');
+  const textSecondary = useThemeColor({}, 'textSecondary');
+  const borderDefault = useThemeColor({}, 'border');
+  const cardBg = useThemeColor({}, 'card');
+  const subtleBgPrimary = useThemeColor({}, 'subtleBgPrimary'); // Soft tint pastel untuk item unread
+
+  // Resolusi warna ikon berbasis kunci tema adaptif ponsel
+  const colorMap = {
+    accent:    useThemeColor({}, 'accent'),       // Soft Red
+    success:   useThemeColor({}, 'success'),      // Calm Green
+    info:      useThemeColor({}, 'info'),         // Cool Blue
+    secondary: useThemeColor({}, 'secondary'),    // Mint Dark
+    warning:   useThemeColor({}, 'warning'),      // Gentle Amber
+  };
+
+  const currentBrandColor = colorMap[item.themeKey];
+
   return (
     <Pressable
       style={({ pressed }) => [
         styles.notifItem,
-        item.unread && styles.notifItemUnread,
-        pressed && styles.notifItemPressed,
+        { backgroundColor: item.unread ? subtleBgPrimary : cardBg, borderBottomColor: borderDefault },
+        pressed && { opacity: 0.75 }
       ]}
       onPress={() => onPress(item.id)}
     >
-      {/* Icon */}
-      <View
-        style={[
-          styles.notifIconWrap,
-          { backgroundColor: item.iconColor + '1A' },
-        ]}
-      >
-        <Ionicons name={item.icon} size={18} color={item.iconColor} />
+      {/* Container Lingkaran Ikon */}
+      <View style={[styles.notifIconWrap, { backgroundColor: currentBrandColor + '15' }]}>
+        <Ionicons name={item.icon} size={16} color={currentBrandColor} />
       </View>
 
-      {/* Content */}
+      {/* Konten Notifikasi */}
       <View style={styles.notifContent}>
         <View style={styles.notifTopRow}>
-          <Text style={styles.notifTitle} numberOfLines={1}>
+          <Text style={[styles.notifTitle, { color: textColor }]} numberOfLines={1}>
             {item.title}
           </Text>
-          {item.unread && <View style={styles.unreadDot} />}
+          {item.unread && <View style={[styles.unreadDot, { backgroundColor: colorMap.accent }]} />}
         </View>
-        <Text style={styles.notifBody}>{item.body}</Text>
-        <Text style={styles.notifTime}>{item.time}</Text>
+        <Text style={[styles.notifBody, { color: textSecondary }]}>{item.body}</Text>
+        <Text style={[styles.notifTime, { color: textSecondary }]}>{item.time}</Text>
       </View>
     </Pressable>
   );
 }
 
 // ─────────────────────────────────────────────
-// MAIN SCREEN
+// MAIN SCREEN INTERFACE
 // ─────────────────────────────────────────────
 export default function NotificationsScreen() {
   const router = useRouter();
 
+  // Dynamic system style hooks untuk konsistensi adaptif (Light/Dark Mode)
+  const appBackground = useThemeColor({}, 'background');
+  const textColor = useThemeColor({}, 'text');
+  const textSecondary = useThemeColor({}, 'textSecondary');
+  const borderDefault = useThemeColor({}, 'border');
+  const cardBg = useThemeColor({}, 'card');
+  
+  const primaryTint = useThemeColor({}, 'tint');       // Forest Green (#1A4D33)
+  const accentColor = useThemeColor({}, 'accent');       // Soft Red
+  const successColor = useThemeColor({}, 'success');     // Calm Green
+
   // Track read state locally
   const [readIds, setReadIds] = useState<Set<string>>(new Set());
+
+  // Master Action Button Scale Physics (Anti-Crash)
+  const backScale = useRef(new Animated.Value(1)).current;
+  const markScale = useRef(new Animated.Value(1)).current;
+
+  const createPressAnimation = (animatedValue: Animated.Value, toValue: number) => {
+    return Animated.spring(animatedValue, {
+      toValue,
+      useNativeDriver: true,
+      tension: 140,
+      friction: 14,
+    });
+  };
 
   const markAsRead = (id: string) => {
     setReadIds((prev) => new Set([...prev, id]));
@@ -174,40 +210,45 @@ export default function NotificationsScreen() {
   ).length;
 
   return (
-    <SafeAreaView style={styles.container}>
+    <SafeAreaView style={[styles.container, { backgroundColor: appBackground }]}>
 
-      {/* ── HEADER ── */}
-      <View style={styles.header}>
-        <Pressable
-          style={({ pressed }) => [styles.backBtn, pressed && { opacity: 0.6 }]}
-          onPress={() => router.back()}
-          hitSlop={8}
-        >
-          <Ionicons name="arrow-back" size={20} color={PALETTE.ink} />
-        </Pressable>
+      {/* ================= HEADER SECTION ================= */}
+      <View style={[styles.header, { borderBottomColor: borderDefault }]}>
+        <Animated.View style={{ transform: [{ scale: backScale }] }}>
+          <Pressable
+            onPressIn={() => createPressAnimation(backScale, 0.92).start()}
+            onPressOut={() => createPressAnimation(backScale, 1).start()}
+            onPress={() => router.back()}
+            style={styles.backBtn}
+            hitSlop={12}
+          >
+            <Ionicons name="arrow-back" size={24} color={textColor} />
+          </Pressable>
+        </Animated.View>
 
         <View style={styles.headerCenter}>
-          <Text style={styles.headerTitle}>NOTIFIKASI</Text>
+          <Text style={[styles.headerTitle, { color: textColor }]}>Notifikasi</Text>
           {totalUnread > 0 && (
-            <View style={styles.headerBadge}>
+            <View style={[styles.headerBadge, { backgroundColor: accentColor }]}>
               <Text style={styles.headerBadgeText}>{totalUnread}</Text>
             </View>
           )}
         </View>
 
-        <Pressable
-          style={({ pressed }) => [styles.markAllBtn, pressed && { opacity: 0.6 }]}
-          onPress={markAllRead}
-          hitSlop={8}
-        >
-          <Text style={styles.markAllText}>BACA SEMUA</Text>
-        </Pressable>
+        <Animated.View style={{ transform: [{ scale: markScale }] }}>
+          <Pressable
+            onPressIn={() => createPressAnimation(markScale, 0.95).start()}
+            onPressOut={() => createPressAnimation(markScale, 1).start()}
+            onPress={markAllRead}
+            style={styles.markAllBtn}
+            hitSlop={12}
+          >
+            <Text style={[styles.markAllText, { color: primaryTint }]}>Baca Semua</Text>
+          </Pressable>
+        </Animated.View>
       </View>
 
-      {/* ── DIVIDER ── */}
-      <View style={styles.headerDivider} />
-
-      {/* ── LIST ── */}
+      {/* ================= LIST CONTENT ================= */}
       <ScrollView
         showsVerticalScrollIndicator={false}
         contentContainerStyle={styles.scrollContent}
@@ -215,15 +256,15 @@ export default function NotificationsScreen() {
         {NOTIFICATIONS.map((section) => (
           <View key={section.group} style={styles.sectionWrap}>
 
-            {/* Group Label */}
+            {/* Pembatas Kelompok Hari (Simetris Halus) */}
             <View style={styles.groupHeader}>
-              <View style={styles.groupLine} />
-              <Text style={styles.groupLabel}>{section.group}</Text>
-              <View style={styles.groupLine} />
+              <View style={[styles.groupLine, { backgroundColor: borderDefault }]} />
+              <Text style={[styles.groupLabel, { color: textSecondary }]}>{section.group}</Text>
+              <View style={[styles.groupLine, { backgroundColor: borderDefault }]} />
             </View>
 
-            {/* Cards */}
-            <View style={styles.cardGroup}>
+            {/* Container Group Card Bersih Elegan */}
+            <View style={[styles.cardGroup, { borderColor: borderDefault, backgroundColor: cardBg }]}>
               {section.data.map((item) => (
                 <NotifCard
                   key={item.id}
@@ -236,15 +277,15 @@ export default function NotificationsScreen() {
           </View>
         ))}
 
-        {/* Empty state when all read */}
+        {/* State Kosong Saat Semua Pesan Sudah Terbaca */}
         {totalUnread === 0 && (
           <View style={styles.allReadWrap}>
             <Ionicons
               name="checkmark-done-circle"
-              size={32}
-              color={PALETTE.green}
+              size={36}
+              color={successColor}
             />
-            <Text style={styles.allReadText}>SEMUA SUDAH DIBACA</Text>
+            <Text style={[styles.allReadText, { color: successColor }]}>Semua kabar sudah dibaca</Text>
           </View>
         )}
       </ScrollView>
@@ -252,132 +293,109 @@ export default function NotificationsScreen() {
   );
 }
 
-// ─────────────────────────────────────────────
-// STYLES
-// ─────────────────────────────────────────────
+// ─────────────────────────────────────────────────────────────────────────────
+// STYLES - ALIGNED FOR PREMIUM CLEAN MINIMALISM
+// ─────────────────────────────────────────────────────────────────────────────
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: PALETTE.paper,
   },
-
-  // Header
   header: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
-    paddingHorizontal: 16,
-    paddingTop: 16,
+    paddingHorizontal: 24, // Sesuai acuan grid standard baru
+    paddingTop: 8,
     paddingBottom: 16,
+    borderBottomWidth: 1,
   },
   backBtn: {
-    width: 40,
-    height: 40,
+    width: 36,
+    height: 36,
     justifyContent: 'center',
     alignItems: 'flex-start',
   },
   headerCenter: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 8,
+    gap: 6,
   },
   headerTitle: {
-    fontFamily: THEME.font.monoBold,
-    fontSize: 14,
-    color: PALETTE.ink,
-    letterSpacing: 2,
+    fontFamily: THEME.font.bold,
+    fontSize: 18,
+    letterSpacing: -0.3,
   },
   headerBadge: {
-    backgroundColor: PALETTE.coral,
-    borderRadius: 10,
+    borderRadius: 99, // Lencana kapsul melingkar penuh premium
     paddingHorizontal: 7,
     paddingVertical: 2,
+    justifyContent: 'center',
+    alignItems: 'center',
   },
   headerBadgeText: {
-    fontFamily: THEME.font.monoBold,
-    fontSize: 9,
+    fontFamily: THEME.font.bold,
+    fontSize: 10,
     color: '#FFFFFF',
   },
   markAllBtn: {
-    width: 80,
+    height: 36,
     alignItems: 'flex-end',
     justifyContent: 'center',
   },
   markAllText: {
-    fontFamily: THEME.font.monoBold,
-    fontSize: 8,
-    color: PALETTE.teal,
-    letterSpacing: 0.5,
-  },
-  headerDivider: {
-    height: 1,
-    backgroundColor: PALETTE.ink + '10',
+    fontFamily: THEME.font.bold,
+    fontSize: 13,
+    letterSpacing: -0.1,
   },
 
-  // Scroll
   scrollContent: {
-    paddingHorizontal: 16,
-    paddingTop: 24,
+    paddingHorizontal: 24, // Selaras penuh lurus ke bawah
+    paddingTop: 20,
     paddingBottom: 120,
   },
-
-  // Section / Group
   sectionWrap: {
-    marginBottom: 32,
+    marginBottom: 20,
   },
   groupHeader: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 10,
-    marginBottom: 12,
+    gap: 12,
+    marginBottom: 10,
   },
   groupLine: {
     flex: 1,
     height: 1,
-    backgroundColor: PALETTE.ink + '12',
+    opacity: 0.4,
   },
   groupLabel: {
-    fontFamily: THEME.font.monoBold,
-    fontSize: 9,
-    color: PALETTE.gray,
-    letterSpacing: 1.5,
+    fontFamily: THEME.font.bold,
+    fontSize: 12,
   },
 
-  // Card group container
+  // Kompilasi Kelompok Kartu Minimalis
   cardGroup: {
-    borderRadius: 20,
+    borderRadius: THEME.border.radius, // 20px halus standar baru
     overflow: 'hidden',
     borderWidth: 1,
-    borderColor: PALETTE.ink + '0C',
-    backgroundColor: PALETTE.paper,
-    shadowColor: PALETTE.ink,
+    shadowColor: '#000000',
     shadowOffset: { width: 0, height: 4 },
-    shadowOpacity: 0.06,
+    shadowOpacity: 0.04,
     shadowRadius: 12,
     elevation: 3,
   },
 
-  // Notif item
   notifItem: {
     flexDirection: 'row',
     alignItems: 'flex-start',
-    paddingHorizontal: 20,
-    paddingVertical: 16,
-    gap: 14,
+    paddingHorizontal: 16,
+    paddingVertical: 14,
+    gap: 12,
     borderBottomWidth: 1,
-    borderBottomColor: PALETTE.ink + '08',
-    backgroundColor: PALETTE.paper,
-  },
-  notifItemUnread: {
-    backgroundColor: PALETTE.teal + '08',
-  },
-  notifItemPressed: {
-    backgroundColor: PALETTE.ink + '06',
   },
   notifIconWrap: {
-    width: 40,
-    height: 40,
-    borderRadius: 12,
+    width: 34,
+    height: 34,
+    borderRadius: 10,
     justifyContent: 'center',
     alignItems: 'center',
     flexShrink: 0,
@@ -390,46 +408,41 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
-    marginBottom: 5,
+    marginBottom: 4,
   },
   notifTitle: {
     fontFamily: THEME.font.bold,
-    fontSize: 13,
-    color: PALETTE.ink,
+    fontSize: 14,
+    letterSpacing: -0.1,
     flex: 1,
     marginRight: 8,
   },
   unreadDot: {
-    width: 8,
-    height: 8,
-    borderRadius: 4,
-    backgroundColor: PALETTE.coral,
+    width: 7,
+    height: 7,
+    borderRadius: 3.5,
     flexShrink: 0,
   },
   notifBody: {
-    fontFamily: THEME.font.monoBold,
-    fontSize: 11,
-    color: PALETTE.gray,
-    lineHeight: 17,
-    marginBottom: 6,
+    fontFamily: THEME.font.regular, // Diubah dari mono kaku
+    fontSize: 12,
+    lineHeight: 16,
+    marginBottom: 4,
   },
   notifTime: {
-    fontFamily: THEME.font.monoBold,
-    fontSize: 9,
-    color: PALETTE.gray + 'AA',
-    letterSpacing: 0.5,
+    fontFamily: THEME.font.regular, // Diubah dari mono kaku
+    fontSize: 11,
+    opacity: 0.7,
   },
 
-  // All read state
   allReadWrap: {
     alignItems: 'center',
-    paddingTop: 12,
-    gap: 10,
+    paddingTop: 24,
+    gap: 6,
   },
   allReadText: {
-    fontFamily: THEME.font.monoBold,
-    fontSize: 11,
-    color: PALETTE.green,
-    letterSpacing: 1,
+    fontFamily: THEME.font.bold,
+    fontSize: 13,
+    letterSpacing: -0.1,
   },
 });

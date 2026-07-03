@@ -1,15 +1,17 @@
-import React, { useState, useEffect } from 'react';
+// apps/mobile/src/app/profile/settings/edit.tsx atau lokasi file EditDossierScreen Anda
+import React, { useState, useEffect, useRef } from 'react';
 import {
   View,
   Text,
   StyleSheet,
   ScrollView,
-  TouchableOpacity,
+  Pressable,
   TextInput,
   ActivityIndicator,
   Platform,
   Keyboard,
   Modal,
+  Animated,
 } from 'react-native';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
@@ -17,8 +19,8 @@ import { router } from 'expo-router';
 import * as Haptics from 'expo-haptics';
 import DateTimePicker from '@react-native-community/datetimepicker';
 
-import { PALETTE } from '@/constants/Colors';
 import { THEME } from '@/constants/Theme';
+import { useThemeColor } from '@/hooks/useThemeColor';
 import { useProfileStore } from '@/store/useProfileStore';
 
 interface AlertConfig {
@@ -29,11 +31,26 @@ interface AlertConfig {
   onConfirm?: () => void;
 }
 
-export default function EditDossierScreen() {
+export default function EditProfileScreen() {
   const insets = useSafeAreaInsets();
   const [showDatePicker, setShowDatePicker] = useState(false);
   const [keyboardHeight, setKeyboardHeight] = useState(0);
   
+  // ===== MASTER ADAPTIVE DESIGN TOKENS (Light/Dark Mode Aware) =====
+  const appBackground      = useThemeColor({}, 'background');
+  const textColor           = useThemeColor({}, 'text');
+  const textSecondaryColor  = useThemeColor({}, 'textSecondary');
+  const cardBg              = useThemeColor({}, 'card');
+  const borderDefault       = useThemeColor({}, 'border');
+  
+  const primaryTint         = useThemeColor({}, 'tint');         // Forest Green (#1A4D33)
+  const accentColor         = useThemeColor({}, 'accent');       // Soft Red State
+  const successColor        = useThemeColor({}, 'success');      // Calm Green
+  const infoColor           = useThemeColor({}, 'info');         // Cool Blue
+
+  const subtleBgPrimary     = useThemeColor({}, 'subtleBgPrimary');
+  const subtleBgAccent      = useThemeColor({}, 'subtleBgAccent');
+
   const [alertConfig, setAlertConfig] = useState<AlertConfig>({
     visible: false,
     type: 'SUCCESS',
@@ -48,6 +65,18 @@ export default function EditDossierScreen() {
   const [editForm, setEditForm] = useState({
     name: '', bio: '', phone: '', gender: '', date_of_birth: '', city: '', country: '',
   });
+
+  // Micro-interaction Animation Scale Physics (Anti-Crash)
+  const backScale = useRef(new Animated.Value(1)).current;
+
+  const createPressAnimation = (animatedValue: Animated.Value, toValue: number) => {
+    return Animated.spring(animatedValue, {
+      toValue,
+      useNativeDriver: true,
+      tension: 140,
+      friction: 14,
+    });
+  };
 
   useEffect(() => {
     const showEvent = Platform.OS === 'ios' ? 'keyboardWillShow' : 'keyboardDidShow';
@@ -101,8 +130,8 @@ export default function EditDossierScreen() {
       setAlertConfig({
         visible: true,
         type: 'SUCCESS',
-        title: 'SYS_SYNCHRONIZED',
-        message: 'Dossier records have been successfully written to the Anima Unity core network.',
+        title: 'Profile Updated',
+        message: 'Your profile changes have been successfully synchronized across the network.',
         onConfirm: () => {
           setAlertConfig(prev => ({ ...prev, visible: false }));
           router.back();
@@ -116,16 +145,16 @@ export default function EditDossierScreen() {
         setAlertConfig({
           visible: true,
           type: 'CONFLICT',
-          title: 'HTTP_409 // DATA_CONFLICT',
-          message: 'A newer profile state exists on the server. Please reload your dossier to prevent overwrite.',
+          title: 'Sync Conflict',
+          message: 'A newer profile state exists on the server. Please reload your profile data to prevent overwriting.',
           onConfirm: () => setAlertConfig(prev => ({ ...prev, visible: false }))
         });
       } else {
         setAlertConfig({
           visible: true,
           type: 'ERROR',
-          title: 'UPDATE_FAILED',
-          message: error.message || 'An unexpected protocol error occurred during sync.',
+          title: 'Update Failed',
+          message: error.message || 'An unexpected server protocol error occurred during sync.',
           onConfirm: () => setAlertConfig(prev => ({ ...prev, visible: false }))
         });
       }
@@ -133,24 +162,34 @@ export default function EditDossierScreen() {
   };
 
   const getAlertColor = () => {
-    if (alertConfig.type === 'SUCCESS') return PALETTE.teal;
-    if (alertConfig.type === 'CONFLICT') return PALETTE.coral;
-    return '#FF3B30';
+    if (alertConfig.type === 'SUCCESS') return successColor;
+    if (alertConfig.type === 'CONFLICT') return infoColor;
+    return accentColor;
   };
 
   return (
-    <SafeAreaView style={styles.container} edges={['top', 'left', 'right']}>
-      {/* HEADER */}
-      <View style={styles.header}>
-        <TouchableOpacity onPress={() => router.back()} style={styles.backBtn}>
-          <Ionicons name="arrow-back" size={24} color={PALETTE.ink} />
-        </TouchableOpacity>
+    <SafeAreaView style={[styles.container, { backgroundColor: appBackground }]} edges={['top', 'left', 'right']}>
+      
+      {/* ================= HEADER SECTION ================= */}
+      <View style={[styles.header, { borderBottomColor: borderDefault }]}>
+        <Animated.View style={{ transform: [{ scale: backScale }] }}>
+          <Pressable 
+            onPressIn={() => createPressAnimation(backScale, 0.92).start()}
+            onPressOut={() => createPressAnimation(backScale, 1).start()}
+            onPress={() => router.back()} 
+            style={styles.backBtn}
+            hitSlop={12}
+          >
+            <Ionicons name="arrow-back" size={24} color={textColor} />
+          </Pressable>
+        </Animated.View>
         <View style={styles.headerTitleWrap}>
-          <Text style={styles.sysTag}>IDENTITY</Text>
-          <Text style={styles.headerTitle}>UPDATE_PROFILE</Text>
+          <Text style={[styles.sysTag, { color: primaryTint }]}>Account Settings</Text>
+          <Text style={[styles.headerTitle, { color: textColor }]}>Edit Profile</Text>
         </View>
       </View>
 
+      {/* ================= FORM CONTENT ================= */}
       <ScrollView
         style={{ flex: 1 }}
         showsVerticalScrollIndicator={false}
@@ -158,97 +197,182 @@ export default function EditDossierScreen() {
         automaticallyAdjustKeyboardInsets={true} 
         contentContainerStyle={[
           styles.formScrollContent, 
-          { 
-            flexGrow: 1, 
-            paddingBottom: insets.bottom + keyboardHeight + 40 
-          }
+          { paddingBottom: insets.bottom + keyboardHeight + 40 }
         ]}
       >
-        {/* COPYWRITE: Main Form Description */}
-        <View style={styles.introBanner}>
-          <Ionicons name="information-circle" size={16} color={PALETTE.teal} style={{ marginTop: 2 }} />
-          <Text style={styles.introText}>
-            Ensure identity records are properly synchronized. Accurate data facilitates seamless coordination within the Anima Unity ecosystem for both adoption and rescue protocols.
+        {/* Soft Clean Intro Banner */}
+        <View style={[styles.introBanner, { backgroundColor: subtleBgPrimary, borderColor: borderDefault }]}>
+          <Ionicons name="information-circle-outline" size={18} color={primaryTint} style={{ marginTop: 1 }} />
+          <Text style={[styles.introText, { color: textColor }]}>
+            Keep your information up to date. Accurate details ensure seamless coordination across the ecosystem for all rescue, adoption, and medical verification processes.
           </Text>
         </View>
 
         {/* FULL NAME */}
         <View style={styles.fieldGroup}>
           <View style={styles.fieldLabelRow}>
-            <Text style={styles.fieldLabel}>FULL_NAME</Text>
-            <Text style={styles.fieldTag}>STRING</Text>
+            <Text style={[styles.fieldLabel, { color: textColor }]}>Full Name</Text>
           </View>
-          <View style={styles.inputWrapper}>
-            <TextInput style={styles.modernInput} value={editForm.name} onChangeText={(t) => setEditForm({ ...editForm, name: t })} placeholderTextColor={PALETTE.gray} placeholder="Enter full name..." returnKeyType="next" />
+          <View style={[styles.inputWrapper, { borderColor: borderDefault, backgroundColor: cardBg }]}>
+            <TextInput 
+              style={[styles.modernInput, { color: textColor }]} 
+              value={editForm.name} 
+              onChangeText={(t) => setEditForm({ ...editForm, name: t })} 
+              placeholderTextColor={textSecondaryColor} 
+              placeholder="Enter your full name" 
+              returnKeyType="next" 
+            />
           </View>
-          <Text style={styles.helperText}>Serves as your primary identifier within the community network.</Text>
+          <Text style={[styles.helperText, { color: textSecondaryColor }]}>Serves as your primary identifier within the community network.</Text>
         </View>
 
         {/* BIOGRAPHY */}
         <View style={styles.fieldGroup}>
           <View style={styles.fieldLabelRow}>
-            <Text style={styles.fieldLabel}>BIOGRAPHY</Text>
-            <Text style={styles.fieldTag}>TEXT</Text>
+            <Text style={[styles.fieldLabel, { color: textColor }]}>Biography</Text>
           </View>
-          <View style={[styles.inputWrapper, styles.textAreaWrapper]}>
-            <TextInput style={[styles.modernInput, styles.modernTextArea]} multiline numberOfLines={4} value={editForm.bio} onChangeText={(t) => setEditForm({ ...editForm, bio: t })} placeholderTextColor={PALETTE.gray} placeholder="Write a short bio..." textAlignVertical="top" />
+          <View style={[styles.inputWrapper, styles.textAreaWrapper, { borderColor: borderDefault, backgroundColor: cardBg }]}>
+            <TextInput 
+              style={[styles.modernInput, styles.modernTextArea, { color: textColor }]} 
+              multiline 
+              numberOfLines={4} 
+              value={editForm.bio} 
+              onChangeText={(t) => setEditForm({ ...editForm, bio: t })} 
+              placeholderTextColor={textSecondaryColor} 
+              placeholder="Write a short bio about yourself..." 
+              textAlignVertical="top" 
+            />
           </View>
-          <Text style={styles.helperText}>Briefly detail your experience or focus regarding animal welfare.</Text>
+          <Text style={[styles.helperText, { color: textSecondaryColor }]}>Briefly detail your experience or passion regarding animal welfare.</Text>
         </View>
 
-        {/* COPYWRITE: Separator / Section Context */}
+        {/* Section Context Separator */}
         <View style={styles.sectionDivider}>
-          <View style={styles.dividerLine} />
-          <Text style={styles.dividerText}>CONTACT & LOCATION DATA</Text>
-          <View style={styles.dividerLine} />
+          <View style={[styles.dividerLine, { backgroundColor: borderDefault }]} />
+          <Text style={[styles.dividerText, { color: textSecondaryColor }]}>Contact & Location</Text>
+          <View style={[styles.dividerLine, { backgroundColor: borderDefault }]} />
         </View>
-        <Text style={styles.sectionContext}>Data accuracy in this section is critical to expedite logistics and verification during the adoption process.</Text>
+        <Text style={[styles.sectionContext, { color: textSecondaryColor }]}>
+          Data accuracy in this section is critical to expedite logistics and shelter verification during active assignments.
+        </Text>
 
-        {/* PHONE & GENDER */}
+        {/* PHONE & GENDER GRID */}
         <View style={styles.formGrid}>
           <View style={[styles.fieldGroup, styles.formCol]}>
-            <View style={styles.fieldLabelRow}><Text style={styles.fieldLabel}>PHONE_LINK</Text><Text style={styles.fieldTag}>TEL</Text></View>
-            <View style={styles.inputWrapper}><TextInput style={styles.modernInput} keyboardType="phone-pad" value={editForm.phone} onChangeText={(t) => setEditForm({ ...editForm, phone: t })} placeholderTextColor={PALETTE.gray} placeholder="+62..." /></View>
+            <View style={styles.fieldLabelRow}><Text style={[styles.fieldLabel, { color: textColor }]}>Phone Number</Text></View>
+            <View style={[styles.inputWrapper, { borderColor: borderDefault, backgroundColor: cardBg }]}>
+              <TextInput 
+                style={[styles.modernInput, { color: textColor }]} 
+                keyboardType="phone-pad" 
+                value={editForm.phone} 
+                onChangeText={(t) => setEditForm({ ...editForm, phone: t })} 
+                placeholderTextColor={textSecondaryColor} 
+                placeholder="+62..." 
+              />
+            </View>
           </View>
+          
           <View style={[styles.fieldGroup, styles.formCol]}>
-            <View style={styles.fieldLabelRow}><Text style={styles.fieldLabel}>GENDER</Text><Text style={styles.fieldTag}>ENUM</Text></View>
-            <View style={styles.inputWrapper}><TextInput style={styles.modernInput} value={editForm.gender} onChangeText={(t) => setEditForm({ ...editForm, gender: t })} placeholderTextColor={PALETTE.gray} placeholder="male / female" /></View>
+            <View style={styles.fieldLabelRow}><Text style={[styles.fieldLabel, { color: textColor }]}>Gender</Text></View>
+            <View style={[styles.inputWrapper, { borderColor: borderDefault, backgroundColor: cardBg }]}>
+              <TextInput 
+                style={[styles.modernInput, { color: textColor }]} 
+                value={editForm.gender} 
+                onChangeText={(t) => setEditForm({ ...editForm, gender: t })} 
+                placeholderTextColor={textSecondaryColor} 
+                placeholder="Male / Female" 
+              />
+            </View>
           </View>
         </View>
 
-        {/* CITY & COUNTRY */}
+        {/* CITY & COUNTRY GRID */}
         <View style={styles.formGrid}>
           <View style={[styles.fieldGroup, styles.formCol]}>
-            <View style={styles.fieldLabelRow}><Text style={styles.fieldLabel}>CITY_LOC</Text><Text style={styles.fieldTag}>GEO</Text></View>
-            <View style={styles.inputWrapper}><TextInput style={styles.modernInput} value={editForm.city} onChangeText={(t) => setEditForm({ ...editForm, city: t })} placeholderTextColor={PALETTE.gray} placeholder="Jakarta..." /></View>
+            <View style={styles.fieldLabelRow}><Text style={[styles.fieldLabel, { color: textColor }]}>City</Text></View>
+            <View style={[styles.inputWrapper, { borderColor: borderDefault, backgroundColor: cardBg }]}>
+              <TextInput 
+                style={[styles.modernInput, { color: textColor }]} 
+                value={editForm.city} 
+                onChangeText={(t) => setEditForm({ ...editForm, city: t })} 
+                placeholderTextColor={textSecondaryColor} 
+                placeholder="e.g. Bekasi" 
+              />
+            </View>
           </View>
+          
           <View style={[styles.fieldGroup, styles.formCol]}>
-            <View style={styles.fieldLabelRow}><Text style={styles.fieldLabel}>COUNTRY</Text><Text style={styles.fieldTag}>GEO</Text></View>
-            <View style={styles.inputWrapper}><TextInput style={styles.modernInput} value={editForm.country} onChangeText={(t) => setEditForm({ ...editForm, country: t })} placeholderTextColor={PALETTE.gray} placeholder="ID..." /></View>
+            <View style={styles.fieldLabelRow}><Text style={[styles.fieldLabel, { color: textColor }]}>Country</Text></View>
+            <View style={[styles.inputWrapper, { borderColor: borderDefault, backgroundColor: cardBg }]}>
+              <TextInput 
+                style={[styles.modernInput, { color: textColor }]} 
+                value={editForm.country} 
+                onChangeText={(t) => setEditForm({ ...editForm, country: t })} 
+                placeholderTextColor={textSecondaryColor} 
+                placeholder="e.g. ID" 
+              />
+            </View>
           </View>
         </View>
 
         {/* DATE OF BIRTH */}
         <View style={styles.fieldGroup}>
-          <View style={styles.fieldLabelRow}><Text style={styles.fieldLabel}>DATE_OF_BIRTH</Text><Text style={styles.fieldTag}>DATE</Text></View>
-          <TouchableOpacity style={[styles.inputWrapper, styles.datePickerBtn]} onPress={() => { Keyboard.dismiss(); setShowDatePicker(true); }} activeOpacity={0.7}>
-            <Ionicons name="calendar-outline" size={14} color={editForm.date_of_birth ? PALETTE.teal : PALETTE.gray} />
-            <Text style={[styles.modernInput, styles.datePickerText, { color: editForm.date_of_birth ? PALETTE.ink : PALETTE.gray }]}>{editForm.date_of_birth || 'SELECT_DATE...'}</Text>
-          </TouchableOpacity>
-          <Text style={styles.helperText}>Required for legal age verification in accordance with animal adoption prerequisites.</Text>
+          <View style={styles.fieldLabelRow}><Text style={[styles.fieldLabel, { color: textColor }]}>Date of Birth</Text></View>
+          <Pressable 
+            style={({ pressed }) => [
+              styles.inputWrapper, 
+              styles.datePickerBtn, 
+              { borderColor: borderDefault, backgroundColor: cardBg },
+              pressed && { opacity: 0.8 }
+            ]} 
+            onPress={() => { Keyboard.dismiss(); setShowDatePicker(true); }}
+          >
+            <Ionicons name="calendar-outline" size={16} color={editForm.date_of_birth ? primaryTint : textSecondaryColor} />
+            <Text style={[styles.modernInput, styles.datePickerText, { color: editForm.date_of_birth ? textColor : textSecondaryColor }]}>
+              {editForm.date_of_birth || 'Select date'}
+            </Text>
+          </Pressable>
+          <Text style={[styles.helperText, { color: textSecondaryColor }]}>Required for legal age verification in accordance with animal adoption protocols.</Text>
         </View>
 
-        {showDatePicker && (<DateTimePicker value={editForm.date_of_birth ? new Date(editForm.date_of_birth) : new Date()} mode="date" display={Platform.OS === 'ios' ? 'spinner' : 'default'} maximumDate={new Date()} onChange={handleDateChange} />)}
-        {Platform.OS === 'ios' && showDatePicker && (<TouchableOpacity style={styles.iosDateConfirmBtn} onPress={() => setShowDatePicker(false)}><Text style={styles.iosDateConfirmText}>CONFIRM_DATE</Text></TouchableOpacity>)}
+        {showDatePicker && (
+          <DateTimePicker 
+            value={editForm.date_of_birth ? new Date(editForm.date_of_birth) : new Date()} 
+            mode="date" 
+            display={Platform.OS === 'ios' ? 'spinner' : 'default'} 
+            maximumDate={new Date()} 
+            onChange={handleDateChange} 
+          />
+        )}
+        
+        {Platform.OS === 'ios' && showDatePicker && (
+          <Pressable 
+            style={({ pressed }) => [styles.iosDateConfirmBtn, { backgroundColor: subtleBgPrimary }, pressed && { opacity: 0.8 }]} 
+            onPress={() => setShowDatePicker(false)}
+          >
+            <Text style={[styles.iosDateConfirmText, { color: primaryTint }]}>Confirm Date</Text>
+          </Pressable>
+        )}
 
-        {/* SUBMIT BUTTON */}
-        <TouchableOpacity style={styles.actionBtn} onPress={handleSaveProfile} disabled={isLoading} activeOpacity={0.85}>
-          {isLoading ? (<ActivityIndicator color="#FFFFFF" size="small" />) : (<View style={styles.actionBtnInner}><Text style={styles.actionBtnText}>SYNC_RECORDS</Text><Ionicons name="arrow-forward" size={14} color="#FFFFFF" /></View>)}
-        </TouchableOpacity>
+        {/* SUBMIT SAVING ACTION BUTTON */}
+        <Pressable 
+          style={({ pressed }) => [styles.actionBtn, { backgroundColor: primaryTint }, pressed && { opacity: 0.9 }]} 
+          onPress={handleSaveProfile} 
+          disabled={isLoading}
+        >
+          {isLoading ? (
+            <ActivityIndicator color="#FFFFFF" size="small" />
+          ) : (
+            <View style={styles.actionBtnInner}>
+              <Text style={styles.actionBtnText}>Save Changes</Text>
+              <Ionicons name="arrow-forward-outline" size={14} color="#FFFFFF" />
+            </View>
+          )}
+        </Pressable>
         
       </ScrollView>
 
-      {/* CUSTOM STYLE ALERT MODAL */}
+      {/* ================= PREMIUM MODERN STYLE ALERT MODAL ================= */}
       <Modal
         animationType="fade"
         transparent={true}
@@ -256,26 +380,25 @@ export default function EditDossierScreen() {
         onRequestClose={() => setAlertConfig(prev => ({ ...prev, visible: false }))}
       >
         <View style={styles.modalOverlay}>
-          <View style={[styles.modalContent, { borderColor: getAlertColor() + '40' }]}>
+          <View style={[styles.modalContent, { backgroundColor: cardBg, borderColor: borderDefault }]}>
             
-            <View style={styles.modalHeaderRow}>
+            <View style={[styles.modalHeaderRow, { borderBottomColor: borderDefault }]}>
               <Text style={[styles.modalSysTag, { color: getAlertColor() }]}>
-                {alertConfig.type === 'SUCCESS' ? '✓ SYSTEM_OK' : '⚠ SYSTEM_ERROR'}
+                {alertConfig.type === 'SUCCESS' ? 'Notification' : 'System Alert'}
               </Text>
-              <Text style={styles.modalTimeTag}>LIVE_LOG</Text>
+              <Text style={[styles.modalTimeTag, { color: textSecondaryColor }]}>Live Logs</Text>
             </View>
 
-            <Text style={styles.modalTitle}>{alertConfig.title}</Text>
-            <Text style={styles.modalMessage}>{alertConfig.message}</Text>
+            <Text style={[styles.modalTitle, { color: textColor }]}>{alertConfig.title}</Text>
+            <Text style={[styles.modalMessage, { color: textSecondaryColor }]}>{alertConfig.message}</Text>
 
-            <TouchableOpacity 
-              style={[styles.modalActionBtn, { backgroundColor: PALETTE.ink }]} 
+            <Pressable 
+              style={({ pressed }) => [styles.modalActionBtn, { backgroundColor: primaryTint }, pressed && { opacity: 0.9 }]} 
               onPress={alertConfig.onConfirm}
-              activeOpacity={0.8}
             >
-              <Text style={styles.modalActionText}>ACKNOWLEDGE_PROMPT</Text>
-              <Ionicons name="chevron-forward" size={12} color="#FFFFFF" />
-            </TouchableOpacity>
+              <Text style={styles.modalActionText}>Got it</Text>
+              <Ionicons name="chevron-forward-outline" size={14} color="#FFFFFF" />
+            </Pressable>
             
           </View>
         </View>
@@ -284,48 +407,233 @@ export default function EditDossierScreen() {
   );
 }
 
+// ─────────────────────────────────────────────────────────────────────────────
+// STYLES - RE-DESIGNED FOR PREMIUM SOFT CLEAN MINIMALISM
+// ─────────────────────────────────────────────────────────────────────────────
 const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: PALETTE.paper },
-  header: { flexDirection: 'row', alignItems: 'center', paddingHorizontal: 16, paddingTop: 8, paddingBottom: 16, borderBottomWidth: 1, borderBottomColor: PALETTE.ink + '08' },
-  backBtn: { padding: 8, marginRight: 8, marginLeft: -8 },
-  headerTitleWrap: { flex: 1 },
-  sysTag: { fontFamily: THEME.font.monoBold, fontSize: 9, color: PALETTE.coral, letterSpacing: 1, marginBottom: 2 },
-  headerTitle: { fontFamily: THEME.font.bold, fontSize: 24, color: PALETTE.ink, letterSpacing: -0.5 },
-  formScrollContent: { padding: 20 },
+  container: { 
+    flex: 1, 
+  },
+  header: { 
+    flexDirection: 'row', 
+    alignItems: 'center', 
+    paddingHorizontal: 24, // Konsistensi acuan grid horizontal utama 24px
+    paddingTop: 8, 
+    paddingBottom: 16, 
+    borderBottomWidth: 1, 
+  },
+  backBtn: { 
+    width: 36,
+    height: 36,
+    justifyContent: 'center',
+    alignItems: 'flex-start',
+    marginRight: 6,
+  },
+  headerTitleWrap: { 
+    flex: 1, 
+  },
+  sysTag: { 
+    fontFamily: THEME.font.bold, 
+    fontSize: 11, 
+    letterSpacing: -0.1, 
+    marginBottom: 2, 
+    textTransform: 'uppercase',
+  },
+  headerTitle: { 
+    fontFamily: THEME.font.bold, 
+    fontSize: 22, 
+    letterSpacing: -0.4, 
+  },
+  formScrollContent: { 
+    paddingHorizontal: 24, // Selaras sempurna hulu ke hilir
+    paddingTop: 20, 
+  },
   
-  introBanner: { flexDirection: 'row', gap: 10, backgroundColor: PALETTE.teal + '15', padding: 14, borderRadius: 12, borderWidth: 1, borderColor: PALETTE.teal + '30', marginBottom: 24 },
-  introText: { flex: 1, fontFamily: THEME.font.monoBold, fontSize: 10, color: PALETTE.ink, lineHeight: 16, letterSpacing: 0.2 },
-  helperText: { fontFamily: THEME.font.monoBold, fontSize: 9, color: PALETTE.gray, marginTop: 6, marginLeft: 4, letterSpacing: 0.3, lineHeight: 14 },
-  sectionDivider: { flexDirection: 'row', alignItems: 'center', marginTop: 12, marginBottom: 8 },
-  dividerLine: { flex: 1, height: 1, backgroundColor: PALETTE.ink + '15' },
-  dividerText: { fontFamily: THEME.font.monoBold, fontSize: 9, color: PALETTE.ink + '60', letterSpacing: 1.5, marginHorizontal: 10 },
-  sectionContext: { fontFamily: THEME.font.monoBold, fontSize: 10, color: PALETTE.gray, textAlign: 'center', marginBottom: 20, paddingHorizontal: 10, lineHeight: 16 },
+  introBanner: { 
+    flexDirection: 'row', 
+    gap: 10, 
+    padding: 14, 
+    borderRadius: THEME.border.radius - 8, 
+    borderWidth: 1, 
+    marginBottom: 24, 
+  },
+  introText: { 
+    flex: 1, 
+    fontFamily: THEME.font.regular, 
+    fontSize: 12, 
+    lineHeight: 18, 
+  },
+  helperText: { 
+    fontFamily: THEME.font.regular, 
+    fontSize: 11, 
+    marginTop: 6, 
+    marginLeft: 2, 
+    lineHeight: 15, 
+  },
+  sectionDivider: { 
+    flexDirection: 'row', 
+    alignItems: 'center', 
+    marginTop: 14, 
+    marginBottom: 6, 
+  },
+  dividerLine: { 
+    flex: 1, 
+    height: 1, 
+    opacity: 0.3,
+  },
+  dividerText: { 
+    fontFamily: THEME.font.bold, 
+    fontSize: 13, 
+    letterSpacing: -0.1,
+    marginHorizontal: 12, 
+  },
+  sectionContext: { 
+    fontFamily: THEME.font.regular, 
+    fontSize: 12, 
+    textAlign: 'center', 
+    marginBottom: 20, 
+    paddingHorizontal: 16, 
+    lineHeight: 18, 
+  },
 
-  formGrid: { flexDirection: 'row', gap: 12 },
-  formCol: { flex: 1 },
-  fieldGroup: { marginBottom: 20 },
-  fieldLabelRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 6 },
-  fieldLabel: { fontFamily: THEME.font.monoBold, fontSize: 9, color: PALETTE.gray, letterSpacing: 1 },
-  fieldTag: { fontFamily: THEME.font.monoBold, fontSize: 7, color: PALETTE.teal, borderWidth: 1, borderColor: PALETTE.teal + '40', paddingHorizontal: 5, paddingVertical: 1, borderRadius: 3, letterSpacing: 0.5 },
-  inputWrapper: { borderWidth: 1.5, borderColor: PALETTE.ink + '15', borderRadius: 12, backgroundColor: PALETTE.ink + '04', paddingHorizontal: 14, height: 48, justifyContent: 'center' },
-  textAreaWrapper: { height: 100, justifyContent: 'flex-start', paddingVertical: 10 },
-  modernInput: { fontFamily: THEME.font.bold, fontSize: 13, color: PALETTE.ink, padding: 0, margin: 0 },
-  modernTextArea: { flex: 1, textAlignVertical: 'top' },
-  datePickerBtn: { flexDirection: 'row', alignItems: 'center', gap: 10 },
-  datePickerText: { flex: 1 },
-  iosDateConfirmBtn: { alignItems: 'center', paddingVertical: 12, marginBottom: 15, borderRadius: 10, backgroundColor: PALETTE.teal + '15' },
-  iosDateConfirmText: { fontFamily: THEME.font.monoBold, fontSize: 11, color: PALETTE.teal, letterSpacing: 1 },
-  actionBtn: { backgroundColor: PALETTE.ink, borderRadius: 14, height: 52, justifyContent: 'center', alignItems: 'center', marginTop: 16, marginBottom: 16 },
-  actionBtnInner: { flexDirection: 'row', alignItems: 'center', gap: 10 },
-  actionBtnText: { fontFamily: THEME.font.monoBold, fontSize: 12, color: '#FFFFFF', letterSpacing: 1.5 },
+  formGrid: { 
+    flexDirection: 'row', 
+    gap: 12,
+  },
+  formCol: { 
+    flex: 1,
+  },
+  fieldGroup: { 
+    marginBottom: 18,
+  },
+  fieldLabelRow: { 
+    flexDirection: 'row', 
+    justifyContent: 'space-between', 
+    alignItems: 'center', 
+    marginBottom: 8, 
+  },
+  fieldLabel: { 
+    fontFamily: THEME.font.bold, 
+    fontSize: 14, 
+    letterSpacing: -0.1,
+  },
+  inputWrapper: { 
+    borderWidth: 1, 
+    borderRadius: THEME.border.smallRadius, 
+    paddingHorizontal: 14, 
+    height: 46, 
+    justifyContent: 'center', 
+  },
+  textAreaWrapper: { 
+    height: 100, 
+    justifyContent: 'flex-start', 
+    paddingVertical: 12, 
+  },
+  modernInput: { 
+    fontFamily: THEME.font.bold, 
+    fontSize: 13, 
+    padding: 0, 
+    margin: 0, 
+  },
+  modernTextArea: { 
+    flex: 1, 
+    textAlignVertical: 'top', 
+  },
+  datePickerBtn: { 
+    flexDirection: 'row', 
+    alignItems: 'center', 
+    gap: 10, 
+  },
+  datePickerText: { 
+    flex: 1, 
+  },
+  iosDateConfirmBtn: { 
+    alignItems: 'center', 
+    paddingVertical: 12, 
+    marginBottom: 15, 
+    borderRadius: 10, 
+  },
+  iosDateConfirmText: { 
+    fontFamily: THEME.font.bold, 
+    fontSize: 13, 
+  },
+  actionBtn: { 
+    borderRadius: THEME.border.radius - 8, 
+    height: 48, 
+    justifyContent: 'center', 
+    alignItems: 'center', 
+    marginTop: 16, 
+    marginBottom: 16, 
+  },
+  actionBtnInner: { 
+    flexDirection: 'row', 
+    alignItems: 'center', 
+    gap: 8,
+  },
+  actionBtnText: { 
+    fontFamily: THEME.font.bold, 
+    fontSize: 14, 
+    color: '#FFFFFF', 
+  },
 
-  modalOverlay: { flex: 1, backgroundColor: 'rgba(0, 0, 0, 0.4)', justifyContent: 'center', alignItems: 'center', padding: 24 },
-  modalContent: { width: '100%', backgroundColor: PALETTE.paper, borderRadius: 16, padding: 20, borderWidth: 1.5, shadowColor: PALETTE.ink, shadowOffset: { width: 0, height: 4 }, shadowOpacity: 0.05, shadowRadius: 12, elevation: 4 },
-  modalHeaderRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 12, borderBottomWidth: 1, borderBottomColor: PALETTE.ink + '08', paddingBottom: 8 },
-  modalSysTag: { fontFamily: THEME.font.monoBold, fontSize: 9, letterSpacing: 1 },
-  modalTimeTag: { fontFamily: THEME.font.monoBold, fontSize: 8, color: PALETTE.gray, letterSpacing: 0.5 },
-  modalTitle: { fontFamily: THEME.font.bold, fontSize: 16, color: PALETTE.ink, letterSpacing: -0.3, marginBottom: 8 },
-  modalMessage: { fontFamily: THEME.font.monoBold, fontSize: 11, color: PALETTE.gray, lineHeight: 18, marginBottom: 20, letterSpacing: 0.1 },
-  modalActionBtn: { flexDirection: 'row', height: 44, borderRadius: 10, justifyContent: 'center', alignItems: 'center', gap: 6 },
-  modalActionText: { fontFamily: THEME.font.monoBold, fontSize: 11, color: '#FFFFFF', letterSpacing: 1 },
+  modalOverlay: { 
+    flex: 1, 
+    backgroundColor: 'rgba(0, 0, 0, 0.4)', 
+    justifyContent: 'center', 
+    alignItems: 'center', 
+    padding: 24,
+  },
+  modalContent: { 
+    width: '100%', 
+    borderRadius: THEME.border.radius, 
+    padding: 20, 
+    borderWidth: 1, 
+    shadowColor: '#000000', 
+    shadowOffset: { width: 0, height: 4 }, 
+    shadowOpacity: 0.04, 
+    shadowRadius: 12, 
+    elevation: 4,
+  },
+  modalHeaderRow: { 
+    flexDirection: 'row', 
+    justifyContent: 'space-between', 
+    alignItems: 'center', 
+    marginBottom: 14, 
+    borderBottomWidth: 1, 
+    paddingBottom: 10,
+  },
+  modalSysTag: { 
+    fontFamily: THEME.font.bold, 
+    fontSize: 11, 
+    textTransform: 'uppercase',
+  },
+  modalTimeTag: { 
+    fontFamily: THEME.font.regular, 
+    fontSize: 11, 
+  },
+  modalTitle: { 
+    fontFamily: THEME.font.bold, 
+    fontSize: 16, 
+    letterSpacing: -0.2, 
+    marginBottom: 6,
+  },
+  modalMessage: { 
+    fontFamily: THEME.font.regular, 
+    fontSize: 13, 
+    lineHeight: 18, 
+    marginBottom: 20, 
+  },
+  modalActionBtn: { 
+    flexDirection: 'row', 
+    height: 44, 
+    borderRadius: 10, 
+    justifyContent: 'center', 
+    alignItems: 'center', 
+    gap: 6,
+  },
+  modalActionText: { 
+    fontFamily: THEME.font.bold, 
+    fontSize: 13, 
+    color: '#FFFFFF', 
+  },
 });

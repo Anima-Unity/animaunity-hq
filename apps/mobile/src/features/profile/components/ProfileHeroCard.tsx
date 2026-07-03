@@ -26,18 +26,17 @@ export function ProfileHeroCard({
   const avatarUri = resolveAvatarUri(displayData);
   const hasRealAvatar = !!displayData?.avatar_url && displayData.avatar_url.trim() !== '';
 
-  // ===== MASTER ADAPTIVE DESIGN TOKENS =====
+  // ===== MASTER ADAPTIVE DESIGN TOKENS (Light/Dark Mode Aware) =====
   const textColor           = useThemeColor({}, 'text');
+  const textSecondaryColor  = useThemeColor({}, 'textSecondary');
   const cardBg              = useThemeColor({}, 'card');
-  const borderColor         = useThemeColor({}, 'border');
-  const secondaryColor      = useThemeColor({}, 'secondary');
-  const accentColor         = useThemeColor({}, 'accent');
-  const successColor        = useThemeColor({}, 'success');
+  const borderDefault       = useThemeColor({}, 'border');
   const paperBg             = useThemeColor({}, 'background');
 
-  // Typography Accessible Tokens
-  const textAccentColor     = useThemeColor({}, 'textAccent');
-  const textSecondaryColor  = useThemeColor({}, 'textSecondary');
+  const primaryTint         = useThemeColor({}, 'tint');         // Forest Green (#1A4D33)
+  const accentColor         = useThemeColor({}, 'accent');       // Soft Red State
+  const successColor        = useThemeColor({}, 'success');      // Calm Green
+  const infoColor           = useThemeColor({}, 'info');         // Cool Blue
 
   // Background Containers
   const subtleBgPrimary     = useThemeColor({}, 'subtleBgPrimary');
@@ -46,105 +45,88 @@ export function ProfileHeroCard({
   const subtleBgSuccess     = useThemeColor({}, 'subtleBgSuccess');
   const subtleBgInfo        = useThemeColor({}, 'subtleBgInfo');
 
-  // Subtle Typography Tokens
-  const subtleTextPrimary   = useThemeColor({}, 'subtleTextPrimary');
-  const subtleTextSecondary = useThemeColor({}, 'subtleTextSecondary');
-  const subtleTextAccent    = useThemeColor({}, 'subtleTextAccent');
-
-  // Component-Scoped Tokens
-  const metaChipBg          = useThemeColor({}, 'metaChipBg');
-  const dividerColor        = useThemeColor({}, 'divider');
-
+  // Animation Press Scale Physics (Anti-Crash)
   const scaleAnim = useRef(new Animated.Value(1)).current;
 
-  const handlePressIn = () => {
-    Animated.spring(scaleAnim, {
-      toValue: 0.94,
+  const createPressAnimation = (animatedValue: Animated.Value, toValue: number) => {
+    return Animated.spring(animatedValue, {
+      toValue,
       useNativeDriver: true,
-      tension: THEME.animation.spring.tension,
-      friction: THEME.animation.spring.friction,
-    }).start();
+      tension: 140,
+      friction: 14,
+    });
   };
 
-  const handlePressOut = () => {
-    Animated.spring(scaleAnim, {
-      toValue: 1,
-      useNativeDriver: true,
-      tension: THEME.animation.spring.tension,
-      friction: THEME.animation.spring.friction,
-    }).start();
-  };
-
-  // ===== DYNAMIC PAIRING VALIDATION ENGINE =====
+  // ===== COMPASSIONATE STATUS PAIRING ENGINE =====
   const roleBadgeConfig = displayData?.role === 'admin'
-    ? { bg: subtleBgAccent, text: subtleTextAccent, label: 'ADMIN' }
-    : { bg: subtleBgSecondary, text: subtleTextSecondary, label: 'FIELD_MEMBER' };
+    ? { bg: subtleBgAccent, text: accentColor, label: 'Admin' }
+    : { bg: subtleBgSecondary, text: primaryTint, label: 'Rescue Team' };
 
   const verifiedBgColor     = hasRealAvatar ? subtleBgSuccess : subtleBgInfo;
-  const verifiedDotColor    = hasRealAvatar ? successColor : secondaryColor;
-  const verifiedTextColor   = hasRealAvatar ? useThemeColor({}, 'subtleTextSuccess') : useThemeColor({}, 'subtleTextInfo');
-  const verifiedLabel       = hasRealAvatar ? 'VERIFIED_PASS' : 'NEWBIE_MESH';
+  const verifiedDotColor    = hasRealAvatar ? successColor : infoColor;
+  const verifiedTextColor   = hasRealAvatar ? successColor : infoColor;
+  const verifiedLabel       = hasRealAvatar ? 'Verified' : 'Member';
 
   const locationLabel = isFetchingMe
-    ? 'Loading Map...'
+    ? 'Locating...'
     : displayData?.city
-      ? `${displayData.city}, ${displayData?.country?.toUpperCase() || 'ID'}`
-      : 'Main Lobby';
+      ? `${displayData.city}, ${displayData?.country || 'ID'}`
+      : 'Active';
 
   return (
     <View style={styles.heroWrap}>
       <BentoCard
         bg={cardBg}
-        shadowBg={borderColor}
-        radius={THEME.border.radius * 1.2}
-        style={[styles.heroCard, { borderColor, borderWidth: THEME.border.width }]}
+        borderColor={borderDefault}
+        radius={THEME.border.radius}
+        noShadow={false} // Mengaktifkan soft ambient shadow premium baru
+        style={styles.heroCard}
       >
-        {/* ===== TOP ROW: PROFILE INCISION ===== */}
+        {/* ===== TOP ROW: MAIN INFRASTRUCTURE PROFILE ===== */}
         <View style={styles.heroTopRow}>
 
-          {/* AVATAR ASYMMETRIC STACK FRAME */}
+          {/* Symmetrical Avatar Ring Assembly */}
           <Animated.View style={[styles.avatarWrapper, { transform: [{ scale: scaleAnim }] }]}>
-            <View style={[styles.avatarRotator, { transform: [{ rotate: '-4deg' }] }]}>
-              <Pressable
-                onPress={onAvatarPress}
-                onPressIn={handlePressIn}
-                onPressOut={handlePressOut}
-                disabled={avatarUploading}
-                style={[styles.avatarTouchable, { borderColor, borderWidth: THEME.border.width, backgroundColor: paperBg }]}
-              >
-                <Image source={{ uri: avatarUri }} style={styles.avatarImage} />
+            <Pressable
+              onPress={onAvatarPress}
+              onPressIn={() => createPressAnimation(scaleAnim, 0.94).start()}
+              onPressOut={() => createPressAnimation(scaleAnim, 1).start()}
+              disabled={avatarUploading}
+              style={[styles.avatarTouchable, { borderColor: borderDefault, backgroundColor: paperBg }]}
+            >
+              <Image source={{ uri: avatarUri }} style={styles.avatarImage} />
 
-                {avatarUploading && (
-                  <View style={styles.avatarUploadOverlay}>
-                    <ActivityIndicator size="small" color={cardBg} />
-                  </View>
-                )}
-              </Pressable>
-            </View>
+              {avatarUploading && (
+                <View style={styles.avatarUploadOverlay}>
+                  <ActivityIndicator size="small" color="#FFFFFF" />
+                </View>
+              )}
+            </Pressable>
 
             {!avatarUploading && (
               <Pressable
                 onPress={onAvatarPress}
-                style={[styles.avatarCameraBtn, { backgroundColor: borderColor, borderColor: cardBg }]}
+                style={[styles.avatarCameraBtn, { backgroundColor: cardBg, borderColor: borderDefault }]}
               >
-                <Ionicons name="camera-sharp" size={11} color={cardBg} />
+                <Ionicons name="camera-outline" size={13} color={primaryTint} />
               </Pressable>
             )}
           </Animated.View>
 
-          {/* INFO DETAILS CONTEXT */}
+          {/* User Meta Data Details */}
           <View style={styles.infoContent}>
-            <View style={[styles.taglineBadge, { backgroundColor: subtleBgAccent, borderColor: textAccentColor }]}>
-              <Ionicons name="sparkles" size={10} color={textAccentColor} />
-              <Text style={[styles.greetingText, { color: textAccentColor }]}>ANABUL'S BESTIE</Text>
+            <View style={[styles.taglineBadge, { backgroundColor: subtleBgAccent }]}>
+              <Ionicons name="sparkles" size={10} color={accentColor} />
+              <Text style={[styles.greetingText, { color: accentColor }]}>Animal Protector</Text>
             </View>
 
+            {/* Menghapus paksaan .toUpperCase() agar nama tampil anggun & natural */}
             <Text style={[styles.userName, { color: textColor }]} numberOfLines={1} ellipsizeMode="tail">
-              {displayData?.name || 'ADINDA FATIHARKI'}
+              {displayData?.name || 'Adinda Fatiharki'}
             </Text>
 
-            <View style={[styles.emailContainer, { backgroundColor: useThemeColor({}, 'subtleBgSecondary') }]}>
-              <Ionicons name="mail-outline" size={10} color={textSecondaryColor} />
+            <View style={[styles.emailContainer, { backgroundColor: borderDefault + '25' }]}>
+              <Ionicons name="mail-outline" size={12} color={textSecondaryColor} />
               <Text style={[styles.userEmail, { color: textSecondaryColor }]} numberOfLines={1} ellipsizeMode="tail">
                 {displayData?.email || 'dinda@gmail.com'}
               </Text>
@@ -153,59 +135,59 @@ export function ProfileHeroCard({
 
         </View>
 
-        {/* ===== BADGE ROW: MATRIX SYSTEM ===== */}
+        {/* ===== MIDDLE ROW: MULTI-CHIPS BADGES SYSTEM ===== */}
         <View style={styles.badgeRow}>
-          <View style={[styles.badge, { backgroundColor: subtleBgPrimary, borderColor, borderWidth: THEME.border.width }]}>
-            <Ionicons name="star-sharp" size={11} color={subtleTextPrimary} />
-            <Text style={[styles.badgeText, { color: subtleTextPrimary }]}>RANK_01</Text>
+          <View style={[styles.badge, { backgroundColor: subtleBgPrimary }]}>
+            <Ionicons name="star-outline" size={12} color={primaryTint} />
+            <Text style={[styles.badgeText, { color: primaryTint }]}>Level 1</Text>
           </View>
 
-          <View style={[styles.badge, { backgroundColor: roleBadgeConfig.bg, borderColor, borderWidth: THEME.border.width }]}>
-            <View style={[styles.dot, { backgroundColor: secondaryColor }]} />
+          <View style={[styles.badge, { backgroundColor: roleBadgeConfig.bg }]}>
+            <View style={[styles.dot, { backgroundColor: roleBadgeConfig.text }]} />
             <Text style={[styles.badgeText, { color: roleBadgeConfig.text }]}>{roleBadgeConfig.label}</Text>
           </View>
 
-          <View style={[styles.badge, { backgroundColor: verifiedBgColor, borderColor, borderWidth: THEME.border.width }]}>
+          <View style={[styles.badge, { backgroundColor: verifiedBgColor }]}>
             <View style={[styles.dot, { backgroundColor: verifiedDotColor }]} />
             <Text style={[styles.badgeText, { color: verifiedTextColor }]}>{verifiedLabel}</Text>
           </View>
         </View>
 
-        {/* ===== UPLOAD PROGRESS CONSOLE ===== */}
+        {/* ===== INTERACTIVE UPLOAD PROGRESS CONSOLE ===== */}
         {avatarUploading && (
           <View style={styles.uploadSection}>
             <View style={styles.uploadTextRow}>
-              <Text style={[styles.uploadText, { color: textSecondaryColor }]}>Buffing up identity look...</Text>
+              <Text style={[styles.uploadText, { color: textSecondaryColor }]}>Updating photo profile...</Text>
               <Text style={[styles.uploadPercent, { color: textColor }]}>{uploadProgress}%</Text>
             </View>
-            <View style={[styles.uploadTrack, { backgroundColor: subtleBgSecondary, borderColor, borderWidth: 1 }]}>
-              <View style={[styles.uploadFill, { backgroundColor: secondaryColor, width: `${uploadProgress}%` }]} />
+            <View style={[styles.uploadTrack, { backgroundColor: borderDefault + '30' }]}>
+              <View style={[styles.uploadFill, { backgroundColor: primaryTint, width: `${uploadProgress}%` }]} />
             </View>
           </View>
         )}
 
-        <View style={[styles.divider, { backgroundColor: dividerColor }]} />
+        <View style={[styles.divider, { backgroundColor: borderDefault, opacity: 0.4 }]} />
 
-        {/* ===== META GRID: INTERLOCKING CHIPSTATION ===== */}
+        {/* ===== BOTTOM ROW: CLEAN METADATA CHIPS GRID ===== */}
         <View style={styles.metaGrid}>
-          <View style={[styles.metaChip, { backgroundColor: metaChipBg, borderColor, borderWidth: THEME.border.width }]}>
-            <View style={[styles.metaIconOuter, { backgroundColor: secondaryColor, borderColor }]}>
-              <Ionicons name="game-controller" size={12} color={cardBg} />
+          <View style={[styles.metaChip, { backgroundColor: paperBg, borderColor: borderDefault }]}>
+            <View style={[styles.metaIconOuter, { backgroundColor: subtleBgPrimary }]}>
+              <Ionicons name="id-card-outline" size={13} color={primaryTint} />
             </View>
             <View style={styles.metaLabelArea}>
-              <Text style={[styles.metaTitle, { color: textSecondaryColor }]}>PLAYER_ID</Text>
+              <Text style={[styles.metaTitle, { color: textSecondaryColor }]}>User ID</Text>
               <Text style={[styles.metaValue, { color: textColor }]} numberOfLines={1} ellipsizeMode="tail">
                 #{displayData?.id?.substring(0, 8).toUpperCase() || '8A307192'}
               </Text>
             </View>
           </View>
 
-          <View style={[styles.metaChip, { backgroundColor: metaChipBg, borderColor, borderWidth: THEME.border.width }]}>
-            <View style={[styles.metaIconOuter, { backgroundColor: secondaryColor, borderColor }]}>
-              <Ionicons name="compass" size={12} color={cardBg} />
+          <View style={[styles.metaChip, { backgroundColor: paperBg, borderColor: borderDefault }]}>
+            <View style={[styles.metaIconOuter, { backgroundColor: subtleBgInfo }]}>
+              <Ionicons name="location-outline" size={13} color={infoColor} />
             </View>
             <View style={styles.metaLabelArea}>
-              <Text style={[styles.metaTitle, { color: textSecondaryColor }]}>CURRENT_MAP</Text>
+              <Text style={[styles.metaTitle, { color: textSecondaryColor }]}>Location</Text>
               <Text style={[styles.metaValue, { color: textColor }]} numberOfLines={1} ellipsizeMode="tail">
                 {locationLabel}
               </Text>
@@ -218,40 +200,36 @@ export function ProfileHeroCard({
   );
 }
 
+// ─────────────────────────────────────────────────────────────────────────────
+// STYLES - RE-DESIGNED FOR PREMIUM SOFT CLEAN MINIMALISM
+// ─────────────────────────────────────────────────────────────────────────────
 const styles = StyleSheet.create({
   heroWrap: {
-    marginBottom: THEME.spacing.md,
+    marginBottom: 4,
     width: '100%',
   },
   heroCard: {
-    padding: THEME.spacing.lg - 2,
+    padding: 16,
   },
   heroTopRow: {
     flexDirection: 'row',
     alignItems: 'center',
     width: '100%',
-    gap: THEME.spacing.md + 2,
+    gap: 16,
   },
   avatarWrapper: {
     position: 'relative',
-    width: 80,
-    height: 80,
+    width: 76,
+    height: 76,
     justifyContent: 'center',
     alignItems: 'center',
-  },
-  avatarRotator: {
-    width: '100%',
-    height: '100%',
-    justifyContent: 'center',
-    alignItems: 'center',
-    borderRadius: 18,
-    overflow: 'hidden',
   },
   avatarTouchable: {
-    width: 74,
-    height: 74,
-    borderRadius: 18,
+    width: '100%',
+    height: '100%',
+    borderRadius: 99, // Menjadi bundar sempurna super clean menggantikan squircle miring kaku
     overflow: 'hidden',
+    borderWidth: 1,
   },
   avatarImage: {
     width: '100%',
@@ -260,92 +238,88 @@ const styles = StyleSheet.create({
   },
   avatarUploadOverlay: {
     ...StyleSheet.absoluteFillObject,
-    backgroundColor: 'rgba(26, 26, 46, 0.75)',
+    backgroundColor: 'rgba(0, 0, 0, 0.4)',
     justifyContent: 'center',
     alignItems: 'center',
   },
   avatarCameraBtn: {
     position: 'absolute',
-    bottom: -2,
-    right: -2,
-    width: 24,
-    height: 24,
-    borderRadius: 8,
-    // [FIXED] Memperbaiki malfungsi runtime sintaksis objek StyleSheet dari justify('center') ke justifyContent: 'center'
+    bottom: 0,
+    right: 0,
+    width: 26,
+    height: 26,
+    borderRadius: 13,
     justifyContent: 'center',
     alignItems: 'center',
     zIndex: 20,
-    borderWidth: 2,
+    borderWidth: 1,
   },
   infoContent: {
     flex: 1,
     justifyContent: 'center',
-    gap: 2,
+    gap: 3,
   },
   taglineBadge: {
     flexDirection: 'row',
     alignItems: 'center',
     alignSelf: 'flex-start',
     gap: 4,
-    paddingHorizontal: 6,
+    paddingHorizontal: 8,
     paddingVertical: 2,
-    borderRadius: 4,
-    borderWidth: 1,
+    borderRadius: 99, // Mengubah bentuk sudut kaku lencana tagline profil
     marginBottom: 2,
-    transform: [{ rotate: '-0.5deg' }],
   },
   greetingText: {
-    fontFamily: THEME.font.monoBold,
-    fontSize: 8,
-    letterSpacing: 0.5,
+    fontFamily: THEME.font.bold, // Menyingkirkan tipe font terminal monospaced kaku
+    fontSize: 9,
+    letterSpacing: -0.1,
   },
   userName: {
     fontFamily: THEME.font.bold,
-    fontSize: 22,
-    letterSpacing: -0.5,
-    lineHeight: 26,
+    fontSize: 20,
+    letterSpacing: -0.4,
+    lineHeight: 24,
   },
   emailContainer: {
     flexDirection: 'row',
     alignItems: 'center',
     alignSelf: 'flex-start',
     gap: 4,
-    paddingHorizontal: 6,
+    paddingHorizontal: 8,
     paddingVertical: 2,
-    borderRadius: 4,
+    borderRadius: 99, // Kapsul bulat penuh premium
     marginTop: 2,
   },
   userEmail: {
-    fontFamily: THEME.font.monoBold,
-    fontSize: 10,
+    fontFamily: THEME.font.regular, // Diubah dari mono kaku
+    fontSize: 11,
   },
   badgeRow: {
     flexDirection: 'row',
     alignItems: 'center',
     flexWrap: 'wrap',
-    gap: THEME.spacing.sm,
-    marginTop: THEME.spacing.md + 4,
+    gap: 8,
+    marginTop: 16,
   },
   badge: {
     flexDirection: 'row',
     alignItems: 'center',
-    paddingHorizontal: 8,
+    paddingHorizontal: 10,
     paddingVertical: 4,
-    borderRadius: THEME.border.smallRadius / 1.5,
+    borderRadius: 99, // Mengunci semua lencana status ke kapsul melingkar penuh premium
     gap: 4,
   },
   badgeText: {
     fontFamily: THEME.font.bold,
-    fontSize: 9,
-    letterSpacing: 0.2,
+    fontSize: 11,
   },
   dot: {
-    width: 6,
-    height: 6,
-    borderRadius: 3,
+    width: 5,
+    height: 5,
+    borderRadius: 2.5,
   },
   uploadSection: {
-    marginTop: THEME.spacing.md,
+    marginTop: 14,
     width: '100%',
   },
   uploadTextRow: {
@@ -355,62 +329,59 @@ const styles = StyleSheet.create({
     marginBottom: 4,
   },
   uploadText: {
-    fontFamily: THEME.font.monoBold,
-    fontSize: 10,
+    fontFamily: THEME.font.regular,
+    fontSize: 12,
   },
   uploadPercent: {
     fontFamily: THEME.font.bold,
-    fontSize: 11,
+    fontSize: 12,
   },
   uploadTrack: {
-    height: 8,
-    borderRadius: 4,
+    height: 6, // Dipertipis tipis mewah
+    borderRadius: 99,
     overflow: 'hidden',
   },
   uploadFill: {
     height: '100%',
+    borderRadius: 99,
   },
   divider: {
-    height: 1.5,
-    marginVertical: THEME.spacing.md,
+    height: 1,
+    marginVertical: 16,
   },
   metaGrid: {
     flexDirection: 'row',
     justifyContent: 'space-between',
     width: '100%',
-    gap: THEME.spacing.sm + 2,
+    gap: 10,
   },
   metaChip: {
     flex: 1,
     flexDirection: 'row',
     alignItems: 'center',
-    paddingVertical: THEME.spacing.sm - 2,
-    paddingHorizontal: THEME.spacing.sm,
+    paddingVertical: 8,
+    paddingHorizontal: 10,
     borderRadius: THEME.border.smallRadius,
-    gap: THEME.spacing.sm,
+    borderWidth: 1,
+    gap: 8,
   },
   metaIconOuter: {
-    width: 24,
-    height: 24,
-    borderRadius: 6,
-    borderWidth: 1.5,
+    width: 26,
+    height: 26,
+    borderRadius: 8,
     justifyContent: 'center',
     alignItems: 'center',
-  },
-  metaIcon: {
-    opacity: 0.8,
   },
   metaLabelArea: {
     flex: 1,
   },
   metaTitle: {
     fontFamily: THEME.font.bold,
-    fontSize: 8,
-    letterSpacing: 0.4,
+    fontSize: 10,
   },
   metaValue: {
     fontFamily: THEME.font.bold,
-    fontSize: 11,
+    fontSize: 12,
     marginTop: 1,
   },
 });

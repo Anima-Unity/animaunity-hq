@@ -1,6 +1,7 @@
 // features/profile/components/ProfileAboutSection.tsx
 import React from 'react';
 import { View, Text, StyleSheet } from 'react-native';
+import { Ionicons } from '@expo/vector-icons';
 import { BentoCard } from '@/components/ui';
 import { THEME } from '@/constants/Theme';
 import { useThemeColor } from '@/hooks/useThemeColor';
@@ -11,54 +12,59 @@ interface ProfileAboutSectionProps {
 }
 
 export function ProfileAboutSection({ displayData }: ProfileAboutSectionProps) {
-  // ===== MASTER ADAPTIVE DESIGN TOKENS =====
+  // ===== MASTER ADAPTIVE DESIGN TOKENS (Light/Dark Mode Aware) =====
   const textColor           = useThemeColor({}, 'text');
+  const textSecondaryColor  = useThemeColor({}, 'textSecondary');
   const cardBg              = useThemeColor({}, 'card');
-  const borderColor         = useThemeColor({}, 'border');
-  const successColor        = useThemeColor({}, 'success');
-  const accentColor         = useThemeColor({}, 'accent');
-  const secondaryColor      = useThemeColor({}, 'secondary');
+  const borderDefault       = useThemeColor({}, 'border');
   const paperBg             = useThemeColor({}, 'background');
 
-  // Accessible Typography Tokens
-  const textSecondaryColor  = useThemeColor({}, 'textSecondary');
+  const primaryTint         = useThemeColor({}, 'tint');         // Forest Green (#1A4D33)
+  const successColor        = useThemeColor({}, 'success');      // Calm Green
+  const accentColor         = useThemeColor({}, 'accent');       // Soft Red State
 
-  // Background Containers
+  // Background & Typography Subtle Pairs
   const subtleBgSuccess     = useThemeColor({}, 'subtleBgSuccess');
   const subtleBgAccent      = useThemeColor({}, 'subtleBgAccent');
-
-  // Subtle Typography Pairs
   const subtleTextSuccess   = useThemeColor({}, 'subtleTextSuccess');
   const subtleTextAccent    = useThemeColor({}, 'subtleTextAccent');
 
-  // Component-Scoped Tokens
-  const dividerColor        = useThemeColor({}, 'divider');
-
-  // ===== DYNAMIC STATUS PAIRING ENGINE =====
+  // ===== COMPASSIONATE STATUS PAIRING ENGINE =====
   const statusBadgeConfig = displayData?.email_verified_at
-    ? { bg: subtleBgSuccess, dot: successColor, text: subtleTextSuccess, label: 'VERIFIED_ACCOUNT_PASS' }
-    : { bg: subtleBgAccent, dot: accentColor, text: subtleTextAccent, label: 'PENDING_IDENTITY_CHECK' };
+    ? { bg: subtleBgSuccess, dot: successColor, text: subtleTextSuccess, label: 'Verified Account' }
+    : { bg: subtleBgAccent, dot: accentColor, text: subtleTextAccent, label: 'Pending Verification' };
+
+  // Clean, descriptive metadata array matching premium standards
+  const profileMetadata = [
+    { label: 'Phone', value: displayData?.phone || 'Not added' },
+    { label: 'Gender', value: displayData?.gender || 'Not added' },
+    { label: 'Birthday', value: displayData?.date_of_birth || 'Not added' },
+    { label: 'Member Since', value: displayData?.created_at ? displayData.created_at.split('T')[0] : '—' }
+  ];
 
   return (
     <View style={styles.sectionWrap}>
-      {/* SECTION HEADER WITH BRUTAL STAMP LOOK */}
+      {/* ================= SECTION HEADER (CLEAN MINIMALIST) ================= */}
       <View style={styles.sectionHeader}>
-        <View style={[styles.titleStamp, { backgroundColor: borderColor }]}>
-          <Text style={[styles.sectionTitle, { color: paperBg }]}>DOSSIER_PROFILE</Text>
+        <View style={styles.titleRow}>
+          <Ionicons name="person-circle-outline" size={18} color={primaryTint} style={styles.headerIcon} />
+          <Text style={[styles.sectionTitle, { color: textColor }]}>Profile Details</Text>
         </View>
       </View>
 
+      {/* ================= MONOLITHIC CARD PROFILE CONTENT ================= */}
       <BentoCard 
         bg={cardBg} 
-        shadowBg={borderColor} 
-        radius={THEME.border.radius * 1.2} 
-        style={[styles.dossierCard, { borderColor: borderColor, borderWidth: THEME.border.width }]}
+        borderColor={borderDefault} 
+        radius={THEME.border.radius} 
+        noShadow={false} // Soft ambient shadow system
+        style={styles.dossierCard}
       >
-        {/* BIO SECTION - REINVENTED AS BLOCK QUOTE FRAME */}
+        {/* BIO SECTION - PREVIEW INTEGRATION */}
         <View style={styles.bioWrapper}>
-          <Text style={[styles.dossierLabel, { color: textSecondaryColor }]}>BIO_DATA</Text>
-          <View style={[styles.bioQuoteBlock, { backgroundColor: paperBg, borderColor }]}>
-            <Text style={[styles.dossierBioText, { color: textColor }]}>
+          <Text style={[styles.dossierLabel, { color: textColor }]}>Bio</Text>
+          <View style={[styles.bioBlock, { backgroundColor: paperBg, borderColor: borderDefault }]}>
+            <Text style={[styles.dossierBioText, { color: textSecondaryColor }]}>
               {displayData?.bio 
                 ? `"${displayData.bio}"` 
                 : 'No bio shared yet. Tell the community about your mission and passion for animals.'}
@@ -66,46 +72,27 @@ export function ProfileAboutSection({ displayData }: ProfileAboutSectionProps) {
           </View>
         </View>
         
-        <View style={[styles.dossierDivider, { backgroundColor: dividerColor }]} />
+        <View style={[styles.dossierDivider, { backgroundColor: borderDefault, opacity: 0.4 }]} />
 
-        {/* METADATA GRID - REINVENTED AS MICRO-BORDERED CELLS */}
+        {/* METADATA GRID - CLEAN GRID CELLS */}
         <View style={styles.gridContainer}>
-          {[
-            { label: 'PHONE_CONTACT', value: displayData?.phone || 'NOT_ADDED' },
-            { label: 'USER_GENDER', value: displayData?.gender || 'NOT_ADDED' },
-            { label: 'IDENT_BIRTHDAY', value: displayData?.date_of_birth || 'NOT_ADDED' },
-            { label: 'MEMBER_SINCE', value: displayData?.created_at ? displayData.created_at.split('T')[0] : '—' }
-          ].map((item, index) => {
-            // [EXTENDED] Memberikan rotasi minor asimetris bergantian pada kontainer data cell demi karakter Folk-Art zine
-            const rotation = index % 2 === 0 ? '0.5deg' : '-0.5deg';
-            return (
-              <View key={index} style={[styles.gridItem, { backgroundColor: cardBg, borderColor, transform: [{ rotate: rotation }] }]}>
-                <Text style={[styles.cellLabel, { color: textSecondaryColor }]}>{item.label}</Text>
-                <Text style={[styles.dossierValue, { color: textColor }]} numberOfLines={1} ellipsizeMode="tail">
-                  {item.value.toUpperCase()}
-                </Text>
-              </View>
-            );
-          })}
+          {profileMetadata.map((item, index) => (
+            <View key={index} style={[styles.gridItem, { backgroundColor: paperBg, borderColor: borderDefault }]}>
+              <Text style={[styles.cellLabel, { color: textSecondaryColor }]}>{item.label}</Text>
+              <Text style={[styles.dossierValue, { color: textColor }]} numberOfLines={1} ellipsizeMode="tail">
+                {item.value}
+              </Text>
+            </View>
+          ))}
         </View>
 
-        <View style={[styles.dossierDivider, { backgroundColor: dividerColor }]} />
+        <View style={[styles.dossierDivider, { backgroundColor: borderDefault, opacity: 0.4 }]} />
         
-        {/* ACCOUNT STATUS */}
+        {/* ACCOUNT VERIFICATION STATUS */}
         <View>
-          <Text style={[styles.dossierLabel, { color: textSecondaryColor, marginBottom: THEME.spacing.sm }]}>ACCOUNT_STATUS</Text>
-          <View 
-            style={[
-              styles.statusBadgeContainer, 
-              { backgroundColor: statusBadgeConfig.bg, borderColor }
-            ]}
-          >
-            <View 
-              style={[
-                styles.statusDot, 
-                { backgroundColor: statusBadgeConfig.dot }
-              ]} 
-            />
+          <Text style={[styles.dossierLabel, { color: textColor, marginBottom: 8 }]}>Account Status</Text>
+          <View style={[styles.statusBadgeContainer, { backgroundColor: statusBadgeConfig.bg }]}>
+            <View style={[styles.statusDot, { backgroundColor: statusBadgeConfig.dot }]} />
             <Text style={[styles.statusBadgeText, { color: statusBadgeConfig.text }]}>
               {statusBadgeConfig.label}
             </Text>
@@ -117,77 +104,78 @@ export function ProfileAboutSection({ displayData }: ProfileAboutSectionProps) {
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
-// STYLES - REINVENTED FOR HIGH STRUCTURAL DYNAMICS
+// STYLES - RE-DESIGNED FOR PREMIUM SOFT CLEAN MINIMALISM
 // ─────────────────────────────────────────────────────────────────────────────
 const styles = StyleSheet.create({
   sectionWrap: {
     width: '100%',
   },
   sectionHeader: {
-    marginBottom: THEME.spacing.sm + 2,
-    marginTop: THEME.spacing.md,
+    marginBottom: 12,
+    marginTop: THEME.spacing.xs,
     flexDirection: 'row',
+    paddingHorizontal: 2,
   },
-  titleStamp: {
-    paddingHorizontal: 10,
-    paddingVertical: 4,
-    borderRadius: 4,
-    transform: [{ rotate: '-0.8deg' }],
+  titleRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+  },
+  headerIcon: {
+    marginRight: 6,
   },
   sectionTitle: {
-    fontFamily: THEME.font.monoBold,
-    fontSize: 10,
-    letterSpacing: 1,
+    fontFamily: THEME.font.bold,
+    fontSize: 16,
+    letterSpacing: -0.3,
   },
   dossierCard: {
-    padding: THEME.spacing.lg - 2,
+    padding: 16,
   },
   bioWrapper: {
-    marginBottom: THEME.spacing.xs,
+    marginBottom: 4,
   },
   dossierLabel: {
     fontFamily: THEME.font.bold,
-    fontSize: 8,
-    marginBottom: 6,
-    letterSpacing: 0.8,
+    fontSize: 14,
+    marginBottom: 8,
+    letterSpacing: -0.1,
   },
-  bioQuoteBlock: {
-    padding: THEME.spacing.md - 4,
+  bioBlock: {
+    padding: 12,
     borderRadius: THEME.border.smallRadius,
-    borderWidth: THEME.border.width,
-    borderLeftWidth: THEME.border.width * 2, // Double outline tebal di sisi kiri khas brutalism blockquote
+    borderWidth: 1,
   },
   cellLabel: {
-    fontFamily: THEME.font.monoBold,
-    fontSize: 7,
-    letterSpacing: 0.4,
+    fontFamily: THEME.font.bold,
+    fontSize: 11,
+    opacity: 0.7,
   },
   dossierValue: {
     fontFamily: THEME.font.bold,
-    fontSize: 12,
+    fontSize: 13,
     marginTop: 1,
   },
   dossierBioText: {
     fontFamily: THEME.font.regular,
     fontSize: 13,
-    lineHeight: 20,
+    lineHeight: 18,
   },
   dossierDivider: {
-    height: THEME.border.width,
-    marginVertical: THEME.spacing.md,
+    height: 1,
+    marginVertical: 16,
   },
   gridContainer: {
     flexDirection: 'row',
     flexWrap: 'wrap',
-    gap: THEME.spacing.sm + 2,
+    gap: 10,
     justifyContent: 'space-between',
   },
   gridItem: {
-    width: '48.2%', 
-    paddingHorizontal: THEME.spacing.sm,
-    paddingVertical: THEME.spacing.sm + 2,
-    borderWidth: THEME.border.width,
-    borderRadius: THEME.border.smallRadius / 1.5,
+    width: '48.4%', 
+    paddingHorizontal: 12,
+    paddingVertical: 10,
+    borderWidth: 1,
+    borderRadius: THEME.border.smallRadius,
     gap: 2,
   },
   statusBadgeContainer: {
@@ -195,19 +183,17 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     alignSelf: 'flex-start',
     paddingHorizontal: 12,
-    paddingVertical: 6,
-    borderRadius: THEME.border.smallRadius,
-    borderWidth: THEME.border.width,
+    paddingVertical: 5,
+    borderRadius: 99, // Sudut melengkung kapsul bulat penuh premium
   },
   statusDot: {
     width: 6,
     height: 6,
     borderRadius: 3,
-    marginRight: 8,
+    marginRight: 6,
   },
   statusBadgeText: {
     fontFamily: THEME.font.bold,
-    fontSize: 10,
-    letterSpacing: 0.5,
+    fontSize: 11,
   },
 });
