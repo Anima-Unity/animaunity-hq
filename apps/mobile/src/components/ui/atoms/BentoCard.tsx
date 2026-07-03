@@ -1,111 +1,66 @@
-import { StyleProp, TouchableOpacityProps } from "react-native";
+// src/components/ui/atoms/BentoCard.tsx
 import React from 'react';
-import { View, StyleSheet, ViewStyle, TouchableOpacity } from 'react-native';
-import * as Haptics from 'expo-haptics';
-import { PALETTE } from '@/constants/Colors';
+import { View, StyleSheet, ViewStyle, StyleProp, Platform } from 'react-native';
 import { THEME } from '@/constants/Theme';
+import { useThemeColor } from '@/hooks/useThemeColor';
 
-interface BentoCardProps extends TouchableOpacityProps {
+interface BentoCardProps {
   children: React.ReactNode;
-  bg?: string;
-  shadowBg?: string;
-  radius?: number;
   style?: StyleProp<ViewStyle>;
+  bg?: string;
+  borderColor?: string;
+  radius?: number;
+  noShadow?: boolean;
 }
 
 export default function BentoCard({
   children,
-  bg = PALETTE.white,
-  shadowBg = PALETTE.ink,
-  radius = THEME.border.radius,
   style,
-  onPress,
-  onPressIn,
-  onPressOut,
-  ...rest
+  bg,
+  borderColor,
+  radius = THEME.border.radius, // Mengikuti radius 20 standar baru
+  noShadow = false,
 }: BentoCardProps) {
+  
+  const defaultBg = useThemeColor({}, 'card');
+  const defaultBorder = useThemeColor({}, 'border'); // #CFE8DA (Soft Green Border)
+  const shadowColor = THEME.shadow.lightColor;       // Forest Green transparan
 
-  const handlePress = (e: any) => {
-    if (onPress) {
-      Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
-      onPress(e);
-    }
-  };
-
-  const cleanChildren = React.Children.map(children, child => {
-    if (typeof child === 'string' && child.trim() === '') {
-      return null;
-    }
-    return child;
-  });
-
-  const content = (
-    <View style={styles.container}>
-      {/* Hard Shadow — offset ke kanan+bawah, ikuti ukuran card */}
-      <View
-        style={[
-          styles.hardShadow,
-          {
-            backgroundColor: shadowBg,
-            borderRadius: radius,
-            top: THEME.shadow.offset,
-            left: THEME.shadow.offset,
-            right: -THEME.shadow.offset,
-            bottom: -THEME.shadow.offset,
-          },
-        ]}
-      />
-
-      {/* Main Card */}
-      <View
-        style={[
-          styles.card,
-          style,
-          {
-            backgroundColor: bg,
-            borderRadius: radius,
-            borderWidth: THEME.border.width,
-            borderColor: PALETTE.ink,
-          },
-        ]}
-      >
-        {cleanChildren}
-      </View>
+  return (
+    <View
+      style={[
+        styles.cleanCard,
+        {
+          backgroundColor: bg || defaultBg,
+          borderColor: borderColor || defaultBorder,
+          borderWidth: THEME.border.width, // Kunci di 1px agar clean
+          borderRadius: radius,
+        },
+        // Menerapkan Soft Ambient Shadow (Bukan hard shadow brutalist lagi)
+        !noShadow && {
+          ...Platform.select({
+            ios: {
+              shadowColor: shadowColor,
+              shadowOffset: THEME.shadow.iosOffset, // Menggunakan objek iosOffset baru yang aman
+              shadowOpacity: THEME.shadow.opacity,
+              shadowRadius: THEME.shadow.radius,
+            },
+            android: {
+              elevation: 3, // Soft native elevation untuk Android agar tidak kaku
+            },
+          }),
+        },
+        style,
+      ]}
+    >
+      {children}
     </View>
   );
-
-  if (onPress || onPressIn || onPressOut) {
-    return (
-      <TouchableOpacity
-        activeOpacity={0.9}
-        onPress={handlePress}
-        onPressIn={onPressIn}
-        onPressOut={onPressOut}
-        {...rest}
-      >
-        {content}
-      </TouchableOpacity>
-    );
-  }
-
-  return content;
 }
 
 const styles = StyleSheet.create({
-  container: {
-    position: 'relative',
-    // ✅ DIHAPUS: width: '100%'
-    // Biarkan parent (statsGrid, menuList, dsb) yang mengontrol lebar.
-    // width: '100%' di sini bersaing dengan width: '47.5%' di statCard
-    // dan menyebabkan flex item jatuh ke baris baru / overflow.
-  },
-  hardShadow: {
-    // ✅ DIPERBAIKI: tidak lagi absoluteFillObject
-    // absoluteFillObject = top/left/right/bottom: 0 → shadow seukuran card persis,
-    // tidak ada offset visual. Sekarang shadow benar-benar offset ke kanan+bawah.
-    position: 'absolute',
-  },
-  card: {
-    overflow: 'hidden',
+  cleanCard: {
+    width: '100%',
+    overflow: 'hidden', // Memastikan konten melengkung rapi di ujung border
   },
 });

@@ -2,96 +2,130 @@
 import { Platform } from 'react-native';
 
 const BASE_PALETTE = {
-  paper: '#FFF8F0',   // Warm Paper White
-  ink: '#1A1A2E',     // Deep Navy/Black
-  gray: '#9CA3AF',    // Muted Gray
-  white: '#FFFFFF',
+  // Core Brand Colors (Mint & Forest Green System)
+  mint: '#ABE6C1',        // Primary Identity
+  mintDark: '#7DD5BE',    // Hover / Active Depth
+  forest: '#1A4D33',      // Contrast / Text / Strong Borders
+  mintSoft: '#DDF6E7',    // Background Tint
 
-  // Brand Colors (Folk-Art style)
-  yellow: '#FFD166',  // Home / Dashboard
-  coral: '#EF476F',   // Emergency / Logs
-  green: '#06D6A0',   // Pets / Success
-  teal: '#118AB2',    // Radar / Analytics
-  purple: '#9D4EDD',  // Profile / Level
+  // Background & Surface System
+  canvas: '#FAFAF8',      // Main App Background (Whiteboard feel)
+  surfaceSoft: '#F2FBF6', // Section Background
+  white: '#FFFFFF',       // Elevated Cards / Modals
+  surfaceMuted: '#EAF5EF',// Disabled Panels
+
+  // Semantic UI Colors (Gentle & Calm Meanings)
+  success: '#2E7D5B',     // Calm Green
+  warning: '#F5B74A',     // Gentle Amber
+  error: '#E35D5D',       // Soft Red
+  info: '#4DA3D9',        // Cool Blue
+
+  // Text Color Hierarchy
+  textPrimary: '#123B2A',  // Deep Forest (High Readability)
+  textSecondary: '#3E6B57',// Description / Subtitle
+  textTertiary: '#7BAA95', // Placeholder / Hint
+  textDisabled: '#B7CFC3', // Inactive UI
+  
+  // Mascot Expression Extra
+  mascotEye: '#0E2F22',   // Deepest green-black
+  mascotBlush: '#F7C8B8', 
 };
 
 export const PALETTE = {
   ...BASE_PALETTE,
-  card: '#FFFFFF',
-  red: BASE_PALETTE.coral,
+  card: BASE_PALETTE.white,
+  borderDefault: '#CFE8DA',
+  borderStrong: '#1A4D33',
+  borderSubtle: '#E6F3EC',
 };
 
 export const Colors = {
   light: {
     // Canvas & Core Surfaces
-    text: PALETTE.ink,
-    background: PALETTE.paper,
-    tint: PALETTE.ink,
-    icon: PALETTE.gray,
-    tabIconDefault: PALETTE.gray,
-    tabIconSelected: PALETTE.ink,
+    text: PALETTE.textPrimary,
+    background: PALETTE.canvas,
+    tint: PALETTE.forest,
+    icon: PALETTE.forest,
+    tabIconDefault: PALETTE.textTertiary,
+    tabIconSelected: PALETTE.forest,
     card: PALETTE.white,
-    border: PALETTE.ink,
+    border: PALETTE.borderDefault,
 
     // Core Brand Semantic
-    primary: PALETTE.yellow,
-    secondary: PALETTE.teal,
-    accent: PALETTE.coral,
-    success: PALETTE.green,
-    info: PALETTE.purple,
+    primary: PALETTE.mint,
+    secondary: PALETTE.mintDark,
+    accent: PALETTE.forest,
+    success: PALETTE.success,
+    warning: PALETTE.warning,
+    error: PALETTE.error,
+    info: PALETTE.info,
 
-    // Accessible Typography Tokens (Contrast > 4.5:1 on White/Paper)
-    textSecondary: '#0E7490',    // Darkened Teal untuk sub-judul / metadata
-    textAccent: '#A0182E',       // Darkened Coral untuk tagline kecil / warning text
+    // Accessible Typography Tokens (Soft Contrast)
+    textSecondary: PALETTE.textSecondary,
+    textAccent: PALETTE.forest,
 
-    // Token SubtleBg — Kontainer Mikro dengan Opasitas Terkontrol
-    subtleBgPrimary: 'rgba(255, 209, 102, 0.20)',
-    subtleBgSecondary: 'rgba(17, 138, 178, 0.15)',
-    subtleBgAccent: 'rgba(239, 71, 111, 0.15)',
-    subtleBgSuccess: 'rgba(6, 214, 160, 0.15)',
-    subtleBgInfo: 'rgba(157, 78, 221, 0.15)',
+    // Token SubtleBg — Notification & Micro Container System
+    subtleBgPrimary: PALETTE.mintSoft,
+    subtleBgSuccess: '#E9FFF2', // successBg
+    subtleBgWarning: '#FFF6E5', // warningBg
+    subtleBgAccent: '#FFE9E9',  // errorBg feel
+    subtleBgSuccessAlt: '#E9FFF2',
+    subtleBgInfo: '#EAF6FF',    // infoBg
 
-    // Token SubtleText (Lolos WCAG 2.1 AA di atas masing-masing subtleBg)
-    subtleTextPrimary: '#8A6A0F',   
-    subtleTextSecondary: '#0E7490', 
-    subtleTextAccent: '#A0182E',    
-    subtleTextSuccess: '#049670',   
-    subtleTextInfo: '#7B2CBF',      
+    // Token SubtleText (Lolos Kontras di atas masing-masing subtleBg)
+    subtleTextPrimary: PALETTE.textPrimary,   
+    subtleTextSecondary: PALETTE.textSecondary, 
+    subtleTextAccent: '#B42318',    // errorText (Soft UI policy)
+    subtleTextSuccess: PALETTE.success,   
+    subtleTextInfo: '#1D6FA5',      // infoText
 
-    // Component-Scoped Tokens [EXTENDED]
-    metaChipBg: 'rgba(255, 248, 240, 0.95)', 
-    metaChipBorder: 'rgba(26, 26, 46, 0.15)',
-    divider: 'rgba(26, 26, 46, 0.08)',
+    // Component-Scoped Tokens (Soft Brutalism Depth System)
+    metaChipBg: PALETTE.surfaceSoft, 
+    metaChipBorder: PALETTE.borderSubtle,
+    divider: PALETTE.borderSubtle,
   },
   dark: {
-    text: '#ECEDEE',
-    background: '#151718',
-    tint: '#FFFFFF',
-    icon: '#9BA1A6',
-    tabIconDefault: '#9BA1A6',
-    tabIconSelected: '#FFFFFF',
-    card: '#1A1A2E',
-    border: '#FFFFFF',
-    primary: BASE_PALETTE.yellow,
-    secondary: BASE_PALETTE.teal,
-    accent: BASE_PALETTE.coral,
-    success: BASE_PALETTE.green,
-    info: BASE_PALETTE.purple,
-    textSecondary: '#38BDF8',
-    textAccent: '#FCA5A5',
-    subtleBgPrimary: 'rgba(255, 209, 102, 0.25)',
-    subtleBgSecondary: 'rgba(17, 138, 178, 0.25)',
-    subtleBgAccent: 'rgba(239, 71, 111, 0.25)',
-    subtleBgSuccess: 'rgba(6, 214, 160, 0.25)',
-    subtleBgInfo: 'rgba(157, 78, 221, 0.25)',
-    subtleTextPrimary: '#FFD166',
-    subtleTextSecondary: '#38BDF8',
-    subtleTextAccent: '#EF476F',
-    subtleTextSuccess: '#06D6A0',
-    subtleTextInfo: '#D946EF',
-    metaChipBg: '#1A1A2E',
-    metaChipBorder: 'rgba(255, 255, 255, 0.1)',
-    divider: 'rgba(255, 255, 255, 0.1)',
+    // Canvas & Core Surfaces (Deep Forest Theme)
+    text: '#FAFAF8',
+    background: '#0E2F22', // Menggunakan mascotEye base untuk kenyamanan mata
+    tint: PALETTE.mint,
+    icon: PALETTE.textTertiary,
+    tabIconDefault: PALETTE.textSecondary,
+    tabIconSelected: PALETTE.mint,
+    card: '#123B2A',       // Elevasi card menggunakan Forest tingkat menengah
+    border: '#1A4D33',
+
+    // Core Brand Semantic
+    primary: PALETTE.mint,
+    secondary: PALETTE.mintDark,
+    accent: PALETTE.mintSoft,
+    success: PALETTE.success,
+    warning: PALETTE.warning,
+    error: PALETTE.error,
+    info: PALETTE.info,
+
+    // Accessible Typography Tokens
+    textSecondary: '#CFE8DA',
+    textAccent: PALETTE.mint,
+
+    // Token SubtleBg dengan Opasitas Terkontrol untuk Dark Mode
+    subtleBgPrimary: 'rgba(171, 230, 193, 0.15)',
+    subtleBgSuccess: 'rgba(46, 125, 91, 0.25)',
+    subtleBgWarning: 'rgba(245, 183, 74, 0.15)',
+    subtleBgAccent: 'rgba(227, 93, 93, 0.15)',
+    subtleBgInfo: 'rgba(77, 163, 217, 0.15)',
+
+    // Token SubtleText
+    subtleTextPrimary: PALETTE.mint,
+    subtleTextSecondary: '#7DD5BE',
+    subtleTextAccent: '#E35D5D',
+    subtleTextSuccess: '#7DD5BE',
+    subtleTextInfo: '#4DA3D9',
+
+    // Component-Scoped Tokens
+    metaChipBg: '#1A4D33',
+    metaChipBorder: 'rgba(171, 230, 193, 0.2)',
+    divider: 'rgba(207, 232, 218, 0.1)',
   } 
 };
 

@@ -1,3 +1,4 @@
+// src/app/onboarding.tsx
 import React, { useRef, useState } from 'react';
 import { 
   View, 
@@ -15,14 +16,12 @@ import { useRouter } from 'expo-router';
 import * as Haptics from 'expo-haptics';
 import { Ionicons } from '@expo/vector-icons';
 
-import { PALETTE } from '@/constants/Colors';
 import { THEME } from '@/constants/Theme';
-import { BentoCard } from '@/components/ui';
+import BentoCard from '@/components/ui/atoms/BentoCard'; 
 import { useThemeColor } from '@/hooks/useThemeColor';
 
 const { width: SW } = Dimensions.get('window');
 
-// TypeScript Type Interface for Safety
 interface TitleSpan {
   text: string;
   color: 'text' | 'success' | 'info' | 'primary';
@@ -38,7 +37,6 @@ interface SlideEntity {
   btnText: string;
 }
 
-// ADVANCED COMPASSIONATE COPYWRITING MATRIX (English Only)
 const SLIDES: SlideEntity[] = [
   {
     id: '1',
@@ -83,31 +81,31 @@ export default function Onboarding() {
   const router = useRouter();
   const [currentIndex, setCurrentIndex] = useState(0);
   
-  // FIX: Explicitly typed FlatList ref to eliminate any 'null is not an object' runtime crashes
   const flatListRef = useRef<FlatList>(null);
   const scrollX = useRef(new Animated.Value(0)).current;
 
-  // Theme-aware adaptive dynamic tokens
+  // 1. DEKLARASI SEMUA HOOKS DI LEVEL ATAS (TOP-LEVEL)
+  const appBackground = useThemeColor({}, 'background');
   const textColor = useThemeColor({}, 'text');
+  const textSecondaryColor = useThemeColor({}, 'textSecondary'); // Pindahkan ke sini!
   const cardBg = useThemeColor({}, 'card');
-  const borderColor = useThemeColor({}, 'border');
+  const borderDefault = useThemeColor({}, 'border');
+  
   const successColor = useThemeColor({}, 'success');
   const infoColor = useThemeColor({}, 'info');
   const primaryColor = useThemeColor({}, 'primary');
 
-  // Mechanical Pop Physics
-  const btnTranslateAnim = useRef(new Animated.Value(0)).current;
+  const btnScaleAnim = useRef(new Animated.Value(1)).current;
 
   const createPressAnimation = (toValue: number) => {
-    return Animated.spring(btnTranslateAnim, {
+    return Animated.spring(btnScaleAnim, {
       toValue,
       useNativeDriver: true,
-      tension: THEME.animation.spring.tension,
-      friction: THEME.animation.spring.friction,
+      tension: 140,  
+      friction: 14,
     });
   };
 
-  // Color Mapper to safeguard clean dynamic color switches
   const getColorFromKey = (key: 'text' | 'success' | 'info' | 'primary') => {
     switch (key) {
       case 'success': return successColor;
@@ -117,7 +115,6 @@ export default function Onboarding() {
     }
   };
 
-  // FIX: Guarded index mapping scrolling
   const handleNext = () => {
     Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
     if (currentIndex < SLIDES.length - 1) {
@@ -130,13 +127,13 @@ export default function Onboarding() {
     }
   };
 
-  // FIX: Explicit Layout Geometry to optimize sliding smoothness and avoid index mismatch crashes
   const getItemLayout = (_: any, index: number) => ({
     length: SW,
     offset: SW * index,
     index,
   });
 
+  // renderItem sekarang bersih dari panggilan internal hook langsung
   const renderItem = ({ item, index }: { item: SlideEntity; index: number }) => {
     const inputRange = [(index - 1) * SW, index * SW, (index + 1) * SW];
 
@@ -158,7 +155,7 @@ export default function Onboarding() {
       <View style={styles.slide}>
         {/* ================= HEADER INTRO INFO ================= */}
         <Animated.View style={[styles.topContainer, { opacity, transform: [{ translateY }] }]}>
-          <View style={[styles.badgeContainer, { borderColor: activeThemeColor, backgroundColor: cardBg }]}>
+          <View style={[styles.badgeContainer, { borderColor: borderDefault, backgroundColor: cardBg }]}>
             <Text style={[styles.badgeText, { color: activeThemeColor }]}>{item.badge}</Text>
           </View>
           
@@ -169,7 +166,8 @@ export default function Onboarding() {
               </Text>
             ))}
           </Text>
-          <Text style={[styles.desc, { color: textColor }]}>{item.desc}</Text>
+          {/* Menggunakan variabel textSecondaryColor yang aman */}
+          <Text style={[styles.desc, { color: textSecondaryColor }]}>{item.desc}</Text>
         </Animated.View>
 
         {/* ================= VECTOR ILLUSTRATION FRAME ================= */}
@@ -187,7 +185,7 @@ export default function Onboarding() {
   const currentThemeColor = getColorFromKey(SLIDES[currentIndex].themeKey);
 
   return (
-    <SafeAreaView style={styles.container} edges={['top', 'left', 'right']}>
+    <SafeAreaView style={[styles.container, { backgroundColor: appBackground }]} edges={['top', 'left', 'right']}>
       <Animated.FlatList
         ref={flatListRef}
         data={SLIDES}
@@ -223,7 +221,7 @@ export default function Onboarding() {
             
             const backgroundColor = scrollX.interpolate({
               inputRange,
-              outputRange: ['#9CA3AF', getColorFromKey(SLIDES[index].themeKey), '#9CA3AF'],
+              outputRange: ['#B7CFC3', getColorFromKey(SLIDES[index].themeKey), '#B7CFC3'],
               extrapolate: 'clamp',
             });
             
@@ -236,28 +234,28 @@ export default function Onboarding() {
           })}
         </View>
 
-        {/* Dynamic Tactile Action Trigger */}
-        <Animated.View style={[styles.btnWrapper, { transform: [{ translateX: btnTranslateAnim }, { translateY: btnTranslateAnim }] }]}>
+        <Animated.View style={[styles.btnWrapper, { transform: [{ scale: btnScaleAnim }] }]}>
           <Pressable
-            onPressIn={() => createPressAnimation(THEME.shadow.offset / 2).start()}
-            onPressOut={() => createPressAnimation(0).start()}
+            onPressIn={() => createPressAnimation(0.96).start()} 
+            onPressOut={() => createPressAnimation(1).start()}    
             onPress={handleNext}
             style={styles.pressableContainer}
           >
             <BentoCard
               bg={currentThemeColor}
-              shadowBg={borderColor}
+              borderColor="transparent"
               radius={THEME.border.pillRadius}
-              style={{ width: '100%', borderColor: borderColor, borderWidth: THEME.border.width }}
+              noShadow={true} 
+              style={{ width: '100%' }}
             >
               <View style={styles.buttonInner}>
-                <Text style={[styles.btnText, { color: currentIndex === 2 ? cardBg : borderColor }]}>
+                <Text style={[styles.btnText, { color: '#123B2A' }]}>
                   {SLIDES[currentIndex].btnText}
                 </Text>
                 <Ionicons 
                   name="arrow-forward" 
                   size={16} 
-                  color={currentIndex === 2 ? cardBg : borderColor} 
+                  color="#123B2A" 
                   style={styles.btnArrow} 
                 />
               </View>
@@ -270,11 +268,8 @@ export default function Onboarding() {
   );
 }
 
-// ─────────────────────────────────────────────────────────────────────────────
-// STYLES
-// ─────────────────────────────────────────────────────────────────────────────
 const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: PALETTE.paper },
+  container: { flex: 1 },
   slide: { width: SW, paddingTop: Platform.OS === 'ios' ? 24 : 40, paddingBottom: 140 },
   topContainer: { position: 'relative', width: '100%', paddingHorizontal: 24 },
   badgeContainer: { 
@@ -284,22 +279,21 @@ const styles = StyleSheet.create({
     paddingHorizontal: 12, 
     paddingVertical: 4, 
     borderRadius: THEME.border.pillRadius, 
-    borderWidth: 1.5 
+    borderWidth: 1 
   },
   badgeText: { fontFamily: THEME.font.bold, fontSize: 10, letterSpacing: 0.5 },
   titleContainer: { marginTop: 36 },
-  title: { fontSize: 36, fontFamily: THEME.font.bold, lineHeight: 42, textTransform: 'uppercase' },
-  desc: { fontSize: 13, fontFamily: THEME.font.mono, lineHeight: 22, marginTop: THEME.spacing.md, paddingRight: 20, opacity: 0.7 },
+  title: { fontSize: 32, fontFamily: THEME.font.bold, lineHeight: 38, textTransform: 'uppercase' },
+  desc: { fontSize: 13, fontFamily: THEME.font.regular, lineHeight: 22, marginTop: THEME.spacing.md, paddingRight: 20 },
   imageContainer: { flex: 1, justifyContent: 'center', alignItems: 'center', marginTop: THEME.spacing.md, width: SW },
   illustration: { width: SW * 0.82, height: SW * 0.82 },
   footer: { position: 'absolute', bottom: Platform.OS === 'ios' ? 32 : 20, width: '100%', paddingHorizontal: 24 },
   pagination: { flexDirection: 'row', justifyContent: 'center', marginBottom: THEME.spacing.lg },
   dot: { height: 8, borderRadius: 4, marginHorizontal: 4 },
   
-  // --- MASTER ACTION CONTROLS ---
   btnWrapper: { width: '100%' },
   pressableContainer: { width: '100%', overflow: 'visible' },
-  buttonInner: { flexDirection: 'row', justifyContent: 'center', alignItems: 'center', paddingVertical: THEME.spacing.md },
-  btnText: { fontSize: 14, fontFamily: THEME.font.bold, letterSpacing: 0.5 },
-  btnArrow: { marginLeft: THEME.spacing.xs + 2 }
+  buttonInner: { flexDirection: 'row', justifyContent: 'center', alignItems: 'center', height: 48 },
+  btnText: { fontSize: 13, fontFamily: THEME.font.bold, letterSpacing: 0.5 },
+  btnArrow: { marginLeft: THEME.spacing.sm }
 });

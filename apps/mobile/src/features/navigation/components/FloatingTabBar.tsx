@@ -17,19 +17,18 @@ const ISLAND_PAD_H  = 8;
 const TAB_COUNT     = 5;
 const ICON_SIZE      = 22;
 const PILL_HEIGHT    = 54;
-const PILL_RADIUS    = 27; // [RESTORED] Kembali ke bentuk kapsul membulat penuh awal
+const PILL_RADIUS    = 27; // Kembali ke bentuk kapsul membulat penuh awal
 const INACTIVE_WIDTH = PILL_HEIGHT;
 const ISLAND_INNER_W = SW - ISLAND_MX * 2 - (THEME.border.width * 2) - ISLAND_PAD_H * 2;
 const ACTIVE_WIDTH   = Math.floor(ISLAND_INNER_W - (TAB_COUNT - 1) * INACTIVE_WIDTH);
 
 type TabDef = {
   name:        string;
-  label:       string;
+  label: string;
   icon:        keyof typeof Ionicons.glyphMap;
   iconFocused: keyof typeof Ionicons.glyphMap;
 };
 
-// [RESTORED] Kembali ke daftar penamaan ikon awal Anda murni
 const TABS: TabDef[] = [
   { name: 'index',      label: 'RADAR', icon: 'grid',          iconFocused: 'grid'          },
   { name: 'my-reports', label: 'LOGS',  icon: 'document-text', iconFocused: 'document-text' },
@@ -61,18 +60,20 @@ const TabItem = React.memo(({
     }).start();
   }, [focused]);
 
-  // ===== ACCESSIBLE CORE INJECTION =====
+  // ===== ACCESSIBLE CORE INJECTION BASED ON NEW TOKENS =====
   const cardBg            = useThemeColor({}, 'card');
   const inactiveIconColor = useThemeColor({}, 'tabIconDefault'); 
 
+  // Mapping array ke token subtle background baru (Anima Unity Soft Palette)
   const activeBgs = [
-    useThemeColor({}, 'subtleBgPrimary'),
-    useThemeColor({}, 'subtleBgAccent'),
-    useThemeColor({}, 'subtleBgSuccess'),
-    useThemeColor({}, 'subtleBgSecondary'),
-    useThemeColor({}, 'subtleBgInfo'),
+    useThemeColor({}, 'subtleBgPrimary'),   // Mint Soft - Radar
+    useThemeColor({}, 'subtleBgAccent'),    // Soft Red - Logs
+    useThemeColor({}, 'subtleBgSuccess'),   // Calm Green - Pets
+    useThemeColor({}, 'subtleBgWarning'),   // Gentle Amber - Comm
+    useThemeColor({}, 'subtleBgInfo'),      // Cool Blue - Me
   ];
 
+  // Mapping array ke token subtle text baru dengan kontras aman WCAG 2.1
   const activeTextColors = [
     useThemeColor({}, 'subtleTextPrimary'),   
     useThemeColor({}, 'subtleTextAccent'),    
@@ -146,7 +147,7 @@ export function FloatingTabBar({ state, navigation }: { state: any; navigation: 
       <BentoCard 
         bg={cardBg} 
         shadowBg={borderColor} 
-        radius={36} // [RESTORED] Kembali ke radius melingkar penuh awal Anda
+        radius={36} // Kembali ke radius melingkar penuh awal
         style={[styles.island, { borderColor: borderColor, borderWidth: THEME.border.width }]}
       >
         {state.routes.map((route: any, index: number) => {

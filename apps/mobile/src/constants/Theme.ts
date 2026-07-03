@@ -1,63 +1,82 @@
-/**
- * ANIMA UNITY - THEME CONFIGURATION
- * Mengatur konsistensi layout, border, bayangan, spasi, animasi, dan tipografi.
- */
+// constants/Theme.ts
+import { Colors } from './Colors';
 
 export const THEME = {
   /**
-   * MODERN BRUTALISM BORDER
-   * Garis dijinakkan ke 2px agar clean & presisi,
-   * sudut tetap tegas sesuai karakter Anima Unity.
+   * 🧼 MODERN & CLEAN BORDER SYSTEM
+   * Ketebalan garis dikunci di 1px (hairline) agar elegan.
+   * Sudut melengkung halus (Soft Rounded) memberikan kesan ramah dan premium.
    */
   border: {
-    width: 2,         // Diperhalus dari 3px — merata di semua komponen
-    radius: 24,       // Radius kartu utama
-    pillRadius: 99,   // Tombol / badge lonjong
-    smallRadius: 12,  // Elemen kecil (ikon / tag)
-    microWidth: 0,    // Elemen mikro (badge/icon) — border dihilangkan agar tidak kaku
+    width: 1,         // Tipis & clean, menggantikan style tebal brutalist
+    radius: 20,       // Sudut kartu utama (Dashboard, Profile, dll)
+    pillRadius: 99,   // Untuk tombol kapsul & badge status bulat penuh
+    smallRadius: 12,  // Elemen mikro / tag / thumbnail hewan
+    microWidth: 0,
   },
 
   /**
-   * MODERN SHADOW — Hard Shadow khas Anima Unity
-   * Offset dirapatkan ke 4px agar sejajar grid & tidak jadul.
+   * 🌬️ AMBIENT SOFT SHADOW SYSTEM
+   * Menyediakan 'amount' untuk komponen lama yang membutuhkan angka mentah (biar tidak crash),
+   * dan 'iosOffset' untuk render bayangan halus khas premium iOS apps.
    */
   shadow: {
-    offset: 4,        // Diperhalus dari 6px
-    opacity: 1,       // Tetap solid — ciri khas Anima Unity
+    amount: 4,                         // Angka mentah (fallback aman jika ada komponen lama yang manggil)
+    iosOffset: { width: 0, height: 4 }, // Spesifik objek untuk properti shadowOffset iOS
+    radius: 12,                        // Blur radius yang lembut
+    opacity: 0.06,                     // Transparansi tinggi agar bayangan terlihat samar & natural
+    lightColor: '#1A4D33',             // Bayangan Forest Green tipis di mode terang
+    darkColor: '#000000',              // Bayangan hitam natural di mode gelap
   },
 
   /**
-   * SPACING — 4pt grid system
+   * 📐 SPACING — Standard 8pt Grid System
    */
   spacing: {
     xs: 4,
     sm: 8,
     md: 16,
-    lg: 20,
+    lg: 24,
     xl: 32,
   },
 
   /**
-   * ANIMATION — Snappy & modern
+   * 📦 MODERN LAYOUT CONTAINER
+   * Menggantikan struktur bento grid kaku dengan susunan kontainer yang lebih mengalir (fluid).
    */
-  animation: {
-    spring: {
-      tension: 140,   // Lebih responsif dari 100
-      friction: 14,   // Sedikit lebih smooth dari 12
-    },
+  container: {
+    gap: 12,
+    padding: 16,
+    paddingLarge: 20,
   },
 
   /**
-   * FONT — SpaceGrotesk & SpaceMono
-   * Neo-Brutalist sangat bergantung pada tipografi yang tegas.
+   * 📋 TYPOGRAPHY HIERARCHY
+   * Menjaga keseimbangan antara SpaceGrotesk yang ikonik untuk tajuk utama (headers),
+   * dan font sistem yang bersih serta rileks untuk teks deskripsi panjang (body).
    */
   font: {
     bold: 'SpaceGrotesk-Bold',
-    regular: 'SpaceGrotesk-Bold',     // Alias — dipakai untuk body tegas
+    regular: 'sans-serif',             // Lebih nyaman di mata untuk membaca catatan medis / deskripsi hewan
     mono: 'SpaceMono-Regular',
     monoBold: 'SpaceMono-Bold',
-    monoRegular: 'SpaceMono-Regular', // Alias eksplisit untuk keterbacaan kode
+    monoRegular: 'SpaceMono-Regular',
   },
 };
 
-export type ThemeType = typeof THEME;
+/**
+ * HOOK & CONTEXT COMPATIBLE OBJECTS
+ */
+export const LightTheme = {
+  ...THEME,
+  dark: false,
+  colors: Colors.light,
+};
+
+export const DarkTheme = {
+  ...THEME,
+  dark: true,
+  colors: Colors.dark,
+};
+
+export type ThemeType = typeof LightTheme;

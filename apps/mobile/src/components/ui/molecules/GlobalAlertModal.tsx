@@ -2,80 +2,149 @@
 import React from 'react';
 import { View, Text, StyleSheet, Modal, TouchableOpacity } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
-import { PALETTE } from '@/constants/Colors';
 import { THEME } from '@/constants/Theme';
 import { useAlertStore } from '@/store/useAlertStore';
+import { useThemeColor } from '@/hooks/useThemeColor';
 
-export function GlobalAlertModal() {
-  const { visible, type, title, message, buttons, hideAlert } = useAlertStore();
+/**
+ * 1. KOMPONEN KONTEN INTERNAL
+ * Menampung urutan jalannya hooks tema secara konsisten dan dinamis.
+ */
+function GlobalAlertModalContent() {
+  const { type, title, message, buttons, hideAlert } = useAlertStore();
 
-  if (!visible) return null;
+  // Token Warna Kanvas Utama & Teks
+  const cardBg = useThemeColor({}, 'card');
+  const textColor = useThemeColor({}, 'text');
+  const textSecondary = useThemeColor({}, 'textSecondary');
+  const borderDefault = useThemeColor({}, 'border');
+  
+  // Token Warna Utama & Semantik Status
+  const successColor = useThemeColor({}, 'success'); 
+  const warningColor = useThemeColor({}, 'warning'); 
+  const errorColor = useThemeColor({}, 'error');     
+  const primaryTint = useThemeColor({}, 'tint');      
 
-  const getAlertColor = () => {
-    if (type === 'SUCCESS') return PALETTE.teal;
-    if (type === 'ERROR') return PALETTE.coral;
-    return PALETTE.ink; // Untuk tipe SYSTEM / Default Menu
+  // ===== ADAPTIF THEME DESIGN SYSTEM SYSTEM INJECTION =====
+  // Menarik token latar belakang mikro ter-kontrol dari Colors.ts (Light/Dark Aware)
+  const subtleBgSuccess = useThemeColor({}, 'subtleBgSuccess');
+  const subtleBgWarning = useThemeColor({}, 'subtleBgWarning');
+  const subtleBgAccent  = useThemeColor({}, 'subtleBgAccent'); // untuk Error State
+  const subtleBgInfo    = useThemeColor({}, 'subtleBgInfo');
+
+  const getAlertConfig = () => {
+    switch (type) {
+      case 'SUCCESS':
+        return { 
+          color: successColor, 
+          icon: 'checkmark-circle' as const, 
+          bgSubtle: subtleBgSuccess 
+        };
+      case 'ERROR':
+        return { 
+          color: errorColor, 
+          icon: 'close-circle' as const, 
+          bgSubtle: subtleBgAccent 
+        };
+      case 'WARNING':
+        return { 
+          color: warningColor, 
+          icon: 'warning' as const, 
+          bgSubtle: subtleBgWarning 
+        };
+      default: // INFO / SYSTEM
+        return { 
+          color: primaryTint, 
+          icon: 'information-circle' as const, 
+          bgSubtle: subtleBgInfo 
+        };
+    }
   };
+
+  const config = getAlertConfig();
 
   return (
     <Modal
       animationType="fade"
       transparent={true}
-      visible={visible}
+      visible={true} 
       onRequestClose={hideAlert}
     >
       <View style={styles.alertOverlay}>
-        <View style={[styles.alertContent, { borderColor: getAlertColor() + '40' }]}>
-          
-          {/* Header Status */}
-          <View style={styles.alertHeaderRow}>
-            <Text style={[styles.alertSysTag, { color: getAlertColor() }]}>
-              {type === 'SUCCESS' && '✓ SYSTEM_OK'}
-              {type === 'ERROR' && '⚠ SYSTEM_ERROR'}
-              {type === 'SYSTEM' && '⚙️ SYSTEM_PROMPT'}
-            </Text>
-            <Text style={styles.alertTimeTag}>GLOBAL_LOG</Text>
+        <View 
+          style={[
+            styles.alertContent, 
+            { 
+              backgroundColor: cardBg,
+              borderColor: primaryTint, 
+              borderWidth: THEME.border.width,
+              borderRadius: THEME.border.radius,
+              shadowColor: primaryTint,
+              shadowOffset: { width: 0, height: THEME.shadow.offset },
+              shadowOpacity: THEME.shadow.opacity,
+            }
+          ]}
+        >
+          {/* Tombol Close Pojok Kanan Atas */}
+          <TouchableOpacity style={styles.closeCornerBtn} onPress={hideAlert} activeOpacity={0.7}>
+            <Ionicons name="close" size={18} color={textSecondary} />
+          </TouchableOpacity>
+
+          {/* Ruang Wadah Ilustrasi/Ikon dengan Latar Belakang Token Dinamis */}
+          <View style={[styles.mascotContainer, { backgroundColor: config.bgSubtle }]}>
+            <Ionicons name={config.icon} size={32} color={config.color} />
           </View>
 
-          {/* Title & Message */}
-          <Text style={styles.alertTitle}>{title}</Text>
-          <Text style={styles.alertMessage}>{message}</Text>
+          {/* Konten Teks Rata Tengah */}
+          <Text style={[styles.alertTitle, { color: textColor }]}>{title}</Text>
+          <Text style={[styles.alertMessage, { color: textSecondary }]}>{message}</Text>
 
-          {/* Render Tombol Secara Dinamis */}
-          <View style={[styles.btnWrapper, buttons.length > 2 && styles.btnWrapperVertical]}>
-            {buttons.length > 0 ? (
-              buttons.map((btn, index) => {
-                const isCancel = btn.style === 'cancel';
-                return (
-                  <TouchableOpacity
-                    key={index}
-                    style={[
-                      styles.alertActionBtn,
-                      isCancel ? styles.btnCancel : { backgroundColor: PALETTE.ink },
-                      buttons.length > 2 ? { width: '100%' } : { flex: 1 }
-                    ]}
-                    onPress={btn.onPress}
-                    activeOpacity={0.8}
-                  >
-                    <Text style={[styles.alertActionText, isCancel && { color: PALETTE.gray }]}>
-                      {btn.text}
-                    </Text>
-                    {!isCancel && <Ionicons name="chevron-forward" size={12} color="#FFFFFF" />}
-                  </TouchableOpacity>
-                );
-              })
-            ) : (
-              // Default fallback button jika parameter buttons kosong
-              <TouchableOpacity 
-                style={[styles.alertActionBtn, { backgroundColor: PALETTE.ink, flex: 1 }]} 
-                onPress={hideAlert}
-                activeOpacity={0.8}
-              >
-                <Text style={styles.alertActionText}>ACKNOWLEDGE_PROMPT</Text>
-                <Ionicons name="chevron-forward" size={12} color="#FFFFFF" />
-              </TouchableOpacity>
-            )}
-          </View>
+{/* Blok Tombol Aksi */}
+<View style={[styles.btnWrapper, buttons.length > 1 && styles.btnWrapperSideBySide]}>
+  {buttons.length > 0 ? (
+    buttons.map((btn, index) => {
+      const isCancel = btn.style === 'cancel';
+      const isDestructive = type === 'ERROR' || btn.text.toLowerCase().includes('delete') || btn.text.toLowerCase().includes('remove');
+
+      let btnBgColor = primaryTint; 
+      if (isCancel) btnBgColor = 'transparent';
+      else if (isDestructive) btnBgColor = errorColor; 
+
+      return (
+        <TouchableOpacity
+          key={index}
+          style={[
+            styles.alertActionBtn,
+            { 
+              borderRadius: THEME.border.pillRadius, 
+              backgroundColor: btnBgColor,
+              borderWidth: isCancel ? 1 : 0,
+              borderColor: borderDefault,
+              flex: buttons.length <= 2 ? 1 : undefined,
+              width: buttons.length > 2 ? '100%' : 'auto',
+            }
+          ]}
+          onPress={btn.onPress}
+          activeOpacity={0.8}
+        >
+          <Text style={[styles.alertActionText, isCancel ? { color: textSecondary } : { color: '#FFFFFF' }]}>
+            {btn.text}
+          </Text>
+        </TouchableOpacity>
+      );
+    })
+  ) : (
+    // DI SINI PERBAIKANNYA: Menambahkan { color: '#FFFFFF' } agar teks Got it kontras di atas button gelap
+    <TouchableOpacity 
+      style={[styles.alertActionBtn, { backgroundColor: primaryTint, flex: 1, borderRadius: THEME.border.pillRadius }]} 
+      onPress={hideAlert}
+      activeOpacity={0.8}
+    >
+      <Text style={[styles.alertActionText, { color: '#FFFFFF' }]}>Got it</Text>
+    </TouchableOpacity>
+  )}
+</View>
+
           
         </View>
       </View>
@@ -83,18 +152,84 @@ export function GlobalAlertModal() {
   );
 }
 
+/**
+ * 2. KOMPONEN UTAMA (EXPORT)
+ * Pintu gerbang utama pengkondisian mounting tanpa risiko merusak urutan hook.
+ */
+export function GlobalAlertModal() {
+  const visible = useAlertStore((state) => state.visible);
+
+  if (!visible) return null;
+
+  return <GlobalAlertModalContent />;
+}
+
 const styles = StyleSheet.create({
-  alertOverlay: { flex: 1, backgroundColor: 'rgba(0, 0, 0, 0.4)', justifyContent: 'center', alignItems: 'center', padding: 24 },
-  alertContent: { width: '100%', maxWidth: 360, backgroundColor: PALETTE.paper, borderRadius: 16, padding: 20, borderWidth: 1.5, shadowColor: PALETTE.ink, shadowOffset: { width: 0, height: 4 }, shadowOpacity: 0.05, shadowRadius: 12, elevation: 4 },
-  alertHeaderRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 12, borderBottomWidth: 1, borderBottomColor: PALETTE.ink + '08', paddingBottom: 8 },
-  alertSysTag: { fontFamily: THEME.font.monoBold, fontSize: 9, letterSpacing: 1 },
-  alertTimeTag: { fontFamily: THEME.font.monoBold, fontSize: 8, color: PALETTE.gray, letterSpacing: 0.5 },
-  alertTitle: { fontFamily: THEME.font.bold, fontSize: 16, color: PALETTE.ink, letterSpacing: -0.3, marginBottom: 8 },
-  alertMessage: { fontFamily: THEME.font.monoBold, fontSize: 11, color: PALETTE.gray, lineHeight: 18, marginBottom: 20, letterSpacing: 0.1 },
-  
-  btnWrapper: { flexDirection: 'row', gap: 10, justifyContent: 'center' },
-  btnWrapperVertical: { flexDirection: 'column' },
-  alertActionBtn: { flexDirection: 'row', height: 44, borderRadius: 10, justifyContent: 'center', alignItems: 'center', gap: 6, paddingHorizontal: 12 },
-  btnCancel: { backgroundColor: PALETTE.ink + '08', borderWidth: 1, borderColor: PALETTE.ink + '15' },
-  alertActionText: { fontFamily: THEME.font.monoBold, fontSize: 11, color: '#FFFFFF', letterSpacing: 1 },
+  alertOverlay: { 
+    flex: 1, 
+    backgroundColor: 'rgba(14, 47, 34, 0.4)', 
+    justifyContent: 'center', 
+    alignItems: 'center', 
+    padding: 24 
+  },
+  alertContent: { 
+    width: '100%', 
+    maxWidth: 320, 
+    padding: 24, 
+    alignItems: 'center', 
+    position: 'relative',
+    elevation: 5,
+  },
+  closeCornerBtn: {
+    position: 'absolute',
+    top: 16,
+    right: 16,
+    padding: 4,
+    zIndex: 10,
+  },
+  mascotContainer: {
+    width: 64,
+    height: 64,
+    borderRadius: 32,
+    justifyContent: 'center',
+    alignItems: 'center',
+    marginBottom: 16,
+    marginTop: 8,
+  },
+  alertTitle: { 
+    fontFamily: THEME.font.bold, 
+    fontSize: 18, 
+    textAlign: 'center',
+    letterSpacing: -0.2, 
+    marginBottom: 8,
+  },
+  alertMessage: { 
+    fontFamily: THEME.font.bold, 
+    fontWeight: 'normal',
+    fontSize: 12, 
+    textAlign: 'center',
+    lineHeight: 18, 
+    marginBottom: 24, 
+    paddingHorizontal: 8,
+  },
+  btnWrapper: { 
+    flexDirection: 'column', 
+    gap: 8, 
+    width: '100%',
+    justifyContent: 'center' 
+  },
+  btnWrapperSideBySide: {
+    flexDirection: 'row', 
+  },
+  alertActionBtn: { 
+    height: 40, 
+    justifyContent: 'center', 
+    alignItems: 'center', 
+    paddingHorizontal: 16,
+  },
+  alertActionText: { 
+    fontFamily: THEME.font.bold, 
+    fontSize: 12, 
+    letterSpacing: 0.2 
+  },
 });
