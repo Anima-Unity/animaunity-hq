@@ -20,7 +20,7 @@ import { THEME } from '@/constants/Theme';
 import BentoCard from '@/components/ui/atoms/BentoCard'; 
 import { useThemeColor } from '@/hooks/useThemeColor';
 
-const { width: SW } = Dimensions.get('window');
+const { width: SW, height: SH } = Dimensions.get('window');
 
 interface TitleSpan {
   text: string;
@@ -37,43 +37,46 @@ interface SlideEntity {
   btnText: string;
 }
 
+// ===========================================================================
+// PREMIUM STORYTELLING NARRATIVE (Purging Jargon Siber)
+// ===========================================================================
 const SLIDES: SlideEntity[] = [
   {
     id: '1',
-    badge: 'STAGE 01',
+    badge: 'Our Purpose',
     image: require('@/assets/images/onboards/onboarding-1.png'),
     title: [
-      { text: 'VOICED FOR\nTHE ', color: 'text' },
-      { text: 'VOICELESS.', color: 'success' },
+      { text: 'Be the voice for\nthe ', color: 'text' },
+      { text: 'voiceless.', color: 'success' },
     ],
     themeKey: 'success',
-    desc: 'Anima Unity stands as a strategic grid for immediate protection, crisis dispatch, and sustainable welfare for every sentient life.',
-    btnText: 'NEXT PROTOCOL',
+    desc: 'Anima is your compassionate companion app, bridging the gap between critical rescue networks, shelters, and medical aid to protect vulnerable animals around you.',
+    btnText: 'Get Started',
   },
   {
     id: '2',
-    badge: 'STAGE 02',
+    badge: 'Stronger Together',
     image: require('@/assets/images/onboards/onboarding-2.png'),
     title: [
-      { text: 'UNIFIED BY\nONE ', color: 'text' },
-      { text: 'MISSION.', color: 'info' },
+      { text: 'Unified by a\nsingle ', color: 'text' },
+      { text: 'mission.', color: 'info' },
     ],
     themeKey: 'info',
-    desc: 'Bridge the gap between immediate emergency units, professional veterinary networks, and compassionate local field rescuers.',
-    btnText: 'NEXT PROTOCOL',
+    desc: 'Connect seamlessly with professional veterinarians, local animal centers, and fellow rescuers to orchestrate prompt care whenever an emergency strikes.',
+    btnText: 'Continue',
   },
   {
     id: '3',
-    badge: 'STAGE 03',
+    badge: 'Your Impact',
     image: require('@/assets/images/onboards/onboarding-3.png'),
     title: [
-      { text: 'SMALL ACTS,\n', color: 'text' },
-      { text: 'COLLECTIVE\n', color: 'primary' },
-      { text: 'IMPACT.', color: 'text' },
+      { text: 'Small acts,\n', color: 'text' },
+      { text: 'collective\n', color: 'primary' },
+      { text: 'hope.', color: 'text' },
     ],
     themeKey: 'primary',
-    desc: 'Deploy your kindness into active rescue operations. Every single tracking entry brings new hope to lives waiting to be saved.',
-    btnText: 'ENTER GATEWAY',
+    desc: 'Transform your kindness into real active operations. Every report, donation, and shared log brings a stray pet closer to a safe, warm, and loving forever home.',
+    btnText: 'Join the Network',
   },
 ];
 
@@ -84,16 +87,16 @@ export default function Onboarding() {
   const flatListRef = useRef<FlatList>(null);
   const scrollX = useRef(new Animated.Value(0)).current;
 
-  // 1. DEKLARASI SEMUA HOOKS DI LEVEL ATAS (TOP-LEVEL)
+  // Master Adaptive Design Tokens
   const appBackground = useThemeColor({}, 'background');
   const textColor = useThemeColor({}, 'text');
-  const textSecondaryColor = useThemeColor({}, 'textSecondary'); // Pindahkan ke sini!
+  const textSecondaryColor = useThemeColor({}, 'textSecondary'); 
   const cardBg = useThemeColor({}, 'card');
   const borderDefault = useThemeColor({}, 'border');
   
-  const successColor = useThemeColor({}, 'success');
-  const infoColor = useThemeColor({}, 'info');
-  const primaryColor = useThemeColor({}, 'primary');
+  const successColor = useThemeColor({}, 'success'); // Calm Green
+  const infoColor = useThemeColor({}, 'info');       // Soft Blue
+  const primaryColor = useThemeColor({}, 'primary');   // Muted Gold
 
   const btnScaleAnim = useRef(new Animated.Value(1)).current;
 
@@ -133,7 +136,42 @@ export default function Onboarding() {
     index,
   });
 
-  // renderItem sekarang bersih dari panggilan internal hook langsung
+  // ===========================================================================
+  // INTERACTIVE BACKGROUND DECORATIVE PATTERN
+  // ===========================================================================
+  const renderDecorativeBackground = () => {
+    // Lingkaran ornamen berputar dan bergeser secara halus mengikuti swipe flatlist
+    const backgroundRotate = scrollX.interpolate({
+      inputRange: [0, SW * (SLIDES.length - 1)],
+      outputRange: ['0deg', '120deg'],
+      extrapolate: 'clamp',
+    });
+
+    const backgroundTranslateX = scrollX.interpolate({
+      inputRange: [0, SW, SW * 2],
+      outputRange: [-40, 20, -60],
+      extrapolate: 'clamp',
+    });
+
+    return (
+      <Animated.View 
+        style={[
+          styles.decorativeContainer, 
+          { 
+            transform: [
+              { rotate: backgroundRotate },
+              { translateX: backgroundTranslateX }
+            ] 
+          }
+        ]}
+      >
+        <View style={[styles.bgRingLarge, { borderColor: borderDefault + '15' }]} />
+        <View style={[styles.bgRingMedium, { borderColor: borderDefault + '10' }]} />
+        <View style={[styles.bgRingSmall, { borderColor: borderDefault + '20', backgroundColor: cardBg + '05' }]} />
+      </Animated.View>
+    );
+  };
+
   const renderItem = ({ item, index }: { item: SlideEntity; index: number }) => {
     const inputRange = [(index - 1) * SW, index * SW, (index + 1) * SW];
 
@@ -145,7 +183,7 @@ export default function Onboarding() {
 
     const translateY = scrollX.interpolate({
       inputRange,
-      outputRange: [24, 0, 24],
+      outputRange: [20, 0, 20],
       extrapolate: 'clamp',
     });
 
@@ -155,7 +193,7 @@ export default function Onboarding() {
       <View style={styles.slide}>
         {/* ================= HEADER INTRO INFO ================= */}
         <Animated.View style={[styles.topContainer, { opacity, transform: [{ translateY }] }]}>
-          <View style={[styles.badgeContainer, { borderColor: borderDefault, backgroundColor: cardBg }]}>
+          <View style={[styles.badgeContainer, { borderColor: borderDefault + '30', backgroundColor: cardBg }]}>
             <Text style={[styles.badgeText, { color: activeThemeColor }]}>{item.badge}</Text>
           </View>
           
@@ -166,7 +204,6 @@ export default function Onboarding() {
               </Text>
             ))}
           </Text>
-          {/* Menggunakan variabel textSecondaryColor yang aman */}
           <Text style={[styles.desc, { color: textSecondaryColor }]}>{item.desc}</Text>
         </Animated.View>
 
@@ -186,6 +223,10 @@ export default function Onboarding() {
 
   return (
     <SafeAreaView style={[styles.container, { backgroundColor: appBackground }]} edges={['top', 'left', 'right']}>
+      
+      {/* Decorative Layer Back */}
+      {renderDecorativeBackground()}
+
       <Animated.FlatList
         ref={flatListRef}
         data={SLIDES}
@@ -221,7 +262,7 @@ export default function Onboarding() {
             
             const backgroundColor = scrollX.interpolate({
               inputRange,
-              outputRange: ['#B7CFC3', getColorFromKey(SLIDES[index].themeKey), '#B7CFC3'],
+              outputRange: [borderDefault, getColorFromKey(SLIDES[index].themeKey), borderDefault],
               extrapolate: 'clamp',
             });
             
@@ -249,13 +290,13 @@ export default function Onboarding() {
               style={{ width: '100%' }}
             >
               <View style={styles.buttonInner}>
-                <Text style={[styles.btnText, { color: '#123B2A' }]}>
+                <Text style={[styles.btnText, { color: '#FFFFFF' }]}>
                   {SLIDES[currentIndex].btnText}
                 </Text>
                 <Ionicons 
-                  name="arrow-forward" 
-                  size={16} 
-                  color="#123B2A" 
+                  name="arrow-forward-outline" 
+                  size={15} 
+                  color="#FFFFFF" 
                   style={styles.btnArrow} 
                 />
               </View>
@@ -268,10 +309,59 @@ export default function Onboarding() {
   );
 }
 
+// ─────────────────────────────────────────────────────────────────────────────
+// STYLES - PREMIUM SOFT CLEAN MINIMALISM
+// ─────────────────────────────────────────────────────────────────────────────
 const styles = StyleSheet.create({
-  container: { flex: 1 },
-  slide: { width: SW, paddingTop: Platform.OS === 'ios' ? 24 : 40, paddingBottom: 140 },
-  topContainer: { position: 'relative', width: '100%', paddingHorizontal: 24 },
+  container: { 
+    flex: 1 
+  },
+  
+  // Decorative Background Rings Structure
+  decorativeContainer: {
+    position: 'absolute',
+    top: SH * 0.25,
+    left: -40,
+    width: SW * 1.5,
+    height: SW * 1.5,
+    alignItems: 'center',
+    justifyContent: 'center',
+    pointerEvents: 'none', // Memastikan lapisan latar belakang tidak mengganggu gesture list
+    zIndex: -1,
+  },
+  bgRingLarge: {
+    position: 'absolute',
+    width: '100%',
+    height: '100%',
+    borderRadius: 999,
+    borderWidth: 1.5,
+    borderStyle: 'dashed',
+  },
+  bgRingMedium: {
+    position: 'absolute',
+    width: '75%',
+    height: '75%',
+    borderRadius: 999,
+    borderWidth: 1,
+  },
+  bgRingSmall: {
+    position: 'absolute',
+    width: '45%',
+    height: '45%',
+    borderRadius: 999,
+    borderWidth: 1,
+  },
+
+  slide: { 
+    width: SW, 
+    paddingTop: Platform.OS === 'ios' ? 24 : 40, 
+    paddingBottom: 140 
+  },
+  topContainer: { 
+    position: 'relative', 
+    width: '100%', 
+    paddingHorizontal: 24 
+  },
   badgeContainer: { 
     position: 'absolute', 
     right: 24, 
@@ -281,19 +371,72 @@ const styles = StyleSheet.create({
     borderRadius: THEME.border.pillRadius, 
     borderWidth: 1 
   },
-  badgeText: { fontFamily: THEME.font.bold, fontSize: 10, letterSpacing: 0.5 },
-  titleContainer: { marginTop: 36 },
-  title: { fontSize: 32, fontFamily: THEME.font.bold, lineHeight: 38, textTransform: 'uppercase' },
-  desc: { fontSize: 13, fontFamily: THEME.font.regular, lineHeight: 22, marginTop: THEME.spacing.md, paddingRight: 20 },
-  imageContainer: { flex: 1, justifyContent: 'center', alignItems: 'center', marginTop: THEME.spacing.md, width: SW },
-  illustration: { width: SW * 0.82, height: SW * 0.82 },
-  footer: { position: 'absolute', bottom: Platform.OS === 'ios' ? 32 : 20, width: '100%', paddingHorizontal: 24 },
-  pagination: { flexDirection: 'row', justifyContent: 'center', marginBottom: THEME.spacing.lg },
-  dot: { height: 8, borderRadius: 4, marginHorizontal: 4 },
+  badgeText: { 
+    fontFamily: THEME.font.bold, 
+    fontSize: 11, 
+    letterSpacing: -0.1 
+  },
+  titleContainer: { 
+    marginTop: 32 
+  },
+  title: { 
+    fontSize: 30, 
+    fontFamily: THEME.font.bold, 
+    lineHeight: 36, 
+    letterSpacing: -0.6
+  },
+  desc: { 
+    fontSize: 13, 
+    fontFamily: THEME.font.regular, 
+    lineHeight: 20, 
+    marginTop: 12, 
+    paddingRight: 16 
+  },
+  imageContainer: { 
+    flex: 1, 
+    justifyContent: 'center', 
+    alignItems: 'center', 
+    marginTop: 16, 
+    width: SW 
+  },
+  illustration: { 
+    width: SW * 0.78, 
+    height: SW * 0.78 
+  },
+  footer: { 
+    position: 'absolute', 
+    bottom: Platform.OS === 'ios' ? 32 : 24, 
+    width: '100%', 
+    paddingHorizontal: 24 
+  },
+  pagination: { 
+    flexDirection: 'row', 
+    justifyContent: 'center', 
+    marginBottom: 20 
+  },
+  dot: { 
+    height: 8, 
+    borderRadius: 4, 
+    marginHorizontal: 4 
+  },
   
-  btnWrapper: { width: '100%' },
-  pressableContainer: { width: '100%', overflow: 'visible' },
-  buttonInner: { flexDirection: 'row', justifyContent: 'center', alignItems: 'center', height: 48 },
-  btnText: { fontSize: 13, fontFamily: THEME.font.bold, letterSpacing: 0.5 },
-  btnArrow: { marginLeft: THEME.spacing.sm }
+  btnWrapper: { 
+    width: '100%' 
+  },
+  pressableContainer: { 
+    width: '100%' 
+  },
+  buttonInner: { 
+    flexDirection: 'row', 
+    justifyContent: 'center', 
+    alignItems: 'center', 
+    height: 48 
+  },
+  btnText: { 
+    fontSize: 14, 
+    fontFamily: THEME.font.bold, 
+  },
+  btnArrow: { 
+    marginLeft: 6 
+  }
 });

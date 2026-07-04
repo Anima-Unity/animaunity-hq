@@ -1,4 +1,5 @@
 // features/profile/components/ProfileSignOutButton.tsx
+
 import React, { useRef, useState } from 'react';
 import {
   View,
@@ -8,65 +9,70 @@ import {
   PanResponder,
   LayoutChangeEvent,
   Easing,
+  ActivityIndicator,
 } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import * as Haptics from 'expo-haptics';
 
+// Internal Absolute Aliases Imports
 import { THEME } from '@/constants/Theme';
 import { useThemeColor } from '@/hooks/useThemeColor';
 
-const TRACK_HEIGHT  = 60; // Diperlembut ke dimensi ergonomis premium
-const THUMB_SIZE    = 50; // Disesuaikan proporsional terhadap tinggi track
-const TRACK_PAD     = 5;
-const BORDER_RADIUS = THEME.border.pillRadius; // Menggunakan bulat kapsul penuh (99px) menggantikan sudut bento kaku
+// Configuration Design Tokens
+const TRACK_HEIGHT = 52; 
+const THUMB_SIZE = 42; 
+const TRACK_PAD = 4;
+const BORDER_RADIUS = THEME.border.smallRadius - 2; 
 
 export interface ProfileSignOutButtonProps {
   onLogout: () => void;
 }
 
-export function ProfileSignOutButton({ onLogout }: ProfileSignOutButtonProps) {
-  // ===== MASTER ADAPTIVE DESIGN TOKENS (Light/Dark Mode Aware) =====
-  const paperBg         = useThemeColor({}, 'background');
-  const textColor       = useThemeColor({}, 'text');
-  const accentColor     = useThemeColor({}, 'accent');       // Soft Red State
-  const borderDefault   = useThemeColor({}, 'border');
+type ButtonPhase = 'idle' | 'expanding' | 'loading';
+
+// ✅ KUNCI PERBAIKAN: Menggunakan nama komponen 'ProfileSignOutButton' sesuai ekspektasi berkas profile.tsx Anda
+export const ProfileSignOutButton: React.FC<ProfileSignOutButtonProps> = ({ onLogout }) => {
   
-  // Custom subtle state tokens for premium clean aesthetics
-  const trackBgColor    = useThemeColor({}, 'subtleBgAccent'); 
-  const trackBorder     = useThemeColor({}, 'border');
+  // ===== MASTER ADAPTIVE DESIGN TOKENS (Enterprise Object Mapping) =====
+  const colors = {
+    text: useThemeColor({}, 'text'),
+    accent: useThemeColor({}, 'accent'),       
+    textSecondary: useThemeColor({}, 'textSecondary'),
+    border: useThemeColor({}, 'border'),
+    paperBg: useThemeColor({}, 'background'),
+    cardBg: useThemeColor({}, 'card'),
+  };
 
-  const [trackWidth, setTrackWidth] = useState(0);
-  const trackWidthRef = useRef(0);
+  const [trackWidth, setTrackWidth] = useState<number>(0);
+  const trackWidthRef = useRef<number>(0);
 
-  const handleLayout = (e: LayoutChangeEvent) => {
+  const [phase, setPhase] = useState<ButtonPhase>('idle');
+  const phaseRef = useRef<ButtonPhase>('idle');
+  const hasFiredHalf = useRef<boolean>(false);
+
+  const dragX = useRef<Animated.Value>(new Animated.Value(0)).current;
+  const expandProgress = useRef<Animated.Value>(new Animated.Value(0)).current;
+
+  const handleLayout = (e: LayoutChangeEvent): void => {
     const w = e.nativeEvent.layout.width;
     trackWidthRef.current = w;
     setTrackWidth(w);
   };
 
-  const [phase, setPhase] = useState<'idle' | 'expanding' | 'loading'>('idle');
-  const phaseRef     = useRef<'idle' | 'expanding' | 'loading'>('idle');
-  const hasFiredHalf = useRef(false);
+  const getMaxPan = (): number => Math.max(trackWidthRef.current - THUMB_SIZE - TRACK_PAD * 2, 0);
+  const getMaxThumb = (): number => Math.max(trackWidthRef.current - TRACK_PAD * 2, THUMB_SIZE);
 
-  const dragX          = useRef(new Animated.Value(0)).current;
-  const expandProgress = useRef(new Animated.Value(0)).current;
-  const spinAnim       = useRef(new Animated.Value(0)).current;
-  const spinLoop       = useRef<Animated.CompositeAnimation | null>(null);
-
-  const getMaxPan   = () => Math.max(trackWidthRef.current - THUMB_SIZE - TRACK_PAD * 2, 0);
-  const getMaxThumb = () => Math.max(trackWidthRef.current - TRACK_PAD * 2, THUMB_SIZE);
-
-  const snapBack = () => {
+  const snapBack = (): void => {
     hasFiredHalf.current = false;
     Animated.spring(dragX, {
       toValue: 0,
-      tension: 140, // Mengunci nilai langsung anti-crash fisis
+      tension: 140,
       friction: 14,
       useNativeDriver: false,
     }).start();
   };
 
-  const triggerExpand = (snapToMax: number) => {
+  const triggerExpand = (snapToMax: number): void => {
     phaseRef.current = 'expanding';
     setPhase('expanding');
     dragX.setValue(snapToMax);
@@ -74,28 +80,16 @@ export function ProfileSignOutButton({ onLogout }: ProfileSignOutButtonProps) {
 
     Animated.timing(expandProgress, {
       toValue: 1,
-      duration: 280,
+      duration: 240,
       easing: Easing.out(Easing.cubic),
       useNativeDriver: false,
     }).start(() => {
       phaseRef.current = 'loading';
       setPhase('loading');
 
-      spinAnim.setValue(0);
-      spinLoop.current = Animated.loop(
-        Animated.timing(spinAnim, {
-          toValue: 1,
-          duration: 900,
-          easing: Easing.linear,
-          useNativeDriver: true,
-        })
-      );
-      spinLoop.current.start();
-
       setTimeout(() => {
         onLogout();
         setTimeout(() => {
-          spinLoop.current?.stop();
           phaseRef.current = 'idle';
           setPhase('idle');
           dragX.setValue(0);
@@ -142,24 +136,19 @@ export function ProfileSignOutButton({ onLogout }: ProfileSignOutButtonProps) {
     })
   ).current;
 
-  const spin = spinAnim.interpolate({
-    inputRange:  [0, 1],
-    outputRange: ['0deg', '360deg'],
-  });
-
   const isIdle      = phase === 'idle';
   const isExpanding = phase === 'expanding';
   const isLoading   = phase === 'loading';
 
   return (
-    <View style={styles.outerWrapper}>
+    <View style={styles.container}>
       <View
         style={[
           styles.track,
           {
-            backgroundColor: trackBgColor,
-            borderColor: trackBorder,
-            borderWidth: THEME.border.width,
+            backgroundColor: colors.cardBg,
+            borderColor: colors.border + '40',
+            borderWidth: 1,
           },
         ]}
         onLayout={handleLayout}
@@ -187,17 +176,11 @@ export function ProfileSignOutButton({ onLogout }: ProfileSignOutButtonProps) {
             extrapolate: 'clamp',
           });
 
-          const thumbBg = expandProgress.interpolate({
-            inputRange:  [0, 1],
-            outputRange: [accentColor, accentColor],
-            extrapolate: 'clamp',
-          });
-
           const trailWidth = Animated.add(dragX, new Animated.Value(THUMB_SIZE));
 
           const trailTextFadeStart = Math.max(maxPan * 0.35, 1);
           const trailTextFadeEnd   = Math.max(maxPan * 0.65, 2);
-          const trailTextOpacity   = dragX.interpolate({
+          const trailTextOpacity = dragX.interpolate({
             inputRange:  [trailTextFadeStart, trailTextFadeEnd],
             outputRange: [0, 1],
             extrapolate: 'clamp',
@@ -205,16 +188,16 @@ export function ProfileSignOutButton({ onLogout }: ProfileSignOutButtonProps) {
 
           return (
             <>
-              {/* Label Latar Belakang (Friendly Casing) */}
+              {/* ================= STANDARD ENTERPRISE BACKGROUND TEXT ================= */}
               {isIdle && (
                 <Animated.View pointerEvents="none" style={[styles.absoluteCenter, { opacity: labelOpacity }]}>
-                  <Text style={[styles.labelText, { color: accentColor }]}>
+                  <Text style={[styles.labelText, { color: colors.textSecondary }]}>
                     Slide to sign out
                   </Text>
                 </Animated.View>
               )}
 
-              {/* Trail — Area konfirmasi visual yang halus */}
+              {/* ================= ACTIVE SLIDE TRAIL ================= */}
               {isIdle && (
                 <Animated.View
                   pointerEvents="none"
@@ -224,28 +207,28 @@ export function ProfileSignOutButton({ onLogout }: ProfileSignOutButtonProps) {
                     top: TRACK_PAD,
                     bottom: TRACK_PAD,
                     width: trailWidth,
-                    borderRadius: BORDER_RADIUS,
-                    backgroundColor: accentColor + '20',
+                    borderRadius: BORDER_RADIUS - 2,
+                    backgroundColor: colors.accent + '10',
                     overflow: 'hidden',
                     justifyContent: 'center',
-                    paddingLeft: 20,
+                    paddingLeft: 14,
                   }}
                 >
                   <Animated.Text
                     style={{
-                      color: accentColor,
+                      color: colors.accent,
                       fontSize: 13,
                       fontFamily: THEME.font.bold,
                       opacity: trailTextOpacity,
                       letterSpacing: -0.2,
                     }}
                   >
-                    Sign out
+                    Signing out
                   </Animated.Text>
                 </Animated.View>
               )}
 
-              {/* Tombol Geser (Symmetrical Round Thumb) */}
+              {/* ================= SLIDER THUMB ================= */}
               <Animated.View
                 {...(isIdle ? panResponder.panHandlers : {})}
                 style={[
@@ -253,31 +236,27 @@ export function ProfileSignOutButton({ onLogout }: ProfileSignOutButtonProps) {
                   isIdle
                     ? {
                         width: THUMB_SIZE,
-                        backgroundColor: accentColor,
+                        backgroundColor: colors.accent,
                         transform: [{ translateX: dragX }],
                         zIndex: 2,
                       }
                     : isExpanding
                     ? {
                         width: expandThumbWidth,
-                        backgroundColor: thumbBg,
+                        backgroundColor: colors.accent,
                         transform: [{ translateX: expandTranslateX }],
                       }
                     : {
                         width: maxThumb,
-                        backgroundColor: accentColor,
+                        backgroundColor: colors.accent,
                         transform: [{ translateX: 0 }],
                       },
                 ]}
               >
                 {isLoading ? (
-                  <Animated.View style={{ transform: [{ rotate: spin }] }}>
-                    <View style={[styles.spinnerOuter, { borderColor: 'rgba(255, 255, 255, 0.35)' }]}>
-                      <View style={[styles.spinnerArc, { borderTopColor: '#FFFFFF', borderRightColor: '#FFFFFF' }]} />
-                    </View>
-                  </Animated.View>
+                  <ActivityIndicator color="#FFFFFF" size="small" />
                 ) : (
-                  <Ionicons name="log-out-outline" size={20} color="#FFFFFF" />
+                  <Ionicons name="log-out-outline" size={18} color="#FFFFFF" />
                 )}
               </Animated.View>
             </>
@@ -286,22 +265,17 @@ export function ProfileSignOutButton({ onLogout }: ProfileSignOutButtonProps) {
       </View>
     </View>
   );
-}
+};
 
 // ─────────────────────────────────────────────────────────────────────────────
-// STYLES - RE-DESIGNED FOR SOFT CLEAN MINIMALISM
+// STYLES
 // ─────────────────────────────────────────────────────────────────────────────
 const styles = StyleSheet.create({
-  outerWrapper: {
+  container: {
     height: TRACK_HEIGHT,
-    marginBottom: 12,
+    marginBottom: 16,
     justifyContent: 'center',
     width: '100%',
-    shadowColor: '#000000',
-    shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.03,
-    shadowRadius: 6,
-    elevation: 2,
   },
   track: {
     height: TRACK_HEIGHT,
@@ -316,7 +290,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
   },
   labelText: {
-    fontFamily: THEME.font.bold, // Menyingkirkan tipe font terminal monospaced kaku
+    fontFamily: THEME.font.regular, 
     fontSize: 14,
     letterSpacing: -0.2,
   },
@@ -324,26 +298,9 @@ const styles = StyleSheet.create({
     position: 'absolute',
     left: TRACK_PAD,
     height: THUMB_SIZE,
-    borderRadius: BORDER_RADIUS, // Lingkaran sempurna mengikuti track luar
+    borderRadius: BORDER_RADIUS - 2, 
     flexDirection: 'row',
     justifyContent: 'center',
     alignItems: 'center',
-    elevation: 0,
-  },
-  spinnerOuter: {
-    width: 24,
-    height: 24,
-    borderRadius: 12,
-    borderWidth: 2,
-    justifyContent: 'center',
-    alignItems: 'center',
-  },
-  spinnerArc: {
-    position: 'absolute',
-    width: 24,
-    height: 24,
-    borderRadius: 12,
-    borderWidth: 2,
-    borderColor: 'transparent',
   },
 });
