@@ -90,12 +90,13 @@ api.interceptors.response.use(
     }
 
     // ─────────────────────────────────────────────
-    // Skip refresh untuk auth endpoints
+    // Skip refresh untuk auth endpoints (TAMBAHKAN LOGOUT DISINI)
     // ─────────────────────────────────────────────
     const isAuthEndpoint =
       originalRequest?.url?.includes('/auth/login') ||
       originalRequest?.url?.includes('/auth/refresh') ||
-      originalRequest?.url?.includes('/auth/oauth2');
+      originalRequest?.url?.includes('/auth/oauth2') ||
+      originalRequest?.url?.includes('/auth/logout'); // <-- TAMBAHKAN INI
 
     if ((status !== 401 && status !== 403) || originalRequest._retry || isAuthEndpoint) {
       return Promise.reject(error);
@@ -126,6 +127,7 @@ api.interceptors.response.use(
 
       if (!refreshToken) throw new Error('No refresh token available');
 
+      // Memanggil Axios global tanpa interceptor untuk refresh
       const response = await axios.post(`${API_URL}/auth/refresh`, {
         refresh_token: refreshToken,
       });
@@ -145,17 +147,32 @@ api.interceptors.response.use(
       processQueue(null, access_token);
       originalRequest.headers.Authorization = `Bearer ${access_token}`;
       return api(originalRequest);
+      
     } catch (refreshError: any) {
       console.log('❌ REFRESH FAILED —', refreshError?.message);
       processQueue(refreshError, null);
 
+      // Eksekusi logout untuk hapus semua state & storage lokal
       const { useAuthStore } = require('@/store/useAuthStore');
       await useAuthStore.getState().logout();
+
+      // PENTING: Redirect user ke halaman login / onboarding secara paksa
+      const { router } = require('expo-router');
+      setTimeout(() => {
+        // Sesuaikan '/login' atau '/(auth)/login' sesuai dengan struktur route Expo Router Anda
+        router.replace('/login'); 
+      }, 0);
 
       return Promise.reject(refreshError);
     } finally {
       isRefreshing = false;
     }
+
+    
+    
+    
+    
+    
   }
 );
 
