@@ -69,6 +69,9 @@ function GlobalAlertModalContent() {
       transparent={true}
       visible={true} 
       onRequestClose={hideAlert}
+      // Memaksa Modal Android membungkus 100% layar termasuk status bar
+      statusBarTranslucent={true} 
+      hardwareAccelerated={true}
     >
       <View style={styles.alertOverlay}>
         <View 
@@ -99,52 +102,54 @@ function GlobalAlertModalContent() {
           <Text style={[styles.alertTitle, { color: textColor }]}>{title}</Text>
           <Text style={[styles.alertMessage, { color: textSecondary }]}>{message}</Text>
 
-{/* Blok Tombol Aksi */}
-<View style={[styles.btnWrapper, buttons.length > 1 && styles.btnWrapperSideBySide]}>
-  {buttons.length > 0 ? (
-    buttons.map((btn, index) => {
-      const isCancel = btn.style === 'cancel';
-      const isDestructive = type === 'ERROR' || btn.text.toLowerCase().includes('delete') || btn.text.toLowerCase().includes('remove');
+          {/* Blok Tombol Aksi */}
+          {/* FIX: Gunakan side-by-side HANYA jika tombol berjumlah persis 2 */}
+          <View style={[styles.btnWrapper, buttons.length === 2 && styles.btnWrapperSideBySide]}>
+            {buttons.length > 0 ? (
+              buttons.map((btn, index) => {
+                const isCancel = btn.style === 'cancel';
+                const isDestructive = type === 'ERROR' || btn.text.toLowerCase().includes('delete') || btn.text.toLowerCase().includes('remove');
+                const isSideBySide = buttons.length === 2;
 
-      let btnBgColor = primaryTint; 
-      if (isCancel) btnBgColor = 'transparent';
-      else if (isDestructive) btnBgColor = errorColor; 
+                let btnBgColor = primaryTint; 
+                if (isCancel) btnBgColor = 'transparent';
+                else if (isDestructive) btnBgColor = errorColor; 
 
-      return (
-        <TouchableOpacity
-          key={index}
-          style={[
-            styles.alertActionBtn,
-            { 
-              borderRadius: THEME.border.pillRadius, 
-              backgroundColor: btnBgColor,
-              borderWidth: isCancel ? 1 : 0,
-              borderColor: borderDefault,
-              flex: buttons.length <= 2 ? 1 : undefined,
-              width: buttons.length > 2 ? '100%' : 'auto',
-            }
-          ]}
-          onPress={btn.onPress}
-          activeOpacity={0.8}
-        >
-          <Text style={[styles.alertActionText, isCancel ? { color: textSecondary } : { color: '#FFFFFF' }]}>
-            {btn.text}
-          </Text>
-        </TouchableOpacity>
-      );
-    })
-  ) : (
-    // DI SINI PERBAIKANNYA: Menambahkan { color: '#FFFFFF' } agar teks Got it kontras di atas button gelap
-    <TouchableOpacity 
-      style={[styles.alertActionBtn, { backgroundColor: primaryTint, flex: 1, borderRadius: THEME.border.pillRadius }]} 
-      onPress={hideAlert}
-      activeOpacity={0.8}
-    >
-      <Text style={[styles.alertActionText, { color: '#FFFFFF' }]}>Got it</Text>
-    </TouchableOpacity>
-  )}
-</View>
-
+                return (
+                  <TouchableOpacity
+                    key={index}
+                    style={[
+                      styles.alertActionBtn,
+                      { 
+                        borderRadius: THEME.border.pillRadius, 
+                        backgroundColor: btnBgColor,
+                        borderWidth: isCancel ? 1 : 0,
+                        borderColor: borderDefault,
+                        // FIX: Distribusi proporsional berdasarkan jumlah tombol
+                        flex: isSideBySide ? 1 : undefined,
+                        width: isSideBySide ? 'auto' : '100%',
+                      }
+                    ]}
+                    onPress={btn.onPress}
+                    activeOpacity={0.8}
+                  >
+                    <Text style={[styles.alertActionText, isCancel ? { color: textSecondary } : { color: '#FFFFFF' }]}>
+                      {btn.text}
+                    </Text>
+                  </TouchableOpacity>
+                );
+              })
+            ) : (
+              // Fallback jika tidak ada button yang dipassing (misal default info)
+              <TouchableOpacity 
+                style={[styles.alertActionBtn, { backgroundColor: primaryTint, width: '100%', borderRadius: THEME.border.pillRadius }]} 
+                onPress={hideAlert}
+                activeOpacity={0.8}
+              >
+                <Text style={[styles.alertActionText, { color: '#FFFFFF' }]}>Got it</Text>
+              </TouchableOpacity>
+            )}
+          </View>
           
         </View>
       </View>
@@ -166,11 +171,14 @@ export function GlobalAlertModal() {
 
 const styles = StyleSheet.create({
   alertOverlay: { 
-    flex: 1, 
+    // FIX: absoluteFillObject & zIndex tinggi untuk menguasai layar penuh
+    ...StyleSheet.absoluteFillObject,
     backgroundColor: 'rgba(14, 47, 34, 0.4)', 
     justifyContent: 'center', 
     alignItems: 'center', 
-    padding: 24 
+    padding: 24,
+    zIndex: 99999,
+    elevation: 99999,
   },
   alertContent: { 
     width: '100%', 
