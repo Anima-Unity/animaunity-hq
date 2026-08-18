@@ -10,12 +10,11 @@ import {
   Animated 
 } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
-import { router, Href } from 'expo-router'; // ✅ Href ditambahkan
+import { router, Href } from 'expo-router'; 
 import * as Haptics from 'expo-haptics';
 
 import { PALETTE } from '@/constants/Colors';
 import { THEME } from '@/constants/Theme';
-// ✅ BrutalistModal diganti menjadi GlobalAlertModal agar seirama dengan useAlertStore global
 import { BentoCard, BrutalistInput, GlobalAlertModal } from '@/components/ui';
 import { useThemeColor } from '@/hooks/useThemeColor';
 import { useResetPasswordForm } from '../hooks/useResetPasswordForm';
@@ -28,42 +27,39 @@ export default function ResetPasswordForm() {
     setNewPassword,
     confirmPassword,
     setConfirmPassword,
-    modalVisible, // Dipertahankan agar destructuring tidak rusak
-    modalConfig,  // Dipertahankan agar destructuring tidak rusak
-    handleCloseModal,
     isLoading,
     handleResetPassword,
   } = useResetPasswordForm();
 
-  // Dynamic system style hooks untuk konsistensi adaptif
   const textColor = useThemeColor({}, 'text');
   const cardBg = useThemeColor({}, 'card');
   const borderColor = useThemeColor({}, 'border');
-  const accentColor = useThemeColor({}, 'accent');       // Coral
-  const secondaryColor = useThemeColor({}, 'secondary');   // Teal
-
-  // Fetch adaptive flat-tint matrix components
+  const accentColor = useThemeColor({}, 'accent');       
+  const secondaryColor = useThemeColor({}, 'secondary');   
   const subtleBgAccent = useThemeColor({}, 'subtleBgAccent');
 
-  // Mechanical Pop Micro-interaction Physics
   const executeBtnAnim = useRef(new Animated.Value(0)).current;
 
   const createPressAnimation = (toValue: number) => {
     return Animated.spring(executeBtnAnim, {
       toValue,
       useNativeDriver: true,
-      tension: THEME.animation.spring.tension,
-      friction: THEME.animation.spring.friction,
+      tension: 140,
+      friction: 14,
     });
   };
 
   return (
     <>
-      {/* ✅ Pemanggilan GlobalAlertModal disesuaikan tanpa menggunakan props */}
       <GlobalAlertModal />
 
       <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : 'height'} style={styles.container}>
-        <ScrollView contentContainerStyle={styles.scrollContent} showsVerticalScrollIndicator={false}>
+        {/* 👇 FIX UTAMA: Menambahkan keyboardShouldPersistTaps="handled" */}
+        <ScrollView 
+          contentContainerStyle={styles.scrollContent} 
+          showsVerticalScrollIndicator={false}
+          keyboardShouldPersistTaps="handled" 
+        >
 
           {/* ================= BRANDING SECTION ================= */}
           <View style={styles.brandSection}>
@@ -129,7 +125,11 @@ export default function ResetPasswordForm() {
           </View>
 
           {/* ================= PRIMARY EXECUTE SUBMIT ACTION ================= */}
-          <Animated.View style={[styles.btnWrapper, { opacity: isLoading ? 0.6 : 1, transform: [{ translateX: executeBtnAnim }, { translateY: executeBtnAnim }] }]}>
+          {/* 👇 FIX TAMBAHAN: Mencegah pointerEvents aktif saat isLoading agar tombol tidak bisa di-spam */}
+          <Animated.View 
+            pointerEvents={isLoading ? 'none' : 'auto'}
+            style={[styles.btnWrapper, { opacity: isLoading ? 0.6 : 1, transform: [{ translateX: executeBtnAnim }, { translateY: executeBtnAnim }] }]}
+          >
             <BentoCard
               bg={accentColor}
               shadowBg={borderColor}
@@ -170,39 +170,24 @@ export default function ResetPasswordForm() {
   );
 }
 
-// ─────────────────────────────────────────────────────────────────────────────
-// STYLES
-// ─────────────────────────────────────────────────────────────────────────────
 const styles = StyleSheet.create({
   container:        { flex: 1, backgroundColor: PALETTE.paper },
   scrollContent:    { flexGrow: 1, paddingHorizontal: THEME.spacing.xl, paddingTop: 60, paddingBottom: 40, justifyContent: 'center' },
-  
-  // --- BRANDING SECTION ---
   brandSection:     { alignItems: 'center', marginBottom: 36, position: 'relative' },
   logoFrame:        { width: 88, height: 88, overflow: 'visible' },
   logoBox:          { width: '100%', height: '100%', justifyContent: 'center', alignItems: 'center' },
   sysTag:           { position: 'absolute', bottom: -12, paddingHorizontal: 12, paddingVertical: 4, borderRadius: 6 },
   sysTagText:       { fontFamily: THEME.font.monoBold, fontSize: 8, letterSpacing: 0.5 },
-  
-  // --- TITLES ---
   titleSection:     { marginBottom: 16, alignItems: 'center' },
   headerTitle:      { fontFamily: THEME.font.bold, fontSize: 26, letterSpacing: -0.5, marginBottom: 6, textAlign: 'center' },
   headerSub:        { fontFamily: THEME.font.monoBold, fontSize: 10, opacity: 0.5, textAlign: 'center', lineHeight: 16, paddingHorizontal: 12 },
-  
-  // --- INTRO BANNER ---
   introBanner:      { flexDirection: 'row', gap: 10, padding: 14, borderRadius: 12, borderWidth: 1, marginBottom: 24 },
   introText:        { flex: 1, fontFamily: THEME.font.monoBold, fontSize: 10, lineHeight: 16, letterSpacing: 0.2 },
-
-  // --- FORM FIELDS & INTERNALS ---
   formSection:      { gap: THEME.spacing.md, marginBottom: THEME.spacing.xl },
   linkPressed:      { opacity: 0.65 },
-  
-  // --- BUTTON GRID COMPOSITION ---
   btnWrapper:       { width: '100%', marginBottom: THEME.spacing.md },
   actionBtnContent: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', paddingVertical: THEME.spacing.md },
   actionBtnText:    { fontFamily: THEME.font.monoBold, fontSize: 12, letterSpacing: 1, marginRight: 8 },
-  
-  // --- ABORT TRIGGER CONTROLS ---
   abortBtn:         { alignItems: 'center', paddingVertical: THEME.spacing.sm, alignSelf: 'center' },
   abortBtnText:     { fontFamily: THEME.font.monoBold, fontSize: 11, letterSpacing: 0.2 }
 });

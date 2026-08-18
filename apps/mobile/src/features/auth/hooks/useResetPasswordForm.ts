@@ -1,8 +1,8 @@
 import { useState } from 'react';
-import { router, Href } from 'expo-router'; // ✅ Ditambahkan Href untuk type-safety routing
+import { router, Href } from 'expo-router'; 
 import * as Haptics from 'expo-haptics';
 import { useSecurityStore } from '@/store/useSecurityStore';
-import { useAlertStore } from '@/store/useAlertStore'; // ✅ Integrasi Alert Store Global
+import { useAlertStore } from '@/store/useAlertStore'; 
 
 export interface ResetPasswordModalConfig {
   title: string;
@@ -16,7 +16,6 @@ export function useResetPasswordForm() {
   const [newPassword, setNewPassword] = useState('');
   const [confirmPassword, setConfirmPassword] = useState('');
 
-  // ✅ State lokal dipertahankan demi menjaga fungsionalitas destrukturisasi eksternal
   const [modalVisible, setModalVisible] = useState(false);
   const [modalConfig, setModalConfig] = useState<ResetPasswordModalConfig>({
     title: '',
@@ -27,9 +26,16 @@ export function useResetPasswordForm() {
 
   const resetPassword = useSecurityStore((state) => state.resetPassword);
   const isLoading = useSecurityStore((state) => state.isLoading);
-  const showAlert = useAlertStore((state) => state.showAlert); // ✅ Trigger global alert
+  const showAlert = useAlertStore((state) => state.showAlert); 
 
-  // ✅ Fungsi jembatan sinkronisasi lokal dan global alert store
+  // 👇 FIX MAPPING: Menerjemahkan type huruf kecil ke UPPERCASE standar GlobalAlertModal
+  const mapAlertType = (type: ResetPasswordModalConfig['type']): 'SUCCESS' | 'ERROR' | 'WARNING' | 'SYSTEM' => {
+    if (type === 'success') return 'SUCCESS';
+    if (type === 'error') return 'ERROR';
+    if (type === 'warning') return 'WARNING';
+    return 'SYSTEM';
+  };
+
   const showModal = (
     title: string,
     message: string,
@@ -42,7 +48,7 @@ export function useResetPasswordForm() {
     showAlert({
       title,
       message,
-      type,
+      type: mapAlertType(type), // 🔥 Disuntikkan type mapper disini
       onClose: () => {
         setModalVisible(false);
         if (onCloseAction) onCloseAction();
@@ -60,7 +66,6 @@ export function useResetPasswordForm() {
   const handleResetPassword = async () => {
     if (isLoading) return;
 
-    // Validation Check: Incomplete Data Payload
     if (!token.trim() || !newPassword || !confirmPassword) {
       Haptics.notificationAsync(Haptics.NotificationFeedbackType.Warning);
       showModal(
@@ -71,7 +76,6 @@ export function useResetPasswordForm() {
       return;
     }
 
-    // Integrity Check: Mismatched Encryption Code
     if (newPassword !== confirmPassword) {
       Haptics.notificationAsync(Haptics.NotificationFeedbackType.Warning);
       showModal(
@@ -100,17 +104,15 @@ export function useResetPasswordForm() {
 
       Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
 
-      // 1. Tampilkan notifikasi sukses ke global store
       showAlert({
         title: 'OVERWRITE_SUCCESSFUL',
         message: successMessage,
-        type: 'success',
+        type: 'SUCCESS', // 🔥 Kirim UPPERCASE secara langsung disini
         onClose: () => {
           setModalVisible(false);
         }
       });
 
-      // 2. Sinkronisasi status modal lokal
       setModalConfig({
         title: 'OVERWRITE_SUCCESSFUL',
         message: successMessage,
@@ -119,7 +121,6 @@ export function useResetPasswordForm() {
       });
       setModalVisible(true);
 
-      // 3. Jalur Aman Navigasi: Jeda mikro otomatis untuk menjamin proses redirect tidak macet
       setTimeout(() => {
         router.replace('/(auth)/login' as Href);
       }, 800);
