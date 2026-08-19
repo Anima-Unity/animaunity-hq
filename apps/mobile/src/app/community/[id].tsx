@@ -1,0 +1,157 @@
+import React, { useState } from 'react';
+import { 
+  View, Text, StyleSheet, FlatList, TextInput, 
+  KeyboardAvoidingView, Platform, ActivityIndicator, Pressable, Image
+} from 'react-native';
+import { useLocalSearchParams, useRouter } from 'expo-router';
+import { useSafeAreaInsets } from 'react-native-safe-area-context'; 
+import { Ionicons } from '@expo/vector-icons';
+import * as Haptics from 'expo-haptics';
+
+import { THEME } from '@/constants/Theme';
+import { useThemeColor } from '@/hooks/useThemeColor';
+import { ThreadCard, ComplexThread } from '@/features/community/components/ThreadCard';
+import { usePostDetail } from '@/features/community/hooks/usePostDetail';
+
+export default function PostDetailScreen() {
+  const router = useRouter();
+  const { id, postData } = useLocalSearchParams<{ id: string; postData: string }>();
+  const parsedPost: ComplexThread | null = postData ? JSON.parse(postData as string) : null;
+  const { replies, isLoading, isSubmitting, sendReply } = usePostDetail(id as string);
+  
+  const [inputText, setInputText] = useState('');
+
+  const insets = useSafeAreaInsets();
+
+  const appBackground = useThemeColor({}, 'background');
+  const textColor = useThemeColor({}, 'text');
+  const textSecondary = useThemeColor({}, 'textSecondary');
+  const borderDefault = useThemeColor({}, 'border');
+  const primaryTint = useThemeColor({}, 'tint');
+
+  const handleSend = async () => {
+    if (!inputText.trim()) return;
+    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+    const success = await sendReply(inputText);
+    if (success) {
+      setInputText('');
+    }
+  };
+
+  const renderReply = ({ item }: { item: any }) => (
+    <View style={[styles.replyCard, { borderBottomColor: borderDefault + '40' }]}>
+      <View style={styles.replyHeader}>
+        <Image 
+          source={{ uri: item.avatarUrl || 'https://images.unsplash.com/photo-1535713875002-d1d0cf377fde?w=100&q=80' }} 
+          style={[styles.replyAvatar, { borderColor: borderDefault }]} 
+        />
+        <View>
+          <Text style={[styles.replyAuthor, { color: textColor }]}>{item.author}</Text>
+          <Text style={[styles.replyTime, { color: textSecondary }]}>{item.timeAgo}</Text>
+        </View>
+      </View>
+      <Text style={[styles.replyBody, { color: textColor }]}>{item.body}</Text>
+    </View>
+  );
+
+  return (
+    <View style={[styles.container, { backgroundColor: appBackground, paddingTop: insets.top }]}>
+      
+      <KeyboardAvoidingView 
+        style={{ flex: 1 }} 
+        // ✅ FIX: 'height' mengecilkan KAV sebesar keyboard height di Android.
+        // 'undefined' tidak bekerja pada Android edge-to-edge / gesture navigation.
+        behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
+      >
+        <View style={[styles.header, { borderBottomColor: borderDefault }]}>
+          <Pressable onPress={() => router.back()} style={styles.backBtn} hitSlop={10}>
+            <Ionicons name="arrow-back" size={24} color={textColor} />
+          </Pressable>
+          <Text style={[styles.headerTitle, { color: textColor }]}>Discussion</Text>
+          <View style={{ width: 24 }} />
+        </View>
+
+        <FlatList
+          data={replies}
+          keyExtractor={(item) => item.id}
+          renderItem={renderReply}
+          contentContainerStyle={styles.listContent}
+          keyboardShouldPersistTaps="handled" 
+          automaticallyAdjustKeyboardInsets={true}
+          ListHeaderComponent={() => (
+            <View style={styles.originalPostWrap}>
+              {parsedPost ? <ThreadCard data={{...parsedPost, 
+              replies: isLoading ? parsedPost.replies : replies.length 
+    }}  /> : null}
+              <View style={styles.replyDivider}>
+                <Text style={[styles.replyCountLabel, { color: textSecondary }]}>
+                  {replies.length} Replies
+                </Text>
+              </View>
+            </View>
+          )}
+          ListEmptyComponent={() => (
+            isLoading ? (
+              <ActivityIndicator size="large" color={primaryTint} style={{ marginTop: 40 }} />
+            ) : (
+              <Text style={[styles.emptyText, { color: textSecondary }]}>
+                No replies yet. Be the first to join the discussion!
+              </Text>
+            )
+          )}
+        />
+
+        <View style={[styles.inputBar, { 
+          backgroundColor: appBackground, 
+          borderTopColor: borderDefault, 
+          // ✅ FIX: Math.max handles gesture navigation bar (insets.bottom > 0)
+          // sekaligus memberi minimum padding 12 jika insets.bottom = 0
+          paddingBottom: Platform.OS === 'ios' ? insets.bottom : Math.max(insets.bottom, 12),
+        }]}>
+          <TextInput
+            style={[styles.textInput, { backgroundColor: borderDefault + '30', color: textColor }]}
+            placeholder="Write a reply..."
+            placeholderTextColor={textSecondary}
+            value={inputText}
+            onChangeText={setInputText}
+            multiline
+            maxLength={500}
+          />
+          <Pressable 
+            style={[styles.sendBtn, { backgroundColor: inputText.trim() ? primaryTint : borderDefault + '50' }]} 
+            onPress={handleSend}
+            disabled={!inputText.trim() || isSubmitting}
+          >
+            {isSubmitting ? (
+              <ActivityIndicator size="small" color="#FFF" />
+            ) : (
+              <Ionicons name="send" size={16} color="#FFF" style={{ marginLeft: 2 }} />
+            )}
+          </Pressable>
+        </View>
+      </KeyboardAvoidingView>
+
+    </View>
+  );
+}
+
+const styles = StyleSheet.create({
+  container: { flex: 1 },
+  header: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 16, paddingVertical: 12, borderBottomWidth: 1 },
+  backBtn: { padding: 4 },
+  headerTitle: { fontFamily: THEME.font.bold, fontSize: 18, letterSpacing: -0.2 },
+  listContent: { paddingBottom: 24 },
+  originalPostWrap: { padding: 16, paddingBottom: 8 },
+  replyDivider: { marginTop: 16, paddingHorizontal: 8, paddingBottom: 8, borderBottomWidth: 1, borderBottomColor: 'transparent' },
+  replyCountLabel: { fontFamily: THEME.font.bold, fontSize: 14 },
+  replyCard: { paddingVertical: 16, paddingHorizontal: 24, borderBottomWidth: 1 },
+  replyHeader: { flexDirection: 'row', alignItems: 'center', marginBottom: 8 },
+  replyAvatar: { width: 28, height: 28, borderRadius: 14, borderWidth: 1, marginRight: 10 },
+  replyAuthor: { fontFamily: THEME.font.bold, fontSize: 13 },
+  replyTime: { fontFamily: THEME.font.regular, fontSize: 11, marginTop: 1 },
+  replyBody: { fontFamily: THEME.font.regular, fontSize: 14, lineHeight: 20 },
+  emptyText: { textAlign: 'center', marginTop: 40, fontFamily: THEME.font.regular, fontSize: 14 },
+  inputBar: { flexDirection: 'row', alignItems: 'flex-end', paddingHorizontal: 16, paddingTop: 12, borderTopWidth: 1, gap: 12 },
+  textInput: { flex: 1, minHeight: 40, maxHeight: 120, borderRadius: 20, paddingHorizontal: 16, paddingTop: 10, paddingBottom: 10, fontFamily: THEME.font.regular, fontSize: 14 },
+  sendBtn: { width: 40, height: 40, borderRadius: 20, justifyContent: 'center', alignItems: 'center', marginBottom: 2 }
+});

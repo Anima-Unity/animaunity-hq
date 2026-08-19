@@ -1,5 +1,7 @@
-import { useState, useCallback, useEffect } from 'react';
+import { useState, useCallback } from 'react';
+import { useFocusEffect } from 'expo-router';
 import { api } from '@/services/api/client';
+import { router } from 'expo-router';
 
 export type TopicFilter = 'ALL' | 'RESCUE_LOGS' | 'VET_ADVICE' | 'URGENT_SOS' | 'ANNOUNCEMENT';
 
@@ -8,7 +10,7 @@ export interface Thread {
   tag: string;
   tagBg: string;
   author: string;
-  avatarUrl?: string; // Tambahan untuk mencegah error ReactImageView
+  avatarUrl?: string; 
   timeAgo: string;
   title: string;
   snippet?: string;
@@ -47,22 +49,18 @@ const getCategoryColor = (category: string) => {
 export function useCommunity() {
   const [activeFilter, setActiveFilter] = useState<TopicFilter>('ALL');
   const [posts, setPosts] = useState<Thread[]>([]);
-  const [isLoading, setIsLoading] = useState(true);
+  const [isLoading, setIsLoading] = useState(true); // Nilai awal true saat app dibuka
 
-  const fetchPosts = useCallback(async (category: TopicFilter) => {
-    setIsLoading(true);
+  const fetchPosts = useCallback(async (category: TopicFilter, isSilent = false) => {
+    // Kalau bukan silent (misal: user klik pindah tab), nyalakan loading
+    if (!isSilent) setIsLoading(true);
+    
     try {
-      // Gunakan object params agar Axios yang merakit URL-nya dengan aman
-      const queryParams: Record<string, any> = {
-        page: 0,
-        size: 20
-      };
-
+      const queryParams: Record<string, any> = { page: 0, size: 20 };
       if (category !== 'ALL') {
         queryParams.category = category;
       }
 
-      // Hapus '/api/v1' di awal karena sudah ter-cover di baseURL client.ts
       const { data } = await api.get('/community/posts', {
         params: queryParams
       });
@@ -72,7 +70,7 @@ export function useCommunity() {
         tag: p.category,
         tagBg: getCategoryColor(p.category),
         author: p.author.name,
-        avatarUrl: p.author.avatarUrl || undefined, // Ubah null jadi undefined
+        avatarUrl: p.author.avatarUrl || undefined, 
         timeAgo: formatTimeAgo(p.createdAt),
         title: p.title,
         snippet: p.bodySnippet,
@@ -87,23 +85,24 @@ export function useCommunity() {
       setPosts(formattedPosts);
     } catch (error: any) {
       console.error('Failed to fetch community posts:', error);
-      // Log spesifik jika backend menolak request
-      if (error.response) {
-        console.error('SERVER RESPONSE DATA:', error.response.data);
-      }
     } finally {
+      // ✅ FIX: Matikan loading SELALU setiap request selesai (silent maupun tidak)
       setIsLoading(false);
     }
   }, []);
 
-  useEffect(() => {
-    fetchPosts(activeFilter);
-  }, [activeFilter, fetchPosts]);
+  useFocusEffect(
+    useCallback(() => {
+      fetchPosts(activeFilter, true);
+    }, [activeFilter, fetchPosts])
+  );
 
   const pinnedThreads = posts.filter((post) => post.isPinned);
   const filteredFeeds = posts.filter((post) => !post.isPinned);
 
   const handleFilterPress = (filter: TopicFilter) => {
+    // Paksa nyalakan loading saat user berpindah tab secara manual
+    setIsLoading(true);
     setActiveFilter(filter);
   };
 
@@ -112,7 +111,7 @@ export function useCommunity() {
   };
 
   const handleCreatePostPress = () => {
-    console.log('Initializing New Signal Transmission Form...');
+    router.push('/community/create');
   };
 
   return {

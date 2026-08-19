@@ -1,5 +1,5 @@
 import React, { useRef } from 'react';
-import { View, Text, StyleSheet, ScrollView, Animated, Pressable, ActivityIndicator } from 'react-native';
+import { View, Text, StyleSheet, ScrollView, Animated, Pressable, ActivityIndicator, Image } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
 import * as Haptics from 'expo-haptics';
@@ -11,8 +11,13 @@ import { useThemeColor } from '@/hooks/useThemeColor';
 import { useCommunity, TopicFilter } from '@/features/community/hooks/useCommunity';
 import { TopicFilterPill } from '@/features/community/components/TopicFilterPill';
 import { ThreadCard } from '@/features/community/components/ThreadCard';
+import { router } from 'expo-router'; 
+import { useAuthStore } from '@/store/useAuthStore';
 
 export default function CommunityScreen() {
+  // Panggil data user aktif dari global state
+  const { user } = useAuthStore();
+
   const {
     activeFilter,
     pinnedThreads,
@@ -32,7 +37,6 @@ export default function CommunityScreen() {
   const accentColor = useThemeColor({}, 'accent');       
 
   const rulesBtnScale = useRef(new Animated.Value(1)).current;
-  const fabScale = useRef(new Animated.Value(1)).current;
 
   const createPressAnimation = (animatedValue: Animated.Value, toValue: number) => {
     return Animated.spring(animatedValue, {
@@ -45,7 +49,7 @@ export default function CommunityScreen() {
 
   const filterOptions: { type: TopicFilter; label: string }[] = [
     { type: 'ALL',         label: 'All Topics' },
-    { type: 'ANNOUNCEMENT',label: 'Announcements' }, // Tambahan filter dari backend
+    { type: 'ANNOUNCEMENT',label: 'Announcements' }, 
     { type: 'RESCUE_LOGS', label: 'Rescue Logs' },
     { type: 'VET_ADVICE',  label: 'Vet Advice' },
     { type: 'URGENT_SOS',  label: 'Urgent SOS' },
@@ -54,6 +58,7 @@ export default function CommunityScreen() {
   return (
     <SafeAreaView style={[styles.container, { backgroundColor: appBackground }]} edges={['top', 'left', 'right']}>
       
+      {/* HEADER SECTION */}
       <View style={[styles.header, { borderBottomColor: borderDefault }]}>
         <View style={styles.headerTitleWrap}>
           <Text style={[styles.sysTag, { color: primaryTint }]}>Unity Hub</Text>
@@ -82,6 +87,35 @@ export default function CommunityScreen() {
 
       <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={styles.scrollContent}>
         
+        {/* ======================================================= */}
+        {/* NEW INLINE COMPOSE BOX (ALA TWITTER / SOCIAL MEDIA)     */}
+        {/* ======================================================= */}
+        <View style={[styles.composeWrap, { backgroundColor: cardBg, borderColor: borderDefault }]}>
+          {/* Avatar dinamis mengambil dari user login */}
+          <Image 
+            source={{ uri: user?.avatarUrl || user?.avatar_url || `https://ui-avatars.com/api/?name=${user?.name || 'U'}&background=1A4D33&color=fff` }} 
+            style={[styles.composeAvatar, { borderColor: borderDefault }]} 
+          />
+          <Pressable 
+            style={({ pressed }) => [
+              styles.composeInputBox, 
+              { backgroundColor: appBackground, borderColor: borderDefault },
+              pressed && { opacity: 0.7 }
+            ]}
+            onPress={() => {
+              Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
+              handleCreatePostPress();
+            }}
+          >
+            <Text style={[styles.composePlaceholder, { color: textColor, opacity: 0.5 }]}>
+              Start a new discussion...
+            </Text>
+            <Ionicons name="images-outline" size={20} color={primaryTint} />
+          </Pressable>
+        </View>
+        {/* ======================================================= */}
+
+        {/* QUICK FILTERS */}
         <View style={styles.filterScrollWrap}>
           <ScrollView horizontal showsHorizontalScrollIndicator={false} style={styles.filterScroll} contentContainerStyle={styles.filterScrollContent}>
             {filterOptions.map((opt) => (
@@ -118,7 +152,13 @@ export default function CommunityScreen() {
                 </View>
                 {pinnedThreads.map((pinned) => (
                   <View key={pinned.id} style={styles.feedCardSpacing}>
-                    <ThreadCard data={pinned} />
+                    <ThreadCard 
+                      data={pinned} 
+                      onPress={() => router.push({
+                        pathname: `/community/${pinned.id}`,
+                        params: { postData: JSON.stringify(pinned) }
+                      })}
+                    />
                   </View>
                 ))}
               </View>
@@ -138,7 +178,13 @@ export default function CommunityScreen() {
               ) : (
                 filteredFeeds.map((feed) => (
                   <View key={feed.id} style={styles.feedCardSpacing}>
-                    <ThreadCard data={feed} />
+                    <ThreadCard 
+                      data={feed} 
+                      onPress={() => router.push({
+                        pathname: `/community/${feed.id}`,
+                        params: { postData: JSON.stringify(feed) }
+                      })}
+                    />
                   </View>
                 ))
               )}
@@ -147,50 +193,34 @@ export default function CommunityScreen() {
         )}
       </ScrollView>
 
-      {/* FLOATING ACTION BUTTON */}
-      <Animated.View style={[styles.fabWrap, { transform: [{ scale: fabScale }] }]}>
-         <Pressable
-           onPressIn={() => createPressAnimation(fabScale, 0.92).start()}
-           onPressOut={() => createPressAnimation(fabScale, 1).start()}
-           onPress={() => {
-             Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
-             handleCreatePostPress();
-           }}
-           style={styles.pressableFAB}
-         >
-           <BentoCard bg={primaryTint} borderColor="transparent" radius={28} noShadow={true} style={styles.fabInner}>
-             <Ionicons name="create-outline" size={26} color="#FFFFFF" />
-           </BentoCard>
-         </Pressable>
-      </Animated.View>
-
     </SafeAreaView>
   );
 }
 
 const styles = StyleSheet.create({
   container: { flex: 1 },
-  scrollContent: { paddingHorizontal: 24, paddingTop: 12, paddingBottom: 120 },
+  scrollContent: { paddingBottom: 120 },
   header: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', paddingHorizontal: 24, paddingTop: 8, paddingBottom: 16, borderBottomWidth: 1 },
   headerTitleWrap: { flex: 1 },
   sysTag: { fontFamily: THEME.font.bold, fontSize: 11, letterSpacing: 0.1, marginBottom: 2, textTransform: 'uppercase' },
   headerTitle: { fontFamily: THEME.font.bold, fontSize: 22, letterSpacing: -0.4 },
   rulesBtn: { flexDirection: 'row', alignItems: 'center', height: 36, paddingHorizontal: 12, borderRadius: 99, gap: 4 },
   rulesText: { fontFamily: THEME.font.bold, fontSize: 12 },
-  filterScrollWrap: { marginBottom: 16, marginTop: 4 },
+  
+  composeWrap: { flexDirection: 'row', alignItems: 'center', paddingHorizontal: 24, paddingVertical: 16, borderBottomWidth: 1 },
+  composeAvatar: { width: 40, height: 40, borderRadius: 20, borderWidth: 1, marginRight: 12 },
+  composeInputBox: { flex: 1, height: 44, borderRadius: 22, borderWidth: 1, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 16 },
+  composePlaceholder: { fontFamily: THEME.font.medium, fontSize: 14 },
+  
+  filterScrollWrap: { marginBottom: 16, marginTop: 16 },
   filterScroll: { overflow: 'visible' },
-  filterScrollContent: { gap: 8, paddingBottom: 2 },
-  sectionHeader: { marginBottom: 12, paddingHorizontal: 2 },
+  filterScrollContent: { gap: 8, paddingHorizontal: 24 },
+  sectionHeader: { marginBottom: 12, paddingHorizontal: 24 },
   titleRow: { flexDirection: 'row', alignItems: 'center' },
   sectionTitle: { fontFamily: THEME.font.bold, fontSize: 16, letterSpacing: -0.2 },
   threadBlockWrap: { marginBottom: 20, width: '100%' },
-  feedCardSpacing: { marginBottom: 12 },
-  fabWrap: { position: 'absolute', bottom: 24, right: 24, width: 56, height: 56 },
-  pressableFAB: { width: '100%', height: '100%' },
-  fabInner: { width: '100%', height: '100%', justifyContent: 'center', alignItems: 'center' },
+  feedCardSpacing: { marginBottom: 12, paddingHorizontal: 24 },
   controlPressed: { opacity: 0.6 },
-  
-  // Tambahan Loading & Empty State
   loadingWrap: { paddingVertical: 40, alignItems: 'center', justifyContent: 'center' },
   loadingText: { marginTop: 12, fontFamily: THEME.font.medium, fontSize: 14, opacity: 0.6 },
   emptyText: { fontFamily: THEME.font.regular, fontSize: 14, opacity: 0.6, marginTop: 8, textAlign: 'center' }
