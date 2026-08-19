@@ -1,0 +1,112 @@
+package com.animaunity.animaunity.features.community.controller
+
+import com.animaunity.animaunity.features.community.dto.CreatePostRequest
+import com.animaunity.animaunity.features.community.dto.PostResponseDto
+import com.animaunity.animaunity.features.community.service.CommunityService
+import io.swagger.v3.oas.annotations.Operation
+import io.swagger.v3.oas.annotations.responses.ApiResponse
+import io.swagger.v3.oas.annotations.responses.ApiResponses
+import io.swagger.v3.oas.annotations.security.SecurityRequirement
+import io.swagger.v3.oas.annotations.tags.Tag
+import org.springframework.data.domain.Page
+import org.springframework.data.domain.PageRequest
+import org.springframework.http.ResponseEntity
+import org.springframework.security.core.context.SecurityContextHolder
+import org.springframework.web.bind.annotation.*
+import java.util.UUID
+
+@RestController
+@RequestMapping("/api/v1/community")
+@Tag(name = "Community Forum", description = "Endpoints for managing community posts, upvotes, and bookmarks")
+class CommunityController(
+    private val communityService: CommunityService
+) {
+
+    /**
+     * Helper untuk mengambil UUID user dari token JWT yang sedang aktif
+     */
+    private fun resolveUserId(): UUID {
+        val auth = SecurityContextHolder.getContext().authentication
+        if (auth == null || !auth.isAuthenticated || auth.principal == "anonymousUser") {
+            throw IllegalStateException("Unauthorized")
+        }
+        
+        // Di Spring Boot, identitas JWT (biasanya UUID) akan di-set ke auth.name
+        return UUID.fromString(auth.name)
+    }
+
+    @Operation(
+        summary = "Get community posts", 
+        description = "Retrieve a paginated list of active posts, optionally filtered by category. Pinned posts always appear first."
+    )
+    @ApiResponses(
+        value = [
+            ApiResponse(responseCode = "200", description = "Successfully retrieved posts")
+        ]
+    )
+    @GetMapping("/posts")
+    fun getPosts(
+        @RequestParam(required = false) category: String?,
+        @RequestParam(defaultValue = "0") page: Int,
+        @RequestParam(defaultValue = "10") size: Int
+    ): ResponseEntity<Page<PostResponseDto>> {
+        val currentUserId = try {
+            resolveUserId()
+        } catch (e: Exception) {
+            null 
+        }
+
+        val pageable = PageRequest.of(page, size)
+        val posts = communityService.getPosts(currentUserId, category, pageable)
+        return ResponseEntity.ok(posts)
+    }
+
+    @Operation(summary = "Create a new post", description = "Create a new discussion or announcement in the forum")
+    @ApiResponses(
+        value = [
+            ApiResponse(responseCode = "200", description = "Post successfully created"),
+            ApiResponse(responseCode = "401", description = "Unauthorized - Must be logged in")
+        ]
+    )
+    @SecurityRequirement(name = "Bearer Authentication")
+    @PostMapping("/posts")
+    fun createPost(@RequestBody request: CreatePostRequest): ResponseEntity<PostResponseDto> {
+        val userId = resolveUserId()
+        val post = communityService.createPost(userId, request)
+        return ResponseEntity.ok(post)
+    }
+
+    @Operation(summary = "Toggle Upvote", description = "Like or Unlike a specific post. Returns the updated upvote count.")
+    @ApiResponses(
+        value = [
+            ApiResponse(responseCode = "200", description = "Upvote toggled successfully"),
+            ApiResponse(responseCode = "404", description = "Post not found")
+        ]
+    )
+    @SecurityRequirement(name = "Bearer Authentication")
+    @PostMapping("/posts/{postId}/upvote")
+    fun toggleUpvote(
+        @PathVariable postId: UUID
+    ): ResponseEntity<Map<String, Any>> {
+        val userId = resolveUserId()
+        val result = communityService.toggleUpvote(userId, postId)
+        return ResponseEntity.ok(result)
+    }
+
+    @Operation(summary = "Toggle Bookmark", description = "Save or Unsave a specific post to personal bookmarks.")
+    @ApiResponses(
+        value = [
+            ApiResponse(responseCode = "200", description = "Bookmark toggled successfully"),
+            ApiResponse(responseCode = "404", description = "Post not found")
+        ]
+    )
+    @SecurityRequirement(name = "Bearer Authentication")
+    @PostMapping("/posts/{postId}/bookmark")
+    fun toggleBookmark(
+        @PathVariable postId: UUID
+    ): ResponseEntity<Map<String, Any>> {
+        val userId = resolveUserId()
+        val result = communityService.toggleBookmark(userId, postId)
+        return ResponseEntity.ok(result)
+    }
+}

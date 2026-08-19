@@ -1,0 +1,123 @@
+package com.animaunity.animaunity.features.community.service
+
+import com.animaunity.animaunity.features.community.dto.*
+import com.animaunity.animaunity.features.community.model.*
+import com.animaunity.animaunity.features.community.repository.*
+import com.animaunity.animaunity.repository.UserRepository
+import org.springframework.data.domain.Page
+import org.springframework.data.domain.Pageable
+import org.springframework.stereotype.Service
+import org.springframework.transaction.annotation.Transactional
+import java.util.UUID
+
+@Service
+class CommunityService(
+    private val postRepository: PostRepository,
+    private val replyRepository: ReplyRepository,
+    private val postUpvoteRepository: PostUpvoteRepository,
+    private val postBookmarkRepository: PostBookmarkRepository,
+    private val userRepository: UserRepository
+) {
+
+    @Transactional(readOnly = true)
+    fun getPosts(userId: UUID?, category: String?, pageable: Pageable): Page<PostResponseDto> {
+        val postsPage = if (category.isNullOrBlank() || category.equals("ALL", ignoreCase = true)) {
+            postRepository.findAllActivePosts(pageable)
+        } else {
+            postRepository.findActivePostsByCategory(category.uppercase(), pageable)
+        }
+
+        return postsPage.map { post -> mapToPostResponseDto(post, userId) }
+    }
+
+    @Transactional
+    fun createPost(userId: UUID, request: CreatePostRequest): PostResponseDto {
+        val userEntity = userRepository.findById(userId)
+            .orElseThrow { IllegalArgumentException("User not found") }
+
+        // PERBAIKAN: Menggunakan .apply untuk mengisi properti dari dalam class body
+        val post = Post(
+            title = request.title,
+            body = request.body,
+            category = request.category.uppercase()
+        ).apply {
+            this.user = userEntity 
+        }
+
+        val savedPost = postRepository.save(post)
+        return mapToPostResponseDto(savedPost, userId)
+    }
+
+    @Transactional
+    fun toggleUpvote(userId: UUID, postId: UUID): Map<String, Any> {
+        val post = postRepository.findByIdAndDeletedAtIsNull(postId)
+            ?: throw IllegalArgumentException("Post not found")
+            
+        val actionId = PostActionId(postId = postId, userId = userId)
+        val isAlreadyUpvoted = postUpvoteRepository.existsById(actionId)
+
+        if (isAlreadyUpvoted) {
+            postUpvoteRepository.deleteById(actionId)
+            post.upvoteCount = maxOf(0, post.upvoteCount - 1) 
+        } else {
+            val user = userRepository.findById(userId).orElseThrow()
+            postUpvoteRepository.save(PostUpvote(id = actionId, post = post, user = user))
+            post.upvoteCount += 1
+        }
+
+        postRepository.save(post)
+        return mapOf("isUpvoted" to !isAlreadyUpvoted, "upvoteCount" to post.upvoteCount)
+    }
+
+    @Transactional
+    fun toggleBookmark(userId: UUID, postId: UUID): Map<String, Any> {
+        val post = postRepository.findByIdAndDeletedAtIsNull(postId)
+            ?: throw IllegalArgumentException("Post not found")
+            
+        val actionId = PostActionId(postId = postId, userId = userId)
+        val isAlreadyBookmarked = postBookmarkRepository.existsById(actionId)
+
+        if (isAlreadyBookmarked) {
+            postBookmarkRepository.deleteById(actionId)
+        } else {
+            val user = userRepository.findById(userId).orElseThrow()
+            postBookmarkRepository.save(PostBookmark(id = actionId, post = post, user = user))
+        }
+
+        return mapOf("isBookmarked" to !isAlreadyBookmarked)
+    }
+
+    private fun mapToPostResponseDto(post: Post, currentUserId: UUID?): PostResponseDto {
+        val replyCount = replyRepository.countByPostIdAndDeletedAtIsNull(post.id!!)
+        
+        var isUpvoted = false
+        var isBookmarked = false
+        if (currentUserId != null) {
+            val actionId = PostActionId(postId = post.id, userId = currentUserId)
+            isUpvoted = postUpvoteRepository.existsById(actionId)
+            isBookmarked = postBookmarkRepository.existsById(actionId)
+        }
+
+        val snippet = if (post.body.length > 150) post.body.substring(0, 150) + "..." else post.body
+
+        return PostResponseDto(
+            id = post.id!!,
+            author = PostAuthorDto(
+                id = post.user!!.id!!,
+                name = post.user!!.name,
+                avatarUrl = post.user!!.avatarUrl
+            ),
+            title = post.title,
+            bodySnippet = snippet,
+            category = post.category,
+            viewCount = post.viewCount,
+            upvoteCount = post.upvoteCount,
+            replyCount = replyCount,
+            isPinned = post.isPinned,
+            isLocked = post.isLocked,
+            createdAt = post.createdAt,
+            isUpvotedByMe = isUpvoted,
+            isBookmarkedByMe = isBookmarked
+        )
+    }
+}
