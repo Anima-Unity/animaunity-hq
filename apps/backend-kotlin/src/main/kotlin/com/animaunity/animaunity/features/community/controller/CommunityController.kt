@@ -1,7 +1,9 @@
 package com.animaunity.animaunity.features.community.controller
 
 import com.animaunity.animaunity.features.community.dto.CreatePostRequest
+import com.animaunity.animaunity.features.community.dto.CreateReplyRequest
 import com.animaunity.animaunity.features.community.dto.PostResponseDto
+import com.animaunity.animaunity.features.community.dto.ReplyResponseDto
 import com.animaunity.animaunity.features.community.service.CommunityService
 import io.swagger.v3.oas.annotations.Operation
 import io.swagger.v3.oas.annotations.responses.ApiResponse
@@ -109,4 +111,40 @@ class CommunityController(
         val result = communityService.toggleBookmark(userId, postId)
         return ResponseEntity.ok(result)
     }
+    
+    @Operation(summary = "Get replies for a post", description = "Retrieve all active comments/replies for a specific post in chronological order.")
+    @ApiResponses(
+        value = [
+            ApiResponse(responseCode = "200", description = "Successfully retrieved replies"),
+            ApiResponse(responseCode = "404", description = "Post not found")
+        ]
+    )
+    @GetMapping("/posts/{postId}/replies")
+    fun getReplies(
+        @PathVariable postId: UUID
+    ): ResponseEntity<List<ReplyResponseDto>> {
+        val replies = communityService.getRepliesForPost(postId)
+        return ResponseEntity.ok(replies)
+    }
+
+    @Operation(summary = "Create a reply", description = "Add a new comment/reply to a specific post.")
+    @ApiResponses(
+        value = [
+            ApiResponse(responseCode = "200", description = "Reply successfully created"),
+            ApiResponse(responseCode = "400", description = "Post is locked or invalid request"),
+            ApiResponse(responseCode = "401", description = "Unauthorized - Must be logged in"),
+            ApiResponse(responseCode = "404", description = "Post not found")
+        ]
+    )
+    @SecurityRequirement(name = "Bearer Authentication")
+    @PostMapping("/posts/{postId}/replies")
+    fun createReply(
+        @PathVariable postId: UUID,
+        @RequestBody request: CreateReplyRequest
+    ): ResponseEntity<ReplyResponseDto> {
+        val userId = resolveUserId()
+        val reply = communityService.createReply(userId, postId, request)
+        return ResponseEntity.ok(reply)
+    }
+
 }

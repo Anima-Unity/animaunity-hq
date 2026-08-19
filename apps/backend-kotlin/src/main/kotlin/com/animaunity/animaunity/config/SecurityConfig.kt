@@ -89,6 +89,7 @@ class SecurityConfig(
 
                 auth.requestMatchers(HttpMethod.GET, "/api/v1/pets").permitAll()
                 auth.requestMatchers(HttpMethod.GET, "/api/v1/community/posts").permitAll()
+                auth.requestMatchers(HttpMethod.GET, "/api/v1/community/posts/*/replies").permitAll()
                 auth.requestMatchers("/api/v1/shelter/pets").authenticated()
                 auth.requestMatchers("/api/v1/pets/{id}/adopt").authenticated()
 

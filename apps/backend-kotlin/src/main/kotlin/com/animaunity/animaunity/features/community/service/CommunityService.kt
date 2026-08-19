@@ -86,6 +86,66 @@ class CommunityService(
 
         return mapOf("isBookmarked" to !isAlreadyBookmarked)
     }
+    
+    // ==========================================
+    // 5. GET REPLIES FOR A POST
+    // ==========================================
+    @Transactional(readOnly = true)
+    fun getRepliesForPost(postId: UUID): List<ReplyResponseDto> {
+        // Pastikan post ada dan aktif
+        postRepository.findByIdAndDeletedAtIsNull(postId)
+            ?: throw IllegalArgumentException("Post not found")
+            
+        val replies = replyRepository.findByPostIdAndDeletedAtIsNullOrderByCreatedAtAsc(postId)
+        return replies.map { reply ->
+            ReplyResponseDto(
+                id = reply.id!!,
+                author = PostAuthorDto(
+                    id = reply.user!!.id!!,
+                    name = reply.user!!.name,
+                    avatarUrl = reply.user!!.avatarUrl
+                ),
+                body = reply.body,
+                createdAt = reply.createdAt
+            )
+        }
+    }
+
+    // ==========================================
+    // 6. CREATE REPLY
+    // ==========================================
+    @Transactional
+    fun createReply(userId: UUID, postId: UUID, request: CreateReplyRequest): ReplyResponseDto {
+        val post = postRepository.findByIdAndDeletedAtIsNull(postId)
+            ?: throw IllegalArgumentException("Post not found")
+            
+        if (post.isLocked) {
+            throw IllegalStateException("This post is locked and cannot receive new replies.")
+        }
+
+        val userEntity = userRepository.findById(userId)
+            .orElseThrow { IllegalArgumentException("User not found") }
+
+        val reply = Reply(
+            body = request.body
+        ).apply {
+            this.post = post
+            this.user = userEntity
+        }
+
+        val savedReply = replyRepository.save(reply)
+        return ReplyResponseDto(
+            id = savedReply.id!!,
+            author = PostAuthorDto(
+                id = userEntity.id!!,
+                name = userEntity.name,
+                avatarUrl = userEntity.avatarUrl
+            ),
+            body = savedReply.body,
+            createdAt = savedReply.createdAt
+        )
+    }
+
 
     private fun mapToPostResponseDto(post: Post, currentUserId: UUID?): PostResponseDto {
         val replyCount = replyRepository.countByPostIdAndDeletedAtIsNull(post.id!!)
