@@ -18,13 +18,17 @@ import java.util.UUID
 import org.springframework.cache.annotation.Cacheable
 import org.springframework.cache.annotation.CacheEvict
 import org.springframework.beans.factory.annotation.Value
+import org.springframework.security.crypto.password.PasswordEncoder
+import org.springframework.security.authentication.BadCredentialsException
+import com.animaunity.animaunity.features.user.dto.ChangePasswordRequest
 
 @Service
 class ProfileService(
     private val userRepository: UserRepository,
     private val auditService: AuditService,
     private val storageService: StorageService,
-    private val deactivationVerifiers: List<DeactivationVerifier>
+    private val deactivationVerifiers: List<DeactivationVerifier>,
+    private val passwordEncoder: PasswordEncoder
 ) {
 
     @Value("\${supabase.s3.bucket}")
@@ -34,7 +38,51 @@ class ProfileService(
         private const val ACTION_PROFILE_UPDATE = "PROFILE_UPDATE"
         private const val ACTION_AVATAR_UPLOAD = "AVATAR_UPLOAD"
         private const val ACTION_ACCOUNT_DELETE = "ACCOUNT_DELETE"
+        private const val ACTION_PASSWORD_CHANGE = "PASSWORD_CHANGE"
     }
+    
+      /**
+     * Change user password (with OAuth restriction)
+     */
+    @Transactional
+    fun changePassword(userId: UUID, request: ChangePasswordRequest) {
+        // 1. Validasi konfirmasi password
+        if (request.newPassword != request.confirmPassword) {
+            throw IllegalArgumentException("Password baru dan konfirmasi password tidak cocok.")
+        }
+
+        // 2. Ambil data user
+        val user = userRepository.findById(userId)
+            .orElseThrow { IllegalArgumentException("User not found") }
+
+        // 3. Blokir pengguna OAuth yang tidak memiliki password lokal
+        if (user.password == null) {
+            throw IllegalArgumentException("Akun Anda terhubung menggunakan otentikasi sosial (OAuth). Fitur ubah sandi tidak berlaku untuk akun ini.")
+        }
+
+        // 4. Verifikasi kecocokan password lama
+        if (!passwordEncoder.matches(request.oldPassword, user.password)) {
+            throw BadCredentialsException("Password lama yang Anda masukkan salah.")
+        }
+
+        // 5. Cegah penggunaan password yang sama dengan yang lama
+        if (passwordEncoder.matches(request.newPassword, user.password)) {
+            throw IllegalArgumentException("Password baru tidak boleh sama dengan password saat ini.")
+        }
+
+        // 6. Update dan simpan
+        user.password = passwordEncoder.encode(request.newPassword)
+        user.updatedAt = LocalDateTime.now()
+        userRepository.save(user)
+
+        // 7. Catat ke Audit Log
+        auditService.log(
+            action = "PASSWORD_CHANGE", // Pastikan konstanta ini didaftarkan di companion object
+            userId = userId,
+            details = "User successfully changed their password"
+        )
+    }
+
 
     /**
      * Get current user profile

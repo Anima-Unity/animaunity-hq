@@ -1,12 +1,14 @@
 package com.animaunity.animaunity.features.user.controller
 
 import com.animaunity.animaunity.dto.*
+import com.animaunity.animaunity.features.user.dto.ChangePasswordRequest
 import com.animaunity.animaunity.features.user.dto.DeactivateAccountDto
 import com.animaunity.animaunity.features.user.service.ProfileService
 import io.swagger.v3.oas.annotations.Operation
 import io.swagger.v3.oas.annotations.tags.Tag
 import io.swagger.v3.oas.annotations.responses.ApiResponse
 import io.swagger.v3.oas.annotations.responses.ApiResponses
+import jakarta.validation.Valid
 import org.springframework.http.HttpStatus
 import org.springframework.http.ResponseEntity
 import org.springframework.security.authentication.BadCredentialsException
@@ -159,6 +161,58 @@ class ProfileController(
                     500,
                     e.message ?: "Upload failed",
                     "/api/v1/users/me/avatar"
+                ))
+        }
+    }
+
+    @Operation(
+        summary = "Change account password",
+        description = "Change the authenticated user's password. Requires old password verification. Not applicable for OAuth users."
+    )
+    @ApiResponses(
+        value = [
+            ApiResponse(responseCode = "200", description = "Password changed successfully"),
+            ApiResponse(responseCode = "400", description = "Invalid input, password mismatch, or OAuth user restriction"),
+            ApiResponse(responseCode = "401", description = "Unauthorized or incorrect old password"),
+            ApiResponse(responseCode = "422", description = "Validation failed (e.g., weak password)")
+        ]
+    )
+    @PutMapping("/me/account/password")
+    fun changePassword(
+        authentication: Authentication,
+        @Valid @RequestBody request: ChangePasswordRequest
+    ): ResponseEntity<Any> {
+        val userId = UUID.fromString(authentication.principal.toString())
+
+        return try {
+            profileService.changePassword(userId, request)
+
+            ResponseEntity.ok(mapOf(
+                "data" to mapOf(
+                    "message" to "Password berhasil diperbarui. Silakan gunakan password baru untuk login selanjutnya."
+                ),
+                "meta" to mapOf(
+                    "timestamp" to profileService.getCurrentTimestamp(),
+                    "version" to "1.0"
+                )
+            ))
+        } catch (e: BadCredentialsException) {
+            ResponseEntity.status(HttpStatus.UNAUTHORIZED)
+                .body(createErrorResponse(
+                    "https://animaunity.com/errors/invalid-credentials",
+                    "Invalid Credentials",
+                    401,
+                    e.message ?: "Password lama salah",
+                    "/api/v1/users/me/account/password"
+                ))
+        } catch (e: IllegalArgumentException) {
+            ResponseEntity.status(HttpStatus.BAD_REQUEST)
+                .body(createErrorResponse(
+                    "https://animaunity.com/errors/change-password-failed",
+                    "Change Password Failed",
+                    400,
+                    e.message ?: "Bad request",
+                    "/api/v1/users/me/account/password"
                 ))
         }
     }
