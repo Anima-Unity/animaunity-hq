@@ -23,6 +23,7 @@ interface SecurityState {
   // Password Recovery
   forgotPassword: (email: string) => Promise<any>;
   resetPassword: (token: string, newPassword: string, newPasswordConfirmation: string) => Promise<any>;
+  changePassword: (oldPassword: string, newPassword: string, confirmPassword: string) => Promise<any>;
 
   // MFA Operations
   setupMfa: () => Promise<MfaSetupResponse>;
@@ -74,6 +75,30 @@ export const useSecurityStore = create<SecurityState>((set, get) => ({
       throw new Error(error.response?.data?.detail || 'Gagal mereset kata sandi.');
     }
   },
+  
+  changePassword: async (oldPassword: string, newPassword: string, confirmPassword: string) => {
+    set({ isLoading: true });
+    try {
+      // Menembak endpoint PUT yang baru kita buat di backend
+      const response = await api.put('/users/me/account/password', {
+        old_password: oldPassword,
+        new_password: newPassword,
+        confirm_password: confirmPassword,
+      });
+      set({ isLoading: false });
+      return response.data;
+    } catch (error: any) {
+      set({ isLoading: false });
+      // Menangkap error validasi dari GlobalExceptionHandler (422)
+      if (error.response?.data?.errors) {
+        const firstKey = Object.keys(error.response.data.errors)[0];
+        throw new Error(error.response.data.errors[firstKey][0]);
+      }
+      // Menangkap error logic (400, 401)
+      throw new Error(error.response?.data?.detail || error.response?.data?.message || 'Gagal mengubah kata sandi.');
+    }
+  },
+
 
   setupMfa: async () => {
     set({ isLoading: true });

@@ -187,7 +187,10 @@ export default function SettingsScreen() {
         <BentoCard bg={cardBg} borderColor={borderDefault} radius={THEME.border.radius} noShadow={false} style={styles.menuContainer}>
           <Pressable
             style={({ pressed }) => [styles.menuItem, pressed && styles.menuItemPressed]}
-            onPress={() => Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light)}
+            onPress={() => {
+              Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+              router.push('/profile/settings/change-password' as Href);
+            }}
           >
             <View style={[styles.menuIconBox, { backgroundColor: subtleBgAccent }]}>
               <Ionicons name="key-outline" size={16} color={accentColor} />
