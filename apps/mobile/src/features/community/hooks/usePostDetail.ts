@@ -38,11 +38,9 @@ const getCategoryColor = (category: string) => {
   }
 };
 
-// Algoritma untuk menyusun balasan menjadi Tree lalu di-Flatten kembali
 const buildThreadedReplies = (rawReplies: any[]): Reply[] => {
   const replyMap = new Map();
 
-  // 1. Inisialisasi data
   rawReplies.forEach(r => {
     replyMap.set(r.id, {
       id: r.id,
@@ -56,7 +54,6 @@ const buildThreadedReplies = (rawReplies: any[]): Reply[] => {
     });
   });
 
-  // 2. Susun relasi Induk - Anak
   const roots: any[] = [];
   rawReplies.forEach(r => {
     if (r.parentId && replyMap.has(r.parentId)) {
@@ -66,7 +63,6 @@ const buildThreadedReplies = (rawReplies: any[]): Reply[] => {
     }
   });
 
-  // 3. Flatten (Ratakan) urutannya berdasarkan Tree (DFS)
   const flattened: Reply[] = [];
   const flatten = (nodes: any[], currentLevel: number) => {
     nodes.forEach(node => {
@@ -78,7 +74,7 @@ const buildThreadedReplies = (rawReplies: any[]): Reply[] => {
         timeAgo: node.timeAgo,
         parentId: node.parentId,
         replyToUsername: node.replyToUsername,
-        level: Math.min(currentLevel, 2) // Maksimal level 2 indentasi
+        level: Math.min(currentLevel, 2) 
       });
       if (node.children.length > 0) {
         flatten(node.children, currentLevel + 1);
@@ -95,10 +91,13 @@ export function usePostDetail(postId: string) {
   const [replies, setReplies] = useState<Reply[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const [isRefreshing, setIsRefreshing] = useState(false); 
 
-  const fetchDetailAndReplies = useCallback(async () => {
+  const fetchDetailAndReplies = useCallback(async (isSilent = false) => {
     if (!postId) return;
-    setIsLoading(true);
+    
+    if (!isSilent) setIsLoading(true); 
+    
     try {
       const [postRes, replyRes] = await Promise.all([
         api.get(`/community/posts/${postId}`),
@@ -130,7 +129,7 @@ export function usePostDetail(postId: string) {
     } catch (error) {
       console.error('Failed to fetch post detail or replies:', error);
     } finally {
-      setIsLoading(false);
+      if (!isSilent) setIsLoading(false);
     }
   }, [postId]);
 
@@ -140,12 +139,18 @@ export function usePostDetail(postId: string) {
     }, [fetchDetailAndReplies])
   );
 
+  const handleRefresh = async () => {
+    setIsRefreshing(true);
+    await fetchDetailAndReplies(true);
+    setIsRefreshing(false);
+  };
+
   const sendReply = async (body: string, parentId?: string) => {
     if (!body.trim() || !postId) return false;
     setIsSubmitting(true);
     try {
       await api.post(`/community/posts/${postId}/replies`, { body, parentId });
-      await fetchDetailAndReplies(); 
+      await fetchDetailAndReplies(true); 
       return true;
     } catch (error) {
       console.error('Failed to send reply:', error);
@@ -155,5 +160,5 @@ export function usePostDetail(postId: string) {
     }
   };
 
-  return { fullPost, replies, isLoading, isSubmitting, sendReply, fetchDetailAndReplies };
+  return { fullPost, replies, isLoading, isSubmitting, isRefreshing, handleRefresh, sendReply };
 }

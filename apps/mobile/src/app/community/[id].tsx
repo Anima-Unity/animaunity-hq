@@ -17,7 +17,9 @@ export default function PostDetailScreen() {
   const router = useRouter();
   const { id, postData } = useLocalSearchParams<{ id: string; postData: string }>();
   const parsedPost: ComplexThread | null = postData ? JSON.parse(postData as string) : null;
-  const { fullPost, replies, isLoading, isSubmitting, sendReply } = usePostDetail(id as string);
+  
+  // ✅ Mengambil state dan fungsi refresh yang baru
+  const { fullPost, replies, isLoading, isSubmitting, sendReply, isRefreshing, handleRefresh } = usePostDetail(id as string);
   
   const [inputText, setInputText] = useState('');
   const [replyingTo, setReplyingTo] = useState<{ id: string, name: string } | null>(null);
@@ -110,6 +112,11 @@ export default function PostDetailScreen() {
           contentContainerStyle={styles.listContent}
           keyboardShouldPersistTaps="handled" 
           automaticallyAdjustKeyboardInsets={true}
+          
+          // ✅ Menggunakan state dan fungsi refresh
+          refreshing={isRefreshing}
+          onRefresh={handleRefresh}
+          
           ListHeaderComponent={() => {
             const displayData = fullPost || parsedPost;
             return (
