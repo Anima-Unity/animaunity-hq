@@ -20,6 +20,7 @@
     "@react-navigation/bottom-tabs": "^7.4.0",
     "@react-navigation/elements": "^2.6.3",
     "@react-navigation/native": "^7.1.8",
+    "@stomp/stompjs": "^7.3.0",
     "axios": "^1.16.1",
     "expo": "~54.0.35",
     "expo-clipboard": "~8.0.8",
@@ -47,6 +48,7 @@
     "react-native-screens": "~4.16.0",
     "react-native-svg": "15.12.1",
     "react-native-web": "~0.21.0",
+    "text-encoding": "^0.7.0",
     "zustand": "^5.0.12"
   },
   "devDependencies": {

@@ -3,14 +3,14 @@ import React, { useRef } from 'react';
 import { View, Text, Image, StyleSheet, Animated, Pressable } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { THEME } from '@/constants/Theme';
-import BentoCard from '@/components/ui/atoms/BentoCard'; // Menggunakan Clean Card adaptif kita
+import BentoCard from '@/components/ui/atoms/BentoCard'; 
 import { useThemeColor } from '@/hooks/useThemeColor';
+import { useNotificationStore } from '@/store/useNotificationStore'; // ✅ IMPORT ZUSTAND STORE
 
 interface HeaderBarProps {
   activeUser: { name?: string | null; role?: string | null } | null;
   avatarUri: string;
   notifVisible: boolean;
-  unreadCount: number;
   onToggleNotif: () => void;
   onLayout: (y: number, height: number) => void;
 }
@@ -19,11 +19,13 @@ export function HeaderBar({
   activeUser,
   avatarUri,
   notifVisible,
-  unreadCount,
   onToggleNotif,
   onLayout,
 }: HeaderBarProps) {
-  // 1. DEKLARASI SEMUA HOOKS DI LEVEL TERATAS (TOP-LEVEL HOOKS)
+  // 1. ZUSTAND STORE CONNECTION UNTUK UNREAD COUNT
+  const unreadCount = useNotificationStore((state) => state.getUnreadCount());
+
+  // 2. DEKLARASI SEMUA HOOKS DI LEVEL TERATAS (TOP-LEVEL HOOKS)
   const textColor           = useThemeColor({}, 'text');
   const textSecondaryColor  = useThemeColor({}, 'textSecondary');
   const cardBg              = useThemeColor({}, 'card');
@@ -32,21 +34,19 @@ export function HeaderBar({
   const primaryTint         = useThemeColor({}, 'tint');         // Forest Green (#1A4D33)
   const accentColor         = useThemeColor({}, 'accent');       // Soft Red State
   const textSuccessColor    = useThemeColor({}, 'subtleTextSuccess');
-
-  // Relokasi hook pembantu dari dalam JSX tree demi mematuhi Rules of Hooks
   const subtleBgSuccess     = useThemeColor({}, 'subtleBgSuccess');
 
   // Interactive State Theme Mapping
   const notifBtnBg          = notifVisible ? accentColor : cardBg;
   const notifIconColor      = notifVisible ? cardBg : primaryTint;
 
-  // Animation Scale Physics (Anti-Crash & Premium Micro-feedback)
+  // Animation Scale Physics
   const notifScale = useRef(new Animated.Value(1)).current;
 
   const handleNotifPressIn = () => {
     Animated.spring(notifScale, {
       toValue: 0.92,
-      tension: 140, // Mematok nilai langsung agar aman dari crash undefined objek THEME lama
+      tension: 140,
       friction: 14,
       useNativeDriver: true,
     }).start();
@@ -72,12 +72,11 @@ export function HeaderBar({
       {/* ===== LEFT: CLEAN USER PROFILE INFRASTRUCTURE ===== */}
       <View style={styles.headerProfile}>
         <View style={styles.avatarContainer}>
-          {/* Efek rotasi komik brutalist -3deg dibuang total agar rapi & simetris */}
           <BentoCard 
             bg={cardBg} 
             borderColor={borderDefault} 
             radius={14} 
-            noShadow={false} // Soft ambient shadow premium
+            noShadow={false}
             style={styles.avatarCardFix}
           >
             <Image source={{ uri: avatarUri }} style={styles.avatar} />
@@ -90,7 +89,6 @@ export function HeaderBar({
             <Text style={[styles.sysTag, { color: textSuccessColor }]}>System Active</Text>
           </View>
 
-          {/* Menghapus paksaan .toUpperCase() siber kaku agar nama tampil natural & ramah */}
           <Text style={[styles.greeting, { color: textColor }]} numberOfLines={1} ellipsizeMode="tail">
             {activeUser?.name || 'Welcome Back'}
           </Text>
@@ -120,16 +118,18 @@ export function HeaderBar({
             bg={notifBtnBg}
             borderColor={notifVisible ? 'transparent' : borderDefault}
             radius={14}
-            noShadow={notifVisible} // Matikan bayangan jika tombol sedang aktif tertekan
+            noShadow={notifVisible}
             style={styles.notifCard}
           >
             <Ionicons name={notifVisible ? "close" : "notifications-outline"} size={20} color={notifIconColor} />
           </BentoCard>
 
-          {/* Lencana Angka Notifikasi Gaya iOS Punch-Out premium */}
+          {/* Lencana Angka Notifikasi Terhubung ke Zustand */}
           {unreadCount > 0 && !notifVisible && (
             <View style={[styles.notifDot, { backgroundColor: accentColor, borderColor: cardBg }]}>
-              <Text style={[styles.dotText, { color: '#FFFFFF' }]}>{unreadCount}</Text>
+              <Text style={[styles.dotText, { color: '#FFFFFF' }]}>
+                {unreadCount > 99 ? '99+' : unreadCount}
+              </Text>
             </View>
           )}
         </Pressable>
@@ -139,14 +139,14 @@ export function HeaderBar({
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
-// STYLES - RE-DESIGNED FOR SOFT CLEAN MINIMALISM
+// STYLES 
 // ─────────────────────────────────────────────────────────────────────────────
 const styles = StyleSheet.create({
   header: {
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'center',
-    paddingHorizontal: 24, // Diselaraskan ke standar grid 24px aplikasi kita
+    paddingHorizontal: 24,
     paddingTop: 12,
     paddingBottom: 16,
     borderBottomWidth: 1, 
@@ -186,7 +186,7 @@ const styles = StyleSheet.create({
     alignSelf: 'flex-start',
     paddingHorizontal: 8,
     paddingVertical: 2,
-    borderRadius: 99, // Sudut lencana bulat kapsul elips premium
+    borderRadius: 99,
     marginBottom: 4,
   },
   liveDotCircle: {
@@ -196,7 +196,7 @@ const styles = StyleSheet.create({
     marginRight: 4,
   },
   sysTag: {
-    fontFamily: THEME.font.bold, // Diubah dari mono ke bold agar rapi
+    fontFamily: THEME.font.bold,
     fontSize: 9,
     letterSpacing: -0.1,
   },
@@ -214,17 +214,17 @@ const styles = StyleSheet.create({
   levelBadge: {
     paddingHorizontal: 6,
     paddingVertical: 2,
-    borderRadius: 99, // Bulat kapsul
+    borderRadius: 99,
     marginRight: 6,
   },
   levelText: { 
-    fontFamily: THEME.font.bold, // Diubah dari mono kaku ke bold yang bersahabat
+    fontFamily: THEME.font.bold,
     fontSize: 8,
   },
   roleLabelArea: {
     paddingHorizontal: 8,
     paddingVertical: 2,
-    borderRadius: 99, // Bulat kapsul premium tanpa garis border brutalist tebal
+    borderRadius: 99,
   },
   roleText: {
     fontFamily: THEME.font.bold,
@@ -254,14 +254,14 @@ const styles = StyleSheet.create({
     minWidth: 16,
     height: 16,
     borderRadius: 8,
-    borderWidth: 1.5, // Menggunakan warna kontras dasar (cardBg) sebagai sela pemotong
+    borderWidth: 1.5,
     justifyContent: 'center',
     alignItems: 'center',
     paddingHorizontal: 3,
     zIndex: 99, 
   },
   dotText: {
-    fontFamily: THEME.font.bold, // Mengganti tipe mono font siber
+    fontFamily: THEME.font.bold,
     fontSize: 8,
     lineHeight: 11,
   },

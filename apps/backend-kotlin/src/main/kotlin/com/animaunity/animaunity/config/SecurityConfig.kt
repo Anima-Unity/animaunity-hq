@@ -65,6 +65,7 @@ class SecurityConfig(
 
                 // 🌐 IJINKAN ENDPOINT WEBSOCKET UNTUK TESTING (TUGAS 3 PATCH)
                 auth.requestMatchers("/ws/admin/audit/**").permitAll()
+                auth.requestMatchers("/ws/stomp/**").permitAll()
 
                 // ==========================================
                 // 🔒 AUTHENTICATED ENDPOINTS

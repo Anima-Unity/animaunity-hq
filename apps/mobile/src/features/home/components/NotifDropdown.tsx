@@ -12,20 +12,10 @@ import {
 import { Ionicons } from '@expo/vector-icons';
 import { THEME } from '@/constants/Theme';
 import { useThemeColor } from '@/hooks/useThemeColor';
-
-export interface Notification {
-  id: string;
-  icon: React.ComponentProps<typeof Ionicons>['name'];
-  iconColor: string;
-  title: string;
-  body: string;
-  time: string;
-  unread: boolean;
-}
+import { useNotificationStore } from '@/store/useNotificationStore';
 
 interface NotifDropdownProps {
   visible: boolean;
-  notifications: Notification[];
   onClose: () => void;
   onViewAll: () => void;
   animValue: Animated.Value;
@@ -34,13 +24,19 @@ interface NotifDropdownProps {
 
 export function NotifDropdown({
   visible,
-  notifications,
   onClose,
   onViewAll,
   animValue,
   topOffset,
 }: NotifDropdownProps) {
-  // 1. KUNCI PERBAIKAN: Deklarasikan semua hooks di level teratas (top-level) sebelum conditional return!
+  // 1. ZUSTAND STORE CONNECTION
+  const allNotifications = useNotificationStore((state) => state.notifications);
+  const unreadCount = useNotificationStore((state) => state.getUnreadCount());
+  
+  // Ambil maksimal 5 notifikasi terbaru untuk preview dropdown
+  const previewNotifs = allNotifications.slice(0, 5);
+
+  // 2. THEME HOOKS
   const cardBg            = useThemeColor({}, 'card');
   const textColor         = useThemeColor({}, 'text');
   const textSecondary     = useThemeColor({}, 'textSecondary');
@@ -50,10 +46,16 @@ export function NotifDropdown({
   const accentColor       = useThemeColor({}, 'accent');       // Soft Red State
   const subtleBgPrimary   = useThemeColor({}, 'subtleBgPrimary'); // Soft Mint Green Background
 
+  const colorMap = {
+    accent:    useThemeColor({}, 'accent'),
+    success:   useThemeColor({}, 'success'),
+    info:      useThemeColor({}, 'info'),
+    secondary: useThemeColor({}, 'secondary'),
+    warning:   useThemeColor({}, 'warning'),
+  };
+
   // Conditional return dipindahkan dengan aman di bawah deklarasi hook
   if (!visible) return null;
-
-  const unreadCount = notifications.filter((n) => n.unread).length;
 
   return (
     <Modal
@@ -76,7 +78,7 @@ export function NotifDropdown({
             opacity: animValue,
             shadowColor: THEME.shadow.darkColor,
             shadowOffset: THEME.shadow.iosOffset,
-            shadowOpacity: THEME.shadow.opacity * 2.5, // Sedikit dinaikkan untuk ketegasan elevasi panel melayang
+            shadowOpacity: THEME.shadow.opacity * 2.5,
             shadowRadius: THEME.shadow.radius,
             transform: [
               {
@@ -96,7 +98,7 @@ export function NotifDropdown({
             <Text style={[styles.panelTitle, { color: textColor }]}>Notifications</Text>
             {unreadCount > 0 && (
               <View style={[styles.unreadBadge, { backgroundColor: accentColor }]}>
-                <Text style={styles.unreadCount}>{unreadCount}</Text>
+                <Text style={styles.unreadCount}>{unreadCount > 99 ? '99+' : unreadCount}</Text>
               </View>
             )}
           </View>
@@ -109,42 +111,61 @@ export function NotifDropdown({
 
         {/* Scrollable Notification List */}
         <ScrollView showsVerticalScrollIndicator={false} style={styles.notifScroll}>
-          {notifications.map((notif, index) => (
-            <Pressable
-              key={notif.id}
-              style={[
-                styles.notifItem,
-                notif.unread && { backgroundColor: subtleBgPrimary }, // Menggunakan soft pastel mint untuk unread item
-                index === notifications.length - 1 && { borderBottomWidth: 0 },
-                { borderBottomColor: borderDefault },
-              ]}
-              onPress={onClose}
-            >
-              <View style={[styles.notifIconWrap, { backgroundColor: notif.iconColor + '15' }]}>
-                <Ionicons name={notif.icon} size={15} color={notif.iconColor} />
-              </View>
+          {previewNotifs.length === 0 ? (
+            <View style={styles.emptyWrap}>
+              <Text style={[styles.emptyText, { color: textSecondary }]}>Belum ada notifikasi</Text>
+            </View>
+          ) : (
+            previewNotifs.map((notif, index) => {
+              const currentBrandColor = colorMap[notif.themeKey];
               
-              <View style={styles.notifContent}>
-                <View style={styles.notifTopRow}>
-                  <Text style={[styles.notifTitle, { color: textColor }]} numberOfLines={1}>
-                    {notif.title}
-                  </Text>
-                  <Text style={[styles.notifTime, { color: textSecondary }]}>{notif.time}</Text>
-                </View>
-                <Text style={[styles.notifBody, { color: textSecondary }]} numberOfLines={2}>
-                  {notif.body}
-                </Text>
-              </View>
-              
-              {notif.unread && <View style={[styles.unreadDot, { backgroundColor: accentColor }]} />}
-            </Pressable>
-          ))}
+              return (
+                <Pressable
+                  key={notif.id}
+                  style={[
+                    styles.notifItem,
+                    notif.unread && { backgroundColor: subtleBgPrimary },
+                    index === previewNotifs.length - 1 && { borderBottomWidth: 0 },
+                    { borderBottomColor: borderDefault },
+                  ]}
+                  onPress={() => {
+                    onClose();
+                    // Opsi tambahan: langsung arahkan ke route jika diperlukan
+                  }}
+                >
+                  <View style={[styles.notifIconWrap, { backgroundColor: currentBrandColor + '15' }]}>
+                    <Ionicons name={notif.icon} size={15} color={currentBrandColor} />
+                  </View>
+                  
+                  <View style={styles.notifContent}>
+                    <View style={styles.notifTopRow}>
+                      <Text style={[styles.notifTitle, { color: textColor }]} numberOfLines={1}>
+                        {notif.title}
+                      </Text>
+                      <Text style={[styles.notifTime, { color: textSecondary }]}>{notif.time}</Text>
+                    </View>
+                    <Text style={[styles.notifBody, { color: textSecondary }]} numberOfLines={2}>
+                      {notif.body}
+                    </Text>
+                  </View>
+                  
+                  {notif.unread && <View style={[styles.unreadDot, { backgroundColor: accentColor }]} />}
+                </Pressable>
+              );
+            })
+          )}
         </ScrollView>
 
         {/* Footer */}
         <View style={[styles.panelFooter, { borderTopColor: borderDefault, backgroundColor: cardBg }]}>
-          <Pressable onPress={onViewAll} hitSlop={12}>
-            <Text style={[styles.footerLink, { color: primaryTint }]}>View All Reviews</Text>
+          <Pressable 
+            onPress={() => {
+              onClose();
+              onViewAll();
+            }} 
+            hitSlop={12}
+          >
+            <Text style={[styles.footerLink, { color: primaryTint }]}>Lihat Semua Notifikasi</Text>
           </Pressable>
         </View>
       </Animated.View>
@@ -163,7 +184,7 @@ const styles = StyleSheet.create({
   },
   panel: {
     position: 'absolute',
-    left: 24, right: 24, // Diselaraskan ke acuan grid horizontal 24px aplikasi kita
+    left: 24, right: 24,
     borderRadius: THEME.border.radius,
     elevation: 6,
     maxHeight: 420,
@@ -180,15 +201,24 @@ const styles = StyleSheet.create({
   panelTitleRow: { flexDirection: 'row', alignItems: 'center', gap: 8 },
   panelTitle: { fontFamily: THEME.font.bold, fontSize: 15, letterSpacing: -0.2 },
   unreadBadge: {
-    borderRadius: 99, // Bulat kapsul sempurna premium
+    borderRadius: 99,
     paddingHorizontal: 8,
     paddingVertical: 2,
     justifyContent: 'center',
     alignItems: 'center',
   },
-  unreadCount: { fontFamily: THEME.font.bold, fontSize: 10, color: '#FFFFFF' }, // Diubah dari mono kaku
+  unreadCount: { fontFamily: THEME.font.bold, fontSize: 10, color: '#FFFFFF' },
   divider: { height: 1 },
   notifScroll: { maxHeight: 300 },
+  emptyWrap: {
+    paddingVertical: 32,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  emptyText: {
+    fontFamily: THEME.font.regular,
+    fontSize: 13,
+  },
   notifItem: {
     flexDirection: 'row',
     alignItems: 'flex-start',
@@ -220,12 +250,12 @@ const styles = StyleSheet.create({
     letterSpacing: -0.1,
   },
   notifTime: {
-    fontFamily: THEME.font.regular, // Diubah dari mono kaku
+    fontFamily: THEME.font.regular,
     fontSize: 11,
     flexShrink: 0,
   },
   notifBody: {
-    fontFamily: THEME.font.regular, // Diubah dari mono kaku
+    fontFamily: THEME.font.regular,
     fontSize: 12,
     lineHeight: 16,
   },

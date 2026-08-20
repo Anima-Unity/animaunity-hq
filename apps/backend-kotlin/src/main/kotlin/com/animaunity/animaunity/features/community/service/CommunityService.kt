@@ -9,6 +9,12 @@ import org.springframework.data.domain.Pageable
 import org.springframework.stereotype.Service
 import org.springframework.transaction.annotation.Transactional
 import java.util.UUID
+import com.animaunity.animaunity.features.notification.repository.NotificationRepository
+import com.animaunity.animaunity.features.notification.model.Notification
+
+import org.springframework.messaging.simp.SimpMessagingTemplate
+import com.animaunity.animaunity.features.notification.dto.NotificationResponseDto
+
 
 @Service
 class CommunityService(
@@ -16,7 +22,9 @@ class CommunityService(
     private val replyRepository: ReplyRepository,
     private val postUpvoteRepository: PostUpvoteRepository,
     private val postBookmarkRepository: PostBookmarkRepository,
-    private val userRepository: UserRepository
+    private val userRepository: UserRepository,
+    private val notificationRepository: NotificationRepository,
+    private val messagingTemplate: SimpMessagingTemplate
 ) {
 
     @Transactional(readOnly = true)
@@ -160,6 +168,64 @@ class CommunityService(
         }
 
         val savedReply = replyRepository.save(reply)
+        
+        // ==========================================
+        // ✅ LOGIKA TRIGGER NOTIFIKASI & WEBSOCKET
+        // ==========================================
+        if (request.parentId == null) {
+            if (post.user!!.id != userEntity.id) {
+                val notification = Notification(
+                    recipient = post.user,
+                    actor = userEntity,
+                    post = post,
+                    type = "POST_REPLY",
+                    message = "${userEntity.name} commented on your post."
+                )
+                val savedNotif = notificationRepository.save(notification)
+                
+                // Broadcast ke WebSocket khusus untuk user penerima
+                val notifDto = NotificationResponseDto(
+                    id = savedNotif.id!!,
+                    actorName = savedNotif.actor!!.name,
+                    actorAvatarUrl = savedNotif.actor!!.avatarUrl,
+                    postId = savedNotif.post!!.id!!,
+                    type = savedNotif.type,
+                    message = savedNotif.message,
+                    isRead = savedNotif.isRead,
+                    createdAt = savedNotif.createdAt
+                )
+                // ✅ FIX: Ditambahkan 'as Any' untuk menghindari Overload resolution ambiguity
+                messagingTemplate.convertAndSend("/topic/notifications/${post.user!!.id}", notifDto as Any)
+            }
+        } else {
+            if (parent!!.user!!.id != userEntity.id) {
+                val notification = Notification(
+                    recipient = parent.user,
+                    actor = userEntity,
+                    post = post,
+                    type = "COMMENT_REPLY",
+                    message = "${userEntity.name} replied to your comment."
+                )
+                val savedNotif = notificationRepository.save(notification)
+
+                // Broadcast ke WebSocket khusus untuk user penerima
+                val notifDto = NotificationResponseDto(
+                    id = savedNotif.id!!,
+                    actorName = savedNotif.actor!!.name,
+                    actorAvatarUrl = savedNotif.actor!!.avatarUrl,
+                    postId = savedNotif.post!!.id!!,
+                    type = savedNotif.type,
+                    message = savedNotif.message,
+                    isRead = savedNotif.isRead,
+                    createdAt = savedNotif.createdAt
+                )
+                // ✅ FIX: Ditambahkan 'as Any' untuk menghindari Overload resolution ambiguity
+                messagingTemplate.convertAndSend("/topic/notifications/${parent.user!!.id}", notifDto as Any)
+            }
+        }
+        // ==========================================
+
+        
         return ReplyResponseDto(
             id = savedReply.id!!,
             author = PostAuthorDto(

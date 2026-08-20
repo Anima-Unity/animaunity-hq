@@ -5,9 +5,12 @@ import { Tabs, router, Href } from 'expo-router';
 import { PALETTE } from '@/constants/Colors';
 import { useAuthStore } from '@/store/useAuthStore';
 import { FloatingTabBar } from '@/features/navigation/components/FloatingTabBar';
+import { useNotification } from '@/features/home/hooks/useNotification'; // ✅ IMPORT HOOK
 
 export default function TabLayout() {
   const token = useAuthStore((state) => state.token);
+  
+  useNotification();
 
   // ✅ Guard: Token hilang mid-session (expired/logout) → Tendang balik ke auth gateway
   useEffect(() => {
