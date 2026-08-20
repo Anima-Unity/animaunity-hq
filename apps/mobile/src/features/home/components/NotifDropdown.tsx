@@ -1,5 +1,5 @@
 // features/home/components/NotifDropdown.tsx
-import React from 'react';
+import React, { useEffect } from 'react';
 import {
   View,
   Text,
@@ -8,18 +8,26 @@ import {
   Animated,
   Modal,
   Pressable,
+  LayoutAnimation,
+  Platform,
+  UIManager,
 } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
-import { useRouter } from 'expo-router'; // ✅ TAMBAH INI: Import sistem navigasi
+import { useRouter } from 'expo-router';
 
 import { THEME } from '@/constants/Theme';
 import { useThemeColor } from '@/hooks/useThemeColor';
 import { useNotificationStore } from '@/store/useNotificationStore';
 
+// ✅ AKTIFKAN LAYOUT ANIMATION UNTUK ANDROID
+if (Platform.OS === 'android' && UIManager.setLayoutAnimationEnabledExperimental) {
+  UIManager.setLayoutAnimationEnabledExperimental(true);
+}
+
 interface NotifDropdownProps {
   visible: boolean;
   onClose: () => void;
-  onViewAll: () => void; // Prop ini tetap dibiarkan agar tidak error di komponen induk
+  onViewAll: () => void;
   animValue: Animated.Value;
   topOffset: number;
 }
@@ -31,12 +39,26 @@ export function NotifDropdown({
   animValue,
   topOffset,
 }: NotifDropdownProps) {
-  const router = useRouter(); // ✅ Panggil routernya di sini
+  const router = useRouter();
 
   const allNotifications = useNotificationStore((state) => state.notifications);
   const unreadCount = useNotificationStore((state) => state.getUnreadCount());
   
   const previewNotifs = allNotifications.slice(0, 5);
+
+  // ✅ MAGIC EFFECT: Animasi otomatis saat array notifikasi bertambah/berubah
+  useEffect(() => {
+    if (visible) {
+      // Menggunakan konfigurasi animasi pegas (spring) lembut agar terasa premium
+      const customAnim = {
+        duration: 350,
+        create: { type: LayoutAnimation.Types.easeInEaseOut, property: LayoutAnimation.Properties.opacity },
+        update: { type: LayoutAnimation.Types.spring, springDamping: 0.8 },
+        delete: { type: LayoutAnimation.Types.easeInEaseOut, property: LayoutAnimation.Properties.opacity },
+      };
+      LayoutAnimation.configureNext(customAnim);
+    }
+  }, [allNotifications.length, visible]);
 
   const cardBg            = useThemeColor({}, 'card');
   const textColor         = useThemeColor({}, 'text');
@@ -155,8 +177,8 @@ export function NotifDropdown({
         <View style={[styles.panelFooter, { borderTopColor: borderDefault, backgroundColor: cardBg }]}>
           <Pressable 
             onPress={() => {
-              onClose(); // Tutup dropdown
-              router.push('/notifications'); // ✅ FIX: Langsung paksa pindah halaman dari dalam sini!
+              onClose(); 
+              router.push('/notifications'); 
             }} 
             style={styles.footerPressable}
           >
