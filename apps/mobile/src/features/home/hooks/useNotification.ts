@@ -1,3 +1,4 @@
+// apps/mobile/src/features/home/hooks/useNotification.ts
 import { useEffect, useRef, useState } from 'react';
 import { Animated } from 'react-native';
 import { Client } from '@stomp/stompjs';
@@ -6,9 +7,13 @@ import { api } from '@/services/api/client';
 import { useNotificationStore, NotifItem } from '@/store/useNotificationStore';
 import { useAuthStore } from '@/store/useAuthStore';
 
-// ✅ FIX: Memasukkan postId dari response backend (DTO)
+// ✅ FIX: Penanganan aman Jackson JSON property mapping ('isRead' vs 'read')
 const mapDtoToUI = (dto: any): NotifItem => {
   const isPost = dto.type === 'POST_REPLY';
+  
+  // Mengakomodasi serialisasi boolean Jackson dari Spring Boot
+  const isReadStatus = dto.isRead ?? dto.read ?? false;
+
   return {
     id: dto.id,
     icon: isPost ? 'document-text-outline' : 'chatbubbles-outline',
@@ -17,8 +22,8 @@ const mapDtoToUI = (dto: any): NotifItem => {
     body: dto.message,
     time: formatTimeAgo(new Date(dto.createdAt)),
     rawDate: dto.createdAt,
-    unread: !dto.isRead,
-    postId: dto.postId, 
+    unread: !isReadStatus,
+    postId: dto.postId,
   };
 };
 

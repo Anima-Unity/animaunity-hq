@@ -1,4 +1,3 @@
-// apps/mobile/src/app/notifications.tsx
 import React, { useRef, useMemo } from 'react';
 import {
   View,
@@ -15,7 +14,6 @@ import { useRouter } from 'expo-router';
 import { THEME } from '@/constants/Theme';
 import { useThemeColor } from '@/hooks/useThemeColor';
 import { useNotificationStore, NotifItem } from '@/store/useNotificationStore';
-import { api } from '@/services/api/client';
 
 // ─────────────────────────────────────────────
 // HELPER: GROUPING BERDASARKAN TANGGAL
@@ -43,11 +41,11 @@ const groupNotifications = (notifs: NotifItem[]) => {
     else groups[3].data.push(notif);
   });
 
-  return groups.filter(g => g.data.length > 0); // Sembunyikan grup yang kosong
+  return groups.filter(g => g.data.length > 0);
 };
 
 // ─────────────────────────────────────────────
-// NOTIF ITEM COMPONENT (ADAPTIVE DESIGN)
+// NOTIF ITEM COMPONENT
 // ─────────────────────────────────────────────
 function NotifCard({
   item,
@@ -111,7 +109,6 @@ export default function NotificationsScreen() {
   const markAllAsReadStore = useNotificationStore((state) => state.markAllAsRead);
   const totalUnread = useNotificationStore((state) => state.getUnreadCount());
 
-  // Kelompokkan data setiap kali array notifications berubah
   const groupedData = useMemo(() => groupNotifications(notifications), [notifications]);
 
   // Dynamic system style hooks
@@ -120,7 +117,6 @@ export default function NotificationsScreen() {
   const textSecondary = useThemeColor({}, 'textSecondary');
   const borderDefault = useThemeColor({}, 'border');
   const cardBg = useThemeColor({}, 'card');
-  
   const primaryTint = useThemeColor({}, 'tint');
   const accentColor = useThemeColor({}, 'accent');
   const successColor = useThemeColor({}, 'success');
@@ -137,29 +133,18 @@ export default function NotificationsScreen() {
     });
   };
 
-  // ✅ Optimistic UI: Update state lokal instan, lalu kirim ke API background
-  const handleMarkAsRead = async (id: string) => {
-    const targetNotif = notifications.find(n => n.id === id);
-    if (!targetNotif || !targetNotif.unread) return; // Jika sudah dibaca, abaikan
-
+  const handleMarkAsRead = (id: string) => {
     markAsReadStore(id); 
-    try {
-      await api.patch(`/notifications/${id}/read`);
-    } catch (e) {
-      console.error('Failed to mark notification as read:', e);
-    }
   };
 
   const handleMarkAllRead = () => {
     if (totalUnread === 0) return;
     markAllAsReadStore();
-    // Jika ada endpoint batch-read di masa depan, panggil di sini:
-    // api.patch('/notifications/read-all').catch(console.error);
   };
 
   return (
     <SafeAreaView style={[styles.container, { backgroundColor: appBackground }]}>
-      {/* ================= HEADER SECTION ================= */}
+      {/* HEADER SECTION */}
       <View style={[styles.header, { borderBottomColor: borderDefault }]}>
         <Animated.View style={{ transform: [{ scale: backScale }] }}>
           <Pressable
@@ -197,7 +182,7 @@ export default function NotificationsScreen() {
         </Animated.View>
       </View>
 
-      {/* ================= LIST CONTENT ================= */}
+      {/* LIST CONTENT */}
       <ScrollView
         showsVerticalScrollIndicator={false}
         contentContainerStyle={styles.scrollContent}
@@ -205,14 +190,12 @@ export default function NotificationsScreen() {
         {groupedData.map((section) => (
           <View key={section.group} style={styles.sectionWrap}>
 
-            {/* Pembatas Kelompok Hari */}
             <View style={styles.groupHeader}>
               <View style={[styles.groupLine, { backgroundColor: borderDefault }]} />
               <Text style={[styles.groupLabel, { color: textSecondary }]}>{section.group}</Text>
               <View style={[styles.groupLine, { backgroundColor: borderDefault }]} />
             </View>
 
-            {/* Container Group Card */}
             <View style={[styles.cardGroup, { borderColor: borderDefault, backgroundColor: cardBg }]}>
               {section.data.map((item) => (
                 <NotifCard
@@ -226,7 +209,6 @@ export default function NotificationsScreen() {
           </View>
         ))}
 
-        {/* State Kosong Saat Semua Pesan Sudah Terbaca */}
         {totalUnread === 0 && groupedData.length > 0 && (
           <View style={styles.allReadWrap}>
             <Ionicons
@@ -238,7 +220,6 @@ export default function NotificationsScreen() {
           </View>
         )}
         
-        {/* State Kosong Saat Tidak Ada Riwayat Notifikasi Sama Sekali */}
         {groupedData.length === 0 && (
           <View style={[styles.allReadWrap, { marginTop: 40 }]}>
              <Ionicons
@@ -254,9 +235,9 @@ export default function NotificationsScreen() {
   );
 }
 
-// ─────────────────────────────────────────────────────────────────────────────
+// ─────────────────────────────────────────────
 // STYLES 
-// ─────────────────────────────────────────────────────────────────────────────
+// ─────────────────────────────────────────────
 const styles = StyleSheet.create({
   container: { flex: 1 },
   header: {
