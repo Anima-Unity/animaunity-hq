@@ -64,8 +64,6 @@ class SecurityConfig(
                 ).permitAll()
 
                 // 🌐 IJINKAN ENDPOINT WEBSOCKET UNTUK TESTING (TUGAS 3 PATCH)
-                // Di level enterprise produksi, autentikasi dipasang di level WebSocket Handler
-                // menggunakan interseptor token JWT untuk mengamankan koneksi asinkron.
                 auth.requestMatchers("/ws/admin/audit/**").permitAll()
 
                 // ==========================================
@@ -88,8 +86,10 @@ class SecurityConfig(
                 auth.requestMatchers("/api/v1/shelters/register").authenticated()
 
                 auth.requestMatchers(HttpMethod.GET, "/api/v1/pets").permitAll()
-                auth.requestMatchers(HttpMethod.GET, "/api/v1/community/posts").permitAll()
-                auth.requestMatchers(HttpMethod.GET, "/api/v1/community/posts/*/replies").permitAll()
+                
+                // ✅ PERBAIKAN: Menggabungkan hak akses baca (GET) untuk List, Detail, dan Replies
+                auth.requestMatchers(HttpMethod.GET, "/api/v1/community/posts", "/api/v1/community/posts/**").permitAll()
+                
                 auth.requestMatchers("/api/v1/shelter/pets").authenticated()
                 auth.requestMatchers("/api/v1/pets/{id}/adopt").authenticated()
 

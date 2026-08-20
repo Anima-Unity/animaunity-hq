@@ -30,12 +30,23 @@ class CommunityService(
         return postsPage.map { post -> mapToPostResponseDto(post, userId) }
     }
 
+    // ==========================================
+    // FUNGSI BARU: GET POST DETAIL (FULL BODY)
+    // ==========================================
+    @Transactional(readOnly = true)
+    fun getPostDetail(postId: UUID, userId: UUID?): PostResponseDto {
+        val post = postRepository.findByIdAndDeletedAtIsNull(postId)
+            ?: throw IllegalArgumentException("Post not found")
+            
+        // Panggil mapper dengan isDetail = true agar body utuh dikirim
+        return mapToPostResponseDto(post, userId, true) 
+    }
+
     @Transactional
     fun createPost(userId: UUID, request: CreatePostRequest): PostResponseDto {
         val userEntity = userRepository.findById(userId)
             .orElseThrow { IllegalArgumentException("User not found") }
 
-        // PERBAIKAN: Menggunakan .apply untuk mengisi properti dari dalam class body
         val post = Post(
             title = request.title,
             body = request.body,
@@ -87,12 +98,8 @@ class CommunityService(
         return mapOf("isBookmarked" to !isAlreadyBookmarked)
     }
     
-    // ==========================================
-    // 5. GET REPLIES FOR A POST
-    // ==========================================
     @Transactional(readOnly = true)
     fun getRepliesForPost(postId: UUID): List<ReplyResponseDto> {
-        // Pastikan post ada dan aktif
         postRepository.findByIdAndDeletedAtIsNull(postId)
             ?: throw IllegalArgumentException("Post not found")
             
@@ -111,9 +118,6 @@ class CommunityService(
         }
     }
 
-    // ==========================================
-    // 6. CREATE REPLY
-    // ==========================================
     @Transactional
     fun createReply(userId: UUID, postId: UUID, request: CreateReplyRequest): ReplyResponseDto {
         val post = postRepository.findByIdAndDeletedAtIsNull(postId)
@@ -146,8 +150,10 @@ class CommunityService(
         )
     }
 
-
-    private fun mapToPostResponseDto(post: Post, currentUserId: UUID?): PostResponseDto {
+    // ==========================================
+    // PERBAIKAN: Tambahkan isDetail parameter dan mapping body
+    // ==========================================
+    private fun mapToPostResponseDto(post: Post, currentUserId: UUID?, isDetail: Boolean = false): PostResponseDto {
         val replyCount = replyRepository.countByPostIdAndDeletedAtIsNull(post.id!!)
         
         var isUpvoted = false
@@ -169,6 +175,7 @@ class CommunityService(
             ),
             title = post.title,
             bodySnippet = snippet,
+            body = if (isDetail) post.body else null, // ✅ Mapping body penuh jika mode detail
             category = post.category,
             viewCount = post.viewCount,
             upvoteCount = post.upvoteCount,

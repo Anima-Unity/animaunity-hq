@@ -16,8 +16,12 @@ import { usePostDetail } from '@/features/community/hooks/usePostDetail';
 export default function PostDetailScreen() {
   const router = useRouter();
   const { id, postData } = useLocalSearchParams<{ id: string; postData: string }>();
+  
+  // Data fallback dari navigasi (hanya berisi snippet)
   const parsedPost: ComplexThread | null = postData ? JSON.parse(postData as string) : null;
-  const { replies, isLoading, isSubmitting, sendReply } = usePostDetail(id as string);
+  
+  // Ambil fullPost dari hook baru
+  const { fullPost, replies, isLoading, isSubmitting, sendReply } = usePostDetail(id as string);
   
   const [inputText, setInputText] = useState('');
 
@@ -59,8 +63,6 @@ export default function PostDetailScreen() {
       
       <KeyboardAvoidingView 
         style={{ flex: 1 }} 
-        // ✅ FIX: 'height' mengecilkan KAV sebesar keyboard height di Android.
-        // 'undefined' tidak bekerja pada Android edge-to-edge / gesture navigation.
         behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
       >
         <View style={[styles.header, { borderBottomColor: borderDefault }]}>
@@ -78,21 +80,26 @@ export default function PostDetailScreen() {
           contentContainerStyle={styles.listContent}
           keyboardShouldPersistTaps="handled" 
           automaticallyAdjustKeyboardInsets={true}
-          ListHeaderComponent={() => (
-            <View style={styles.originalPostWrap}>
-              {parsedPost ? (
-                <ThreadCard 
-                  data={{ ...parsedPost, replies: isLoading ? parsedPost.replies : replies.length }} 
-                  isDetail={true} 
-                />
-              ) : null}
-              <View style={styles.replyDivider}>
-                <Text style={[styles.replyCountLabel, { color: textSecondary }]}>
-                  {replies.length} Replies
-                </Text>
+          ListHeaderComponent={() => {
+            // Optimistic UI: Prioritaskan fullPost (jika sudah di-fetch), jika belum pakai parsedPost
+            const displayData = fullPost || parsedPost;
+            
+            return (
+              <View style={styles.originalPostWrap}>
+                {displayData ? (
+                  <ThreadCard 
+                    data={{ ...displayData, replies: isLoading ? displayData.replies : replies.length }} 
+                    isDetail={true} 
+                  />
+                ) : null}
+                <View style={styles.replyDivider}>
+                  <Text style={[styles.replyCountLabel, { color: textSecondary }]}>
+                    {replies.length} Replies
+                  </Text>
+                </View>
               </View>
-            </View>
-          )}
+            );
+          }}
           ListEmptyComponent={() => (
             isLoading ? (
               <ActivityIndicator size="large" color={primaryTint} style={{ marginTop: 40 }} />
@@ -107,8 +114,6 @@ export default function PostDetailScreen() {
         <View style={[styles.inputBar, { 
           backgroundColor: appBackground, 
           borderTopColor: borderDefault, 
-          // ✅ FIX: Math.max handles gesture navigation bar (insets.bottom > 0)
-          // sekaligus memberi minimum padding 12 jika insets.bottom = 0
           paddingBottom: Platform.OS === 'ios' ? insets.bottom : Math.max(insets.bottom, 12),
         }]}>
           <TextInput

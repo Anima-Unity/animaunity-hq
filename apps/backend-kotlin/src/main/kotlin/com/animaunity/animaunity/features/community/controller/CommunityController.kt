@@ -146,5 +146,26 @@ class CommunityController(
         val reply = communityService.createReply(userId, postId, request)
         return ResponseEntity.ok(reply)
     }
+    
+    @Operation(summary = "Get community post detail", description = "Retrieve a specific post along with its full body content")
+    @ApiResponses(
+        value = [
+            ApiResponse(responseCode = "200", description = "Successfully retrieved post detail"),
+            ApiResponse(responseCode = "404", description = "Post not found")
+        ]
+    )
+    @GetMapping("/posts/{postId}")
+    fun getPostDetail(
+        @PathVariable postId: UUID
+    ): ResponseEntity<PostResponseDto> {
+        val currentUserId = try {
+            resolveUserId()
+        } catch (e: Exception) {
+            null 
+        }
+
+        val post = communityService.getPostDetail(postId, currentUserId)
+        return ResponseEntity.ok(post)
+    }
 
 }

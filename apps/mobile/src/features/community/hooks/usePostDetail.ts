@@ -1,5 +1,7 @@
-import { useState, useCallback, useEffect } from 'react';
+import { useState, useCallback } from 'react';
+import { useFocusEffect } from 'expo-router';
 import { api } from '@/services/api/client';
+import { ComplexThread } from '../components/ThreadCard';
 
 export interface Reply {
   id: string;
@@ -23,35 +25,75 @@ const formatTimeAgo = (dateString: string) => {
   return `${diffInDays}D AGO`;
 };
 
+// Helper untuk warna kategori senada dengan useCommunity.ts
+const getCategoryColor = (category: string) => {
+  switch (category) {
+    case 'ANNOUNCEMENT': return '#ff4757';
+    case 'VET_ADVICE': return '#f1c40f';
+    case 'RESCUE_LOGS': return '#2ecc71';
+    case 'URGENT_SOS': return '#e74c3c';
+    default: return '#3498db';
+  }
+};
+
 export function usePostDetail(postId: string) {
+  const [fullPost, setFullPost] = useState<ComplexThread | null>(null);
   const [replies, setReplies] = useState<Reply[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const [isSubmitting, setIsSubmitting] = useState(false);
 
-  // GET REPLIES
-  const fetchReplies = useCallback(async () => {
+  // Fetch Data (Post & Replies in parallel)
+  const fetchDetailAndReplies = useCallback(async () => {
     if (!postId) return;
     setIsLoading(true);
     try {
-      const { data } = await api.get(`/community/posts/${postId}/replies`);
-      const formatted: Reply[] = data.map((r: any) => ({
+      const [postRes, replyRes] = await Promise.all([
+        api.get(`/community/posts/${postId}`),
+        api.get(`/community/posts/${postId}/replies`)
+      ]);
+
+      // 1. Map Post Detail
+      const p = postRes.data;
+      setFullPost({
+        id: p.id,
+        tag: p.category,
+        tagBg: getCategoryColor(p.category),
+        author: p.author.name,
+        avatarUrl: p.author.avatarUrl || undefined,
+        timeAgo: formatTimeAgo(p.createdAt),
+        title: p.title,
+        snippet: p.bodySnippet,
+        body: p.body, // ✅ Full text payload from backend
+        replies: p.replyCount,
+        views: p.viewCount,
+        upvotes: p.upvoteCount,
+        isPinned: p.isPinned,
+        isUpvotedByMe: p.isUpvotedByMe,
+        isBookmarkedByMe: p.isBookmarkedByMe,
+      });
+
+      // 2. Map Replies
+      const formattedReplies: Reply[] = replyRes.data.map((r: any) => ({
         id: r.id,
         author: r.author.name,
         avatarUrl: r.author.avatarUrl || undefined,
         body: r.body,
         timeAgo: formatTimeAgo(r.createdAt),
       }));
-      setReplies(formatted);
+      setReplies(formattedReplies);
+
     } catch (error) {
-      console.error('Failed to fetch replies:', error);
+      console.error('Failed to fetch post detail or replies:', error);
     } finally {
       setIsLoading(false);
     }
   }, [postId]);
 
-  useEffect(() => {
-    fetchReplies();
-  }, [fetchReplies]);
+  useFocusEffect(
+    useCallback(() => {
+      fetchDetailAndReplies();
+    }, [fetchDetailAndReplies])
+  );
 
   // POST NEW REPLY
   const sendReply = async (body: string) => {
@@ -59,7 +101,7 @@ export function usePostDetail(postId: string) {
     setIsSubmitting(true);
     try {
       await api.post(`/community/posts/${postId}/replies`, { body });
-      await fetchReplies(); // Refresh daftar komentar setelah berhasil kirim
+      await fetchDetailAndReplies(); // Refresh komentar dan statistik replyCount
       return true;
     } catch (error) {
       console.error('Failed to send reply:', error);
@@ -69,5 +111,5 @@ export function usePostDetail(postId: string) {
     }
   };
 
-  return { replies, isLoading, isSubmitting, sendReply, fetchReplies };
+  return { fullPost, replies, isLoading, isSubmitting, sendReply, fetchDetailAndReplies };
 }
