@@ -1,16 +1,7 @@
 // features/home/components/NotifDropdown.tsx
 import React, { useEffect } from 'react';
 import {
-  View,
-  Text,
-  StyleSheet,
-  ScrollView,
-  Animated,
-  Modal,
-  Pressable,
-  LayoutAnimation,
-  Platform,
-  UIManager,
+  View, Text, StyleSheet, ScrollView, Animated, Modal, Pressable, LayoutAnimation, Platform, UIManager,
 } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { useRouter } from 'expo-router';
@@ -19,7 +10,6 @@ import { THEME } from '@/constants/Theme';
 import { useThemeColor } from '@/hooks/useThemeColor';
 import { useNotificationStore } from '@/store/useNotificationStore';
 
-// ✅ AKTIFKAN LAYOUT ANIMATION UNTUK ANDROID
 if (Platform.OS === 'android' && UIManager.setLayoutAnimationEnabledExperimental) {
   UIManager.setLayoutAnimationEnabledExperimental(true);
 }
@@ -33,23 +23,18 @@ interface NotifDropdownProps {
 }
 
 export function NotifDropdown({
-  visible,
-  onClose,
-  onViewAll,
-  animValue,
-  topOffset,
+  visible, onClose, onViewAll, animValue, topOffset,
 }: NotifDropdownProps) {
   const router = useRouter();
 
   const allNotifications = useNotificationStore((state) => state.notifications);
   const unreadCount = useNotificationStore((state) => state.getUnreadCount());
+  const markAsRead = useNotificationStore((state) => state.markAsRead); // ✅ Import aksi read
   
   const previewNotifs = allNotifications.slice(0, 5);
 
-  // ✅ MAGIC EFFECT: Animasi otomatis saat array notifikasi bertambah/berubah
   useEffect(() => {
     if (visible) {
-      // Menggunakan konfigurasi animasi pegas (spring) lembut agar terasa premium
       const customAnim = {
         duration: 350,
         create: { type: LayoutAnimation.Types.easeInEaseOut, property: LayoutAnimation.Properties.opacity },
@@ -101,14 +86,7 @@ export function NotifDropdown({
             shadowOffset: THEME.shadow.iosOffset,
             shadowOpacity: THEME.shadow.opacity * 2.5,
             shadowRadius: THEME.shadow.radius,
-            transform: [
-              {
-                translateY: animValue.interpolate({
-                  inputRange: [0, 1],
-                  outputRange: [-8, 0],
-                }),
-              },
-            ],
+            transform: [{ translateY: animValue.interpolate({ inputRange: [0, 1], outputRange: [-8, 0] }) }],
           },
         ]}
         pointerEvents="auto"
@@ -141,14 +119,20 @@ export function NotifDropdown({
               return (
                 <Pressable
                   key={notif.id}
-                  style={[
+                  style={({ pressed }) => [
                     styles.notifItem,
                     notif.unread && { backgroundColor: subtleBgPrimary },
                     index === previewNotifs.length - 1 && { borderBottomWidth: 0 },
                     { borderBottomColor: borderDefault },
+                    pressed && { opacity: 0.7 }
                   ]}
                   onPress={() => {
-                    onClose();
+                    onClose(); 
+                    if (notif.unread) markAsRead(notif.id);
+                    // ✅ PUSH KE HALAMAN DETAIL DENGAN HIGHLIGHT
+                    if (notif.postId) {
+                      router.push(`/community/${notif.postId}?highlight=true`);
+                    }
                   }}
                 >
                   <View style={[styles.notifIconWrap, { backgroundColor: currentBrandColor + '15' }]}>
@@ -191,103 +175,26 @@ export function NotifDropdown({
 }
 
 const styles = StyleSheet.create({
-  modalBackdrop: {
-    position: 'absolute',
-    top: 0, left: 0, right: 0, bottom: 0,
-    backgroundColor: 'transparent',
-  },
-  panel: {
-    position: 'absolute',
-    left: 24, right: 24,
-    borderRadius: THEME.border.radius,
-    elevation: 6,
-    maxHeight: 420,
-    overflow: 'hidden',
-  },
-  panelHeader: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'center',
-    paddingHorizontal: 18,
-    paddingTop: 18,
-    paddingBottom: 12,
-  },
+  modalBackdrop: { position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, backgroundColor: 'transparent' },
+  panel: { position: 'absolute', left: 24, right: 24, borderRadius: THEME.border.radius, elevation: 6, maxHeight: 420, overflow: 'hidden' },
+  panelHeader: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', paddingHorizontal: 18, paddingTop: 18, paddingBottom: 12 },
   panelTitleRow: { flexDirection: 'row', alignItems: 'center', gap: 8 },
   panelTitle: { fontFamily: THEME.font.bold, fontSize: 15, letterSpacing: -0.2 },
-  unreadBadge: {
-    borderRadius: 99,
-    paddingHorizontal: 8,
-    paddingVertical: 2,
-    justifyContent: 'center',
-    alignItems: 'center',
-  },
+  unreadBadge: { borderRadius: 99, paddingHorizontal: 8, paddingVertical: 2, justifyContent: 'center', alignItems: 'center' },
   unreadCount: { fontFamily: THEME.font.bold, fontSize: 10, color: '#FFFFFF' },
   divider: { height: 1 },
   notifScroll: { maxHeight: 300 },
-  emptyWrap: {
-    paddingVertical: 32,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  emptyText: {
-    fontFamily: THEME.font.regular,
-    fontSize: 13,
-  },
-  notifItem: {
-    flexDirection: 'row',
-    alignItems: 'flex-start',
-    paddingHorizontal: 18,
-    paddingVertical: 14,
-    borderBottomWidth: 1,
-    gap: 12,
-  },
-  notifIconWrap: {
-    width: 34,
-    height: 34,
-    borderRadius: 10,
-    justifyContent: 'center',
-    alignItems: 'center',
-    flexShrink: 0,
-  },
+  emptyWrap: { paddingVertical: 32, alignItems: 'center', justifyContent: 'center' },
+  emptyText: { fontFamily: THEME.font.regular, fontSize: 13 },
+  notifItem: { flexDirection: 'row', alignItems: 'flex-start', paddingHorizontal: 18, paddingVertical: 14, borderBottomWidth: 1, gap: 12 },
+  notifIconWrap: { width: 34, height: 34, borderRadius: 10, justifyContent: 'center', alignItems: 'center', flexShrink: 0 },
   notifContent: { flex: 1 },
-  notifTopRow: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'center',
-    marginBottom: 3,
-  },
-  notifTitle: {
-    fontFamily: THEME.font.bold,
-    fontSize: 13,
-    flex: 1,
-    marginRight: 8,
-    letterSpacing: -0.1,
-  },
-  notifTime: {
-    fontFamily: THEME.font.regular,
-    fontSize: 11,
-    flexShrink: 0,
-  },
-  notifBody: {
-    fontFamily: THEME.font.regular,
-    fontSize: 12,
-    lineHeight: 16,
-  },
-  unreadDot: {
-    width: 6,
-    height: 6,
-    borderRadius: 3,
-    marginTop: 6,
-    flexShrink: 0,
-  },
-  panelFooter: {
-    borderTopWidth: 1,
-  },
-  footerPressable: {
-    width: '100%',
-    paddingHorizontal: 18,
-    paddingVertical: 14,
-    alignItems: 'center',
-  },
+  notifTopRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 3 },
+  notifTitle: { fontFamily: THEME.font.bold, fontSize: 13, flex: 1, marginRight: 8, letterSpacing: -0.1 },
+  notifTime: { fontFamily: THEME.font.regular, fontSize: 11, flexShrink: 0 },
+  notifBody: { fontFamily: THEME.font.regular, fontSize: 12, lineHeight: 16 },
+  unreadDot: { width: 6, height: 6, borderRadius: 3, marginTop: 6, flexShrink: 0 },
+  panelFooter: { borderTopWidth: 1 },
+  footerPressable: { width: '100%', paddingHorizontal: 18, paddingVertical: 14, alignItems: 'center' },
   footerLink: { fontFamily: THEME.font.bold, fontSize: 13, letterSpacing: -0.1 },
 });

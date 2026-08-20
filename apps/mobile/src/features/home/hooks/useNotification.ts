@@ -6,7 +6,7 @@ import { api } from '@/services/api/client';
 import { useNotificationStore, NotifItem } from '@/store/useNotificationStore';
 import { useAuthStore } from '@/store/useAuthStore';
 
-// Helper pemetaan DTO dari Backend ke UI Frontend
+// ✅ FIX: Memasukkan postId dari response backend (DTO)
 const mapDtoToUI = (dto: any): NotifItem => {
   const isPost = dto.type === 'POST_REPLY';
   return {
@@ -18,6 +18,7 @@ const mapDtoToUI = (dto: any): NotifItem => {
     time: formatTimeAgo(new Date(dto.createdAt)),
     rawDate: dto.createdAt,
     unread: !dto.isRead,
+    postId: dto.postId, 
   };
 };
 
@@ -34,10 +35,8 @@ export function useNotification() {
   const { notifications, setNotifications, addNotification, getUnreadCount } = useNotificationStore();
   const stompClient = useRef<Client | null>(null);
 
-  // ── UI state (dropdown notifikasi) ──
   const [notifVisible, setNotifVisible] = useState(false);
   const notifAnim = useRef(new Animated.Value(0)).current;
-
   const unreadCount = getUnreadCount();
 
   const toggleNotif = () => {
@@ -61,13 +60,10 @@ export function useNotification() {
 
   const handleViewAll = () => {
     closeNotif();
-    // TODO: arahkan ke halaman daftar semua notifikasi kalau route-nya sudah ada
   };
 
-  // ── Side effects: fetch riwayat + koneksi STOMP realtime ──
   useEffect(() => {
     if (!user) return;
-    // Cegah double subscribe/activate kalau koneksi sudah ada
     if (stompClient.current) return;
 
     api.get('/notifications').then(res => {
@@ -83,7 +79,6 @@ export function useNotification() {
         client.subscribe(`/topic/notifications/${user.id}`, (message) => {
           const newNotif = mapDtoToUI(JSON.parse(message.body));
           addNotification(newNotif);
-          // Cukup badge di lonceng — nggak perlu popup alert per notifikasi masuk
         });
       },
     });

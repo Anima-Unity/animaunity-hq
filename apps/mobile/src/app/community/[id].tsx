@@ -1,7 +1,8 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { 
   View, Text, StyleSheet, FlatList, TextInput, 
-  KeyboardAvoidingView, Platform, ActivityIndicator, Pressable, Image
+  KeyboardAvoidingView, Platform, ActivityIndicator, Pressable, Image,
+  Animated
 } from 'react-native';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context'; 
@@ -15,10 +16,11 @@ import { usePostDetail, Reply } from '@/features/community/hooks/usePostDetail';
 
 export default function PostDetailScreen() {
   const router = useRouter();
-  const { id, postData } = useLocalSearchParams<{ id: string; postData: string }>();
+  
+  // ✅ Tangkap 'highlight' dari parameter URL
+  const { id, postData, highlight } = useLocalSearchParams<{ id: string; postData: string; highlight?: string }>();
   const parsedPost: ComplexThread | null = postData ? JSON.parse(postData as string) : null;
   
-  // ✅ Panggil toggleCollapse
   const { 
     fullPost, replies, isLoading, isSubmitting, sendReply, 
     isRefreshing, handleRefresh, toggleCollapse 
@@ -35,6 +37,24 @@ export default function PostDetailScreen() {
   const borderDefault = useThemeColor({}, 'border');
   const primaryTint = useThemeColor({}, 'tint');
   const subtleBgPrimary = useThemeColor({}, 'subtleBgPrimary');
+
+  // ✅ Setup Animasi Glow
+  const glowAnim = useRef(new Animated.Value(0)).current;
+
+  useEffect(() => {
+    if (highlight === 'true') {
+      Animated.sequence([
+        Animated.timing(glowAnim, { toValue: 1, duration: 600, useNativeDriver: false }),
+        Animated.timing(glowAnim, { toValue: 0, duration: 1200, useNativeDriver: false }),
+      ]).start();
+    }
+  }, [highlight]);
+
+  // Mengubah nilai 0-1 menjadi warna transparan ke warna solid dengan opacity (20)
+  const glowBg = glowAnim.interpolate({
+    inputRange: [0, 1],
+    outputRange: ['rgba(0,0,0,0)', primaryTint + '20'] 
+  });
 
   const handleSend = async () => {
     if (!inputText.trim()) return;
@@ -74,7 +94,6 @@ export default function PostDetailScreen() {
           </View>
         </View>
         
-        {/* ✅ Jika dicollapse, berikan efek transparan pada teks aslinya */}
         <Text style={[styles.replyBody, { color: textColor, opacity: item.isCollapsed ? 0.6 : 1 }]}>
           {item.body}
         </Text>
@@ -89,7 +108,6 @@ export default function PostDetailScreen() {
             <Text style={[styles.actionText, { color: textSecondary }]}>Reply</Text>
           </Pressable>
 
-          {/* ✅ TOMBOL COLLAPSE / EXPAND (Hanya muncul jika punya balasan) */}
           {(item.childCount ?? 0) > 0 && (
             <Pressable 
               style={[styles.actionBtn, { marginLeft: 8 }]} 
@@ -137,19 +155,22 @@ export default function PostDetailScreen() {
           ListHeaderComponent={() => {
             const displayData = fullPost || parsedPost;
             return (
-              <View style={styles.originalPostWrap}>
-                {displayData ? (
-                  <ThreadCard 
-                    data={{ ...displayData, replies: isLoading ? displayData.replies : replies.length }} 
-                    isDetail={true} 
-                  />
-                ) : null}
-                <View style={styles.replyDivider}>
-                  <Text style={[styles.replyCountLabel, { color: textSecondary }]}>
-                    {replies.length} Replies
-                  </Text>
+              // ✅ Pembungkus Animasi
+              <Animated.View style={{ backgroundColor: glowBg, borderRadius: 12 }}>
+                <View style={styles.originalPostWrap}>
+                  {displayData ? (
+                    <ThreadCard 
+                      data={{ ...displayData, replies: isLoading ? displayData.replies : replies.length }} 
+                      isDetail={true} 
+                    />
+                  ) : null}
+                  <View style={styles.replyDivider}>
+                    <Text style={[styles.replyCountLabel, { color: textSecondary }]}>
+                      {replies.length} Replies
+                    </Text>
+                  </View>
                 </View>
-              </View>
+              </Animated.View>
             );
           }}
           ListEmptyComponent={() => (

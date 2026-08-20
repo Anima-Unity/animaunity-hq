@@ -9,9 +9,10 @@ export interface NotifItem {
   themeKey: NotifThemeKey;
   title: string;
   body: string;
-  time: string; // Teks format (cth: "2 menit lalu")
-  rawDate: string; // Untuk sorting & grouping harian
+  time: string; 
+  rawDate: string; 
   unread: boolean;
+  postId?: string; // ✅ FIX: Didaftarkan sebagai opsional agar data lama tidak error
 }
 
 interface NotificationState {
@@ -27,12 +28,11 @@ export const useNotificationStore = create<NotificationState>((set, get) => ({
   notifications: [],
   setNotifications: (notifs) => set({ notifications: notifs }),
   addNotification: (notif) => set((state) => {
-    // ✅ FIX: Cegah duplikat — kalau id sudah ada, skip
     if (state.notifications.some(n => n.id === notif.id)) {
       return state;
     }
     return {
-      notifications: [notif, ...state.notifications] // Yang baru selalu di atas
+      notifications: [notif, ...state.notifications] 
     };
   }),
   markAsRead: (id) => set((state) => ({
