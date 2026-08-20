@@ -10,6 +10,8 @@ import {
   Pressable,
 } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
+import { useRouter } from 'expo-router'; // ✅ TAMBAH INI: Import sistem navigasi
+
 import { THEME } from '@/constants/Theme';
 import { useThemeColor } from '@/hooks/useThemeColor';
 import { useNotificationStore } from '@/store/useNotificationStore';
@@ -17,7 +19,7 @@ import { useNotificationStore } from '@/store/useNotificationStore';
 interface NotifDropdownProps {
   visible: boolean;
   onClose: () => void;
-  onViewAll: () => void;
+  onViewAll: () => void; // Prop ini tetap dibiarkan agar tidak error di komponen induk
   animValue: Animated.Value;
   topOffset: number;
 }
@@ -29,22 +31,20 @@ export function NotifDropdown({
   animValue,
   topOffset,
 }: NotifDropdownProps) {
-  // 1. ZUSTAND STORE CONNECTION
+  const router = useRouter(); // ✅ Panggil routernya di sini
+
   const allNotifications = useNotificationStore((state) => state.notifications);
   const unreadCount = useNotificationStore((state) => state.getUnreadCount());
   
-  // Ambil maksimal 5 notifikasi terbaru untuk preview dropdown
   const previewNotifs = allNotifications.slice(0, 5);
 
-  // 2. THEME HOOKS
   const cardBg            = useThemeColor({}, 'card');
   const textColor         = useThemeColor({}, 'text');
   const textSecondary     = useThemeColor({}, 'textSecondary');
   const borderDefault     = useThemeColor({}, 'border');
-  
-  const primaryTint       = useThemeColor({}, 'tint');       // Forest Green (#1A4D33)
-  const accentColor       = useThemeColor({}, 'accent');       // Soft Red State
-  const subtleBgPrimary   = useThemeColor({}, 'subtleBgPrimary'); // Soft Mint Green Background
+  const primaryTint       = useThemeColor({}, 'tint');       
+  const accentColor       = useThemeColor({}, 'accent');       
+  const subtleBgPrimary   = useThemeColor({}, 'subtleBgPrimary'); 
 
   const colorMap = {
     accent:    useThemeColor({}, 'accent'),
@@ -54,7 +54,6 @@ export function NotifDropdown({
     warning:   useThemeColor({}, 'warning'),
   };
 
-  // Conditional return dipindahkan dengan aman di bawah deklarasi hook
   if (!visible) return null;
 
   return (
@@ -90,9 +89,8 @@ export function NotifDropdown({
             ],
           },
         ]}
-        pointerEvents="box-none"
+        pointerEvents="auto"
       >
-        {/* Header */}
         <View style={styles.panelHeader}>
           <View style={styles.panelTitleRow}>
             <Text style={[styles.panelTitle, { color: textColor }]}>Notifications</Text>
@@ -102,14 +100,13 @@ export function NotifDropdown({
               </View>
             )}
           </View>
-          <Pressable onPress={onClose} hitSlop={8}>
+          <Pressable onPress={onClose} hitSlop={12}>
             <Ionicons name="close" size={18} color={textSecondary} />
           </Pressable>
         </View>
 
         <View style={[styles.divider, { backgroundColor: borderDefault, opacity: 0.5 }]} />
 
-        {/* Scrollable Notification List */}
         <ScrollView showsVerticalScrollIndicator={false} style={styles.notifScroll}>
           {previewNotifs.length === 0 ? (
             <View style={styles.emptyWrap}>
@@ -130,7 +127,6 @@ export function NotifDropdown({
                   ]}
                   onPress={() => {
                     onClose();
-                    // Opsi tambahan: langsung arahkan ke route jika diperlukan
                   }}
                 >
                   <View style={[styles.notifIconWrap, { backgroundColor: currentBrandColor + '15' }]}>
@@ -156,14 +152,13 @@ export function NotifDropdown({
           )}
         </ScrollView>
 
-        {/* Footer */}
         <View style={[styles.panelFooter, { borderTopColor: borderDefault, backgroundColor: cardBg }]}>
           <Pressable 
             onPress={() => {
-              onClose();
-              onViewAll();
+              onClose(); // Tutup dropdown
+              router.push('/notifications'); // ✅ FIX: Langsung paksa pindah halaman dari dalam sini!
             }} 
-            hitSlop={12}
+            style={styles.footerPressable}
           >
             <Text style={[styles.footerLink, { color: primaryTint }]}>Lihat Semua Notifikasi</Text>
           </Pressable>
@@ -173,9 +168,6 @@ export function NotifDropdown({
   );
 }
 
-// ─────────────────────────────────────────────────────────────────────────────
-// STYLES - ALIGNED FOR SOFT PREMIUM MINIMALISM
-// ─────────────────────────────────────────────────────────────────────────────
 const styles = StyleSheet.create({
   modalBackdrop: {
     position: 'absolute',
@@ -267,10 +259,13 @@ const styles = StyleSheet.create({
     flexShrink: 0,
   },
   panelFooter: {
+    borderTopWidth: 1,
+  },
+  footerPressable: {
+    width: '100%',
     paddingHorizontal: 18,
     paddingVertical: 14,
     alignItems: 'center',
-    borderTopWidth: 1,
   },
   footerLink: { fontFamily: THEME.font.bold, fontSize: 13, letterSpacing: -0.1 },
 });
