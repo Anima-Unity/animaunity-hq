@@ -18,8 +18,11 @@ export default function PostDetailScreen() {
   const { id, postData } = useLocalSearchParams<{ id: string; postData: string }>();
   const parsedPost: ComplexThread | null = postData ? JSON.parse(postData as string) : null;
   
-  // ✅ Mengambil state dan fungsi refresh yang baru
-  const { fullPost, replies, isLoading, isSubmitting, sendReply, isRefreshing, handleRefresh } = usePostDetail(id as string);
+  // ✅ Panggil toggleCollapse
+  const { 
+    fullPost, replies, isLoading, isSubmitting, sendReply, 
+    isRefreshing, handleRefresh, toggleCollapse 
+  } = usePostDetail(id as string);
   
   const [inputText, setInputText] = useState('');
   const [replyingTo, setReplyingTo] = useState<{ id: string, name: string } | null>(null);
@@ -46,9 +49,7 @@ export default function PostDetailScreen() {
 
   const renderReply = ({ item }: { item: Reply }) => {
     const level = item.level || 0;
-    const dynamicIndent = {
-      paddingLeft: 24 + (level * 24), 
-    };
+    const dynamicIndent = { paddingLeft: 24 + (level * 24) };
     
     return (
       <View style={[styles.replyCard, { borderBottomColor: borderDefault + '40' }, dynamicIndent]}>
@@ -73,7 +74,10 @@ export default function PostDetailScreen() {
           </View>
         </View>
         
-        <Text style={[styles.replyBody, { color: textColor }]}>{item.body}</Text>
+        {/* ✅ Jika dicollapse, berikan efek transparan pada teks aslinya */}
+        <Text style={[styles.replyBody, { color: textColor, opacity: item.isCollapsed ? 0.6 : 1 }]}>
+          {item.body}
+        </Text>
         
         <View style={styles.replyFooter}>
           <Pressable 
@@ -84,6 +88,24 @@ export default function PostDetailScreen() {
             <Ionicons name="chatbubble-outline" size={14} color={textSecondary} />
             <Text style={[styles.actionText, { color: textSecondary }]}>Reply</Text>
           </Pressable>
+
+          {/* ✅ TOMBOL COLLAPSE / EXPAND (Hanya muncul jika punya balasan) */}
+          {(item.childCount ?? 0) > 0 && (
+            <Pressable 
+              style={[styles.actionBtn, { marginLeft: 8 }]} 
+              onPress={() => toggleCollapse(item.id)}
+              hitSlop={8}
+            >
+              <Ionicons 
+                name={item.isCollapsed ? "chevron-down-outline" : "chevron-up-outline"} 
+                size={14} 
+                color={item.isCollapsed ? primaryTint : textSecondary} 
+              />
+              <Text style={[styles.actionText, { color: item.isCollapsed ? primaryTint : textSecondary }]}>
+                {item.isCollapsed ? `Show ${item.childCount} replies` : 'Hide replies'}
+              </Text>
+            </Pressable>
+          )}
         </View>
 
       </View>
@@ -93,10 +115,7 @@ export default function PostDetailScreen() {
   return (
     <View style={[styles.container, { backgroundColor: appBackground, paddingTop: insets.top }]}>
       
-      <KeyboardAvoidingView 
-        style={{ flex: 1 }} 
-        behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
-      >
+      <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === 'ios' ? 'padding' : 'height'}>
         <View style={[styles.header, { borderBottomColor: borderDefault }]}>
           <Pressable onPress={() => router.back()} style={styles.backBtn} hitSlop={10}>
             <Ionicons name="arrow-back" size={24} color={textColor} />
@@ -112,8 +131,6 @@ export default function PostDetailScreen() {
           contentContainerStyle={styles.listContent}
           keyboardShouldPersistTaps="handled" 
           automaticallyAdjustKeyboardInsets={true}
-          
-          // ✅ Menggunakan state dan fungsi refresh
           refreshing={isRefreshing}
           onRefresh={handleRefresh}
           
@@ -157,11 +174,7 @@ export default function PostDetailScreen() {
           </View>
         )}
 
-        <View style={[styles.inputBar, { 
-          backgroundColor: appBackground, 
-          borderTopColor: borderDefault, 
-          paddingBottom: Platform.OS === 'ios' ? insets.bottom : Math.max(insets.bottom, 12),
-        }]}>
+        <View style={[styles.inputBar, { backgroundColor: appBackground, borderTopColor: borderDefault, paddingBottom: Platform.OS === 'ios' ? insets.bottom : Math.max(insets.bottom, 12) }]}>
           <TextInput
             style={[styles.textInput, { backgroundColor: borderDefault + '30', color: textColor }]}
             placeholder={replyingTo ? `Reply to ${replyingTo.name}...` : "Write a reply..."}

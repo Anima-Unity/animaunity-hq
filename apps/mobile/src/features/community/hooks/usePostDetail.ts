@@ -1,4 +1,4 @@
-import { useState, useCallback } from 'react';
+import { useState, useCallback, useMemo } from 'react';
 import { useFocusEffect } from 'expo-router';
 import { api } from '@/services/api/client';
 import { ComplexThread } from '../components/ThreadCard';
@@ -12,6 +12,8 @@ export interface Reply {
   parentId?: string;
   replyToUsername?: string;
   level?: number; 
+  childCount?: number;     
+  isCollapsed?: boolean;   
 }
 
 const formatTimeAgo = (dateString: string) => {
@@ -38,7 +40,15 @@ const getCategoryColor = (category: string) => {
   }
 };
 
-const buildThreadedReplies = (rawReplies: any[]): Reply[] => {
+const countDeepChildren = (node: any): number => {
+  let count = node.children.length;
+  node.children.forEach((child: any) => {
+    count += countDeepChildren(child);
+  });
+  return count;
+};
+
+const buildThreadedReplies = (rawReplies: any[], collapsedIds: Set<string>): Reply[] => {
   const replyMap = new Map();
 
   rawReplies.forEach(r => {
@@ -66,6 +76,7 @@ const buildThreadedReplies = (rawReplies: any[]): Reply[] => {
   const flattened: Reply[] = [];
   const flatten = (nodes: any[], currentLevel: number) => {
     nodes.forEach(node => {
+      const isCollapsed = collapsedIds.has(node.id);
       flattened.push({
         id: node.id,
         author: node.author,
@@ -74,9 +85,12 @@ const buildThreadedReplies = (rawReplies: any[]): Reply[] => {
         timeAgo: node.timeAgo,
         parentId: node.parentId,
         replyToUsername: node.replyToUsername,
-        level: Math.min(currentLevel, 2) 
+        level: Math.min(currentLevel, 2),
+        childCount: countDeepChildren(node), 
+        isCollapsed: isCollapsed             
       });
-      if (node.children.length > 0) {
+      
+      if (node.children.length > 0 && !isCollapsed) {
         flatten(node.children, currentLevel + 1);
       }
     });
@@ -88,14 +102,18 @@ const buildThreadedReplies = (rawReplies: any[]): Reply[] => {
 
 export function usePostDetail(postId: string) {
   const [fullPost, setFullPost] = useState<ComplexThread | null>(null);
-  const [replies, setReplies] = useState<Reply[]>([]);
+  const [rawReplies, setRawReplies] = useState<any[]>([]);
+  const [collapsedIds, setCollapsedIds] = useState<Set<string>>(new Set());
   const [isLoading, setIsLoading] = useState(true);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [isRefreshing, setIsRefreshing] = useState(false); 
 
+  const replies = useMemo(() => {
+    return buildThreadedReplies(rawReplies, collapsedIds);
+  }, [rawReplies, collapsedIds]);
+
   const fetchDetailAndReplies = useCallback(async (isSilent = false) => {
     if (!postId) return;
-    
     if (!isSilent) setIsLoading(true); 
     
     try {
@@ -123,8 +141,18 @@ export function usePostDetail(postId: string) {
         isBookmarkedByMe: p.isBookmarkedByMe,
       });
 
-      const threadedReplies = buildThreadedReplies(replyRes.data);
-      setReplies(threadedReplies);
+      setRawReplies(replyRes.data);
+
+      // ✅ AUTO-COLLAPSE: Sembunyikan balasan secara default pada load awal
+      if (!isSilent) {
+        const initialCollapsed = new Set<string>();
+        replyRes.data.forEach((r: any) => {
+          if (r.parentId) {
+            initialCollapsed.add(r.parentId);
+          }
+        });
+        setCollapsedIds(initialCollapsed);
+      }
 
     } catch (error) {
       console.error('Failed to fetch post detail or replies:', error);
@@ -141,7 +169,7 @@ export function usePostDetail(postId: string) {
 
   const handleRefresh = async () => {
     setIsRefreshing(true);
-    await fetchDetailAndReplies(true);
+    await fetchDetailAndReplies(false); // ✅ Reset auto-collapse saat refresh manual
     setIsRefreshing(false);
   };
 
@@ -150,6 +178,15 @@ export function usePostDetail(postId: string) {
     setIsSubmitting(true);
     try {
       await api.post(`/community/posts/${postId}/replies`, { body, parentId });
+      
+      if (parentId) {
+        setCollapsedIds(prev => {
+          const next = new Set(prev);
+          next.delete(parentId);
+          return next;
+        });
+      }
+
       await fetchDetailAndReplies(true); 
       return true;
     } catch (error) {
@@ -160,5 +197,17 @@ export function usePostDetail(postId: string) {
     }
   };
 
-  return { fullPost, replies, isLoading, isSubmitting, isRefreshing, handleRefresh, sendReply };
+  const toggleCollapse = useCallback((replyId: string) => {
+    setCollapsedIds(prev => {
+      const next = new Set(prev);
+      if (next.has(replyId)) next.delete(replyId); 
+      else next.add(replyId); 
+      return next;
+    });
+  }, []);
+
+  return { 
+    fullPost, replies, isLoading, isSubmitting, isRefreshing, 
+    handleRefresh, sendReply, toggleCollapse 
+  };
 }
