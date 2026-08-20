@@ -29,21 +29,20 @@ export function NotifDropdown({
 
   const allNotifications = useNotificationStore((state) => state.notifications);
   const unreadCount = useNotificationStore((state) => state.getUnreadCount());
-  const markAsRead = useNotificationStore((state) => state.markAsRead); // ✅ Import aksi read
+  const markAsRead = useNotificationStore((state) => state.markAsRead);
   
   const previewNotifs = allNotifications.slice(0, 5);
 
+  // ✅ FIX: LayoutAnimation sekarang hanya memantau perubahan jumlah list (update)
+  // Menghapus trigger 'visible' serta konfigurasi 'create' & 'delete' agar tidak 
+  // memblokir kemunculan awal Modal di Android.
   useEffect(() => {
-    if (visible) {
-      const customAnim = {
-        duration: 350,
-        create: { type: LayoutAnimation.Types.easeInEaseOut, property: LayoutAnimation.Properties.opacity },
-        update: { type: LayoutAnimation.Types.spring, springDamping: 0.8 },
-        delete: { type: LayoutAnimation.Types.easeInEaseOut, property: LayoutAnimation.Properties.opacity },
-      };
-      LayoutAnimation.configureNext(customAnim);
-    }
-  }, [allNotifications.length, visible]);
+    const customAnim = {
+      duration: 300,
+      update: { type: LayoutAnimation.Types.spring, springDamping: 0.8 },
+    };
+    LayoutAnimation.configureNext(customAnim);
+  }, [allNotifications.length]);
 
   const cardBg            = useThemeColor({}, 'card');
   const textColor         = useThemeColor({}, 'text');
@@ -129,7 +128,6 @@ export function NotifDropdown({
                   onPress={() => {
                     onClose(); 
                     if (notif.unread) markAsRead(notif.id);
-                    // ✅ PUSH KE HALAMAN DETAIL DENGAN HIGHLIGHT
                     if (notif.postId) {
                       router.push(`/community/${notif.postId}?highlight=true`);
                     }
