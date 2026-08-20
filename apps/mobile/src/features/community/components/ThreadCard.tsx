@@ -11,15 +11,16 @@ export interface ComplexThread {
   id: string;
   title: string;
   snippet?: string;
+  body?: string; // ✅ Menambahkan properti body untuk teks lengkap di halaman detail
   tag: string;
-  tagBg?: string; // Warna tag dari backend
+  tagBg?: string; 
   urgency?: 'normal' | 'urgent' | 'resolved';
   author: string;
-  avatarUrl?: string; // ✅ FIX: Diubah dari authorAvatar menjadi avatarUrl
+  avatarUrl?: string; 
   timeAgo: string;
   replies: number;
-  views?: string | number; // ✅ FIX: Mendukung format string seperti "4.2K"
-  upvotes?: number; // ✅ FIX: Disesuaikan menjadi optional
+  views?: string | number; 
+  upvotes?: number; 
   isPinned?: boolean;
   isUpvotedByMe?: boolean;
   isBookmarkedByMe?: boolean;
@@ -33,9 +34,10 @@ export interface ComplexThread {
 interface ThreadCardProps {
   data: ComplexThread;
   onPress?: () => void;
+  isDetail?: boolean; // ✅ Menambahkan prop isDetail
 }
 
-export function ThreadCard({ data, onPress }: ThreadCardProps) {
+export function ThreadCard({ data, onPress, isDetail = false }: ThreadCardProps) {
   const textColor = useThemeColor({}, 'text');
   const textSecondary = useThemeColor({}, 'textSecondary');
   const cardBg = useThemeColor({}, 'card');
@@ -70,7 +72,7 @@ export function ThreadCard({ data, onPress }: ThreadCardProps) {
 
   return (
     <View style={styles.threadWrap}>
-      <Pressable onPress={onPress} style={styles.pressableTarget}>
+      <Pressable onPress={onPress} style={styles.pressableTarget} disabled={!onPress}>
         <BentoCard 
           bg={cardBg} 
           borderColor={borderDefault}
@@ -83,7 +85,6 @@ export function ThreadCard({ data, onPress }: ThreadCardProps) {
             <View style={styles.authorRow}>
               <View style={[styles.avatarFrame, { borderColor: borderDefault }]}>
                 <Image 
-                  // ✅ FIX: Memanggil avatarUrl. Jika null/undefined, gunakan Unsplash fallback
                   source={{ uri: data.avatarUrl || 'https://images.unsplash.com/photo-1535713875002-d1d0cf377fde?w=100&q=80' }} 
                   style={styles.avatarImg} 
                 />
@@ -103,11 +104,15 @@ export function ThreadCard({ data, onPress }: ThreadCardProps) {
             </Pressable>
           </View>
 
-          <Text style={[styles.threadTitle, { color: textColor }]} numberOfLines={2}>{data.title}</Text>
+          <Text style={[styles.threadTitle, { color: textColor }]} numberOfLines={isDetail ? undefined : 2}>{data.title}</Text>
           
-          {data.snippet && (
-            <Text style={[styles.threadSnippet, { color: textSecondary }]} numberOfLines={2}>
-              {data.snippet}
+          {/* ✅ Teks snippet / body: Jika isDetail true, tampilkan isi penuh (body atau snippet). Jika false, batasi 2 baris */}
+          {(data.body || data.snippet) && (
+            <Text 
+              style={[styles.threadSnippet, { color: textSecondary }]} 
+              numberOfLines={isDetail ? undefined : 2}
+            >
+              {isDetail ? (data.body || data.snippet) : data.snippet}
             </Text>
           )}
 
@@ -118,7 +123,6 @@ export function ThreadCard({ data, onPress }: ThreadCardProps) {
           )}
 
           <View style={styles.badgeRow}>
-            {/* ✅ FIX: Menambahkan warna tag dari backend jika tersedia */}
             <View style={[styles.tagPill, { backgroundColor: data.tagBg || subtleBgPrimary }]}>
               <Text style={[styles.tagText, { color: data.tagBg ? '#FFF' : primaryTint }]}>#{data.tag}</Text>
             </View>
@@ -127,7 +131,7 @@ export function ThreadCard({ data, onPress }: ThreadCardProps) {
             </View>
           </View>
 
-          {data.latestReply && (
+          {data.latestReply && !isDetail && (
             <View style={[styles.replyPreviewBlock, { backgroundColor: paperBg }]}>
               <View style={styles.replyHeaderRow}>
                 <Ionicons name="arrow-turn-down-outline" size={12} color={textSecondary} style={styles.replyTurnIcon} />
@@ -151,7 +155,6 @@ export function ThreadCard({ data, onPress }: ThreadCardProps) {
                   size={16} 
                   color={liked ? successColor : textSecondary} 
                 />
-                {/* Menampilkan jumlah upvote dengan aman */}
                 <Text style={[styles.statText, { color: liked ? successColor : textSecondary }]}>
                   {liked && !data.isUpvotedByMe ? (data.upvotes || 0) + 1 : (data.upvotes || 0)}
                 </Text>
@@ -178,9 +181,6 @@ export function ThreadCard({ data, onPress }: ThreadCardProps) {
   );
 }
 
-// ─────────────────────────────────────────────────────────────────────────────
-// STYLES - ZERO CLIPPING MODERN LUXURY ARCHITECTURE
-// ─────────────────────────────────────────────────────────────────────────────
 const styles = StyleSheet.create({
   threadWrap: { width: '100%' },
   pressableTarget: { width: '100%' },

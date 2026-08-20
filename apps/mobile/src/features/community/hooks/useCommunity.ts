@@ -14,6 +14,7 @@ export interface Thread {
   timeAgo: string;
   title: string;
   snippet?: string;
+  body?: string;
   replies: number;
   views?: string;
   upvotes?: number;
@@ -49,7 +50,8 @@ const getCategoryColor = (category: string) => {
 export function useCommunity() {
   const [activeFilter, setActiveFilter] = useState<TopicFilter>('ALL');
   const [posts, setPosts] = useState<Thread[]>([]);
-  const [isLoading, setIsLoading] = useState(true); // Nilai awal true saat app dibuka
+  const [isLoading, setIsLoading] = useState(true);
+  const [refreshing, setRefreshing] = useState(false);
 
   const fetchPosts = useCallback(async (category: TopicFilter, isSilent = false) => {
     // Kalau bukan silent (misal: user klik pindah tab), nyalakan loading
@@ -74,6 +76,7 @@ export function useCommunity() {
         timeAgo: formatTimeAgo(p.createdAt),
         title: p.title,
         snippet: p.bodySnippet,
+        body: p.body,
         replies: p.replyCount,
         views: (p.viewCount > 1000 ? (p.viewCount/1000).toFixed(1) + 'K' : p.viewCount.toString()),
         upvotes: p.upvoteCount,
@@ -90,6 +93,13 @@ export function useCommunity() {
       setIsLoading(false);
     }
   }, []);
+  
+  const onRefresh = useCallback(async () => {
+    setRefreshing(true);
+
+    await fetchPosts(activeFilter, true); 
+    setRefreshing(false);
+  }, [activeFilter, fetchPosts]);
 
   useFocusEffect(
     useCallback(() => {
@@ -121,6 +131,8 @@ export function useCommunity() {
     isLoading,
     handleFilterPress,
     handleGuidelinesPress,
-    handleCreatePostPress
+    handleCreatePostPress,
+    refreshing,
+    onRefresh
   };
 }

@@ -1,5 +1,5 @@
 import React, { useRef } from 'react';
-import { View, Text, StyleSheet, ScrollView, Animated, Pressable, ActivityIndicator, Image } from 'react-native';
+import { View, Text, StyleSheet, ScrollView, Animated, Pressable, ActivityIndicator, Image, RefreshControl } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
 import * as Haptics from 'expo-haptics';
@@ -25,7 +25,9 @@ export default function CommunityScreen() {
     isLoading,
     handleFilterPress,
     handleGuidelinesPress,
-    handleCreatePostPress
+    handleCreatePostPress,
+    refreshing,
+    onRefresh
   } = useCommunity();
 
   const appBackground = useThemeColor({}, 'background');
@@ -85,7 +87,18 @@ export default function CommunityScreen() {
         </Animated.View>
       </View>
 
-      <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={styles.scrollContent}>
+      <ScrollView 
+        showsVerticalScrollIndicator={false}
+        contentContainerStyle={styles.scrollContent}
+        refreshControl={
+          <RefreshControl 
+            refreshing={refreshing} 
+            onRefresh={onRefresh} 
+            tintColor={primaryTint}
+            colors={[primaryTint]}
+          />
+        }
+      >
         
         {/* ======================================================= */}
         {/* NEW INLINE COMPOSE BOX (ALA TWITTER / SOCIAL MEDIA)     */}

@@ -80,9 +80,12 @@ export default function PostDetailScreen() {
           automaticallyAdjustKeyboardInsets={true}
           ListHeaderComponent={() => (
             <View style={styles.originalPostWrap}>
-              {parsedPost ? <ThreadCard data={{...parsedPost, 
-              replies: isLoading ? parsedPost.replies : replies.length 
-    }}  /> : null}
+              {parsedPost ? (
+                <ThreadCard 
+                  data={{ ...parsedPost, replies: isLoading ? parsedPost.replies : replies.length }} 
+                  isDetail={true} 
+                />
+              ) : null}
               <View style={styles.replyDivider}>
                 <Text style={[styles.replyCountLabel, { color: textSecondary }]}>
                   {replies.length} Replies
