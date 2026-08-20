@@ -43,4 +43,11 @@ data class Reply(
     @ManyToOne(fetch = FetchType.LAZY, optional = false)
     @JoinColumn(name = "user_id", nullable = false)
     var user: User? = null
+    
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "parent_id")
+    var parentReply: Reply? = null
+
+    @OneToMany(mappedBy = "parentReply", cascade = [CascadeType.ALL])
+    var childReplies: MutableList<Reply> = mutableListOf()
 }

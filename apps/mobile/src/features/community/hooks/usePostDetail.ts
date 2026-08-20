@@ -9,6 +9,9 @@ export interface Reply {
   avatarUrl?: string;
   body: string;
   timeAgo: string;
+  parentId?: string;
+  replyToUsername?: string;
+  level?: number; 
 }
 
 const formatTimeAgo = (dateString: string) => {
@@ -25,7 +28,6 @@ const formatTimeAgo = (dateString: string) => {
   return `${diffInDays}D AGO`;
 };
 
-// Helper untuk warna kategori senada dengan useCommunity.ts
 const getCategoryColor = (category: string) => {
   switch (category) {
     case 'ANNOUNCEMENT': return '#ff4757';
@@ -36,13 +38,64 @@ const getCategoryColor = (category: string) => {
   }
 };
 
+// Algoritma untuk menyusun balasan menjadi Tree lalu di-Flatten kembali
+const buildThreadedReplies = (rawReplies: any[]): Reply[] => {
+  const replyMap = new Map();
+
+  // 1. Inisialisasi data
+  rawReplies.forEach(r => {
+    replyMap.set(r.id, {
+      id: r.id,
+      author: r.author.name,
+      avatarUrl: r.author.avatarUrl || undefined,
+      body: r.body,
+      timeAgo: formatTimeAgo(r.createdAt),
+      parentId: r.parentId || undefined,
+      replyToUsername: r.replyToUsername || undefined,
+      children: [] 
+    });
+  });
+
+  // 2. Susun relasi Induk - Anak
+  const roots: any[] = [];
+  rawReplies.forEach(r => {
+    if (r.parentId && replyMap.has(r.parentId)) {
+      replyMap.get(r.parentId).children.push(replyMap.get(r.id));
+    } else {
+      roots.push(replyMap.get(r.id));
+    }
+  });
+
+  // 3. Flatten (Ratakan) urutannya berdasarkan Tree (DFS)
+  const flattened: Reply[] = [];
+  const flatten = (nodes: any[], currentLevel: number) => {
+    nodes.forEach(node => {
+      flattened.push({
+        id: node.id,
+        author: node.author,
+        avatarUrl: node.avatarUrl,
+        body: node.body,
+        timeAgo: node.timeAgo,
+        parentId: node.parentId,
+        replyToUsername: node.replyToUsername,
+        level: Math.min(currentLevel, 2) // Maksimal level 2 indentasi
+      });
+      if (node.children.length > 0) {
+        flatten(node.children, currentLevel + 1);
+      }
+    });
+  };
+
+  flatten(roots, 0);
+  return flattened;
+};
+
 export function usePostDetail(postId: string) {
   const [fullPost, setFullPost] = useState<ComplexThread | null>(null);
   const [replies, setReplies] = useState<Reply[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const [isSubmitting, setIsSubmitting] = useState(false);
 
-  // Fetch Data (Post & Replies in parallel)
   const fetchDetailAndReplies = useCallback(async () => {
     if (!postId) return;
     setIsLoading(true);
@@ -52,7 +105,6 @@ export function usePostDetail(postId: string) {
         api.get(`/community/posts/${postId}/replies`)
       ]);
 
-      // 1. Map Post Detail
       const p = postRes.data;
       setFullPost({
         id: p.id,
@@ -63,7 +115,7 @@ export function usePostDetail(postId: string) {
         timeAgo: formatTimeAgo(p.createdAt),
         title: p.title,
         snippet: p.bodySnippet,
-        body: p.body, // ✅ Full text payload from backend
+        body: p.body,
         replies: p.replyCount,
         views: p.viewCount,
         upvotes: p.upvoteCount,
@@ -72,15 +124,8 @@ export function usePostDetail(postId: string) {
         isBookmarkedByMe: p.isBookmarkedByMe,
       });
 
-      // 2. Map Replies
-      const formattedReplies: Reply[] = replyRes.data.map((r: any) => ({
-        id: r.id,
-        author: r.author.name,
-        avatarUrl: r.author.avatarUrl || undefined,
-        body: r.body,
-        timeAgo: formatTimeAgo(r.createdAt),
-      }));
-      setReplies(formattedReplies);
+      const threadedReplies = buildThreadedReplies(replyRes.data);
+      setReplies(threadedReplies);
 
     } catch (error) {
       console.error('Failed to fetch post detail or replies:', error);
@@ -95,13 +140,12 @@ export function usePostDetail(postId: string) {
     }, [fetchDetailAndReplies])
   );
 
-  // POST NEW REPLY
-  const sendReply = async (body: string) => {
+  const sendReply = async (body: string, parentId?: string) => {
     if (!body.trim() || !postId) return false;
     setIsSubmitting(true);
     try {
-      await api.post(`/community/posts/${postId}/replies`, { body });
-      await fetchDetailAndReplies(); // Refresh komentar dan statistik replyCount
+      await api.post(`/community/posts/${postId}/replies`, { body, parentId });
+      await fetchDetailAndReplies(); 
       return true;
     } catch (error) {
       console.error('Failed to send reply:', error);

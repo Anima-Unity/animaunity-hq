@@ -11,19 +11,16 @@ import * as Haptics from 'expo-haptics';
 import { THEME } from '@/constants/Theme';
 import { useThemeColor } from '@/hooks/useThemeColor';
 import { ThreadCard, ComplexThread } from '@/features/community/components/ThreadCard';
-import { usePostDetail } from '@/features/community/hooks/usePostDetail';
+import { usePostDetail, Reply } from '@/features/community/hooks/usePostDetail';
 
 export default function PostDetailScreen() {
   const router = useRouter();
   const { id, postData } = useLocalSearchParams<{ id: string; postData: string }>();
-  
-  // Data fallback dari navigasi (hanya berisi snippet)
   const parsedPost: ComplexThread | null = postData ? JSON.parse(postData as string) : null;
-  
-  // Ambil fullPost dari hook baru
   const { fullPost, replies, isLoading, isSubmitting, sendReply } = usePostDetail(id as string);
   
   const [inputText, setInputText] = useState('');
+  const [replyingTo, setReplyingTo] = useState<{ id: string, name: string } | null>(null);
 
   const insets = useSafeAreaInsets();
 
@@ -32,31 +29,64 @@ export default function PostDetailScreen() {
   const textSecondary = useThemeColor({}, 'textSecondary');
   const borderDefault = useThemeColor({}, 'border');
   const primaryTint = useThemeColor({}, 'tint');
+  const subtleBgPrimary = useThemeColor({}, 'subtleBgPrimary');
 
   const handleSend = async () => {
     if (!inputText.trim()) return;
     Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
-    const success = await sendReply(inputText);
+    
+    const success = await sendReply(inputText, replyingTo?.id);
     if (success) {
       setInputText('');
+      setReplyingTo(null);
     }
   };
 
-  const renderReply = ({ item }: { item: any }) => (
-    <View style={[styles.replyCard, { borderBottomColor: borderDefault + '40' }]}>
-      <View style={styles.replyHeader}>
-        <Image 
-          source={{ uri: item.avatarUrl || 'https://images.unsplash.com/photo-1535713875002-d1d0cf377fde?w=100&q=80' }} 
-          style={[styles.replyAvatar, { borderColor: borderDefault }]} 
-        />
-        <View>
-          <Text style={[styles.replyAuthor, { color: textColor }]}>{item.author}</Text>
-          <Text style={[styles.replyTime, { color: textSecondary }]}>{item.timeAgo}</Text>
+  const renderReply = ({ item }: { item: Reply }) => {
+    const level = item.level || 0;
+    const dynamicIndent = {
+      paddingLeft: 24 + (level * 24), 
+    };
+    
+    return (
+      <View style={[styles.replyCard, { borderBottomColor: borderDefault + '40' }, dynamicIndent]}>
+        
+        {item.replyToUsername && (
+          <View style={styles.replyBadgeRow}>
+            <Ionicons name="return-down-forward" size={14} color={textSecondary} />
+            <Text style={[styles.replyBadgeText, { color: textSecondary }]}>
+              Replying to <Text style={{ color: primaryTint }}>@{item.replyToUsername}</Text>
+            </Text>
+          </View>
+        )}
+
+        <View style={styles.replyHeader}>
+          <Image 
+            source={{ uri: item.avatarUrl || 'https://images.unsplash.com/photo-1535713875002-d1d0cf377fde?w=100&q=80' }} 
+            style={[styles.replyAvatar, { borderColor: borderDefault }]} 
+          />
+          <View>
+            <Text style={[styles.replyAuthor, { color: textColor }]}>{item.author}</Text>
+            <Text style={[styles.replyTime, { color: textSecondary }]}>{item.timeAgo}</Text>
+          </View>
         </View>
+        
+        <Text style={[styles.replyBody, { color: textColor }]}>{item.body}</Text>
+        
+        <View style={styles.replyFooter}>
+          <Pressable 
+            style={styles.actionBtn} 
+            onPress={() => setReplyingTo({ id: item.id, name: item.author })}
+            hitSlop={8}
+          >
+            <Ionicons name="chatbubble-outline" size={14} color={textSecondary} />
+            <Text style={[styles.actionText, { color: textSecondary }]}>Reply</Text>
+          </Pressable>
+        </View>
+
       </View>
-      <Text style={[styles.replyBody, { color: textColor }]}>{item.body}</Text>
-    </View>
-  );
+    );
+  };
 
   return (
     <View style={[styles.container, { backgroundColor: appBackground, paddingTop: insets.top }]}>
@@ -81,9 +111,7 @@ export default function PostDetailScreen() {
           keyboardShouldPersistTaps="handled" 
           automaticallyAdjustKeyboardInsets={true}
           ListHeaderComponent={() => {
-            // Optimistic UI: Prioritaskan fullPost (jika sudah di-fetch), jika belum pakai parsedPost
             const displayData = fullPost || parsedPost;
-            
             return (
               <View style={styles.originalPostWrap}>
                 {displayData ? (
@@ -111,6 +139,17 @@ export default function PostDetailScreen() {
           )}
         />
 
+        {replyingTo && (
+          <View style={[styles.replyingBanner, { backgroundColor: subtleBgPrimary, borderTopColor: borderDefault }]}>
+            <Text style={[styles.replyingBannerText, { color: primaryTint }]}>
+              Replying to @{replyingTo.name}
+            </Text>
+            <Pressable onPress={() => setReplyingTo(null)} hitSlop={10}>
+              <Ionicons name="close-circle" size={18} color={primaryTint} />
+            </Pressable>
+          </View>
+        )}
+
         <View style={[styles.inputBar, { 
           backgroundColor: appBackground, 
           borderTopColor: borderDefault, 
@@ -118,7 +157,7 @@ export default function PostDetailScreen() {
         }]}>
           <TextInput
             style={[styles.textInput, { backgroundColor: borderDefault + '30', color: textColor }]}
-            placeholder="Write a reply..."
+            placeholder={replyingTo ? `Reply to ${replyingTo.name}...` : "Write a reply..."}
             placeholderTextColor={textSecondary}
             value={inputText}
             onChangeText={setInputText}
@@ -152,13 +191,27 @@ const styles = StyleSheet.create({
   originalPostWrap: { padding: 16, paddingBottom: 8 },
   replyDivider: { marginTop: 16, paddingHorizontal: 8, paddingBottom: 8, borderBottomWidth: 1, borderBottomColor: 'transparent' },
   replyCountLabel: { fontFamily: THEME.font.bold, fontSize: 14 },
-  replyCard: { paddingVertical: 16, paddingHorizontal: 24, borderBottomWidth: 1 },
+  
+  replyCard: { paddingVertical: 16, paddingRight: 24, borderBottomWidth: 1 },
+  
+  replyBadgeRow: { flexDirection: 'row', alignItems: 'center', marginBottom: 6, gap: 4, marginLeft: 38 },
+  replyBadgeText: { fontFamily: THEME.font.bold, fontSize: 11 },
+  
   replyHeader: { flexDirection: 'row', alignItems: 'center', marginBottom: 8 },
   replyAvatar: { width: 28, height: 28, borderRadius: 14, borderWidth: 1, marginRight: 10 },
   replyAuthor: { fontFamily: THEME.font.bold, fontSize: 13 },
   replyTime: { fontFamily: THEME.font.regular, fontSize: 11, marginTop: 1 },
-  replyBody: { fontFamily: THEME.font.regular, fontSize: 14, lineHeight: 20 },
+  replyBody: { fontFamily: THEME.font.regular, fontSize: 14, lineHeight: 20, marginLeft: 38 },
+  
+  replyFooter: { flexDirection: 'row', alignItems: 'center', marginTop: 10, marginLeft: 38 },
+  actionBtn: { flexDirection: 'row', alignItems: 'center', gap: 4, paddingVertical: 4, paddingRight: 12 },
+  actionText: { fontFamily: THEME.font.bold, fontSize: 12 },
+
   emptyText: { textAlign: 'center', marginTop: 40, fontFamily: THEME.font.regular, fontSize: 14 },
+  
+  replyingBanner: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', paddingHorizontal: 16, paddingVertical: 10, borderTopWidth: 1 },
+  replyingBannerText: { fontFamily: THEME.font.bold, fontSize: 13 },
+
   inputBar: { flexDirection: 'row', alignItems: 'flex-end', paddingHorizontal: 16, paddingTop: 12, borderTopWidth: 1, gap: 12 },
   textInput: { flex: 1, minHeight: 40, maxHeight: 120, borderRadius: 20, paddingHorizontal: 16, paddingTop: 10, paddingBottom: 10, fontFamily: THEME.font.regular, fontSize: 14 },
   sendBtn: { width: 40, height: 40, borderRadius: 20, justifyContent: 'center', alignItems: 'center', marginBottom: 2 }

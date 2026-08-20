@@ -18,12 +18,17 @@ data class CreatePostRequest(
     
     @Schema(description = "Category tag for filtering", example = "RESCUE_LOGS")
     val category: String
+    
+    
 )
 
 @Schema(description = "Request payload to reply to a post")
 data class CreateReplyRequest(
     @Schema(description = "Reply content", example = "This is very helpful, thanks!")
-    val body: String
+    val body: String,
+    
+    @Schema(description = "ID of the parent reply if this is a nested reply", nullable = true)
+    val parentId: UUID? = null
 )
 
 // ==========================================
@@ -92,5 +97,11 @@ data class ReplyResponseDto(
     val id: UUID,
     val author: PostAuthorDto,
     val body: String,
-    val createdAt: LocalDateTime
+    val createdAt: LocalDateTime,
+    
+    @Schema(description = "ID of the parent reply", nullable = true)
+    val parentId: UUID? = null,
+    
+    @Schema(description = "Name of the user being replied to", nullable = true)
+    val replyToUsername: String? = null
 )

@@ -98,6 +98,9 @@ class CommunityService(
         return mapOf("isBookmarked" to !isAlreadyBookmarked)
     }
     
+    // ==========================================
+    // GET REPLIES FOR A POST (UPDATED)
+    // ==========================================
     @Transactional(readOnly = true)
     fun getRepliesForPost(postId: UUID): List<ReplyResponseDto> {
         postRepository.findByIdAndDeletedAtIsNull(postId)
@@ -113,11 +116,17 @@ class CommunityService(
                     avatarUrl = reply.user!!.avatarUrl
                 ),
                 body = reply.body,
-                createdAt = reply.createdAt
+                createdAt = reply.createdAt,
+                // ✅ Mapping parent information
+                parentId = reply.parentReply?.id,
+                replyToUsername = reply.parentReply?.user?.name
             )
         }
     }
 
+    // ==========================================
+    // CREATE REPLY (UPDATED)
+    // ==========================================
     @Transactional
     fun createReply(userId: UUID, postId: UUID, request: CreateReplyRequest): ReplyResponseDto {
         val post = postRepository.findByIdAndDeletedAtIsNull(postId)
@@ -130,11 +139,24 @@ class CommunityService(
         val userEntity = userRepository.findById(userId)
             .orElseThrow { IllegalArgumentException("User not found") }
 
+        // ✅ Cari parent reply jika parentId dikirimkan
+        var parent: Reply? = null
+        if (request.parentId != null) {
+            parent = replyRepository.findById(request.parentId)
+                .orElseThrow { IllegalArgumentException("Parent reply not found") }
+            
+            // Validasi: Pastikan komentar yang dibalas berada di Post yang sama!
+            if (parent.post?.id != postId) {
+                throw IllegalArgumentException("Parent reply does not belong to this post")
+            }
+        }
+
         val reply = Reply(
             body = request.body
         ).apply {
             this.post = post
             this.user = userEntity
+            this.parentReply = parent // ✅ Set parent jika ada
         }
 
         val savedReply = replyRepository.save(reply)
@@ -146,9 +168,12 @@ class CommunityService(
                 avatarUrl = userEntity.avatarUrl
             ),
             body = savedReply.body,
-            createdAt = savedReply.createdAt
+            createdAt = savedReply.createdAt,
+            parentId = savedReply.parentReply?.id,
+            replyToUsername = savedReply.parentReply?.user?.name
         )
     }
+
 
     // ==========================================
     // PERBAIKAN: Tambahkan isDetail parameter dan mapping body
