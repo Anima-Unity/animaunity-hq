@@ -1,17 +1,16 @@
 // features/community/components/ThreadCard.tsx
-import React, { useState, useEffect } from 'react';
-import { View, Text, StyleSheet, Image, Pressable } from 'react-native';
+import React, { useState, useEffect, useRef } from 'react';
+import { View, Text, StyleSheet, Image, Pressable, Animated } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { THEME } from '@/constants/Theme';
 import BentoCard from '@/components/ui/atoms/BentoCard';
 import { useThemeColor } from '@/hooks/useThemeColor';
 
-// 1. STRUKTUR DATA YANG DISESUAIKAN DENGAN BACKEND (useCommunity.ts)
 export interface ComplexThread {
   id: string;
   title: string;
   snippet?: string;
-  body?: string; // ✅ Menambahkan properti body untuk teks lengkap di halaman detail
+  body?: string; 
   tag: string;
   tagBg?: string; 
   urgency?: 'normal' | 'urgent' | 'resolved';
@@ -34,7 +33,7 @@ export interface ComplexThread {
 interface ThreadCardProps {
   data: ComplexThread;
   onPress?: () => void;
-  isDetail?: boolean; // ✅ Menambahkan prop isDetail
+  isDetail?: boolean;
 }
 
 export function ThreadCard({ data, onPress, isDetail = false }: ThreadCardProps) {
@@ -56,7 +55,21 @@ export function ThreadCard({ data, onPress, isDetail = false }: ThreadCardProps)
   const [liked, setLiked] = useState(data.isUpvotedByMe || false);
   const [bookmarked, setBookmarked] = useState(data.isBookmarkedByMe || false);
 
-  // Sync state lokal jika data backend berubah (misal pindah tab)
+  // ==========================================
+  // ANIMASI KARTU DITEKAN (MICRO-INTERACTION)
+  // ==========================================
+  const scaleValue = useRef(new Animated.Value(1)).current;
+
+  const animateScale = (toValue: number) => {
+    Animated.spring(scaleValue, {
+      toValue,
+      useNativeDriver: true,
+      tension: 140,
+      friction: 14,
+    }).start();
+  };
+
+  // Sync state lokal jika data backend berubah
   useEffect(() => {
     setLiked(data.isUpvotedByMe || false);
     setBookmarked(data.isBookmarkedByMe || false);
@@ -72,111 +85,124 @@ export function ThreadCard({ data, onPress, isDetail = false }: ThreadCardProps)
 
   return (
     <View style={styles.threadWrap}>
-      <Pressable onPress={onPress} style={styles.pressableTarget} disabled={!onPress}>
-        <BentoCard 
-          bg={cardBg} 
-          borderColor={borderDefault}
-          radius={THEME.border.radius} 
-          noShadow={false}
-          style={styles.cardBase}
+      {/* Bungkus dengan Animated.View agar merespons animasi scale */}
+      <Animated.View style={{ transform: [{ scale: scaleValue }] }}>
+        <Pressable 
+          onPress={onPress} 
+          onPressIn={() => {
+            // Animasi hanya jalan jika card bisa di-klik (bukan di halaman detail)
+            if (onPress) animateScale(0.97); 
+          }}
+          onPressOut={() => {
+            if (onPress) animateScale(1);
+          }}
+          style={styles.pressableTarget} 
+          disabled={!onPress}
         >
-          
-          <View style={styles.threadTop}>
-            <View style={styles.authorRow}>
-              <View style={[styles.avatarFrame, { borderColor: borderDefault }]}>
-                <Image 
-                  source={{ uri: data.avatarUrl || 'https://images.unsplash.com/photo-1535713875002-d1d0cf377fde?w=100&q=80' }} 
-                  style={styles.avatarImg} 
-                />
-              </View>
-              <View style={styles.authorMeta}>
-                <Text style={[styles.authorName, { color: textColor }]} numberOfLines={1}>{data.author}</Text>
-                <Text style={[styles.timestamp, { color: textSecondary }]}>{data.timeAgo}</Text>
-              </View>
-            </View>
-
-            <Pressable onPress={() => setBookmarked(!bookmarked)} hitSlop={8}>
-              <Ionicons 
-                name={bookmarked ? "bookmark" : "bookmark-outline"} 
-                size={18} 
-                color={bookmarked ? primaryTint : textSecondary} 
-              />
-            </Pressable>
-          </View>
-
-          <Text style={[styles.threadTitle, { color: textColor }]} numberOfLines={isDetail ? undefined : 2}>{data.title}</Text>
-          
-          {/* ✅ Teks snippet / body: Jika isDetail true, tampilkan isi penuh (body atau snippet). Jika false, batasi 2 baris */}
-          {(data.body || data.snippet) && (
-            <Text 
-              style={[styles.threadSnippet, { color: textSecondary }]} 
-              numberOfLines={isDetail ? undefined : 2}
-            >
-              {isDetail ? (data.body || data.snippet) : data.snippet}
-            </Text>
-          )}
-
-          {data.mediaUrl && (
-            <View style={[styles.mediaWrapper, { borderColor: borderDefault }]}>
-              <Image source={{ uri: data.mediaUrl }} style={styles.mediaImg} />
-            </View>
-          )}
-
-          <View style={styles.badgeRow}>
-            <View style={[styles.tagPill, { backgroundColor: data.tagBg || subtleBgPrimary }]}>
-              <Text style={[styles.tagText, { color: data.tagBg ? '#FFF' : primaryTint }]}>#{data.tag}</Text>
-            </View>
-            <View style={[styles.tagPill, { backgroundColor: urgency.bg }]}>
-              <Text style={[styles.tagText, { color: urgency.text }]}>{urgency.label}</Text>
-            </View>
-          </View>
-
-          {data.latestReply && !isDetail && (
-            <View style={[styles.replyPreviewBlock, { backgroundColor: paperBg }]}>
-              <View style={styles.replyHeaderRow}>
-                <Ionicons name="arrow-turn-down-outline" size={12} color={textSecondary} style={styles.replyTurnIcon} />
-                <Text style={[styles.replyUser, { color: textColor }]}>{data.latestReply.user}</Text>
-              </View>
-              <Text style={[styles.replyText, { color: textSecondary }]} numberOfLines={1}>
-                {data.latestReply.text}
-              </Text>
-            </View>
-          )}
-
-          <View style={[styles.threadStats, { borderTopColor: borderDefault + '40' }]}>
+          <BentoCard 
+            bg={cardBg} 
+            borderColor={borderDefault}
+            radius={THEME.border.radius} 
+            noShadow={false}
+            style={styles.cardBase}
+          >
             
-            <View style={styles.actionGroup}>
-              <Pressable 
-                style={[styles.interactiveStatItem, liked && { backgroundColor: subtleBgSuccess }]} 
-                onPress={() => setLiked(!liked)}
-              >
-                <Ionicons 
-                  name={liked ? "arrow-up-circle" : "arrow-up-circle-outline"} 
-                  size={16} 
-                  color={liked ? successColor : textSecondary} 
-                />
-                <Text style={[styles.statText, { color: liked ? successColor : textSecondary }]}>
-                  {liked && !data.isUpvotedByMe ? (data.upvotes || 0) + 1 : (data.upvotes || 0)}
-                </Text>
-              </Pressable>
-
-              <View style={styles.interactiveStatItem}>
-                <Ionicons name="chatbubbles-outline" size={15} color={textSecondary} />
-                <Text style={[styles.statText, { color: textSecondary }]}>{data.replies || 0}</Text>
+            <View style={styles.threadTop}>
+              <View style={styles.authorRow}>
+                <View style={[styles.avatarFrame, { borderColor: borderDefault }]}>
+                  <Image 
+                    source={{ uri: data.avatarUrl || 'https://images.unsplash.com/photo-1535713875002-d1d0cf377fde?w=100&q=80' }} 
+                    style={styles.avatarImg} 
+                  />
+                </View>
+                <View style={styles.authorMeta}>
+                  <Text style={[styles.authorName, { color: textColor }]} numberOfLines={1}>{data.author}</Text>
+                  <Text style={[styles.timestamp, { color: textSecondary }]}>{data.timeAgo}</Text>
+                </View>
               </View>
+
+              <Pressable onPress={() => setBookmarked(!bookmarked)} hitSlop={8}>
+                <Ionicons 
+                  name={bookmarked ? "bookmark" : "bookmark-outline"} 
+                  size={18} 
+                  color={bookmarked ? primaryTint : textSecondary} 
+                />
+              </Pressable>
             </View>
 
-            {data.views !== undefined && (
-              <View style={styles.viewMeta}>
-                <Ionicons name="eye-outline" size={13} color={textSecondary} style={{ opacity: 0.7 }} />
-                <Text style={[styles.viewText, { color: textSecondary }]}>{data.views} views</Text>
+            <Text style={[styles.threadTitle, { color: textColor }]} numberOfLines={isDetail ? undefined : 2}>{data.title}</Text>
+            
+            {(data.body || data.snippet) && (
+              <Text 
+                style={[styles.threadSnippet, { color: textSecondary }]} 
+                numberOfLines={isDetail ? undefined : 2}
+              >
+                {isDetail ? (data.body || data.snippet) : data.snippet}
+              </Text>
+            )}
+
+            {data.mediaUrl && (
+              <View style={[styles.mediaWrapper, { borderColor: borderDefault }]}>
+                <Image source={{ uri: data.mediaUrl }} style={styles.mediaImg} />
               </View>
             )}
 
-          </View>
+            <View style={styles.badgeRow}>
+              <View style={[styles.tagPill, { backgroundColor: data.tagBg || subtleBgPrimary }]}>
+                <Text style={[styles.tagText, { color: data.tagBg ? '#FFF' : primaryTint }]}>#{data.tag}</Text>
+              </View>
+              <View style={[styles.tagPill, { backgroundColor: urgency.bg }]}>
+                <Text style={[styles.tagText, { color: urgency.text }]}>{urgency.label}</Text>
+              </View>
+            </View>
 
-        </BentoCard>
-      </Pressable>
+            {data.latestReply && !isDetail && (
+              <View style={[styles.replyPreviewBlock, { backgroundColor: paperBg }]}>
+                <View style={styles.replyHeaderRow}>
+                  <Ionicons name="arrow-turn-down-outline" size={12} color={textSecondary} style={styles.replyTurnIcon} />
+                  <Text style={[styles.replyUser, { color: textColor }]}>{data.latestReply.user}</Text>
+                </View>
+                <Text style={[styles.replyText, { color: textSecondary }]} numberOfLines={1}>
+                  {data.latestReply.text}
+                </Text>
+              </View>
+            )}
+
+            <View style={[styles.threadStats, { borderTopColor: borderDefault + '40' }]}>
+              
+              <View style={styles.actionGroup}>
+                <Pressable 
+                  style={[styles.interactiveStatItem, liked && { backgroundColor: subtleBgSuccess }]} 
+                  onPress={() => setLiked(!liked)}
+                >
+                  <Ionicons 
+                    name={liked ? "arrow-up-circle" : "arrow-up-circle-outline"} 
+                    size={16} 
+                    color={liked ? successColor : textSecondary} 
+                  />
+                  <Text style={[styles.statText, { color: liked ? successColor : textSecondary }]}>
+                    {liked && !data.isUpvotedByMe ? (data.upvotes || 0) + 1 : (data.upvotes || 0)}
+                  </Text>
+                </Pressable>
+
+                <View style={styles.interactiveStatItem}>
+                  <Ionicons name="chatbubbles-outline" size={15} color={textSecondary} />
+                  <Text style={[styles.statText, { color: textSecondary }]}>{data.replies || 0}</Text>
+                </View>
+              </View>
+
+              {data.views !== undefined && (
+                <View style={styles.viewMeta}>
+                  <Ionicons name="eye-outline" size={13} color={textSecondary} style={{ opacity: 0.7 }} />
+                  <Text style={[styles.viewText, { color: textSecondary }]}>{data.views} views</Text>
+                </View>
+              )}
+
+            </View>
+
+          </BentoCard>
+        </Pressable>
+      </Animated.View>
     </View>
   );
 }
