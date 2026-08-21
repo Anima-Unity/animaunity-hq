@@ -38,15 +38,11 @@ class CommunityService(
         return postsPage.map { post -> mapToPostResponseDto(post, userId) }
     }
 
-    // ==========================================
-    // FUNGSI BARU: GET POST DETAIL (FULL BODY)
-    // ==========================================
     @Transactional(readOnly = true)
     fun getPostDetail(postId: UUID, userId: UUID?): PostResponseDto {
         val post = postRepository.findByIdAndDeletedAtIsNull(postId)
             ?: throw IllegalArgumentException("Post not found")
             
-        // Panggil mapper dengan isDetail = true agar body utuh dikirim
         return mapToPostResponseDto(post, userId, true) 
     }
 
@@ -106,9 +102,6 @@ class CommunityService(
         return mapOf("isBookmarked" to !isAlreadyBookmarked)
     }
     
-    // ==========================================
-    // GET REPLIES FOR A POST (UPDATED)
-    // ==========================================
     @Transactional(readOnly = true)
     fun getRepliesForPost(postId: UUID): List<ReplyResponseDto> {
         postRepository.findByIdAndDeletedAtIsNull(postId)
@@ -125,16 +118,12 @@ class CommunityService(
                 ),
                 body = reply.body,
                 createdAt = reply.createdAt,
-                // ✅ Mapping parent information
                 parentId = reply.parentReply?.id,
                 replyToUsername = reply.parentReply?.user?.name
             )
         }
     }
 
-    // ==========================================
-    // CREATE REPLY (UPDATED)
-    // ==========================================
     @Transactional
     fun createReply(userId: UUID, postId: UUID, request: CreateReplyRequest): ReplyResponseDto {
         val post = postRepository.findByIdAndDeletedAtIsNull(postId)
@@ -147,13 +136,11 @@ class CommunityService(
         val userEntity = userRepository.findById(userId)
             .orElseThrow { IllegalArgumentException("User not found") }
 
-        // ✅ Cari parent reply jika parentId dikirimkan
         var parent: Reply? = null
         if (request.parentId != null) {
             parent = replyRepository.findById(request.parentId)
                 .orElseThrow { IllegalArgumentException("Parent reply not found") }
             
-            // Validasi: Pastikan komentar yang dibalas berada di Post yang sama!
             if (parent.post?.id != postId) {
                 throw IllegalArgumentException("Parent reply does not belong to this post")
             }
@@ -164,13 +151,13 @@ class CommunityService(
         ).apply {
             this.post = post
             this.user = userEntity
-            this.parentReply = parent // ✅ Set parent jika ada
+            this.parentReply = parent
         }
 
         val savedReply = replyRepository.save(reply)
         
         // ==========================================
-        // ✅ LOGIKA TRIGGER NOTIFIKASI & WEBSOCKET
+        // LOGIKA TRIGGER NOTIFIKASI & WEBSOCKET
         // ==========================================
         if (request.parentId == null) {
             if (post.user!!.id != userEntity.id) {
@@ -178,23 +165,23 @@ class CommunityService(
                     recipient = post.user,
                     actor = userEntity,
                     post = post,
+                    reply = savedReply,
                     type = "POST_REPLY",
                     message = "${userEntity.name} commented on your post."
                 )
                 val savedNotif = notificationRepository.save(notification)
                 
-                // Broadcast ke WebSocket khusus untuk user penerima
                 val notifDto = NotificationResponseDto(
                     id = savedNotif.id!!,
                     actorName = savedNotif.actor!!.name,
                     actorAvatarUrl = savedNotif.actor!!.avatarUrl,
                     postId = savedNotif.post!!.id!!,
+                    replyId = savedNotif.reply?.id,
                     type = savedNotif.type,
                     message = savedNotif.message,
                     isRead = savedNotif.isRead,
                     createdAt = savedNotif.createdAt
                 )
-                // ✅ FIX: Ditambahkan 'as Any' untuk menghindari Overload resolution ambiguity
                 messagingTemplate.convertAndSend("/topic/notifications/${post.user!!.id}", notifDto as Any)
             }
         } else {
@@ -203,23 +190,23 @@ class CommunityService(
                     recipient = parent.user,
                     actor = userEntity,
                     post = post,
+                    reply = savedReply,
                     type = "COMMENT_REPLY",
                     message = "${userEntity.name} replied to your comment."
                 )
                 val savedNotif = notificationRepository.save(notification)
 
-                // Broadcast ke WebSocket khusus untuk user penerima
                 val notifDto = NotificationResponseDto(
                     id = savedNotif.id!!,
                     actorName = savedNotif.actor!!.name,
                     actorAvatarUrl = savedNotif.actor!!.avatarUrl,
                     postId = savedNotif.post!!.id!!,
+                    replyId = savedNotif.reply?.id,
                     type = savedNotif.type,
                     message = savedNotif.message,
                     isRead = savedNotif.isRead,
                     createdAt = savedNotif.createdAt
                 )
-                // ✅ FIX: Ditambahkan 'as Any' untuk menghindari Overload resolution ambiguity
                 messagingTemplate.convertAndSend("/topic/notifications/${parent.user!!.id}", notifDto as Any)
             }
         }
@@ -241,9 +228,6 @@ class CommunityService(
     }
 
 
-    // ==========================================
-    // PERBAIKAN: Tambahkan isDetail parameter dan mapping body
-    // ==========================================
     private fun mapToPostResponseDto(post: Post, currentUserId: UUID?, isDetail: Boolean = false): PostResponseDto {
         val replyCount = replyRepository.countByPostIdAndDeletedAtIsNull(post.id!!)
         
@@ -266,7 +250,7 @@ class CommunityService(
             ),
             title = post.title,
             bodySnippet = snippet,
-            body = if (isDetail) post.body else null, // ✅ Mapping body penuh jika mode detail
+            body = if (isDetail) post.body else null,
             category = post.category,
             viewCount = post.viewCount,
             upvoteCount = post.upvoteCount,

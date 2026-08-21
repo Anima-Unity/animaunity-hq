@@ -1,4 +1,3 @@
-// features/home/components/NotifDropdown.tsx
 import React, { useEffect } from 'react';
 import {
   View, Text, StyleSheet, ScrollView, Animated, Modal, Pressable, LayoutAnimation, Platform, UIManager,
@@ -33,9 +32,6 @@ export function NotifDropdown({
   
   const previewNotifs = allNotifications.slice(0, 5);
 
-  // ✅ FIX: LayoutAnimation sekarang hanya memantau perubahan jumlah list (update)
-  // Menghapus trigger 'visible' serta konfigurasi 'create' & 'delete' agar tidak 
-  // memblokir kemunculan awal Modal di Android.
   useEffect(() => {
     const customAnim = {
       duration: 300,
@@ -129,7 +125,10 @@ export function NotifDropdown({
                     onClose(); 
                     if (notif.unread) markAsRead(notif.id);
                     if (notif.postId) {
-                      router.push(`/community/${notif.postId}?highlight=true`);
+                      const query = notif.replyId
+                        ? `?highlightReplyId=${notif.replyId}`
+                        : `?highlight=true`;
+                      router.push(`/community/${notif.postId}${query}`);
                     }
                   }}
                 >

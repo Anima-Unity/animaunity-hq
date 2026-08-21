@@ -1,9 +1,8 @@
 package com.animaunity.animaunity.features.notification.model
 
-// ✅ INI DIA IMPORT YANG BENAR:
 import com.animaunity.animaunity.model.User
-
 import com.animaunity.animaunity.features.community.model.Post
+import com.animaunity.animaunity.features.community.model.Reply
 import jakarta.persistence.*
 import java.time.LocalDateTime
 import java.util.UUID
@@ -26,6 +25,10 @@ class Notification(
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "post_id", nullable = false)
     var post: Post? = null,
+
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "reply_id", nullable = true)
+    var reply: Reply? = null,
 
     @Column(nullable = false)
     var type: String = "", 

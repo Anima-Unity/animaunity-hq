@@ -143,7 +143,7 @@ export function usePostDetail(postId: string) {
 
       setRawReplies(replyRes.data);
 
-      // ✅ AUTO-COLLAPSE: Sembunyikan balasan secara default pada load awal
+      // AUTO-COLLAPSE: Sembunyikan balasan secara default pada load awal
       if (!isSilent) {
         const initialCollapsed = new Set<string>();
         replyRes.data.forEach((r: any) => {
@@ -169,7 +169,7 @@ export function usePostDetail(postId: string) {
 
   const handleRefresh = async () => {
     setIsRefreshing(true);
-    await fetchDetailAndReplies(false); // ✅ Reset auto-collapse saat refresh manual
+    await fetchDetailAndReplies(false);
     setIsRefreshing(false);
   };
 
@@ -206,8 +206,23 @@ export function usePostDetail(postId: string) {
     });
   }, []);
 
+  // Naik ke atas dari replyId sampai root, buka semua parent yang collapsed
+  const expandAncestorsOf = useCallback((replyId: string) => {
+    setCollapsedIds(prev => {
+      const next = new Set(prev);
+      let current = rawReplies.find(r => r.id === replyId);
+
+      while (current?.parentId) {
+        next.delete(current.parentId);
+        current = rawReplies.find(r => r.id === current.parentId);
+      }
+
+      return next;
+    });
+  }, [rawReplies]);
+
   return { 
-    fullPost, replies, isLoading, isSubmitting, isRefreshing, 
-    handleRefresh, sendReply, toggleCollapse 
+    fullPost, replies, rawReplies, isLoading, isSubmitting, isRefreshing, 
+    handleRefresh, sendReply, toggleCollapse, expandAncestorsOf,
   };
 }

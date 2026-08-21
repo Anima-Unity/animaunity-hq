@@ -19,6 +19,7 @@ class NotificationService(
                     actorName = notif.actor?.name ?: "Sistem",
                     actorAvatarUrl = notif.actor?.avatarUrl,
                     postId = notif.post?.id!!,
+                    replyId = notif.reply?.id,
                     type = notif.type,
                     message = notif.message,
                     isRead = notif.isRead,
@@ -44,12 +45,10 @@ class NotificationService(
         notificationRepository.saveAll(unread)
     }
 
-    // ✅ FITUR BARU: Menghapus notifikasi berdasarkan ID
     fun deleteNotification(notifId: UUID, userId: UUID) {
         val notif = notificationRepository.findById(notifId)
             .orElseThrow { NoSuchElementException("Notifikasi tidak ditemukan") }
             
-        // Validasi kepemilikan agar user tidak bisa menghapus notifikasi orang lain
         if (notif.recipient?.id != userId) {
             throw IllegalAccessException("Notifikasi ini bukan milik Anda")
         }

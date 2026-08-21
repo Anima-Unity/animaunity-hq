@@ -17,17 +17,23 @@ import { usePostDetail, Reply } from '@/features/community/hooks/usePostDetail';
 export default function PostDetailScreen() {
   const router = useRouter();
   
-  // ✅ Tangkap 'highlight' dari parameter URL
-  const { id, postData, highlight } = useLocalSearchParams<{ id: string; postData: string; highlight?: string }>();
+  const { id, postData, highlight, highlightReplyId } = useLocalSearchParams<{
+    id: string;
+    postData: string;
+    highlight?: string;
+    highlightReplyId?: string;
+  }>();
   const parsedPost: ComplexThread | null = postData ? JSON.parse(postData as string) : null;
   
   const { 
-    fullPost, replies, isLoading, isSubmitting, sendReply, 
-    isRefreshing, handleRefresh, toggleCollapse 
+    fullPost, replies, rawReplies, isLoading, isSubmitting, sendReply, 
+    isRefreshing, handleRefresh, toggleCollapse, expandAncestorsOf,
   } = usePostDetail(id as string);
   
   const [inputText, setInputText] = useState('');
   const [replyingTo, setReplyingTo] = useState<{ id: string, name: string } | null>(null);
+
+  const [highlightedReplyId, setHighlightedReplyId] = useState<string | null>(highlightReplyId ?? null);
 
   const insets = useSafeAreaInsets();
 
@@ -38,23 +44,50 @@ export default function PostDetailScreen() {
   const primaryTint = useThemeColor({}, 'tint');
   const subtleBgPrimary = useThemeColor({}, 'subtleBgPrimary');
 
-  // ✅ Setup Animasi Glow
+  const listRef = useRef<FlatList>(null);
+
   const glowAnim = useRef(new Animated.Value(0)).current;
 
   useEffect(() => {
-    if (highlight === 'true') {
+    if (highlight === 'true' && !highlightReplyId) {
       Animated.sequence([
         Animated.timing(glowAnim, { toValue: 1, duration: 600, useNativeDriver: false }),
         Animated.timing(glowAnim, { toValue: 0, duration: 1200, useNativeDriver: false }),
       ]).start();
     }
-  }, [highlight]);
+  }, [highlight, highlightReplyId]);
 
-  // Mengubah nilai 0-1 menjadi warna transparan ke warna solid dengan opacity (20)
   const glowBg = glowAnim.interpolate({
     inputRange: [0, 1],
     outputRange: ['rgba(0,0,0,0)', primaryTint + '20'] 
   });
+
+  useEffect(() => {
+    if (highlightReplyId && rawReplies.length > 0) {
+      const exists = rawReplies.some((r) => r.id === highlightReplyId);
+      if (exists) {
+        expandAncestorsOf(highlightReplyId);
+      }
+    }
+  }, [highlightReplyId, rawReplies]);
+
+  useEffect(() => {
+    if (highlightReplyId && replies.length > 0) {
+      const index = replies.findIndex((r) => r.id === highlightReplyId);
+      if (index !== -1) {
+        const scrollTimer = setTimeout(() => {
+          listRef.current?.scrollToIndex({ index, animated: true, viewPosition: 0.3 });
+        }, 300);
+
+        const clearTimer = setTimeout(() => setHighlightedReplyId(null), 2500);
+
+        return () => {
+          clearTimeout(scrollTimer);
+          clearTimeout(clearTimer);
+        };
+      }
+    }
+  }, [highlightReplyId, replies]);
 
   const handleSend = async () => {
     if (!inputText.trim()) return;
@@ -70,9 +103,15 @@ export default function PostDetailScreen() {
   const renderReply = ({ item }: { item: Reply }) => {
     const level = item.level || 0;
     const dynamicIndent = { paddingLeft: 24 + (level * 24) };
+    const isHighlighted = item.id === highlightedReplyId;
     
     return (
-      <View style={[styles.replyCard, { borderBottomColor: borderDefault + '40' }, dynamicIndent]}>
+      <View style={[
+        styles.replyCard,
+        { borderBottomColor: borderDefault + '40' },
+        dynamicIndent,
+        isHighlighted && { backgroundColor: subtleBgPrimary }
+      ]}>
         
         {item.replyToUsername && (
           <View style={styles.replyBadgeRow}>
@@ -143,6 +182,7 @@ export default function PostDetailScreen() {
         </View>
 
         <FlatList
+          ref={listRef}
           data={replies}
           keyExtractor={(item) => item.id}
           renderItem={renderReply}
@@ -151,11 +191,15 @@ export default function PostDetailScreen() {
           automaticallyAdjustKeyboardInsets={true}
           refreshing={isRefreshing}
           onRefresh={handleRefresh}
+          onScrollToIndexFailed={(info) => {
+            setTimeout(() => {
+              listRef.current?.scrollToIndex({ index: info.index, animated: true, viewPosition: 0.3 });
+            }, 100);
+          }}
           
           ListHeaderComponent={() => {
             const displayData = fullPost || parsedPost;
             return (
-              // ✅ Pembungkus Animasi
               <Animated.View style={{ backgroundColor: glowBg, borderRadius: 12 }}>
                 <View style={styles.originalPostWrap}>
                   {displayData ? (

@@ -1,4 +1,3 @@
-// apps/mobile/src/features/home/hooks/useNotification.ts
 import { useEffect, useRef, useState } from 'react';
 import { Animated } from 'react-native';
 import { Client } from '@stomp/stompjs';
@@ -7,11 +6,9 @@ import { api } from '@/services/api/client';
 import { useNotificationStore, NotifItem } from '@/store/useNotificationStore';
 import { useAuthStore } from '@/store/useAuthStore';
 
-// ✅ FIX: Penanganan aman Jackson JSON property mapping ('isRead' vs 'read')
 const mapDtoToUI = (dto: any): NotifItem => {
   const isPost = dto.type === 'POST_REPLY';
   
-  // Mengakomodasi serialisasi boolean Jackson dari Spring Boot
   const isReadStatus = dto.isRead ?? dto.read ?? false;
 
   return {
@@ -24,6 +21,7 @@ const mapDtoToUI = (dto: any): NotifItem => {
     rawDate: dto.createdAt,
     unread: !isReadStatus,
     postId: dto.postId,
+    replyId: dto.replyId,
   };
 };
 

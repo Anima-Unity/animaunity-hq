@@ -8,6 +8,7 @@ data class NotificationResponseDto(
     val actorName: String,
     val actorAvatarUrl: String?,
     val postId: UUID,
+    val replyId: UUID? = null,
     val type: String,
     val message: String,
     val isRead: Boolean,

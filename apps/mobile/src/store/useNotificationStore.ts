@@ -1,4 +1,3 @@
-// src/store/useNotificationStore.ts
 import { create } from 'zustand';
 import { Ionicons } from '@expo/vector-icons';
 import { api } from '@/services/api/client';
@@ -15,6 +14,7 @@ export interface NotifItem {
   rawDate: string; 
   unread: boolean;
   postId?: string;
+  replyId?: string;
 }
 
 interface NotificationState {
@@ -23,11 +23,10 @@ interface NotificationState {
   addNotification: (notif: NotifItem) => void;
   markAsRead: (id: string) => Promise<void>;
   markAllAsRead: () => Promise<void>;
-  deleteNotification: (id: string) => Promise<void>; // ✅ Tambahan baru
+  deleteNotification: (id: string) => Promise<void>;
   getUnreadCount: () => number;
 }
 
-// Helper untuk mengurutkan notifikasi
 const sortNotifications = (notifs: NotifItem[]) => {
   return [...notifs].sort((a, b) => {
     if (a.unread === b.unread) {
@@ -94,11 +93,9 @@ export const useNotificationStore = create<NotificationState>((set, get) => ({
     }
   },
 
-  // ✅ Fungsi baru untuk menghapus notifikasi
   deleteNotification: async (id: string) => {
     const previousNotifications = get().notifications;
 
-    // Optimistic Delete: Hapus dari UI secara instan
     set((state) => ({
       notifications: state.notifications.filter(n => n.id !== id)
     }));
@@ -108,7 +105,6 @@ export const useNotificationStore = create<NotificationState>((set, get) => ({
       await api.delete(`/notifications/${id}`);
     } catch (error: any) {
       console.error(`[NotificationStore] FAILED to delete (${id}):`, error.message);
-      // Rollback jika gagal dihapus di server
       set({ notifications: previousNotifications });
     }
   },
