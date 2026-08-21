@@ -44,5 +44,18 @@ class NotificationService(
         notificationRepository.saveAll(unread)
     }
 
+    // ✅ FITUR BARU: Menghapus notifikasi berdasarkan ID
+    fun deleteNotification(notifId: UUID, userId: UUID) {
+        val notif = notificationRepository.findById(notifId)
+            .orElseThrow { NoSuchElementException("Notifikasi tidak ditemukan") }
+            
+        // Validasi kepemilikan agar user tidak bisa menghapus notifikasi orang lain
+        if (notif.recipient?.id != userId) {
+            throw IllegalAccessException("Notifikasi ini bukan milik Anda")
+        }
+        
+        notificationRepository.delete(notif)
+    }
+
     fun getCurrentTimestamp(): String = LocalDateTime.now().toString()
 }

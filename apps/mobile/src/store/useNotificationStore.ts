@@ -1,3 +1,4 @@
+// src/store/useNotificationStore.ts
 import { create } from 'zustand';
 import { Ionicons } from '@expo/vector-icons';
 import { api } from '@/services/api/client';
@@ -22,19 +23,16 @@ interface NotificationState {
   addNotification: (notif: NotifItem) => void;
   markAsRead: (id: string) => Promise<void>;
   markAllAsRead: () => Promise<void>;
+  deleteNotification: (id: string) => Promise<void>; // ✅ Tambahan baru
   getUnreadCount: () => number;
 }
 
-// ✅ FIX: Helper untuk mengurutkan notifikasi
-// Prioritas 1: unread == true di atas
-// Prioritas 2: Tanggal terbaru di atas
+// Helper untuk mengurutkan notifikasi
 const sortNotifications = (notifs: NotifItem[]) => {
   return [...notifs].sort((a, b) => {
     if (a.unread === b.unread) {
-      // Jika status bacanya sama, urutkan berdasarkan waktu terbaru
       return new Date(b.rawDate).getTime() - new Date(a.rawDate).getTime();
     }
-    // Jika status berbeda, yang unread (true) ditaruh di atas (-1)
     return a.unread ? -1 : 1;
   });
 };
@@ -42,12 +40,10 @@ const sortNotifications = (notifs: NotifItem[]) => {
 export const useNotificationStore = create<NotificationState>((set, get) => ({
   notifications: [],
 
-  // Terapkan sorting saat pertama kali data di-set dari API
   setNotifications: (notifs) => set({ 
     notifications: sortNotifications(notifs) 
   }),
 
-  // Terapkan sorting saat ada notifikasi baru masuk dari WebSocket
   addNotification: (notif) => set((state) => {
     if (state.notifications.some(n => n.id === notif.id)) {
       return state;
@@ -61,7 +57,6 @@ export const useNotificationStore = create<NotificationState>((set, get) => ({
     const target = get().notifications.find(n => n.id === id);
     if (!target || !target.unread) return;
 
-    // Optimistic Update UI + Sorting ulang agar langsung turun ke bawah saat dibaca
     set((state) => ({
       notifications: sortNotifications(
         state.notifications.map(n => n.id === id ? { ...n, unread: false } : n)
@@ -70,11 +65,9 @@ export const useNotificationStore = create<NotificationState>((set, get) => ({
 
     try {
       console.log(`[NotificationStore] Sending PATCH /notifications/${id}/read`);
-      const response = await api.patch(`/notifications/${id}/read`);
-      console.log(`[NotificationStore] Success mark as read (${id}):`, response.data);
+      await api.patch(`/notifications/${id}/read`);
     } catch (error: any) {
       console.error(`[NotificationStore] FAILED mark as read (${id}):`, error.message);
-      // Rollback jika gagal
       set((state) => ({
         notifications: sortNotifications(
           state.notifications.map(n => n.id === id ? { ...n, unread: true } : n)
@@ -86,7 +79,6 @@ export const useNotificationStore = create<NotificationState>((set, get) => ({
   markAllAsRead: async () => {
     const previousNotifications = get().notifications;
 
-    // Optimistic Update UI + Sorting ulang
     set((state) => ({
       notifications: sortNotifications(
         state.notifications.map(n => ({ ...n, unread: false }))
@@ -95,10 +87,28 @@ export const useNotificationStore = create<NotificationState>((set, get) => ({
 
     try {
       console.log('[NotificationStore] Sending PATCH /notifications/read-all');
-      const response = await api.patch('/notifications/read-all');
-      console.log('[NotificationStore] Success mark all as read:', response.data);
+      await api.patch('/notifications/read-all');
     } catch (error: any) {
       console.error('[NotificationStore] FAILED mark all as read:', error.message);
+      set({ notifications: previousNotifications });
+    }
+  },
+
+  // ✅ Fungsi baru untuk menghapus notifikasi
+  deleteNotification: async (id: string) => {
+    const previousNotifications = get().notifications;
+
+    // Optimistic Delete: Hapus dari UI secara instan
+    set((state) => ({
+      notifications: state.notifications.filter(n => n.id !== id)
+    }));
+
+    try {
+      console.log(`[NotificationStore] Sending DELETE /notifications/${id}`);
+      await api.delete(`/notifications/${id}`);
+    } catch (error: any) {
+      console.error(`[NotificationStore] FAILED to delete (${id}):`, error.message);
+      // Rollback jika gagal dihapus di server
       set({ notifications: previousNotifications });
     }
   },

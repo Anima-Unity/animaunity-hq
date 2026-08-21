@@ -89,6 +89,42 @@ class NotificationController(
         ))
     }
 
+    // ✅ FITUR BARU: Endpoint untuk menghapus notifikasi
+    @Operation(summary = "Delete a notification")
+    @DeleteMapping("/{id}")
+    fun deleteNotification(authentication: Authentication, @PathVariable id: UUID): ResponseEntity<Any> {
+        val userId = UUID.fromString(authentication.principal.toString())
+
+        return try {
+            notificationService.deleteNotification(id, userId)
+            ResponseEntity.ok(mapOf(
+                "data" to mapOf("message" to "Notifikasi berhasil dihapus"),
+                "meta" to mapOf(
+                    "timestamp" to notificationService.getCurrentTimestamp(),
+                    "version" to "1.0"
+                )
+            ))
+        } catch (e: NoSuchElementException) {
+            ResponseEntity.status(HttpStatus.NOT_FOUND)
+                .body(createErrorResponse(
+                    "https://animaunity.com/errors/notification-not-found",
+                    "Notification Not Found",
+                    404,
+                    e.message ?: "Notifikasi tidak ditemukan",
+                    "/api/v1/notifications/$id"
+                ))
+        } catch (e: IllegalAccessException) {
+            ResponseEntity.status(HttpStatus.FORBIDDEN)
+                .body(createErrorResponse(
+                    "https://animaunity.com/errors/notification-forbidden",
+                    "Forbidden",
+                    403,
+                    e.message ?: "Bukan milik user ini",
+                    "/api/v1/notifications/$id"
+                ))
+        }
+    }
+
     private fun createErrorResponse(
         type: String,
         title: String,

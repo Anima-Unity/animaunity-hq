@@ -5,6 +5,8 @@ import { StatusBar } from 'expo-status-bar';
 import { useFonts } from 'expo-font';
 import { SpaceGrotesk_700Bold } from '@expo-google-fonts/space-grotesk';
 import { SpaceMono_400Regular, SpaceMono_700Bold } from '@expo-google-fonts/space-mono';
+// ✅ FIX: Import GestureHandlerRootView
+import { GestureHandlerRootView } from 'react-native-gesture-handler';
 
 import { useAuthStore } from '@/store/useAuthStore';
 import { GlobalAlertModal } from '@/components/ui/molecules/GlobalAlertModal'; // Import Global Alert Component
@@ -51,7 +53,8 @@ export default function RootLayout() {
   if (!appIsReady || (!fontsLoaded && !fontError)) return null;
 
   return (
-    <>
+    // ✅ FIX: Bungkus semua elemen root dengan GestureHandlerRootView (ditambah style={{ flex: 1 }})
+    <GestureHandlerRootView style={{ flex: 1 }}>
       <StatusBar style="dark" backgroundColor="#FFF8F0" translucent={false} />
       
       <Stack screenOptions={{ headerShown: false }}>
@@ -65,6 +68,6 @@ export default function RootLayout() {
 
       {/* GLOBAL SYSTEM INJECTION PROMPT */}
       <GlobalAlertModal />
-    </>
+    </GestureHandlerRootView>
   );
 }

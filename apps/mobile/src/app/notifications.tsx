@@ -1,3 +1,4 @@
+// apps/mobile/src/app/notifications.tsx
 import React, { useRef, useMemo } from 'react';
 import {
   View,
@@ -10,14 +11,12 @@ import {
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
 import { useRouter } from 'expo-router';
+import { Swipeable } from 'react-native-gesture-handler'; // ✅ Import Swipeable
 
 import { THEME } from '@/constants/Theme';
 import { useThemeColor } from '@/hooks/useThemeColor';
 import { useNotificationStore, NotifItem } from '@/store/useNotificationStore';
 
-// ─────────────────────────────────────────────
-// HELPER: GROUPING BERDASARKAN TANGGAL
-// ─────────────────────────────────────────────
 const groupNotifications = (notifs: NotifItem[]) => {
   const today = new Date();
   today.setHours(0, 0, 0, 0);
@@ -44,15 +43,15 @@ const groupNotifications = (notifs: NotifItem[]) => {
   return groups.filter(g => g.data.length > 0);
 };
 
-// ─────────────────────────────────────────────
-// NOTIF ITEM COMPONENT
-// ─────────────────────────────────────────────
+// ✅ Update komponen NotifCard
 function NotifCard({
   item,
   onPress,
+  onDelete, // Menerima prop onDelete
 }: {
   item: NotifItem;
   onPress: (id: string) => void;
+  onDelete: (id: string) => void;
 }) {
   const textColor = useThemeColor({}, 'text');
   const textSecondary = useThemeColor({}, 'textSecondary');
@@ -70,48 +69,63 @@ function NotifCard({
 
   const currentBrandColor = colorMap[item.themeKey];
 
-  return (
-    <Pressable
-      style={({ pressed }) => [
-        styles.notifItem,
-        { backgroundColor: item.unread ? subtleBgPrimary : cardBg, borderBottomColor: borderDefault },
-        pressed && { opacity: 0.75 }
-      ]}
-      onPress={() => onPress(item.id)}
-    >
-      <View style={[styles.notifIconWrap, { backgroundColor: currentBrandColor + '15' }]}>
-        <Ionicons name={item.icon} size={16} color={currentBrandColor} />
-      </View>
+  // Render tombol hapus (merah) di sebelah kanan
+  const renderRightActions = () => {
+    return (
+      <Pressable
+        style={styles.deleteAction}
+        onPress={() => onDelete(item.id)}
+      >
+        <Ionicons name="trash-outline" size={24} color="#FFFFFF" />
+      </Pressable>
+    );
+  };
 
-      <View style={styles.notifContent}>
-        <View style={styles.notifTopRow}>
-          <Text style={[styles.notifTitle, { color: textColor }]} numberOfLines={1}>
-            {item.title}
-          </Text>
-          {item.unread && <View style={[styles.unreadDot, { backgroundColor: colorMap.accent }]} />}
+  return (
+    <Swipeable 
+      renderRightActions={renderRightActions}
+      enabled={!item.unread} // Fitur swipe hanya bisa dilakukan jika notifikasi sudah dibaca
+      friction={2}
+      rightThreshold={40}
+    >
+      <Pressable
+        style={({ pressed }) => [
+          styles.notifItem,
+          { backgroundColor: item.unread ? subtleBgPrimary : cardBg, borderBottomColor: borderDefault },
+          pressed && { opacity: 0.75 }
+        ]}
+        onPress={() => onPress(item.id)}
+      >
+        <View style={[styles.notifIconWrap, { backgroundColor: currentBrandColor + '15' }]}>
+          <Ionicons name={item.icon} size={16} color={currentBrandColor} />
         </View>
-        <Text style={[styles.notifBody, { color: textSecondary }]}>{item.body}</Text>
-        <Text style={[styles.notifTime, { color: textSecondary }]}>{item.time}</Text>
-      </View>
-    </Pressable>
+
+        <View style={styles.notifContent}>
+          <View style={styles.notifTopRow}>
+            <Text style={[styles.notifTitle, { color: textColor }]} numberOfLines={1}>
+              {item.title}
+            </Text>
+            {item.unread && <View style={[styles.unreadDot, { backgroundColor: colorMap.accent }]} />}
+          </View>
+          <Text style={[styles.notifBody, { color: textSecondary }]}>{item.body}</Text>
+          <Text style={[styles.notifTime, { color: textSecondary }]}>{item.time}</Text>
+        </View>
+      </Pressable>
+    </Swipeable>
   );
 }
 
-// ─────────────────────────────────────────────
-// MAIN SCREEN INTERFACE
-// ─────────────────────────────────────────────
 export default function NotificationsScreen() {
   const router = useRouter();
 
-  // Zustand Store Connection
   const notifications = useNotificationStore((state) => state.notifications);
   const markAsReadStore = useNotificationStore((state) => state.markAsRead);
   const markAllAsReadStore = useNotificationStore((state) => state.markAllAsRead);
+  const deleteNotification = useNotificationStore((state) => state.deleteNotification); // ✅ Ambil fungsi delete dari store
   const totalUnread = useNotificationStore((state) => state.getUnreadCount());
 
   const groupedData = useMemo(() => groupNotifications(notifications), [notifications]);
 
-  // Dynamic system style hooks
   const appBackground = useThemeColor({}, 'background');
   const textColor = useThemeColor({}, 'text');
   const textSecondary = useThemeColor({}, 'textSecondary');
@@ -144,7 +158,6 @@ export default function NotificationsScreen() {
 
   return (
     <SafeAreaView style={[styles.container, { backgroundColor: appBackground }]}>
-      {/* HEADER SECTION */}
       <View style={[styles.header, { borderBottomColor: borderDefault }]}>
         <Animated.View style={{ transform: [{ scale: backScale }] }}>
           <Pressable
@@ -182,7 +195,6 @@ export default function NotificationsScreen() {
         </Animated.View>
       </View>
 
-      {/* LIST CONTENT */}
       <ScrollView
         showsVerticalScrollIndicator={false}
         contentContainerStyle={styles.scrollContent}
@@ -202,6 +214,7 @@ export default function NotificationsScreen() {
                   key={item.id}
                   item={item}
                   onPress={handleMarkAsRead}
+                  onDelete={deleteNotification} // ✅ Teruskan prop onDelete
                 />
               ))}
             </View>
@@ -235,9 +248,6 @@ export default function NotificationsScreen() {
   );
 }
 
-// ─────────────────────────────────────────────
-// STYLES 
-// ─────────────────────────────────────────────
 const styles = StyleSheet.create({
   container: { flex: 1 },
   header: {
@@ -307,4 +317,13 @@ const styles = StyleSheet.create({
   notifTime: { fontFamily: THEME.font.regular, fontSize: 11, opacity: 0.7 },
   allReadWrap: { alignItems: 'center', paddingTop: 24, gap: 6 },
   allReadText: { fontFamily: THEME.font.bold, fontSize: 13, letterSpacing: -0.1 },
+  // ✅ Styling untuk tombol delete
+  deleteAction: {
+    backgroundColor: '#FF3B30',
+    width: 80,
+    justifyContent: 'center',
+    alignItems: 'center',
+    borderBottomWidth: 1,
+    borderBottomColor: 'transparent', // Agar menyatu dengan card
+  },
 });
