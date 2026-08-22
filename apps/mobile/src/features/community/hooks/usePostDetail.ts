@@ -1,27 +1,33 @@
 // apps/mobile/src/features/community/hooks/usePostDetail.ts
 import { useState, useCallback, useMemo, useRef } from 'react';
-import { useFocusEffect } from 'expo-router';
+import { useFocusEffect, router } from 'expo-router';
 import { api } from '@/services/api/client';
 import { ComplexThread } from '../components/ThreadCard';
+import { useAlertStore } from '@/store/useAlertStore';
 
 export interface Reply {
   id: string;
   author: string;
+  authorId: string;
   avatarUrl?: string;
   body: string;
   timeAgo: string;
   parentId?: string;
   replyToUsername?: string;
-  level?: number; 
-  childCount?: number;     
-  isCollapsed?: boolean;   
+  level?: number;
+  childCount?: number;
+  isCollapsed?: boolean;
+}
+
+export interface ExtendedComplexThread extends ComplexThread {
+  authorId?: string;
 }
 
 const formatTimeAgo = (dateString: string) => {
   const date = new Date(dateString);
   const now = new Date();
   const diffInSeconds = Math.floor((now.getTime() - date.getTime()) / 1000);
-  
+
   if (diffInSeconds < 60) return `${diffInSeconds}S AGO`;
   const diffInMinutes = Math.floor(diffInSeconds / 60);
   if (diffInMinutes < 60) return `${diffInMinutes}M AGO`;
@@ -56,12 +62,13 @@ const buildThreadedReplies = (rawReplies: any[], collapsedIds: Set<string>): Rep
     replyMap.set(r.id, {
       id: r.id,
       author: r.author.name,
+      authorId: r.author.id,
       avatarUrl: r.author.avatarUrl || undefined,
       body: r.body,
       timeAgo: formatTimeAgo(r.createdAt),
       parentId: r.parentId || undefined,
       replyToUsername: r.replyToUsername || undefined,
-      children: [] 
+      children: []
     });
   });
 
@@ -81,16 +88,17 @@ const buildThreadedReplies = (rawReplies: any[], collapsedIds: Set<string>): Rep
       flattened.push({
         id: node.id,
         author: node.author,
+        authorId: node.authorId,
         avatarUrl: node.avatarUrl,
         body: node.body,
         timeAgo: node.timeAgo,
         parentId: node.parentId,
         replyToUsername: node.replyToUsername,
         level: Math.min(currentLevel, 2),
-        childCount: countDeepChildren(node), 
-        isCollapsed: isCollapsed             
+        childCount: countDeepChildren(node),
+        isCollapsed: isCollapsed
       });
-      
+
       if (node.children.length > 0 && !isCollapsed) {
         flatten(node.children, currentLevel + 1);
       }
@@ -102,16 +110,18 @@ const buildThreadedReplies = (rawReplies: any[], collapsedIds: Set<string>): Rep
 };
 
 export function usePostDetail(postId: string) {
-  const [fullPost, setFullPost] = useState<ComplexThread | null>(null);
+  const [fullPost, setFullPost] = useState<ExtendedComplexThread | null>(null);
   const [rawReplies, setRawReplies] = useState<any[]>([]);
   const [collapsedIds, setCollapsedIds] = useState<Set<string>>(new Set());
   const [isLoading, setIsLoading] = useState(true);
   const [isSubmitting, setIsSubmitting] = useState(false);
-  const [isRefreshing, setIsRefreshing] = useState(false); 
+  const [isRefreshing, setIsRefreshing] = useState(false);
 
   const hasCountedView = useRef(false);
   const [isUpvoting, setIsUpvoting] = useState(false);
   const [isBookmarking, setIsBookmarking] = useState(false);
+
+  const { showAlert, hideAlert } = useAlertStore();
 
   const replies = useMemo(() => {
     return buildThreadedReplies(rawReplies, collapsedIds);
@@ -119,8 +129,8 @@ export function usePostDetail(postId: string) {
 
   const fetchDetailAndReplies = useCallback(async (isSilent = false) => {
     if (!postId) return;
-    if (!isSilent) setIsLoading(true); 
-    
+    if (!isSilent) setIsLoading(true);
+
     try {
       const shouldCountView = !hasCountedView.current;
 
@@ -139,6 +149,7 @@ export function usePostDetail(postId: string) {
         tag: p.category,
         tagBg: getCategoryColor(p.category),
         author: p.author.name,
+        authorId: p.author.id,
         avatarUrl: p.author.avatarUrl || undefined,
         timeAgo: formatTimeAgo(p.createdAt),
         title: p.title,
@@ -148,8 +159,6 @@ export function usePostDetail(postId: string) {
         views: p.viewCount,
         upvotes: Number(p.upvoteCount) || 0,
         isPinned: p.isPinned,
-        
-        // ✅ DEFENSIVE MAPPING: Kita tangkap semua kemungkinan nama key dari JSON Backend
         isUpvotedByMe: p.isUpvotedByMe === true || p.upvotedByMe === true || p.isUpvoted === true,
         isBookmarkedByMe: p.isBookmarkedByMe === true || p.bookmarkedByMe === true || p.isBookmarked === true,
       });
@@ -166,12 +175,30 @@ export function usePostDetail(postId: string) {
         setCollapsedIds(initialCollapsed);
       }
 
-    } catch (error) {
-      console.error('Failed to fetch post detail or replies:', error);
+    } catch (error: any) {
+      const status = error.response?.status;
+      
+      if (status === 404 || status === 422) {
+        console.warn('Post tidak ditemukan (mungkin sudah dihapus). Status:', status); 
+        showAlert({
+          type: 'ERROR',
+          title: 'Postingan Tidak Ditemukan',
+          message: 'Postingan ini mungkin sudah dihapus oleh penulisnya.',
+          onCloseAction: () => router.back(), // ✅ Trigger otomatis mundur apa pun tombol yang ditekan (X atau Kembali)
+          buttons: [
+            {
+              text: 'Kembali',
+              onPress: () => hideAlert() // hideAlert otomatis menjalankan onCloseAction
+            }
+          ]
+        });
+      } else {
+        console.error('Failed to fetch post detail or replies:', error);
+      }
     } finally {
       if (!isSilent) setIsLoading(false);
     }
-  }, [postId]);
+  }, [postId, showAlert, hideAlert]);
 
   useFocusEffect(
     useCallback(() => {
@@ -190,7 +217,7 @@ export function usePostDetail(postId: string) {
     setIsSubmitting(true);
     try {
       await api.post(`/community/posts/${postId}/replies`, { body, parentId });
-      
+
       if (parentId) {
         setCollapsedIds(prev => {
           const next = new Set(prev);
@@ -198,21 +225,114 @@ export function usePostDetail(postId: string) {
           return next;
         });
       }
-      await fetchDetailAndReplies(true); 
+      await fetchDetailAndReplies(true);
       return true;
-    } catch (error) {
-      console.error('Failed to send reply:', error);
+    } catch (error: any) {
+      const status = error.response?.status;
+      
+      // ✅ Handle error 404/422 saat membalas (mencegah logbox merah)
+      if (status === 404 || status === 422) {
+        console.warn('Gagal membalas, post sudah dihapus:', status);
+        showAlert({
+          type: 'ERROR',
+          title: 'Gagal Mengirim',
+          message: 'Postingan ini mungkin sudah dihapus.',
+          onCloseAction: () => router.back(),
+          buttons: [{ text: 'Kembali', onPress: () => hideAlert() }]
+        });
+      } else {
+        console.error('Failed to send reply:', error);
+      }
+      
       return false;
     } finally {
       setIsSubmitting(false);
     }
   };
 
+  const deletePost = useCallback(() => {
+    showAlert({
+      type: 'SYSTEM',
+      title: 'Hapus Postingan',
+      message: 'Yakin mau hapus postingan ini? Postingan yang udah dihapus nggak bisa dikembalikan.',
+      buttons: [
+        { text: 'Batal', style: 'cancel', onPress: () => hideAlert() },
+        {
+          text: 'Hapus',
+          style: 'destructive',
+          onPress: async () => {
+            hideAlert();
+            try {
+              setIsSubmitting(true);
+              await api.delete(`/community/posts/${postId}`);
+              router.back(); 
+            } catch (error: any) {
+              const status = error.response?.status;
+              if (status === 404 || status === 422) {
+                console.warn("Post sudah dihapus sebelumnya:", status);
+                router.back();
+              } else {
+                console.error("Gagal menghapus post:", error);
+                showAlert({
+                  type: 'ERROR',
+                  title: 'Gagal',
+                  message: 'Terjadi kesalahan saat menghapus postingan.',
+                  buttons: [{ text: 'Tutup', onPress: () => hideAlert() }]
+                });
+              }
+            } finally {
+              setIsSubmitting(false);
+            }
+          }
+        }
+      ]
+    });
+  }, [postId, showAlert, hideAlert]);
+
+  const deleteReply = useCallback((replyId: string) => {
+    showAlert({
+      type: 'SYSTEM',
+      title: 'Hapus Komentar',
+      message: 'Yakin mau hapus komentar ini?',
+      buttons: [
+        { text: 'Batal', style: 'cancel', onPress: () => hideAlert() },
+        {
+          text: 'Hapus',
+          style: 'destructive',
+          onPress: async () => {
+            hideAlert();
+            try {
+              setIsSubmitting(true);
+              await api.delete(`/community/replies/${replyId}`);
+              await fetchDetailAndReplies(true); 
+            } catch (error: any) {
+              const status = error.response?.status;
+              if (status === 404 || status === 422) {
+                console.warn("Komentar sudah dihapus sebelumnya:", status);
+                await fetchDetailAndReplies(true);
+              } else {
+                console.error("Gagal menghapus komentar:", error);
+                showAlert({
+                  type: 'ERROR',
+                  title: 'Gagal',
+                  message: 'Terjadi kesalahan saat menghapus komentar.',
+                  buttons: [{ text: 'Tutup', onPress: () => hideAlert() }]
+                });
+              }
+            } finally {
+              setIsSubmitting(false);
+            }
+          }
+        }
+      ]
+    });
+  }, [fetchDetailAndReplies, showAlert, hideAlert]);
+
   const toggleCollapse = useCallback((replyId: string) => {
     setCollapsedIds(prev => {
       const next = new Set(prev);
-      if (next.has(replyId)) next.delete(replyId); 
-      else next.add(replyId); 
+      if (next.has(replyId)) next.delete(replyId);
+      else next.add(replyId);
       return next;
     });
   }, []);
@@ -232,16 +352,9 @@ export function usePostDetail(postId: string) {
   const toggleUpvote = useCallback(async () => {
     if (isUpvoting || !fullPost) return;
     setIsUpvoting(true);
-
     try {
       const { data } = await api.post(`/community/posts/${postId}/upvote`);
-      
-      // ✅ LayoutAnimation DIHAPUS agar tidak muncul layar hitam di Android
-      setFullPost(prev => prev ? {
-        ...prev,
-        isUpvotedByMe: data.isUpvoted,
-        upvotes: data.upvoteCount,
-      } : prev);
+      setFullPost(prev => prev ? { ...prev, isUpvotedByMe: data.isUpvoted, upvotes: data.upvoteCount } : prev);
     } catch (error) {
       console.error('Failed to toggle upvote:', error);
     } finally {
@@ -252,14 +365,9 @@ export function usePostDetail(postId: string) {
   const toggleBookmark = useCallback(async () => {
     if (isBookmarking || !fullPost) return;
     setIsBookmarking(true);
-
     try {
       const { data } = await api.post(`/community/posts/${postId}/bookmark`);
-
-      setFullPost(prev => prev ? {
-        ...prev,
-        isBookmarkedByMe: data.isBookmarked,
-      } : prev);
+      setFullPost(prev => prev ? { ...prev, isBookmarkedByMe: data.isBookmarked } : prev);
     } catch (error) {
       console.error('Failed to toggle bookmark:', error);
     } finally {
@@ -267,9 +375,9 @@ export function usePostDetail(postId: string) {
     }
   }, [postId, isBookmarking, fullPost]);
 
-  return { 
-    fullPost, replies, rawReplies, isLoading, isSubmitting, isRefreshing, 
+  return {
+    fullPost, replies, rawReplies, isLoading, isSubmitting, isRefreshing,
     handleRefresh, sendReply, toggleCollapse, expandAncestorsOf, toggleUpvote,
-    toggleBookmark,
+    toggleBookmark, deletePost, deleteReply
   };
 }

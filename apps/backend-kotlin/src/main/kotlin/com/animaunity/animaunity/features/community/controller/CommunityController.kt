@@ -32,12 +32,12 @@ class CommunityController(
         if (auth == null || !auth.isAuthenticated || auth.principal == "anonymousUser") {
             throw IllegalStateException("Unauthorized")
         }
-        
+
         return UUID.fromString(auth.name)
     }
 
     @Operation(
-        summary = "Get community posts", 
+        summary = "Get community posts",
         description = "Retrieve a paginated list of active posts, optionally filtered by category. Pinned posts always appear first."
     )
     @ApiResponses(
@@ -54,7 +54,7 @@ class CommunityController(
         val currentUserId = try {
             resolveUserId()
         } catch (e: Exception) {
-            null 
+            null
         }
 
         val pageable = PageRequest.of(page, size)
@@ -110,7 +110,7 @@ class CommunityController(
         val result = communityService.toggleBookmark(userId, postId)
         return ResponseEntity.ok(result)
     }
-    
+
     @Operation(summary = "Get replies for a post", description = "Retrieve all active comments/replies for a specific post in chronological order.")
     @ApiResponses(
         value = [
@@ -145,9 +145,9 @@ class CommunityController(
         val reply = communityService.createReply(userId, postId, request)
         return ResponseEntity.ok(reply)
     }
-    
+
     @Operation(
-        summary = "Get community post detail", 
+        summary = "Get community post detail",
         description = "Retrieve a specific post along with its full body content. By default increments view count (excluding the author); pass countView=false to fetch without incrementing (e.g. background refresh)."
     )
     @ApiResponses(
@@ -164,11 +164,52 @@ class CommunityController(
         val currentUserId = try {
             resolveUserId()
         } catch (e: Exception) {
-            null 
+            null
         }
 
         val post = communityService.getPostDetail(postId, currentUserId, countView)
         return ResponseEntity.ok(post)
     }
 
+    // ==========================================
+    // DELETE ENDPOINTS
+    // ==========================================
+
+    @Operation(summary = "Delete a post", description = "Soft delete a specific community post. Only the author can delete their own post.")
+    @ApiResponses(
+        value = [
+            ApiResponse(responseCode = "204", description = "Post successfully deleted"),
+            ApiResponse(responseCode = "400", description = "Invalid request or not authorized"),
+            ApiResponse(responseCode = "401", description = "Unauthorized - Must be logged in"),
+            ApiResponse(responseCode = "404", description = "Post not found")
+        ]
+    )
+    @SecurityRequirement(name = "Bearer Authentication")
+    @DeleteMapping("/posts/{postId}")
+    fun deletePost(
+        @PathVariable postId: UUID
+    ): ResponseEntity<Void> {
+        val userId = resolveUserId()
+        communityService.deletePost(userId, postId)
+        return ResponseEntity.noContent().build()
+    }
+
+    @Operation(summary = "Delete a reply", description = "Soft delete a specific reply. Only the author can delete their own reply.")
+    @ApiResponses(
+        value = [
+            ApiResponse(responseCode = "204", description = "Reply successfully deleted"),
+            ApiResponse(responseCode = "400", description = "Invalid request or not authorized"),
+            ApiResponse(responseCode = "401", description = "Unauthorized - Must be logged in"),
+            ApiResponse(responseCode = "404", description = "Reply not found")
+        ]
+    )
+    @SecurityRequirement(name = "Bearer Authentication")
+    @DeleteMapping("/replies/{replyId}")
+    fun deleteReply(
+        @PathVariable replyId: UUID
+    ): ResponseEntity<Void> {
+        val userId = resolveUserId()
+        communityService.deleteReply(userId, replyId)
+        return ResponseEntity.noContent().build()
+    }
 }

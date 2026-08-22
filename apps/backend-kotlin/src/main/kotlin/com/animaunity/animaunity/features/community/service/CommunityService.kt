@@ -11,10 +11,10 @@ import org.springframework.transaction.annotation.Transactional
 import java.util.UUID
 import com.animaunity.animaunity.features.notification.repository.NotificationRepository
 import com.animaunity.animaunity.features.notification.model.Notification
+import java.time.LocalDateTime
 
 import org.springframework.messaging.simp.SimpMessagingTemplate
 import com.animaunity.animaunity.features.notification.dto.NotificationResponseDto
-
 
 @Service
 class CommunityService(
@@ -52,7 +52,7 @@ class CommunityService(
             postRepository.save(post)
         }
 
-        return mapToPostResponseDto(post, userId, true) 
+        return mapToPostResponseDto(post, userId, true)
     }
 
     @Transactional
@@ -65,7 +65,7 @@ class CommunityService(
             body = request.body,
             category = request.category.uppercase()
         ).apply {
-            this.user = userEntity 
+            this.user = userEntity
         }
 
         val savedPost = postRepository.save(post)
@@ -76,13 +76,13 @@ class CommunityService(
     fun toggleUpvote(userId: UUID, postId: UUID): Map<String, Any> {
         val post = postRepository.findByIdAndDeletedAtIsNull(postId)
             ?: throw IllegalArgumentException("Post not found")
-            
+
         val actionId = PostActionId(postId = postId, userId = userId)
         val isAlreadyUpvoted = postUpvoteRepository.existsById(actionId)
 
         if (isAlreadyUpvoted) {
             postUpvoteRepository.deleteById(actionId)
-            post.upvoteCount = maxOf(0, post.upvoteCount - 1) 
+            post.upvoteCount = maxOf(0, post.upvoteCount - 1)
         } else {
             val user = userRepository.findById(userId).orElseThrow()
             postUpvoteRepository.save(PostUpvote(id = actionId, post = post, user = user))
@@ -97,7 +97,7 @@ class CommunityService(
     fun toggleBookmark(userId: UUID, postId: UUID): Map<String, Any> {
         val post = postRepository.findByIdAndDeletedAtIsNull(postId)
             ?: throw IllegalArgumentException("Post not found")
-            
+
         val actionId = PostActionId(postId = postId, userId = userId)
         val isAlreadyBookmarked = postBookmarkRepository.existsById(actionId)
 
@@ -110,12 +110,12 @@ class CommunityService(
 
         return mapOf("isBookmarked" to !isAlreadyBookmarked)
     }
-    
+
     @Transactional(readOnly = true)
     fun getRepliesForPost(postId: UUID): List<ReplyResponseDto> {
         postRepository.findByIdAndDeletedAtIsNull(postId)
             ?: throw IllegalArgumentException("Post not found")
-            
+
         val replies = replyRepository.findByPostIdAndDeletedAtIsNullOrderByCreatedAtAsc(postId)
         return replies.map { reply ->
             ReplyResponseDto(
@@ -137,7 +137,7 @@ class CommunityService(
     fun createReply(userId: UUID, postId: UUID, request: CreateReplyRequest): ReplyResponseDto {
         val post = postRepository.findByIdAndDeletedAtIsNull(postId)
             ?: throw IllegalArgumentException("Post not found")
-            
+
         if (post.isLocked) {
             throw IllegalStateException("This post is locked and cannot receive new replies.")
         }
@@ -149,7 +149,7 @@ class CommunityService(
         if (request.parentId != null) {
             parent = replyRepository.findById(request.parentId)
                 .orElseThrow { IllegalArgumentException("Parent reply not found") }
-            
+
             if (parent.post?.id != postId) {
                 throw IllegalArgumentException("Parent reply does not belong to this post")
             }
@@ -164,7 +164,7 @@ class CommunityService(
         }
 
         val savedReply = replyRepository.save(reply)
-        
+
         // ==========================================
         // LOGIKA TRIGGER NOTIFIKASI & WEBSOCKET
         // ==========================================
@@ -179,7 +179,7 @@ class CommunityService(
                     message = "${userEntity.name} commented on your post."
                 )
                 val savedNotif = notificationRepository.save(notification)
-                
+
                 val notifDto = NotificationResponseDto(
                     id = savedNotif.id!!,
                     actorName = savedNotif.actor!!.name,
@@ -221,7 +221,6 @@ class CommunityService(
         }
         // ==========================================
 
-        
         return ReplyResponseDto(
             id = savedReply.id!!,
             author = PostAuthorDto(
@@ -236,10 +235,45 @@ class CommunityService(
         )
     }
 
+    // ==========================================
+    // DELETE POST & REPLY (SOFT DELETE)
+    // ==========================================
+    @Transactional
+    fun deletePost(userId: UUID, postId: UUID) {
+        val post = postRepository.findByIdAndDeletedAtIsNull(postId)
+            ?: throw IllegalArgumentException("Post not found")
+
+        // Validasi: Cuma pembuat post yang boleh hapus
+        if (post.user?.id != userId) {
+            throw IllegalStateException("You are not authorized to delete this post")
+        }
+
+        post.deletedAt = LocalDateTime.now()
+        postRepository.save(post)
+    }
+
+    @Transactional
+    fun deleteReply(userId: UUID, replyId: UUID) {
+        val reply = replyRepository.findById(replyId)
+            .orElseThrow { IllegalArgumentException("Reply not found") }
+
+        // Mencegah hapus ulang jika sudah terhapus
+        if (reply.deletedAt != null) {
+            throw IllegalArgumentException("Reply not found")
+        }
+
+        // Validasi: Cuma pembuat reply yang boleh hapus
+        if (reply.user?.id != userId) {
+            throw IllegalStateException("You are not authorized to delete this reply")
+        }
+
+        reply.deletedAt = LocalDateTime.now()
+        replyRepository.save(reply)
+    }
 
     private fun mapToPostResponseDto(post: Post, currentUserId: UUID?, isDetail: Boolean = false): PostResponseDto {
         val replyCount = replyRepository.countByPostIdAndDeletedAtIsNull(post.id!!)
-        
+
         var isUpvoted = false
         var isBookmarked = false
         if (currentUserId != null) {

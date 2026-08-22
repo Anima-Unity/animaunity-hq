@@ -1,63 +1,83 @@
 // apps/mobile/src/components/ui/molecules/GlobalAlertModal.tsx
-import React from 'react';
-import { View, Text, StyleSheet, Modal, TouchableOpacity } from 'react-native';
+import React, { useEffect, useRef, useState } from 'react';
+import { View, Text, StyleSheet, Modal, TouchableOpacity, Animated, Easing } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
+import * as Haptics from 'expo-haptics'; 
 import { THEME } from '@/constants/Theme';
 import { useAlertStore } from '@/store/useAlertStore';
 import { useThemeColor } from '@/hooks/useThemeColor';
 
-/**
- * 1. KOMPONEN KONTEN INTERNAL
- * Menampung urutan jalannya hooks tema secara konsisten dan dinamis.
- */
-function GlobalAlertModalContent() {
-  const { type, title, message, buttons, hideAlert } = useAlertStore();
+function GlobalAlertModalContent({ onExited }: { onExited: () => void }) {
+  // Ambil state 'visible' dari store untuk mentrigger animasi keluar
+  const { visible, type, title, message, buttons, hideAlert } = useAlertStore();
 
-  // Token Warna Kanvas Utama & Teks
   const cardBg = useThemeColor({}, 'card');
   const textColor = useThemeColor({}, 'text');
   const textSecondary = useThemeColor({}, 'textSecondary');
   const borderDefault = useThemeColor({}, 'border');
   
-  // Token Warna Utama & Semantik Status
   const successColor = useThemeColor({}, 'success'); 
   const warningColor = useThemeColor({}, 'warning'); 
   const errorColor = useThemeColor({}, 'error');     
   const primaryTint = useThemeColor({}, 'tint');      
 
-  // ===== ADAPTIF THEME DESIGN SYSTEM SYSTEM INJECTION =====
-  // Menarik token latar belakang mikro ter-kontrol dari Colors.ts (Light/Dark Aware)
-  const subtleBgSuccess = useThemeColor({}, 'subtleBgSuccess');
-  const subtleBgWarning = useThemeColor({}, 'subtleBgWarning');
-  const subtleBgAccent  = useThemeColor({}, 'subtleBgAccent'); // untuk Error State
-  const subtleBgInfo    = useThemeColor({}, 'subtleBgInfo');
+  const scaleAnim = useRef(new Animated.Value(0.95)).current;
+  const opacityAnim = useRef(new Animated.Value(0)).current;
+
+  // Logic Animasi Masuk & Keluar yang smooth
+  useEffect(() => {
+    if (visible) {
+      // ANIMASI MASUK
+      if (type === 'ERROR') Haptics.notificationAsync(Haptics.NotificationFeedbackType.Error);
+      else if (type === 'SUCCESS') Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
+      else if (type === 'WARNING') Haptics.notificationAsync(Haptics.NotificationFeedbackType.Warning);
+      else Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
+
+      Animated.parallel([
+        Animated.timing(scaleAnim, {
+          toValue: 1,
+          duration: 200,
+          easing: Easing.out(Easing.ease),
+          useNativeDriver: true,
+        }),
+        Animated.timing(opacityAnim, {
+          toValue: 1,
+          duration: 200,
+          easing: Easing.out(Easing.ease),
+          useNativeDriver: true,
+        })
+      ]).start();
+    } else {
+      // ANIMASI KELUAR (Cegah close mendadak)
+      Animated.parallel([
+        Animated.timing(scaleAnim, {
+          toValue: 0.95,
+          duration: 150,
+          easing: Easing.in(Easing.ease),
+          useNativeDriver: true,
+        }),
+        Animated.timing(opacityAnim, {
+          toValue: 0,
+          duration: 150,
+          easing: Easing.in(Easing.ease),
+          useNativeDriver: true,
+        })
+      ]).start(() => {
+        onExited(); // Hancurkan komponen setelah animasi selesai
+      });
+    }
+  }, [visible, type]);
 
   const getAlertConfig = () => {
     switch (type) {
       case 'SUCCESS':
-        return { 
-          color: successColor, 
-          icon: 'checkmark-circle' as const, 
-          bgSubtle: subtleBgSuccess 
-        };
+        return { color: successColor, icon: 'checkmark-circle' as const };
       case 'ERROR':
-        return { 
-          color: errorColor, 
-          icon: 'close-circle' as const, 
-          bgSubtle: subtleBgAccent 
-        };
+        return { color: errorColor, icon: 'alert-circle' as const };
       case 'WARNING':
-        return { 
-          color: warningColor, 
-          icon: 'warning' as const, 
-          bgSubtle: subtleBgWarning 
-        };
-      default: // INFO / SYSTEM
-        return { 
-          color: primaryTint, 
-          icon: 'information-circle' as const, 
-          bgSubtle: subtleBgInfo 
-        };
+        return { color: warningColor, icon: 'warning' as const };
+      default: 
+        return { color: textColor, icon: 'document-text' as const };
     }
   };
 
@@ -65,179 +85,164 @@ function GlobalAlertModalContent() {
 
   return (
     <Modal
-      animationType="fade"
+      animationType="none"
       transparent={true}
-      visible={true} 
+      visible={true} // Modal OS selalu aktif, yang dimatikan opacity-nya
       onRequestClose={hideAlert}
-      // Memaksa Modal Android membungkus 100% layar termasuk status bar
       statusBarTranslucent={true} 
       hardwareAccelerated={true}
     >
-      <View style={styles.alertOverlay}>
-        <View 
+      <Animated.View style={[styles.alertOverlay, { opacity: opacityAnim }]}>
+        <Animated.View 
           style={[
-            styles.alertContent, 
+            styles.alertCard, 
             { 
               backgroundColor: cardBg,
-              borderColor: primaryTint, 
-              borderWidth: THEME.border.width,
-              borderRadius: THEME.border.radius,
-              shadowColor: primaryTint,
-              shadowOffset: { width: 0, height: THEME.shadow.offset },
-              shadowOpacity: THEME.shadow.opacity,
+              borderColor: borderDefault + '40', // Border super transparan sebagai pengganti shadow
+              transform: [{ scale: scaleAnim }],
+              // ✅ FIX BUG BERBAYANG: elevation di-set 0 agar Android tidak glitch pas animasi opacity
+              elevation: 0, 
             }
           ]}
         >
-          {/* Tombol Close Pojok Kanan Atas */}
-          <TouchableOpacity style={styles.closeCornerBtn} onPress={hideAlert} activeOpacity={0.7}>
-            <Ionicons name="close" size={18} color={textSecondary} />
-          </TouchableOpacity>
-
-          {/* Ruang Wadah Ilustrasi/Ikon dengan Latar Belakang Token Dinamis */}
-          <View style={[styles.mascotContainer, { backgroundColor: config.bgSubtle }]}>
-            <Ionicons name={config.icon} size={32} color={config.color} />
+          {/* HEADER ROW */}
+          <View style={styles.headerRow}>
+            <Ionicons name={config.icon} size={22} color={config.color} style={styles.headerIcon} />
+            <Text style={[styles.alertTitle, { color: textColor }]}>{title}</Text>
+            <TouchableOpacity 
+              style={styles.closeBtn} 
+              onPress={() => {
+                Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+                hideAlert();
+              }} 
+              hitSlop={12}
+            >
+              <Ionicons name="close" size={20} color={textColor} />
+            </TouchableOpacity>
           </View>
 
-          {/* Konten Teks Rata Tengah */}
-          <Text style={[styles.alertTitle, { color: textColor }]}>{title}</Text>
-          <Text style={[styles.alertMessage, { color: textSecondary }]}>{message}</Text>
+          {/* MESSAGE CONTENT */}
+          <View style={styles.messageContainer}>
+            <Text style={[styles.alertMessage, { color: textSecondary }]}>{message}</Text>
+          </View>
 
-          {/* Blok Tombol Aksi */}
-          {/* FIX: Gunakan side-by-side HANYA jika tombol berjumlah persis 2 */}
-          <View style={[styles.btnWrapper, buttons.length === 2 && styles.btnWrapperSideBySide]}>
+          {/* ACTION BUTTONS */}
+          <View style={styles.actionRow}>
             {buttons.length > 0 ? (
               buttons.map((btn, index) => {
                 const isCancel = btn.style === 'cancel';
-                const isDestructive = type === 'ERROR' || btn.text.toLowerCase().includes('delete') || btn.text.toLowerCase().includes('remove');
-                const isSideBySide = buttons.length === 2;
+                const isDestructive = type === 'ERROR' || btn.text.toLowerCase().includes('delete') || btn.text.toLowerCase().includes('hapus');
 
-                let btnBgColor = primaryTint; 
-                if (isCancel) btnBgColor = 'transparent';
-                else if (isDestructive) btnBgColor = errorColor; 
+                let textColorStyle = primaryTint; 
+                if (isCancel) textColorStyle = textSecondary; 
+                else if (isDestructive) textColorStyle = errorColor; 
 
                 return (
                   <TouchableOpacity
                     key={index}
-                    style={[
-                      styles.alertActionBtn,
-                      { 
-                        borderRadius: THEME.border.pillRadius, 
-                        backgroundColor: btnBgColor,
-                        borderWidth: isCancel ? 1 : 0,
-                        borderColor: borderDefault,
-                        // FIX: Distribusi proporsional berdasarkan jumlah tombol
-                        flex: isSideBySide ? 1 : undefined,
-                        width: isSideBySide ? 'auto' : '100%',
-                      }
-                    ]}
-                    onPress={btn.onPress}
-                    activeOpacity={0.8}
+                    style={styles.actionBtn}
+                    onPress={() => {
+                      Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+                      if (btn.onPress) btn.onPress();
+                    }}
+                    activeOpacity={0.5}
                   >
-                    <Text style={[styles.alertActionText, isCancel ? { color: textSecondary } : { color: '#FFFFFF' }]}>
+                    <Text style={[styles.actionBtnText, { color: textColorStyle }]}>
                       {btn.text}
                     </Text>
                   </TouchableOpacity>
                 );
               })
             ) : (
-              // Fallback jika tidak ada button yang dipassing (misal default info)
               <TouchableOpacity 
-                style={[styles.alertActionBtn, { backgroundColor: primaryTint, width: '100%', borderRadius: THEME.border.pillRadius }]} 
-                onPress={hideAlert}
-                activeOpacity={0.8}
+                style={styles.actionBtn}
+                onPress={() => {
+                  Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+                  hideAlert();
+                }}
+                activeOpacity={0.5}
               >
-                <Text style={[styles.alertActionText, { color: '#FFFFFF' }]}>Got it</Text>
+                <Text style={[styles.actionBtnText, { color: textColor }]}>Dismiss</Text>
               </TouchableOpacity>
             )}
           </View>
-          
-        </View>
-      </View>
+        </Animated.View>
+      </Animated.View>
     </Modal>
   );
 }
 
-/**
- * 2. KOMPONEN UTAMA (EXPORT)
- * Pintu gerbang utama pengkondisian mounting tanpa risiko merusak urutan hook.
- */
+// Wrapper untuk mengontrol siklus hidup (Mount/Unmount) dari luar
 export function GlobalAlertModal() {
   const visible = useAlertStore((state) => state.visible);
+  const [isMounted, setIsMounted] = useState(false);
 
-  if (!visible) return null;
+  useEffect(() => {
+    // Mount komponen jika store meminta show
+    if (visible) setIsMounted(true);
+  }, [visible]);
 
-  return <GlobalAlertModalContent />;
+  // Jika belum dimount, jangan render apapun
+  if (!isMounted) return null;
+
+  return <GlobalAlertModalContent onExited={() => setIsMounted(false)} />;
 }
 
 const styles = StyleSheet.create({
   alertOverlay: { 
-    // FIX: absoluteFillObject & zIndex tinggi untuk menguasai layar penuh
     ...StyleSheet.absoluteFillObject,
-    backgroundColor: 'rgba(14, 47, 34, 0.4)', 
+    backgroundColor: 'rgba(0, 0, 0, 0.25)', 
     justifyContent: 'center', 
     alignItems: 'center', 
     padding: 24,
     zIndex: 99999,
-    elevation: 99999,
   },
-  alertContent: { 
+  alertCard: { 
     width: '100%', 
-    maxWidth: 320, 
-    padding: 24, 
-    alignItems: 'center', 
-    position: 'relative',
-    elevation: 5,
+    maxWidth: 360, 
+    padding: 20, 
+    borderRadius: 12, 
+    borderWidth: 1, // Pengganti shadow untuk memisahkan card dengan background
   },
-  closeCornerBtn: {
-    position: 'absolute',
-    top: 16,
-    right: 16,
-    padding: 4,
-    zIndex: 10,
-  },
-  mascotContainer: {
-    width: 64,
-    height: 64,
-    borderRadius: 32,
-    justifyContent: 'center',
+  headerRow: {
+    flexDirection: 'row',
     alignItems: 'center',
-    marginBottom: 16,
-    marginTop: 8,
-  },
-  alertTitle: { 
-    fontFamily: THEME.font.bold, 
-    fontSize: 18, 
-    textAlign: 'center',
-    letterSpacing: -0.2, 
     marginBottom: 8,
   },
+  headerIcon: {
+    marginRight: 10, 
+  },
+  alertTitle: { 
+    flex: 1, 
+    fontFamily: THEME.font.bold, 
+    fontSize: 16, 
+    letterSpacing: -0.2, 
+  },
+  closeBtn: {
+    padding: 2,
+    marginLeft: 8,
+  },
+  messageContainer: {
+    paddingLeft: 32, 
+    marginBottom: 20,
+  },
   alertMessage: { 
-    fontFamily: THEME.font.bold, 
-    fontWeight: 'normal',
-    fontSize: 12, 
-    textAlign: 'center',
-    lineHeight: 18, 
-    marginBottom: 24, 
-    paddingHorizontal: 8,
+    fontFamily: THEME.font.regular, 
+    fontSize: 14, 
+    lineHeight: 20, 
   },
-  btnWrapper: { 
-    flexDirection: 'column', 
-    gap: 8, 
-    width: '100%',
-    justifyContent: 'center' 
-  },
-  btnWrapperSideBySide: {
+  actionRow: { 
     flexDirection: 'row', 
+    alignItems: 'center',
+    paddingLeft: 32, 
+    gap: 20, 
   },
-  alertActionBtn: { 
-    height: 40, 
-    justifyContent: 'center', 
-    alignItems: 'center', 
-    paddingHorizontal: 16,
+  actionBtn: { 
+    paddingVertical: 6, 
+    paddingHorizontal: 4, 
   },
-  alertActionText: { 
+  actionBtnText: { 
     fontFamily: THEME.font.bold, 
-    fontSize: 12, 
-    letterSpacing: 0.2 
+    fontSize: 14, 
   },
 });

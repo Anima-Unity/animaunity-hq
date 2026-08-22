@@ -13,9 +13,11 @@ import { THEME } from '@/constants/Theme';
 import { useThemeColor } from '@/hooks/useThemeColor';
 import { ThreadCard, ComplexThread } from '@/features/community/components/ThreadCard';
 import { usePostDetail, Reply } from '@/features/community/hooks/usePostDetail';
+import { useAuthStore } from '@/store/useAuthStore'; 
 
 export default function PostDetailScreen() {
   const router = useRouter();
+  const { user } = useAuthStore(); 
   
   const { id, postData, highlight, highlightReplyId } = useLocalSearchParams<{
     id: string;
@@ -28,7 +30,7 @@ export default function PostDetailScreen() {
   const { 
     fullPost, replies, rawReplies, isLoading, isSubmitting, sendReply, 
     isRefreshing, handleRefresh, toggleCollapse, expandAncestorsOf, toggleUpvote,
-    toggleBookmark, // ✅ baru
+    toggleBookmark, deletePost, deleteReply 
   } = usePostDetail(id as string);
   
   const [inputText, setInputText] = useState('');
@@ -46,7 +48,6 @@ export default function PostDetailScreen() {
   const subtleBgPrimary = useThemeColor({}, 'subtleBgPrimary');
 
   const listRef = useRef<FlatList>(null);
-
   const glowAnim = useRef(new Animated.Value(0)).current;
 
   useEffect(() => {
@@ -63,12 +64,10 @@ export default function PostDetailScreen() {
     outputRange: ['rgba(0,0,0,0)', primaryTint + '20'] 
   });
 
-  // Sync state highlight setiap kali param URL berubah (aman terhadap screen reuse)
   useEffect(() => {
     setHighlightedReplyId(highlightReplyId ?? null);
   }, [highlightReplyId]);
 
-  // Step 1: begitu rawReplies termuat, buka semua ancestor collapsed dari reply target
   useEffect(() => {
     if (highlightReplyId && rawReplies.length > 0) {
       const exists = rawReplies.some((r) => r.id === highlightReplyId);
@@ -78,7 +77,6 @@ export default function PostDetailScreen() {
     }
   }, [highlightReplyId, rawReplies]);
 
-  // Step 2: setelah replies (hasil flatten) ter-update dan reply target sudah muncul, scroll ke sana
   useEffect(() => {
     if (highlightReplyId && replies.length > 0) {
       const index = replies.findIndex((r) => r.id === highlightReplyId);
@@ -113,6 +111,8 @@ export default function PostDetailScreen() {
     const dynamicIndent = { paddingLeft: 24 + (level * 24) };
     const isHighlighted = item.id === highlightedReplyId;
     
+    const isMyReply = user?.id === item.authorId;
+    
     return (
       <View style={[
         styles.replyCard,
@@ -131,14 +131,28 @@ export default function PostDetailScreen() {
         )}
 
         <View style={styles.replyHeader}>
-          <Image 
-            source={{ uri: item.avatarUrl || 'https://images.unsplash.com/photo-1535713875002-d1d0cf377fde?w=100&q=80' }} 
-            style={[styles.replyAvatar, { borderColor: borderDefault }]} 
-          />
-          <View>
-            <Text style={[styles.replyAuthor, { color: textColor }]}>{item.author}</Text>
-            <Text style={[styles.replyTime, { color: textSecondary }]}>{item.timeAgo}</Text>
+          {/* Sisi Kiri: Avatar & Nama */}
+          <View style={styles.replyHeaderLeft}>
+            <Image 
+              source={{ uri: item.avatarUrl || 'https://images.unsplash.com/photo-1535713875002-d1d0cf377fde?w=100&q=80' }} 
+              style={[styles.replyAvatar, { borderColor: borderDefault }]} 
+            />
+            <View>
+              <Text style={[styles.replyAuthor, { color: textColor }]}>{item.author}</Text>
+              <Text style={[styles.replyTime, { color: textSecondary }]}>{item.timeAgo}</Text>
+            </View>
           </View>
+          
+          {/* Sisi Kanan: Ellipsis Menu (Hanya untuk Author) */}
+          {isMyReply && (
+            <Pressable 
+              onPress={() => deleteReply(item.id)}
+              hitSlop={12}
+              style={{ padding: 4 }}
+            >
+              <Ionicons name="ellipsis-horizontal" size={16} color={textSecondary} />
+            </Pressable>
+          )}
         </View>
         
         <Text style={[styles.replyBody, { color: textColor, opacity: item.isCollapsed ? 0.6 : 1 }]}>
@@ -186,7 +200,15 @@ export default function PostDetailScreen() {
             <Ionicons name="arrow-back" size={24} color={textColor} />
           </Pressable>
           <Text style={[styles.headerTitle, { color: textColor }]}>Discussion</Text>
-          <View style={{ width: 24 }} />
+          
+          <View style={{ width: 40, alignItems: 'flex-end' }}>
+            {/* Ellipsis Menu untuk Post Utama */}
+            {fullPost?.authorId === user?.id && (
+              <Pressable onPress={deletePost} hitSlop={10} style={{ padding: 4 }}>
+                <Ionicons name="ellipsis-horizontal" size={24} color={textColor} />
+              </Pressable>
+            )}
+          </View>
         </View>
 
         <FlatList
@@ -215,7 +237,7 @@ export default function PostDetailScreen() {
                       data={{ ...displayData, replies: isLoading ? displayData.replies : replies.length }} 
                       isDetail={true}
                       onUpvote={toggleUpvote}
-                      onBookmark={toggleBookmark} // ✅ baru
+                      onBookmark={toggleBookmark}
                     />
                   ) : null}
                   <View style={styles.replyDivider}>
@@ -292,7 +314,10 @@ const styles = StyleSheet.create({
   replyBadgeRow: { flexDirection: 'row', alignItems: 'center', marginBottom: 6, gap: 4, marginLeft: 38 },
   replyBadgeText: { fontFamily: THEME.font.bold, fontSize: 11 },
   
-  replyHeader: { flexDirection: 'row', alignItems: 'center', marginBottom: 8 },
+  // ✅ Layout Header Reply Dirombak Sedikit
+  replyHeader: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: 8 },
+  replyHeaderLeft: { flexDirection: 'row', alignItems: 'center' },
+  
   replyAvatar: { width: 28, height: 28, borderRadius: 14, borderWidth: 1, marginRight: 10 },
   replyAuthor: { fontFamily: THEME.font.bold, fontSize: 13 },
   replyTime: { fontFamily: THEME.font.regular, fontSize: 11, marginTop: 1 },
