@@ -33,7 +33,6 @@ class CommunityController(
             throw IllegalStateException("Unauthorized")
         }
         
-        // Di Spring Boot, identitas JWT (biasanya UUID) akan di-set ke auth.name
         return UUID.fromString(auth.name)
     }
 
@@ -147,7 +146,10 @@ class CommunityController(
         return ResponseEntity.ok(reply)
     }
     
-    @Operation(summary = "Get community post detail", description = "Retrieve a specific post along with its full body content")
+    @Operation(
+        summary = "Get community post detail", 
+        description = "Retrieve a specific post along with its full body content. By default increments view count (excluding the author); pass countView=false to fetch without incrementing (e.g. background refresh)."
+    )
     @ApiResponses(
         value = [
             ApiResponse(responseCode = "200", description = "Successfully retrieved post detail"),
@@ -156,7 +158,8 @@ class CommunityController(
     )
     @GetMapping("/posts/{postId}")
     fun getPostDetail(
-        @PathVariable postId: UUID
+        @PathVariable postId: UUID,
+        @RequestParam(defaultValue = "true") countView: Boolean
     ): ResponseEntity<PostResponseDto> {
         val currentUserId = try {
             resolveUserId()
@@ -164,7 +167,7 @@ class CommunityController(
             null 
         }
 
-        val post = communityService.getPostDetail(postId, currentUserId)
+        val post = communityService.getPostDetail(postId, currentUserId, countView)
         return ResponseEntity.ok(post)
     }
 

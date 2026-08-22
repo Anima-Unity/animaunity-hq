@@ -38,11 +38,20 @@ class CommunityService(
         return postsPage.map { post -> mapToPostResponseDto(post, userId) }
     }
 
-    @Transactional(readOnly = true)
-    fun getPostDetail(postId: UUID, userId: UUID?): PostResponseDto {
+    // ==========================================
+    // GET POST DETAIL (FULL BODY) — dengan view count tracking
+    // ==========================================
+    @Transactional
+    fun getPostDetail(postId: UUID, userId: UUID?, countView: Boolean = true): PostResponseDto {
         val post = postRepository.findByIdAndDeletedAtIsNull(postId)
             ?: throw IllegalArgumentException("Post not found")
-            
+
+        // ✅ Increment view count — exclude author sendiri, exclude guest, exclude kunjungan berulang (dijaga client)
+        if (countView && userId != null && post.user?.id != userId) {
+            post.viewCount += 1
+            postRepository.save(post)
+        }
+
         return mapToPostResponseDto(post, userId, true) 
     }
 

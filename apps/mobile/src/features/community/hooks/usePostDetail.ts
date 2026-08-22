@@ -1,4 +1,4 @@
-import { useState, useCallback, useMemo } from 'react';
+import { useState, useCallback, useMemo, useRef } from 'react';
 import { useFocusEffect } from 'expo-router';
 import { api } from '@/services/api/client';
 import { ComplexThread } from '../components/ThreadCard';
@@ -108,6 +108,9 @@ export function usePostDetail(postId: string) {
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [isRefreshing, setIsRefreshing] = useState(false); 
 
+  // ✅ Flag: sudah pernah trigger increment view di lifecycle mount komponen ini
+  const hasCountedView = useRef(false);
+
   const replies = useMemo(() => {
     return buildThreadedReplies(rawReplies, collapsedIds);
   }, [rawReplies, collapsedIds]);
@@ -117,10 +120,17 @@ export function usePostDetail(postId: string) {
     if (!isSilent) setIsLoading(true); 
     
     try {
+      // ✅ countView cuma true di kunjungan pertama sejak komponen mount
+      const shouldCountView = !hasCountedView.current;
+
       const [postRes, replyRes] = await Promise.all([
-        api.get(`/community/posts/${postId}`),
+        api.get(`/community/posts/${postId}`, { params: { countView: shouldCountView } }),
         api.get(`/community/posts/${postId}/replies`)
       ]);
+
+      if (shouldCountView) {
+        hasCountedView.current = true;
+      }
 
       const p = postRes.data;
       setFullPost({
@@ -143,7 +153,6 @@ export function usePostDetail(postId: string) {
 
       setRawReplies(replyRes.data);
 
-      // AUTO-COLLAPSE: Sembunyikan balasan secara default pada load awal
       if (!isSilent) {
         const initialCollapsed = new Set<string>();
         replyRes.data.forEach((r: any) => {
@@ -206,7 +215,6 @@ export function usePostDetail(postId: string) {
     });
   }, []);
 
-  // Naik ke atas dari replyId sampai root, buka semua parent yang collapsed
   const expandAncestorsOf = useCallback((replyId: string) => {
     setCollapsedIds(prev => {
       const next = new Set(prev);
