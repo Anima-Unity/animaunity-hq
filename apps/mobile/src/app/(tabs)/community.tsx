@@ -5,17 +5,16 @@ import { Ionicons } from '@expo/vector-icons';
 import * as Haptics from 'expo-haptics';
 
 import { THEME } from '@/constants/Theme';
-import { BentoCard } from '@/components/ui'; 
+import { BentoCard } from '@/components/ui';
 import { useThemeColor } from '@/hooks/useThemeColor';
 
 import { useCommunity, TopicFilter } from '@/features/community/hooks/useCommunity';
 import { TopicFilterPill } from '@/features/community/components/TopicFilterPill';
 import { ThreadCard } from '@/features/community/components/ThreadCard';
-import { router } from 'expo-router'; 
+import { router } from 'expo-router';
 import { useAuthStore } from '@/store/useAuthStore';
 
 export default function CommunityScreen() {
-  // Panggil data user aktif dari global state
   const { user } = useAuthStore();
 
   const {
@@ -27,16 +26,17 @@ export default function CommunityScreen() {
     handleGuidelinesPress,
     handleCreatePostPress,
     refreshing,
-    onRefresh
+    onRefresh,
+    toggleUpvote, // ✅ baru
   } = useCommunity();
 
   const appBackground = useThemeColor({}, 'background');
   const textColor = useThemeColor({}, 'text');
   const cardBg = useThemeColor({}, 'card');
   const borderDefault = useThemeColor({}, 'border');
-  
-  const primaryTint = useThemeColor({}, 'tint');       
-  const accentColor = useThemeColor({}, 'accent');       
+
+  const primaryTint = useThemeColor({}, 'tint');
+  const accentColor = useThemeColor({}, 'accent');
 
   const rulesBtnScale = useRef(new Animated.Value(1)).current;
 
@@ -51,7 +51,7 @@ export default function CommunityScreen() {
 
   const filterOptions: { type: TopicFilter; label: string }[] = [
     { type: 'ALL',         label: 'All Topics' },
-    { type: 'ANNOUNCEMENT',label: 'Announcements' }, 
+    { type: 'ANNOUNCEMENT',label: 'Announcements' },
     { type: 'RESCUE_LOGS', label: 'Rescue Logs' },
     { type: 'VET_ADVICE',  label: 'Vet Advice' },
     { type: 'URGENT_SOS',  label: 'Urgent SOS' },
@@ -59,19 +59,18 @@ export default function CommunityScreen() {
 
   return (
     <SafeAreaView style={[styles.container, { backgroundColor: appBackground }]} edges={['top', 'left', 'right']}>
-      
-      {/* HEADER SECTION */}
+
       <View style={[styles.header, { borderBottomColor: borderDefault }]}>
         <View style={styles.headerTitleWrap}>
           <Text style={[styles.sysTag, { color: primaryTint }]}>Unity Hub</Text>
           <Text style={[styles.headerTitle, { color: textColor }]}>Community Forum</Text>
         </View>
-        
+
         <Animated.View style={{ transform: [{ scale: rulesBtnScale }] }}>
-          <Pressable 
+          <Pressable
             style={({ pressed }) => [
-              styles.rulesBtn, 
-              { borderColor: borderDefault, borderWidth: THEME.border.width, backgroundColor: cardBg }, 
+              styles.rulesBtn,
+              { borderColor: borderDefault, borderWidth: THEME.border.width, backgroundColor: cardBg },
               pressed && styles.controlPressed
             ]}
             onPressIn={() => createPressAnimation(rulesBtnScale, 0.95).start()}
@@ -87,31 +86,27 @@ export default function CommunityScreen() {
         </Animated.View>
       </View>
 
-      <ScrollView 
+      <ScrollView
         showsVerticalScrollIndicator={false}
         contentContainerStyle={styles.scrollContent}
         refreshControl={
-          <RefreshControl 
-            refreshing={refreshing} 
-            onRefresh={onRefresh} 
+          <RefreshControl
+            refreshing={refreshing}
+            onRefresh={onRefresh}
             tintColor={primaryTint}
             colors={[primaryTint]}
           />
         }
       >
-        
-        {/* ======================================================= */}
-        {/* NEW INLINE COMPOSE BOX (ALA TWITTER / SOCIAL MEDIA)     */}
-        {/* ======================================================= */}
+
         <View style={[styles.composeWrap, { backgroundColor: cardBg, borderColor: borderDefault }]}>
-          {/* Avatar dinamis mengambil dari user login */}
-          <Image 
-            source={{ uri: user?.avatarUrl || user?.avatar_url || `https://ui-avatars.com/api/?name=${user?.name || 'U'}&background=1A4D33&color=fff` }} 
-            style={[styles.composeAvatar, { borderColor: borderDefault }]} 
+          <Image
+            source={{ uri: user?.avatarUrl || user?.avatar_url || `https://ui-avatars.com/api/?name=${user?.name || 'U'}&background=1A4D33&color=fff` }}
+            style={[styles.composeAvatar, { borderColor: borderDefault }]}
           />
-          <Pressable 
+          <Pressable
             style={({ pressed }) => [
-              styles.composeInputBox, 
+              styles.composeInputBox,
               { backgroundColor: appBackground, borderColor: borderDefault },
               pressed && { opacity: 0.7 }
             ]}
@@ -126,9 +121,7 @@ export default function CommunityScreen() {
             <Ionicons name="images-outline" size={20} color={primaryTint} />
           </Pressable>
         </View>
-        {/* ======================================================= */}
 
-        {/* QUICK FILTERS */}
         <View style={styles.filterScrollWrap}>
           <ScrollView horizontal showsHorizontalScrollIndicator={false} style={styles.filterScroll} contentContainerStyle={styles.filterScrollContent}>
             {filterOptions.map((opt) => (
@@ -136,7 +129,7 @@ export default function CommunityScreen() {
                 key={opt.type}
                 type={opt.type}
                 label={opt.label}
-                shadowColor={borderDefault} 
+                shadowColor={borderDefault}
                 isSelected={activeFilter === opt.type}
                 onPress={() => {
                   Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
@@ -154,7 +147,6 @@ export default function CommunityScreen() {
           </View>
         ) : (
           <>
-            {/* PINNED THREAD SECTION */}
             {activeFilter === 'ALL' && pinnedThreads.length > 0 && (
               <View style={styles.threadBlockWrap}>
                 <View style={styles.sectionHeader}>
@@ -165,19 +157,19 @@ export default function CommunityScreen() {
                 </View>
                 {pinnedThreads.map((pinned) => (
                   <View key={pinned.id} style={styles.feedCardSpacing}>
-                    <ThreadCard 
-                      data={pinned} 
+                    <ThreadCard
+                      data={pinned}
                       onPress={() => router.push({
                         pathname: `/community/${pinned.id}`,
                         params: { postData: JSON.stringify(pinned) }
                       })}
+                      onUpvote={() => toggleUpvote(pinned.id)} // ✅ baru
                     />
                   </View>
                 ))}
               </View>
             )}
 
-            {/* LIVE FEED SECTION */}
             <View style={styles.threadBlockWrap}>
               <View style={styles.sectionHeader}>
                 <View style={styles.titleRow}>
@@ -191,12 +183,13 @@ export default function CommunityScreen() {
               ) : (
                 filteredFeeds.map((feed) => (
                   <View key={feed.id} style={styles.feedCardSpacing}>
-                    <ThreadCard 
-                      data={feed} 
+                    <ThreadCard
+                      data={feed}
                       onPress={() => router.push({
                         pathname: `/community/${feed.id}`,
                         params: { postData: JSON.stringify(feed) }
                       })}
+                      onUpvote={() => toggleUpvote(feed.id)} // ✅ baru
                     />
                   </View>
                 ))
@@ -219,12 +212,12 @@ const styles = StyleSheet.create({
   headerTitle: { fontFamily: THEME.font.bold, fontSize: 22, letterSpacing: -0.4 },
   rulesBtn: { flexDirection: 'row', alignItems: 'center', height: 36, paddingHorizontal: 12, borderRadius: 99, gap: 4 },
   rulesText: { fontFamily: THEME.font.bold, fontSize: 12 },
-  
+
   composeWrap: { flexDirection: 'row', alignItems: 'center', paddingHorizontal: 24, paddingVertical: 16, borderBottomWidth: 1 },
   composeAvatar: { width: 40, height: 40, borderRadius: 20, borderWidth: 1, marginRight: 12 },
   composeInputBox: { flex: 1, height: 44, borderRadius: 22, borderWidth: 1, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 16 },
   composePlaceholder: { fontFamily: THEME.font.medium, fontSize: 14 },
-  
+
   filterScrollWrap: { marginBottom: 16, marginTop: 16 },
   filterScroll: { overflow: 'visible' },
   filterScrollContent: { gap: 8, paddingHorizontal: 24 },

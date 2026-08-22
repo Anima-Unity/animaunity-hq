@@ -27,13 +27,13 @@ export default function PostDetailScreen() {
   
   const { 
     fullPost, replies, rawReplies, isLoading, isSubmitting, sendReply, 
-    isRefreshing, handleRefresh, toggleCollapse, expandAncestorsOf,
+    isRefreshing, handleRefresh, toggleCollapse, expandAncestorsOf, toggleUpvote,
   } = usePostDetail(id as string);
   
   const [inputText, setInputText] = useState('');
   const [replyingTo, setReplyingTo] = useState<{ id: string, name: string } | null>(null);
 
-  const [highlightedReplyId, setHighlightedReplyId] = useState<string | null>(highlightReplyId ?? null);
+  const [highlightedReplyId, setHighlightedReplyId] = useState<string | null>(null);
 
   const insets = useSafeAreaInsets();
 
@@ -62,6 +62,12 @@ export default function PostDetailScreen() {
     outputRange: ['rgba(0,0,0,0)', primaryTint + '20'] 
   });
 
+  // Sync state highlight setiap kali param URL berubah (aman terhadap screen reuse)
+  useEffect(() => {
+    setHighlightedReplyId(highlightReplyId ?? null);
+  }, [highlightReplyId]);
+
+  // Step 1: begitu rawReplies termuat, buka semua ancestor collapsed dari reply target
   useEffect(() => {
     if (highlightReplyId && rawReplies.length > 0) {
       const exists = rawReplies.some((r) => r.id === highlightReplyId);
@@ -71,6 +77,7 @@ export default function PostDetailScreen() {
     }
   }, [highlightReplyId, rawReplies]);
 
+  // Step 2: setelah replies (hasil flatten) ter-update dan reply target sudah muncul, scroll ke sana
   useEffect(() => {
     if (highlightReplyId && replies.length > 0) {
       const index = replies.findIndex((r) => r.id === highlightReplyId);
@@ -205,7 +212,8 @@ export default function PostDetailScreen() {
                   {displayData ? (
                     <ThreadCard 
                       data={{ ...displayData, replies: isLoading ? displayData.replies : replies.length }} 
-                      isDetail={true} 
+                      isDetail={true}
+                      onUpvote={toggleUpvote}
                     />
                   ) : null}
                   <View style={styles.replyDivider}>

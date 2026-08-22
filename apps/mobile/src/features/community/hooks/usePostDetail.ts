@@ -1,3 +1,4 @@
+// apps/mobile/src/features/community/hooks/usePostDetail.ts
 import { useState, useCallback, useMemo, useRef } from 'react';
 import { useFocusEffect } from 'expo-router';
 import { api } from '@/services/api/client';
@@ -108,8 +109,8 @@ export function usePostDetail(postId: string) {
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [isRefreshing, setIsRefreshing] = useState(false); 
 
-  // ✅ Flag: sudah pernah trigger increment view di lifecycle mount komponen ini
   const hasCountedView = useRef(false);
+  const [isUpvoting, setIsUpvoting] = useState(false);
 
   const replies = useMemo(() => {
     return buildThreadedReplies(rawReplies, collapsedIds);
@@ -120,7 +121,6 @@ export function usePostDetail(postId: string) {
     if (!isSilent) setIsLoading(true); 
     
     try {
-      // ✅ countView cuma true di kunjungan pertama sejak komponen mount
       const shouldCountView = !hasCountedView.current;
 
       const [postRes, replyRes] = await Promise.all([
@@ -143,12 +143,12 @@ export function usePostDetail(postId: string) {
         title: p.title,
         snippet: p.bodySnippet,
         body: p.body,
-        replies: p.replyCount,
+        replies: Number(p.replyCount) || 0,
         views: p.viewCount,
-        upvotes: p.upvoteCount,
+        upvotes: Number(p.upvoteCount) || 0,
         isPinned: p.isPinned,
-        isUpvotedByMe: p.isUpvotedByMe,
-        isBookmarkedByMe: p.isBookmarkedByMe,
+        isUpvotedByMe: p.isUpvotedByMe === true,
+        isBookmarkedByMe: p.isBookmarkedByMe === true,
       });
 
       setRawReplies(replyRes.data);
@@ -195,7 +195,6 @@ export function usePostDetail(postId: string) {
           return next;
         });
       }
-
       await fetchDetailAndReplies(true); 
       return true;
     } catch (error) {
@@ -219,18 +218,36 @@ export function usePostDetail(postId: string) {
     setCollapsedIds(prev => {
       const next = new Set(prev);
       let current = rawReplies.find(r => r.id === replyId);
-
       while (current?.parentId) {
         next.delete(current.parentId);
         current = rawReplies.find(r => r.id === current.parentId);
       }
-
       return next;
     });
   }, [rawReplies]);
 
+  const toggleUpvote = useCallback(async () => {
+    if (isUpvoting || !fullPost) return;
+    setIsUpvoting(true);
+
+    try {
+      const { data } = await api.post(`/community/posts/${postId}/upvote`);
+      
+      // ✅ LayoutAnimation DIHAPUS agar tidak muncul layar hitam di Android
+      setFullPost(prev => prev ? {
+        ...prev,
+        isUpvotedByMe: data.isUpvoted,
+        upvotes: data.upvoteCount,
+      } : prev);
+    } catch (error) {
+      console.error('Failed to toggle upvote:', error);
+    } finally {
+      setIsUpvoting(false);
+    }
+  }, [postId, isUpvoting, fullPost]);
+
   return { 
     fullPost, replies, rawReplies, isLoading, isSubmitting, isRefreshing, 
-    handleRefresh, sendReply, toggleCollapse, expandAncestorsOf,
+    handleRefresh, sendReply, toggleCollapse, expandAncestorsOf, toggleUpvote,
   };
 }

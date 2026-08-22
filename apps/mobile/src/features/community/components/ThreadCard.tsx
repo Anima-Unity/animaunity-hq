@@ -2,6 +2,7 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { View, Text, StyleSheet, Image, Pressable, Animated } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
+import * as Haptics from 'expo-haptics'; // ✅ Import Haptics untuk getaran halus
 import { THEME } from '@/constants/Theme';
 import BentoCard from '@/components/ui/atoms/BentoCard';
 import { useThemeColor } from '@/hooks/useThemeColor';
@@ -10,21 +11,21 @@ export interface ComplexThread {
   id: string;
   title: string;
   snippet?: string;
-  body?: string; 
+  body?: string;
   tag: string;
-  tagBg?: string; 
+  tagBg?: string;
   urgency?: 'normal' | 'urgent' | 'resolved';
   author: string;
-  avatarUrl?: string; 
+  avatarUrl?: string;
   timeAgo: string;
   replies: number;
-  views?: string | number; 
-  upvotes?: number; 
+  views?: string | number;
+  upvotes?: number;
   isPinned?: boolean;
   isUpvotedByMe?: boolean;
   isBookmarkedByMe?: boolean;
-  mediaUrl?: string; 
-  latestReply?: {    
+  mediaUrl?: string;
+  latestReply?: {
     user: string;
     text: string;
   };
@@ -33,32 +34,31 @@ export interface ComplexThread {
 interface ThreadCardProps {
   data: ComplexThread;
   onPress?: () => void;
+  onUpvote?: () => void;
   isDetail?: boolean;
 }
 
-export function ThreadCard({ data, onPress, isDetail = false }: ThreadCardProps) {
+export function ThreadCard({ data, onPress, onUpvote, isDetail = false }: ThreadCardProps) {
   const textColor = useThemeColor({}, 'text');
   const textSecondary = useThemeColor({}, 'textSecondary');
   const cardBg = useThemeColor({}, 'card');
   const borderDefault = useThemeColor({}, 'border');
   const paperBg = useThemeColor({}, 'background');
-  
-  const primaryTint = useThemeColor({}, 'tint');       
-  const accentColor = useThemeColor({}, 'accent');       
-  const successColor = useThemeColor({}, 'success');     
-  
+
+  const primaryTint = useThemeColor({}, 'tint');
+  const accentColor = useThemeColor({}, 'accent');
+  const successColor = useThemeColor({}, 'success');
+
   const subtleBgPrimary = useThemeColor({}, 'subtleBgPrimary');
   const subtleBgAccent = useThemeColor({}, 'subtleBgAccent');
   const subtleBgSuccess = useThemeColor({}, 'subtleBgSuccess');
 
-  // State Lokal untuk Interaksi Mikro (mengambil nilai awal dari backend)
-  const [liked, setLiked] = useState(data.isUpvotedByMe || false);
   const [bookmarked, setBookmarked] = useState(data.isBookmarkedByMe || false);
 
-  // ==========================================
-  // ANIMASI KARTU DITEKAN (MICRO-INTERACTION)
-  // ==========================================
   const scaleValue = useRef(new Animated.Value(1)).current;
+  
+  // ✅ ANIMASI BARU: Ikon Upvote Bouncing
+  const upvoteIconScale = useRef(new Animated.Value(1)).current;
 
   const animateScale = (toValue: number) => {
     Animated.spring(scaleValue, {
@@ -69,11 +69,17 @@ export function ThreadCard({ data, onPress, isDetail = false }: ThreadCardProps)
     }).start();
   };
 
-  // Sync state lokal jika data backend berubah
+  // ✅ Fungsi Trigger Bouncing Effect
+  const triggerUpvotePop = () => {
+    Animated.sequence([
+      Animated.timing(upvoteIconScale, { toValue: 1.3, duration: 120, useNativeDriver: true }),
+      Animated.spring(upvoteIconScale, { toValue: 1, tension: 180, friction: 8, useNativeDriver: true }),
+    ]).start();
+  };
+
   useEffect(() => {
-    setLiked(data.isUpvotedByMe || false);
     setBookmarked(data.isBookmarkedByMe || false);
-  }, [data.isUpvotedByMe, data.isBookmarkedByMe]);
+  }, [data.isBookmarkedByMe]);
 
   const getUrgencyStyles = () => {
     if (data.urgency === 'urgent') return { bg: subtleBgAccent, text: accentColor, label: 'Urgent SOS' };
@@ -85,34 +91,32 @@ export function ThreadCard({ data, onPress, isDetail = false }: ThreadCardProps)
 
   return (
     <View style={styles.threadWrap}>
-      {/* Bungkus dengan Animated.View agar merespons animasi scale */}
       <Animated.View style={{ transform: [{ scale: scaleValue }] }}>
-        <Pressable 
-          onPress={onPress} 
+        <Pressable
+          onPress={onPress}
           onPressIn={() => {
-            // Animasi hanya jalan jika card bisa di-klik (bukan di halaman detail)
-            if (onPress) animateScale(0.97); 
+            if (onPress) animateScale(0.97);
           }}
           onPressOut={() => {
             if (onPress) animateScale(1);
           }}
-          style={styles.pressableTarget} 
+          style={styles.pressableTarget}
           disabled={!onPress}
         >
-          <BentoCard 
-            bg={cardBg} 
+          <BentoCard
+            bg={cardBg}
             borderColor={borderDefault}
-            radius={THEME.border.radius} 
+            radius={THEME.border.radius}
             noShadow={false}
             style={styles.cardBase}
           >
-            
+
             <View style={styles.threadTop}>
               <View style={styles.authorRow}>
                 <View style={[styles.avatarFrame, { borderColor: borderDefault }]}>
-                  <Image 
-                    source={{ uri: data.avatarUrl || 'https://images.unsplash.com/photo-1535713875002-d1d0cf377fde?w=100&q=80' }} 
-                    style={styles.avatarImg} 
+                  <Image
+                    source={{ uri: data.avatarUrl || 'https://images.unsplash.com/photo-1535713875002-d1d0cf377fde?w=100&q=80' }}
+                    style={styles.avatarImg}
                   />
                 </View>
                 <View style={styles.authorMeta}>
@@ -122,19 +126,19 @@ export function ThreadCard({ data, onPress, isDetail = false }: ThreadCardProps)
               </View>
 
               <Pressable onPress={() => setBookmarked(!bookmarked)} hitSlop={8}>
-                <Ionicons 
-                  name={bookmarked ? "bookmark" : "bookmark-outline"} 
-                  size={18} 
-                  color={bookmarked ? primaryTint : textSecondary} 
+                <Ionicons
+                  name={bookmarked ? "bookmark" : "bookmark-outline"}
+                  size={18}
+                  color={bookmarked ? primaryTint : textSecondary}
                 />
               </Pressable>
             </View>
 
             <Text style={[styles.threadTitle, { color: textColor }]} numberOfLines={isDetail ? undefined : 2}>{data.title}</Text>
-            
+
             {(data.body || data.snippet) && (
-              <Text 
-                style={[styles.threadSnippet, { color: textSecondary }]} 
+              <Text
+                style={[styles.threadSnippet, { color: textSecondary }]}
                 numberOfLines={isDetail ? undefined : 2}
               >
                 {isDetail ? (data.body || data.snippet) : data.snippet}
@@ -169,19 +173,31 @@ export function ThreadCard({ data, onPress, isDetail = false }: ThreadCardProps)
             )}
 
             <View style={[styles.threadStats, { borderTopColor: borderDefault + '40' }]}>
-              
+
               <View style={styles.actionGroup}>
-                <Pressable 
-                  style={[styles.interactiveStatItem, liked && { backgroundColor: subtleBgSuccess }]} 
-                  onPress={() => setLiked(!liked)}
+                <Pressable
+                  style={({ pressed }) => [
+                    styles.interactiveStatItem, 
+                    data.isUpvotedByMe && { backgroundColor: subtleBgSuccess },
+                    pressed && { opacity: 0.6 } // ✅ Efek visual sentuhan
+                  ]}
+                  onPress={() => {
+                    triggerUpvotePop(); // ✅ Jalankan efek mantul
+                    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light); // ✅ Getaran ringan
+                    if (onUpvote) onUpvote();
+                  }}
+                  disabled={!onUpvote}
+                  hitSlop={6}
                 >
-                  <Ionicons 
-                    name={liked ? "arrow-up-circle" : "arrow-up-circle-outline"} 
-                    size={16} 
-                    color={liked ? successColor : textSecondary} 
-                  />
-                  <Text style={[styles.statText, { color: liked ? successColor : textSecondary }]}>
-                    {liked && !data.isUpvotedByMe ? (data.upvotes || 0) + 1 : (data.upvotes || 0)}
+                  <Animated.View style={{ transform: [{ scale: upvoteIconScale }] }}>
+                    <Ionicons
+                      name={data.isUpvotedByMe ? "arrow-up-circle" : "arrow-up-circle-outline"}
+                      size={16}
+                      color={data.isUpvotedByMe ? successColor : textSecondary}
+                    />
+                  </Animated.View>
+                  <Text style={[styles.statText, { color: data.isUpvotedByMe ? successColor : textSecondary }]}>
+                    {data.upvotes || 0}
                   </Text>
                 </Pressable>
 
@@ -211,7 +227,7 @@ const styles = StyleSheet.create({
   threadWrap: { width: '100%' },
   pressableTarget: { width: '100%' },
   cardBase: { padding: 16 },
-  
+
   threadTop: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 12 },
   authorRow: { flexDirection: 'row', alignItems: 'center', flex: 1, marginRight: 12 },
   avatarFrame: { width: 32, height: 32, borderRadius: 16, overflow: 'hidden', borderWidth: 1 },
