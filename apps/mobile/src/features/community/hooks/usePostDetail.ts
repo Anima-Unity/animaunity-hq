@@ -111,6 +111,7 @@ export function usePostDetail(postId: string) {
 
   const hasCountedView = useRef(false);
   const [isUpvoting, setIsUpvoting] = useState(false);
+  const [isBookmarking, setIsBookmarking] = useState(false);
 
   const replies = useMemo(() => {
     return buildThreadedReplies(rawReplies, collapsedIds);
@@ -147,8 +148,10 @@ export function usePostDetail(postId: string) {
         views: p.viewCount,
         upvotes: Number(p.upvoteCount) || 0,
         isPinned: p.isPinned,
-        isUpvotedByMe: p.isUpvotedByMe === true,
-        isBookmarkedByMe: p.isBookmarkedByMe === true,
+        
+        // ✅ DEFENSIVE MAPPING: Kita tangkap semua kemungkinan nama key dari JSON Backend
+        isUpvotedByMe: p.isUpvotedByMe === true || p.upvotedByMe === true || p.isUpvoted === true,
+        isBookmarkedByMe: p.isBookmarkedByMe === true || p.bookmarkedByMe === true || p.isBookmarked === true,
       });
 
       setRawReplies(replyRes.data);
@@ -246,8 +249,27 @@ export function usePostDetail(postId: string) {
     }
   }, [postId, isUpvoting, fullPost]);
 
+  const toggleBookmark = useCallback(async () => {
+    if (isBookmarking || !fullPost) return;
+    setIsBookmarking(true);
+
+    try {
+      const { data } = await api.post(`/community/posts/${postId}/bookmark`);
+
+      setFullPost(prev => prev ? {
+        ...prev,
+        isBookmarkedByMe: data.isBookmarked,
+      } : prev);
+    } catch (error) {
+      console.error('Failed to toggle bookmark:', error);
+    } finally {
+      setIsBookmarking(false);
+    }
+  }, [postId, isBookmarking, fullPost]);
+
   return { 
     fullPost, replies, rawReplies, isLoading, isSubmitting, isRefreshing, 
     handleRefresh, sendReply, toggleCollapse, expandAncestorsOf, toggleUpvote,
+    toggleBookmark,
   };
 }

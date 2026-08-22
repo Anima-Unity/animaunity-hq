@@ -58,9 +58,9 @@ export function useCommunity() {
   const [posts, setPosts] = useState<Thread[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
-  
-  // State untuk mengunci tombol upvote per post saat API sedang loading
+
   const [isUpvoting, setIsUpvoting] = useState<Record<string, boolean>>({});
+  const [isBookmarking, setIsBookmarking] = useState<Record<string, boolean>>({});
 
   const fetchPosts = useCallback(async (category: TopicFilter, isSilent = false) => {
     if (!isSilent) setIsLoading(true);
@@ -71,23 +71,32 @@ export function useCommunity() {
 
       const { data } = await api.get('/community/posts', { params: queryParams });
 
-      const formattedPosts: Thread[] = data.content.map((p: any) => ({
-        id: p.id,
-        tag: p.category,
-        tagBg: getCategoryColor(p.category),
-        author: p.author.name,
-        avatarUrl: p.author.avatarUrl || undefined,
-        timeAgo: formatTimeAgo(p.createdAt),
-        title: p.title,
-        snippet: p.bodySnippet,
-        body: p.body,
-        replies: Number(p.replyCount) || 0,
-        views: (p.viewCount > 1000 ? (p.viewCount/1000).toFixed(1) + 'K' : p.viewCount.toString()),
-        upvotes: Number(p.upvoteCount) || 0,
-        isPinned: p.isPinned,
-        isUpvotedByMe: p.isUpvotedByMe === true,
-        isBookmarkedByMe: p.isBookmarkedByMe === true,
-      }));
+      const formattedPosts: Thread[] = data.content.map((p: any) => {
+        // 🕵️‍♂️ INTEL LOG: Ngecek struktur asli dari backend (kelihatan di terminal Metro)
+        if (p.isBookmarkedByMe === undefined) {
+           console.log(`[DEBUG] JSON dari backend untuk post ${p.id.substring(0,8)}:`, Object.keys(p));
+        }
+
+        return {
+          id: p.id,
+          tag: p.category,
+          tagBg: getCategoryColor(p.category),
+          author: p.author.name,
+          avatarUrl: p.author.avatarUrl || undefined,
+          timeAgo: formatTimeAgo(p.createdAt),
+          title: p.title,
+          snippet: p.bodySnippet,
+          body: p.body,
+          replies: Number(p.replyCount) || 0,
+          views: (p.viewCount > 1000 ? (p.viewCount/1000).toFixed(1) + 'K' : p.viewCount.toString()),
+          upvotes: Number(p.upvoteCount) || 0,
+          isPinned: p.isPinned,
+
+          // ✅ DEFENSIVE MAPPING: Nangkep semua kemungkinan nama JSON yang dikirim Backend
+          isUpvotedByMe: p.isUpvotedByMe === true || p.upvotedByMe === true || p.isUpvoted === true,
+          isBookmarkedByMe: p.isBookmarkedByMe === true || p.bookmarkedByMe === true || p.isBookmarked === true,
+        };
+      });
 
       setPosts(formattedPosts);
     } catch (error: any) {
@@ -110,20 +119,13 @@ export function useCommunity() {
   );
 
   const toggleUpvote = useCallback(async (postId: string) => {
-    // 1. Guard Clause: Jangan lakukan apa-apa kalau tombol ini sedang diproses (mencegah spam click)
     if (isUpvoting[postId]) return;
-
-    // 2. Lock UI: Tandai bahwa API sedang berjalan
     setIsUpvoting(prev => ({ ...prev, [postId]: true }));
 
     try {
-      // 3. Tembak API
       const { data } = await api.post(`/community/posts/${postId}/upvote`);
-      
-      // Animasi halus agar pergantian warna/angka tidak kaku
       LayoutAnimation.configureNext(LayoutAnimation.Presets.easeInEaseOut);
       
-      // 4. Source of Truth: Timpa data lokal SEPENUHNYA dengan respons dari backend
       setPosts(prev => prev.map(p =>
         p.id === postId
           ? { ...p, isUpvotedByMe: data.isUpvoted, upvotes: data.upvoteCount }
@@ -131,12 +133,30 @@ export function useCommunity() {
       ));
     } catch (error: any) {
       console.error('Failed to toggle upvote:', error);
-      // Jika error, tidak perlu rollback karena kita tidak mengubah state lokal sebelumnya
     } finally {
-      // 5. Unlock UI
       setIsUpvoting(prev => ({ ...prev, [postId]: false }));
     }
   }, [isUpvoting]);
+
+  const toggleBookmark = useCallback(async (postId: string) => {
+    if (isBookmarking[postId]) return;
+    setIsBookmarking(prev => ({ ...prev, [postId]: true }));
+
+    try {
+      const { data } = await api.post(`/community/posts/${postId}/bookmark`);
+      LayoutAnimation.configureNext(LayoutAnimation.Presets.easeInEaseOut);
+
+      setPosts(prev => prev.map(p =>
+        p.id === postId
+          ? { ...p, isBookmarkedByMe: data.isBookmarked }
+          : p
+      ));
+    } catch (error: any) {
+      console.error('Failed to toggle bookmark:', error);
+    } finally {
+      setIsBookmarking(prev => ({ ...prev, [postId]: false }));
+    }
+  }, [isBookmarking]);
 
   const pinnedThreads = posts.filter((post) => post.isPinned);
   const filteredFeeds = posts.filter((post) => !post.isPinned);
@@ -152,5 +172,6 @@ export function useCommunity() {
     refreshing,
     onRefresh,
     toggleUpvote,
+    toggleBookmark,
   };
 }

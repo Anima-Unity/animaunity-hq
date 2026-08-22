@@ -1,5 +1,5 @@
 // features/community/components/ThreadCard.tsx
-import React, { useState, useEffect, useRef } from 'react';
+import React, { useRef } from 'react';
 import { View, Text, StyleSheet, Image, Pressable, Animated } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import * as Haptics from 'expo-haptics'; // ✅ Import Haptics untuk getaran halus
@@ -35,10 +35,11 @@ interface ThreadCardProps {
   data: ComplexThread;
   onPress?: () => void;
   onUpvote?: () => void;
+  onBookmark?: () => void;
   isDetail?: boolean;
 }
 
-export function ThreadCard({ data, onPress, onUpvote, isDetail = false }: ThreadCardProps) {
+export function ThreadCard({ data, onPress, onUpvote, onBookmark, isDetail = false }: ThreadCardProps) {
   const textColor = useThemeColor({}, 'text');
   const textSecondary = useThemeColor({}, 'textSecondary');
   const cardBg = useThemeColor({}, 'card');
@@ -52,8 +53,6 @@ export function ThreadCard({ data, onPress, onUpvote, isDetail = false }: Thread
   const subtleBgPrimary = useThemeColor({}, 'subtleBgPrimary');
   const subtleBgAccent = useThemeColor({}, 'subtleBgAccent');
   const subtleBgSuccess = useThemeColor({}, 'subtleBgSuccess');
-
-  const [bookmarked, setBookmarked] = useState(data.isBookmarkedByMe || false);
 
   const scaleValue = useRef(new Animated.Value(1)).current;
   
@@ -76,10 +75,6 @@ export function ThreadCard({ data, onPress, onUpvote, isDetail = false }: Thread
       Animated.spring(upvoteIconScale, { toValue: 1, tension: 180, friction: 8, useNativeDriver: true }),
     ]).start();
   };
-
-  useEffect(() => {
-    setBookmarked(data.isBookmarkedByMe || false);
-  }, [data.isBookmarkedByMe]);
 
   const getUrgencyStyles = () => {
     if (data.urgency === 'urgent') return { bg: subtleBgAccent, text: accentColor, label: 'Urgent SOS' };
@@ -125,11 +120,18 @@ export function ThreadCard({ data, onPress, onUpvote, isDetail = false }: Thread
                 </View>
               </View>
 
-              <Pressable onPress={() => setBookmarked(!bookmarked)} hitSlop={8}>
+              <Pressable
+                onPress={() => {
+                  Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+                  if (onBookmark) onBookmark();
+                }}
+                disabled={!onBookmark}
+                hitSlop={8}
+              >
                 <Ionicons
-                  name={bookmarked ? "bookmark" : "bookmark-outline"}
+                  name={data.isBookmarkedByMe ? "bookmark" : "bookmark-outline"}
                   size={18}
-                  color={bookmarked ? primaryTint : textSecondary}
+                  color={data.isBookmarkedByMe ? primaryTint : textSecondary}
                 />
               </Pressable>
             </View>

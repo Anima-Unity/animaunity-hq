@@ -28,6 +28,7 @@ export default function PostDetailScreen() {
   const { 
     fullPost, replies, rawReplies, isLoading, isSubmitting, sendReply, 
     isRefreshing, handleRefresh, toggleCollapse, expandAncestorsOf, toggleUpvote,
+    toggleBookmark, // ✅ baru
   } = usePostDetail(id as string);
   
   const [inputText, setInputText] = useState('');
@@ -214,6 +215,7 @@ export default function PostDetailScreen() {
                       data={{ ...displayData, replies: isLoading ? displayData.replies : replies.length }} 
                       isDetail={true}
                       onUpvote={toggleUpvote}
+                      onBookmark={toggleBookmark} // ✅ baru
                     />
                   ) : null}
                   <View style={styles.replyDivider}>

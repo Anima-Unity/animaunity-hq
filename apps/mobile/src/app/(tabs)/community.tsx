@@ -28,6 +28,7 @@ export default function CommunityScreen() {
     refreshing,
     onRefresh,
     toggleUpvote, // ✅ baru
+    toggleBookmark, // ✅ baru
   } = useCommunity();
 
   const appBackground = useThemeColor({}, 'background');
@@ -164,6 +165,7 @@ export default function CommunityScreen() {
                         params: { postData: JSON.stringify(pinned) }
                       })}
                       onUpvote={() => toggleUpvote(pinned.id)} // ✅ baru
+                      onBookmark={() => toggleBookmark(pinned.id)} // ✅ baru
                     />
                   </View>
                 ))}
@@ -190,6 +192,7 @@ export default function CommunityScreen() {
                         params: { postData: JSON.stringify(feed) }
                       })}
                       onUpvote={() => toggleUpvote(feed.id)} // ✅ baru
+                      onBookmark={() => toggleBookmark(feed.id)} // ✅ baru
                     />
                   </View>
                 ))
