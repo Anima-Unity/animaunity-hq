@@ -1,11 +1,10 @@
 import React, { useRef } from 'react';
-import { View, Text, StyleSheet, ScrollView, Animated, Pressable, ActivityIndicator, Image, RefreshControl } from 'react-native';
+import { View, Text, StyleSheet, ScrollView, Animated, Pressable, ActivityIndicator, Image, RefreshControl, FlatList } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
 import * as Haptics from 'expo-haptics';
 
 import { THEME } from '@/constants/Theme';
-import { BentoCard } from '@/components/ui';
 import { useThemeColor } from '@/hooks/useThemeColor';
 
 import { useCommunity, TopicFilter } from '@/features/community/hooks/useCommunity';
@@ -22,20 +21,22 @@ export default function CommunityScreen() {
     pinnedThreads,
     filteredFeeds,
     isLoading,
+    isLoadingMore,
+    hasMore,
     handleFilterPress,
     handleGuidelinesPress,
     handleCreatePostPress,
     refreshing,
     onRefresh,
-    toggleUpvote, // ✅ baru
-    toggleBookmark, // ✅ baru
+    loadMore,
+    toggleUpvote,
+    toggleBookmark,
   } = useCommunity();
 
   const appBackground = useThemeColor({}, 'background');
   const textColor = useThemeColor({}, 'text');
   const cardBg = useThemeColor({}, 'card');
   const borderDefault = useThemeColor({}, 'border');
-
   const primaryTint = useThemeColor({}, 'tint');
   const accentColor = useThemeColor({}, 'accent');
 
@@ -58,9 +59,96 @@ export default function CommunityScreen() {
     { type: 'URGENT_SOS',  label: 'Urgent SOS' },
   ];
 
+  // ✅ Header untuk FlatList
+  const renderHeader = () => (
+    <>
+      <View style={[styles.composeWrap, { backgroundColor: cardBg, borderColor: borderDefault }]}>
+        <Image
+          source={{ uri: user?.avatarUrl || user?.avatar_url || `https://ui-avatars.com/api/?name=${user?.name || 'U'}&background=1A4D33&color=fff` }}
+          style={[styles.composeAvatar, { borderColor: borderDefault }]}
+        />
+        <Pressable
+          style={({ pressed }) => [
+            styles.composeInputBox,
+            { backgroundColor: appBackground, borderColor: borderDefault },
+            pressed && { opacity: 0.7 }
+          ]}
+          onPress={() => {
+            Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
+            handleCreatePostPress();
+          }}
+        >
+          <Text style={[styles.composePlaceholder, { color: textColor, opacity: 0.5 }]}>
+            Start a new discussion...
+          </Text>
+          <Ionicons name="images-outline" size={20} color={primaryTint} />
+        </Pressable>
+      </View>
+
+      <View style={styles.filterScrollWrap}>
+        <ScrollView horizontal showsHorizontalScrollIndicator={false} style={styles.filterScroll} contentContainerStyle={styles.filterScrollContent}>
+          {filterOptions.map((opt) => (
+            <TopicFilterPill
+              key={opt.type}
+              type={opt.type}
+              label={opt.label}
+              shadowColor={borderDefault}
+              isSelected={activeFilter === opt.type}
+              onPress={() => {
+                Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+                handleFilterPress(opt.type);
+              }}
+            />
+          ))}
+        </ScrollView>
+      </View>
+
+      {activeFilter === 'ALL' && pinnedThreads.length > 0 && (
+        <View style={styles.threadBlockWrap}>
+          <View style={styles.sectionHeader}>
+            <View style={styles.titleRow}>
+              <Ionicons name="pin" size={14} color={accentColor} style={{ marginRight: 6 }} />
+              <Text style={[styles.sectionTitle, { color: textColor }]}>Pinned Announcements</Text>
+            </View>
+          </View>
+          {pinnedThreads.map((pinned) => (
+            <View key={pinned.id} style={styles.feedCardSpacing}>
+              <ThreadCard
+                data={pinned}
+                onPress={() => router.push({
+                  pathname: `/community/${pinned.id}`,
+                  params: { postData: JSON.stringify(pinned) }
+                })}
+                onUpvote={() => toggleUpvote(pinned.id)}
+                onBookmark={() => toggleBookmark(pinned.id)}
+              />
+            </View>
+          ))}
+        </View>
+      )}
+
+      {/* Bagian ini selalu nempel di atas list "Recent Discussions" */}
+      <View style={styles.sectionHeader}>
+        <View style={styles.titleRow}>
+          <Ionicons name="chatbubbles" size={14} color={primaryTint} style={{ marginRight: 6 }} />
+          <Text style={[styles.sectionTitle, { color: textColor }]}>Recent Discussions</Text>
+        </View>
+      </View>
+    </>
+  );
+
+  // ✅ Footer Loading Spinner dengan penyesuaian spacer
+  const renderFooter = () => {
+    if (!isLoadingMore) return <View style={{ height: 20 }} />; 
+    return (
+      <View style={styles.loadingFooter}>
+        <ActivityIndicator size="small" color={primaryTint} />
+      </View>
+    );
+  };
+
   return (
     <SafeAreaView style={[styles.container, { backgroundColor: appBackground }]} edges={['top', 'left', 'right']}>
-
       <View style={[styles.header, { borderBottomColor: borderDefault }]}>
         <View style={styles.headerTitleWrap}>
           <Text style={[styles.sysTag, { color: primaryTint }]}>Unity Hub</Text>
@@ -87,128 +175,57 @@ export default function CommunityScreen() {
         </Animated.View>
       </View>
 
-      <ScrollView
-        showsVerticalScrollIndicator={false}
-        contentContainerStyle={styles.scrollContent}
-        refreshControl={
-          <RefreshControl
-            refreshing={refreshing}
-            onRefresh={onRefresh}
-            tintColor={primaryTint}
-            colors={[primaryTint]}
-          />
-        }
-      >
-
-        <View style={[styles.composeWrap, { backgroundColor: cardBg, borderColor: borderDefault }]}>
-          <Image
-            source={{ uri: user?.avatarUrl || user?.avatar_url || `https://ui-avatars.com/api/?name=${user?.name || 'U'}&background=1A4D33&color=fff` }}
-            style={[styles.composeAvatar, { borderColor: borderDefault }]}
-          />
-          <Pressable
-            style={({ pressed }) => [
-              styles.composeInputBox,
-              { backgroundColor: appBackground, borderColor: borderDefault },
-              pressed && { opacity: 0.7 }
-            ]}
-            onPress={() => {
-              Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
-              handleCreatePostPress();
-            }}
-          >
-            <Text style={[styles.composePlaceholder, { color: textColor, opacity: 0.5 }]}>
-              Start a new discussion...
-            </Text>
-            <Ionicons name="images-outline" size={20} color={primaryTint} />
-          </Pressable>
+      {isLoading ? (
+        <View style={styles.loadingWrap}>
+          <ActivityIndicator size="large" color={primaryTint} />
+          <Text style={[styles.loadingText, { color: textColor }]}>Syncing communications...</Text>
         </View>
-
-        <View style={styles.filterScrollWrap}>
-          <ScrollView horizontal showsHorizontalScrollIndicator={false} style={styles.filterScroll} contentContainerStyle={styles.filterScrollContent}>
-            {filterOptions.map((opt) => (
-              <TopicFilterPill
-                key={opt.type}
-                type={opt.type}
-                label={opt.label}
-                shadowColor={borderDefault}
-                isSelected={activeFilter === opt.type}
-                onPress={() => {
-                  Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
-                  handleFilterPress(opt.type);
-                }}
+      ) : (
+        <FlatList
+          data={filteredFeeds}
+          keyExtractor={(item) => item.id}
+          showsVerticalScrollIndicator={false}
+          contentContainerStyle={styles.scrollContent}
+          // Header & Footer
+          ListHeaderComponent={renderHeader}
+          ListFooterComponent={renderFooter}
+          ListEmptyComponent={<Text style={[styles.emptyText, { color: textColor }]}>No topics found for this category.</Text>}
+          // Render Konten
+          renderItem={({ item }) => (
+            <View style={styles.feedCardSpacing}>
+              <ThreadCard
+                data={item}
+                onPress={() => router.push({
+                  pathname: `/community/${item.id}`,
+                  params: { postData: JSON.stringify(item) }
+                })}
+                onUpvote={() => toggleUpvote(item.id)}
+                onBookmark={() => toggleBookmark(item.id)}
               />
-            ))}
-          </ScrollView>
-        </View>
-
-        {isLoading ? (
-          <View style={styles.loadingWrap}>
-            <ActivityIndicator size="large" color={primaryTint} />
-            <Text style={[styles.loadingText, { color: textColor }]}>Syncing communications...</Text>
-          </View>
-        ) : (
-          <>
-            {activeFilter === 'ALL' && pinnedThreads.length > 0 && (
-              <View style={styles.threadBlockWrap}>
-                <View style={styles.sectionHeader}>
-                  <View style={styles.titleRow}>
-                    <Ionicons name="pin" size={14} color={accentColor} style={{ marginRight: 6 }} />
-                    <Text style={[styles.sectionTitle, { color: textColor }]}>Pinned Announcements</Text>
-                  </View>
-                </View>
-                {pinnedThreads.map((pinned) => (
-                  <View key={pinned.id} style={styles.feedCardSpacing}>
-                    <ThreadCard
-                      data={pinned}
-                      onPress={() => router.push({
-                        pathname: `/community/${pinned.id}`,
-                        params: { postData: JSON.stringify(pinned) }
-                      })}
-                      onUpvote={() => toggleUpvote(pinned.id)} // ✅ baru
-                      onBookmark={() => toggleBookmark(pinned.id)} // ✅ baru
-                    />
-                  </View>
-                ))}
-              </View>
-            )}
-
-            <View style={styles.threadBlockWrap}>
-              <View style={styles.sectionHeader}>
-                <View style={styles.titleRow}>
-                  <Ionicons name="chatbubbles" size={14} color={primaryTint} style={{ marginRight: 6 }} />
-                  <Text style={[styles.sectionTitle, { color: textColor }]}>Recent Discussions</Text>
-                </View>
-              </View>
-
-              {filteredFeeds.length === 0 ? (
-                <Text style={[styles.emptyText, { color: textColor }]}>No topics found for this category.</Text>
-              ) : (
-                filteredFeeds.map((feed) => (
-                  <View key={feed.id} style={styles.feedCardSpacing}>
-                    <ThreadCard
-                      data={feed}
-                      onPress={() => router.push({
-                        pathname: `/community/${feed.id}`,
-                        params: { postData: JSON.stringify(feed) }
-                      })}
-                      onUpvote={() => toggleUpvote(feed.id)} // ✅ baru
-                      onBookmark={() => toggleBookmark(feed.id)} // ✅ baru
-                    />
-                  </View>
-                ))
-              )}
             </View>
-          </>
-        )}
-      </ScrollView>
-
+          )}
+          // 🔄 Pull to refresh
+          refreshControl={
+            <RefreshControl
+              refreshing={refreshing}
+              onRefresh={onRefresh}
+              tintColor={primaryTint}
+              colors={[primaryTint]}
+            />
+          }
+          // 🔄 Infinite Scrolling
+          onEndReached={loadMore}
+          onEndReachedThreshold={0.5} 
+        />
+      )}
     </SafeAreaView>
   );
 }
 
 const styles = StyleSheet.create({
   container: { flex: 1 },
-  scrollContent: { paddingBottom: 120 },
+  // ✅ Padding Bottom dinaikkan jadi 130 untuk melewati tab bar
+  scrollContent: { paddingBottom: 130 }, 
   header: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', paddingHorizontal: 24, paddingTop: 8, paddingBottom: 16, borderBottomWidth: 1 },
   headerTitleWrap: { flex: 1 },
   sysTag: { fontFamily: THEME.font.bold, fontSize: 11, letterSpacing: 0.1, marginBottom: 2, textTransform: 'uppercase' },
@@ -232,5 +249,6 @@ const styles = StyleSheet.create({
   controlPressed: { opacity: 0.6 },
   loadingWrap: { paddingVertical: 40, alignItems: 'center', justifyContent: 'center' },
   loadingText: { marginTop: 12, fontFamily: THEME.font.medium, fontSize: 14, opacity: 0.6 },
+  loadingFooter: { paddingVertical: 20, alignItems: 'center' },
   emptyText: { fontFamily: THEME.font.regular, fontSize: 14, opacity: 0.6, marginTop: 8, textAlign: 'center' }
 });
