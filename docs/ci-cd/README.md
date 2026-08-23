@@ -1,41 +1,47 @@
-# CI/CD Pipeline Documentation
+# Anima Unity — CI/CD Pipeline Documentation
 
-## Overview
+> **Last Updated:** 23 Agustus 2026
+> **Status:** Living document — diperbarui seiring evolusi pipeline
 
-AnimaUnity uses GitHub Actions for continuous integration and deployment. All workflows are defined in `.github/workflows/`.
+---
 
-## Workflows
+## 1. Overview
 
-### 1. Kotlin CI/CD (`kotlin-ci.yml`)
+AnimaUnity menggunakan **GitHub Actions** untuk *continuous integration* dan *deployment*. Seluruh workflow didefinisikan di `.github/workflows/`.
 
-**Trigger:**
-- Push to: `develop`, `staging`, `main`
-- Pull Request to: `develop`, `staging`, `main`
+---
 
-**Jobs:**
-1. **build-and-test**
-   - Setup Java 21 (Temurin)
-   - Cache Gradle dependencies
-   - `./gradlew compileKotlin`
-   - `./gradlew test`
-   - Comment PR status
+## 2. Workflows
+
+### 2.1 Kotlin CI/CD (`kotlin-ci.yml`)
+
+**Trigger**
+- Push ke: `develop`, `staging`, `main`
+- Pull Request ke: `develop`, `staging`, `main`
+
+**Jobs**
+
+| Job | Langkah |
+|---|---|
+| `build-and-test` | Setup Java 21 (Temurin) → Cache Gradle dependencies → `./gradlew compileKotlin` → `./gradlew test` → Comment PR status |
 
 **Status:** ✅ Active
 
 ---
 
-### 2. Commit Lint (`commitlint.yml`)
+### 2.2 Commit Lint (`commitlint.yml`)
 
-**Trigger:**
-- Pull Request to: `develop`, `staging`, `main`
+**Trigger**
+- Pull Request ke: `develop`, `staging`, `main`
 
-**Jobs:**
-1. **validate-commit**
-   - Setup Node.js 20
-   - Install commitlint
-   - Validate PR title
+**Jobs**
 
-**Valid Formats:**
+| Job | Langkah |
+|---|---|
+| `validate-commit` | Setup Node.js 20 → Install commitlint → Validate PR title |
+
+**Valid Formats**
+
 ```
 feat(scope): deskripsi
 fix(scope): deskripsi
@@ -50,47 +56,50 @@ chore(scope): deskripsi
 
 ---
 
-### 3. Semantic Release (`release.yml`)
+### 2.3 Semantic Release (`release.yml`)
 
-**Trigger:**
-- Push to: `main` only
+**Trigger**
+- Push ke: `main` saja
 
-**Jobs:**
-1. **release**
-   - Auto generate version (v1.0.0)
-   - Auto generate CHANGELOG.md
-   - Auto create GitHub Release
+**Jobs**
 
-**Versioning:**
-- `feat` → MINOR (x.1.0)
-- `fix` → PATCH (x.x.1)
-- `BREAKING CHANGE` → MAJOR (2.0.0)
+| Job | Langkah |
+|---|---|
+| `release` | Auto generate version (`v1.0.0`) → Auto generate `CHANGELOG.md` → Auto create GitHub Release |
+
+**Versioning Rules**
+
+| Commit Type | Version Bump |
+|---|---|
+| `feat` | MINOR (`x.1.0`) |
+| `fix` | PATCH (`x.x.1`) |
+| `BREAKING CHANGE` | MAJOR (`2.0.0`) |
 
 **Status:** ✅ Active
 
 ---
 
-### 4. Discord Notification (`discord.yml`)
+### 2.4 Discord Notification (`discord.yml`)
 
-**Trigger:**
-- Push to: `main`
+**Trigger**
+- Push ke: `main`
 - Pull Request events
 
 **Status:** ✅ Active
 
 ---
 
-### 5. Mobile CI (`mobile.yml`)
+### 2.5 Mobile CI (`mobile.yml`)
 
-**Trigger:**
-- Push to: `develop`, `main`
+**Trigger**
+- Push ke: `develop`, `main`
 - Pull Request
 
 **Status:** ✅ Active
 
 ---
 
-## Branch Strategy
+## 3. Branch Strategy
 
 ```
 main (production)
@@ -102,44 +111,51 @@ develop (development)
 feature branches (delix/feat-*)
 ```
 
-### Branch Naming Convention
-- `delix/feat-*` - Feature baru
-- `delix/fix-*` - Bug fix
-- `delix/docs-*` - Dokumentasi
-- `hotfix/*` - Production hotfix
+### 3.1 Branch Naming Convention
+
+| Prefix | Kegunaan |
+|---|---|
+| `delix/feat-*` | Fitur baru |
+| `delix/fix-*` | Bug fix |
+| `delix/docs-*` | Dokumentasi |
+| `hotfix/*` | Production hotfix |
 
 ---
 
-## Environment Configuration
+## 4. Environment Configuration
 
-### Profiles
-- **development** - Local development
-- **staging** - Staging environment
-- **production** - Production environment
+### 4.1 Profiles
 
-### Environment Files
+- **development** — Local development
+- **staging** — Staging environment
+- **production** — Production environment
+
+### 4.2 Environment Files
+
 - `application-development.properties`
 - `application-staging.properties`
 - `application-production.properties`
 
 ---
 
-## Security
+## 5. Security
 
-- All workflows run with minimal required permissions
-- GH_TOKEN using `secrets.GITHUB_TOKEN`
-- No secrets exposed in logs
+- Seluruh workflow berjalan dengan *minimal required permissions*.
+- `GH_TOKEN` menggunakan `secrets.GITHUB_TOKEN`.
+- Tidak ada secrets yang terekspos di logs.
 
 ---
 
-## Status
+## 6. Workflow Status Summary
 
 | Workflow | Status | Trigger |
-|----------|--------|---------|
-| kotlin-ci.yml | ✅ Active | Push/PR develop, staging, main |
-| commitlint.yml | ✅ Active | PR develop, staging, main |
-| release.yml | ✅ Active | Push main |
-| discord.yml | ✅ Active | Push main, PR |
-| mobile.yml | ✅ Active | Push/PR develop, main |
+|---|:---:|---|
+| `kotlin-ci.yml` | ✅ Active | Push/PR → `develop`, `staging`, `main` |
+| `commitlint.yml` | ✅ Active | PR → `develop`, `staging`, `main` |
+| `release.yml` | ✅ Active | Push → `main` |
+| `discord.yml` | ✅ Active | Push → `main`, PR events |
+| `mobile.yml` | ✅ Active | Push/PR → `develop`, `main` |
 
-Last Updated: 13 Mei 2026
+---
+
+*Dokumen ini merupakan bagian dari `docs/ci-cd/` pada repository `animaunity-hq`.*
