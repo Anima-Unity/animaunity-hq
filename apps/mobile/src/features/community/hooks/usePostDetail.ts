@@ -48,6 +48,7 @@ const getCategoryColor = (category: string) => {
 };
 
 const countDeepChildren = (node: any): number => {
+  if (!node || !node.children) return 0;
   let count = node.children.length;
   node.children.forEach((child: any) => {
     count += countDeepChildren(child);
@@ -55,15 +56,17 @@ const countDeepChildren = (node: any): number => {
   return count;
 };
 
-const buildThreadedReplies = (rawReplies: any[], collapsedIds: Set<string>): Reply[] => {
+const buildThreadedReplies = (rawReplies: any[] = [], collapsedIds: Set<string>): Reply[] => {
+  if (!rawReplies || !Array.isArray(rawReplies)) return [];
+
   const replyMap = new Map();
 
   rawReplies.forEach(r => {
     replyMap.set(r.id, {
       id: r.id,
-      author: r.author.name,
-      authorId: r.author.id,
-      avatarUrl: r.author.avatarUrl || undefined,
+      author: r.author?.name || 'Unknown',
+      authorId: r.author?.id,
+      avatarUrl: r.author?.avatarUrl || undefined,
       body: r.body,
       timeAgo: formatTimeAgo(r.createdAt),
       parentId: r.parentId || undefined,
@@ -109,7 +112,8 @@ const buildThreadedReplies = (rawReplies: any[], collapsedIds: Set<string>): Rep
   return flattened;
 };
 
-export function usePostDetail(postId: string) {
+// ✅ Tambahkan highlightReplyId sebagai parameter opsional
+export function usePostDetail(postId: string, highlightReplyId?: string) {
   const [fullPost, setFullPost] = useState<ExtendedComplexThread | null>(null);
   const [rawReplies, setRawReplies] = useState<any[]>([]);
   const [collapsedIds, setCollapsedIds] = useState<Set<string>>(new Set());
@@ -118,6 +122,9 @@ export function usePostDetail(postId: string) {
   const [isRefreshing, setIsRefreshing] = useState(false);
 
   const hasCountedView = useRef(false);
+  // ✅ Tracker agar alert missing reply tidak spam saat pull-to-refresh
+  const hasWarnedMissingReply = useRef(false); 
+
   const [isUpvoting, setIsUpvoting] = useState(false);
   const [isBookmarking, setIsBookmarking] = useState(false);
 
@@ -144,13 +151,24 @@ export function usePostDetail(postId: string) {
       }
 
       const p = postRes.data;
+      const rawData = replyRes.data;
+      let fetchedReplies: any[] = [];
+      
+      if (Array.isArray(rawData)) {
+        fetchedReplies = rawData; 
+      } else if (rawData && Array.isArray(rawData.data)) {
+        fetchedReplies = rawData.data; 
+      } else if (rawData && Array.isArray(rawData.content)) {
+        fetchedReplies = rawData.content; 
+      }
+
       setFullPost({
         id: p.id,
         tag: p.category,
         tagBg: getCategoryColor(p.category),
-        author: p.author.name,
-        authorId: p.author.id,
-        avatarUrl: p.author.avatarUrl || undefined,
+        author: p.author?.name || 'Unknown',
+        authorId: p.author?.id,
+        avatarUrl: p.author?.avatarUrl || undefined,
         timeAgo: formatTimeAgo(p.createdAt),
         title: p.title,
         snippet: p.bodySnippet,
@@ -163,16 +181,32 @@ export function usePostDetail(postId: string) {
         isBookmarkedByMe: p.isBookmarkedByMe === true || p.bookmarkedByMe === true || p.isBookmarked === true,
       });
 
-      setRawReplies(replyRes.data);
+      setRawReplies(fetchedReplies);
 
       if (!isSilent) {
         const initialCollapsed = new Set<string>();
-        replyRes.data.forEach((r: any) => {
+        fetchedReplies.forEach((r: any) => {
           if (r.parentId) {
             initialCollapsed.add(r.parentId);
           }
         });
         setCollapsedIds(initialCollapsed);
+      }
+
+      // ✅ FIX: Cek apakah user datang dari notif dan komentarnya sudah tidak ada
+      if (highlightReplyId && !hasWarnedMissingReply.current) {
+        const isReplyExist = fetchedReplies.some(r => r.id === highlightReplyId);
+        if (!isReplyExist) {
+          hasWarnedMissingReply.current = true; // Kunci biar cuma muncul 1x
+          setTimeout(() => {
+            showAlert({
+              type: 'WARNING',
+              title: 'Komentar Dihapus',
+              message: 'Komentar yang Anda cari sudah dihapus oleh penulisnya.',
+              buttons: [{ text: 'Mengerti', onPress: () => hideAlert() }]
+            });
+          }, 400); // Kasih jeda dikit biar modal muncul smooth setelah screen ke-render
+        }
       }
 
     } catch (error: any) {
@@ -184,11 +218,11 @@ export function usePostDetail(postId: string) {
           type: 'ERROR',
           title: 'Postingan Tidak Ditemukan',
           message: 'Postingan ini mungkin sudah dihapus oleh penulisnya.',
-          onCloseAction: () => router.back(), // ✅ Trigger otomatis mundur apa pun tombol yang ditekan (X atau Kembali)
+          onCloseAction: () => router.back(),
           buttons: [
             {
               text: 'Kembali',
-              onPress: () => hideAlert() // hideAlert otomatis menjalankan onCloseAction
+              onPress: () => hideAlert() 
             }
           ]
         });
@@ -198,7 +232,7 @@ export function usePostDetail(postId: string) {
     } finally {
       if (!isSilent) setIsLoading(false);
     }
-  }, [postId, showAlert, hideAlert]);
+  }, [postId, highlightReplyId, showAlert, hideAlert]);
 
   useFocusEffect(
     useCallback(() => {
@@ -230,7 +264,6 @@ export function usePostDetail(postId: string) {
     } catch (error: any) {
       const status = error.response?.status;
       
-      // ✅ Handle error 404/422 saat membalas (mencegah logbox merah)
       if (status === 404 || status === 422) {
         console.warn('Gagal membalas, post sudah dihapus:', status);
         showAlert({

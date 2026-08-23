@@ -1,11 +1,12 @@
+// apps/mobile/src/app/community/[id].tsx
 import React, { useState, useEffect, useRef } from 'react';
-import { 
-  View, Text, StyleSheet, FlatList, TextInput, 
+import {
+  View, Text, StyleSheet, FlatList, TextInput,
   KeyboardAvoidingView, Platform, ActivityIndicator, Pressable, Image,
   Animated
 } from 'react-native';
 import { useLocalSearchParams, useRouter } from 'expo-router';
-import { useSafeAreaInsets } from 'react-native-safe-area-context'; 
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
 import * as Haptics from 'expo-haptics';
 
@@ -13,33 +14,33 @@ import { THEME } from '@/constants/Theme';
 import { useThemeColor } from '@/hooks/useThemeColor';
 import { ThreadCard, ComplexThread } from '@/features/community/components/ThreadCard';
 import { usePostDetail, Reply } from '@/features/community/hooks/usePostDetail';
-import { useAuthStore } from '@/store/useAuthStore'; 
+import { useAuthStore } from '@/store/useAuthStore';
 
 export default function PostDetailScreen() {
   const router = useRouter();
-  const { user } = useAuthStore(); 
-  
+  const { user } = useAuthStore();
+
   const { id, postData, highlight, highlightReplyId } = useLocalSearchParams<{
     id: string;
     postData: string;
     highlight?: string;
     highlightReplyId?: string;
   }>();
-  const parsedPost: ComplexThread | null = postData ? JSON.parse(postData as string) : null;
   
-  const { 
-    fullPost, replies, rawReplies, isLoading, isSubmitting, sendReply, 
+  const parsedPost: ComplexThread | null = postData ? JSON.parse(postData as string) : null;              
+  
+  // ✅ FIX: Parameter highlightReplyId dilempar ke hook usePostDetail
+  const {
+    fullPost, replies, rawReplies, isLoading, isSubmitting, sendReply,
     isRefreshing, handleRefresh, toggleCollapse, expandAncestorsOf, toggleUpvote,
-    toggleBookmark, deletePost, deleteReply 
-  } = usePostDetail(id as string);
+    toggleBookmark, deletePost, deleteReply
+  } = usePostDetail(id as string, highlightReplyId as string);                                                                        
   
   const [inputText, setInputText] = useState('');
   const [replyingTo, setReplyingTo] = useState<{ id: string, name: string } | null>(null);
-
   const [highlightedReplyId, setHighlightedReplyId] = useState<string | null>(null);
 
-  const insets = useSafeAreaInsets();
-
+  const insets = useSafeAreaInsets();                                                                     
   const appBackground = useThemeColor({}, 'background');
   const textColor = useThemeColor({}, 'text');
   const textSecondary = useThemeColor({}, 'textSecondary');
@@ -61,7 +62,7 @@ export default function PostDetailScreen() {
 
   const glowBg = glowAnim.interpolate({
     inputRange: [0, 1],
-    outputRange: ['rgba(0,0,0,0)', primaryTint + '20'] 
+    outputRange: ['rgba(0,0,0,0)', primaryTint + '20']
   });
 
   useEffect(() => {
@@ -98,7 +99,7 @@ export default function PostDetailScreen() {
   const handleSend = async () => {
     if (!inputText.trim()) return;
     Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
-    
+
     const success = await sendReply(inputText, replyingTo?.id);
     if (success) {
       setInputText('');
@@ -110,9 +111,9 @@ export default function PostDetailScreen() {
     const level = item.level || 0;
     const dynamicIndent = { paddingLeft: 24 + (level * 24) };
     const isHighlighted = item.id === highlightedReplyId;
-    
+
     const isMyReply = user?.id === item.authorId;
-    
+
     return (
       <View style={[
         styles.replyCard,
@@ -120,7 +121,7 @@ export default function PostDetailScreen() {
         dynamicIndent,
         isHighlighted && { backgroundColor: subtleBgPrimary }
       ]}>
-        
+
         {item.replyToUsername && (
           <View style={styles.replyBadgeRow}>
             <Ionicons name="return-down-forward" size={14} color={textSecondary} />
@@ -133,19 +134,19 @@ export default function PostDetailScreen() {
         <View style={styles.replyHeader}>
           {/* Sisi Kiri: Avatar & Nama */}
           <View style={styles.replyHeaderLeft}>
-            <Image 
-              source={{ uri: item.avatarUrl || 'https://images.unsplash.com/photo-1535713875002-d1d0cf377fde?w=100&q=80' }} 
-              style={[styles.replyAvatar, { borderColor: borderDefault }]} 
+            <Image
+              source={{ uri: item.avatarUrl || 'https://images.unsplash.com/photo-1535713875002-d1d0cf377fde?w=100&q=80' }}
+              style={[styles.replyAvatar, { borderColor: borderDefault }]}
             />
             <View>
               <Text style={[styles.replyAuthor, { color: textColor }]}>{item.author}</Text>
               <Text style={[styles.replyTime, { color: textSecondary }]}>{item.timeAgo}</Text>
             </View>
           </View>
-          
+
           {/* Sisi Kanan: Ellipsis Menu (Hanya untuk Author) */}
           {isMyReply && (
-            <Pressable 
+            <Pressable
               onPress={() => deleteReply(item.id)}
               hitSlop={12}
               style={{ padding: 4 }}
@@ -154,14 +155,14 @@ export default function PostDetailScreen() {
             </Pressable>
           )}
         </View>
-        
+
         <Text style={[styles.replyBody, { color: textColor, opacity: item.isCollapsed ? 0.6 : 1 }]}>
           {item.body}
         </Text>
-        
+
         <View style={styles.replyFooter}>
-          <Pressable 
-            style={styles.actionBtn} 
+          <Pressable
+            style={styles.actionBtn}
             onPress={() => setReplyingTo({ id: item.id, name: item.author })}
             hitSlop={8}
           >
@@ -170,15 +171,15 @@ export default function PostDetailScreen() {
           </Pressable>
 
           {(item.childCount ?? 0) > 0 && (
-            <Pressable 
-              style={[styles.actionBtn, { marginLeft: 8 }]} 
+            <Pressable
+              style={[styles.actionBtn, { marginLeft: 8 }]}
               onPress={() => toggleCollapse(item.id)}
               hitSlop={8}
             >
-              <Ionicons 
-                name={item.isCollapsed ? "chevron-down-outline" : "chevron-up-outline"} 
-                size={14} 
-                color={item.isCollapsed ? primaryTint : textSecondary} 
+              <Ionicons
+                name={item.isCollapsed ? "chevron-down-outline" : "chevron-up-outline"}
+                size={14}
+                color={item.isCollapsed ? primaryTint : textSecondary}
               />
               <Text style={[styles.actionText, { color: item.isCollapsed ? primaryTint : textSecondary }]}>
                 {item.isCollapsed ? `Show ${item.childCount} replies` : 'Hide replies'}
@@ -193,14 +194,14 @@ export default function PostDetailScreen() {
 
   return (
     <View style={[styles.container, { backgroundColor: appBackground, paddingTop: insets.top }]}>
-      
+
       <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === 'ios' ? 'padding' : 'height'}>
         <View style={[styles.header, { borderBottomColor: borderDefault }]}>
           <Pressable onPress={() => router.back()} style={styles.backBtn} hitSlop={10}>
             <Ionicons name="arrow-back" size={24} color={textColor} />
           </Pressable>
           <Text style={[styles.headerTitle, { color: textColor }]}>Discussion</Text>
-          
+
           <View style={{ width: 40, alignItems: 'flex-end' }}>
             {/* Ellipsis Menu untuk Post Utama */}
             {fullPost?.authorId === user?.id && (
@@ -217,7 +218,7 @@ export default function PostDetailScreen() {
           keyExtractor={(item) => item.id}
           renderItem={renderReply}
           contentContainerStyle={styles.listContent}
-          keyboardShouldPersistTaps="handled" 
+          keyboardShouldPersistTaps="handled"
           automaticallyAdjustKeyboardInsets={true}
           refreshing={isRefreshing}
           onRefresh={handleRefresh}
@@ -226,15 +227,15 @@ export default function PostDetailScreen() {
               listRef.current?.scrollToIndex({ index: info.index, animated: true, viewPosition: 0.3 });
             }, 100);
           }}
-          
+
           ListHeaderComponent={() => {
             const displayData = fullPost || parsedPost;
             return (
               <Animated.View style={{ backgroundColor: glowBg, borderRadius: 12 }}>
                 <View style={styles.originalPostWrap}>
                   {displayData ? (
-                    <ThreadCard 
-                      data={{ ...displayData, replies: isLoading ? displayData.replies : replies.length }} 
+                    <ThreadCard
+                      data={{ ...displayData, replies: isLoading ? displayData.replies : replies.length }}
                       isDetail={true}
                       onUpvote={toggleUpvote}
                       onBookmark={toggleBookmark}
@@ -281,8 +282,8 @@ export default function PostDetailScreen() {
             multiline
             maxLength={500}
           />
-          <Pressable 
-            style={[styles.sendBtn, { backgroundColor: inputText.trim() ? primaryTint : borderDefault + '50' }]} 
+          <Pressable
+            style={[styles.sendBtn, { backgroundColor: inputText.trim() ? primaryTint : borderDefault + '50' }]}
             onPress={handleSend}
             disabled={!inputText.trim() || isSubmitting}
           >
@@ -308,27 +309,26 @@ const styles = StyleSheet.create({
   originalPostWrap: { padding: 16, paddingBottom: 8 },
   replyDivider: { marginTop: 16, paddingHorizontal: 8, paddingBottom: 8, borderBottomWidth: 1, borderBottomColor: 'transparent' },
   replyCountLabel: { fontFamily: THEME.font.bold, fontSize: 14 },
-  
+
   replyCard: { paddingVertical: 16, paddingRight: 24, borderBottomWidth: 1 },
-  
+
   replyBadgeRow: { flexDirection: 'row', alignItems: 'center', marginBottom: 6, gap: 4, marginLeft: 38 },
   replyBadgeText: { fontFamily: THEME.font.bold, fontSize: 11 },
-  
-  // ✅ Layout Header Reply Dirombak Sedikit
+
   replyHeader: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: 8 },
   replyHeaderLeft: { flexDirection: 'row', alignItems: 'center' },
-  
+
   replyAvatar: { width: 28, height: 28, borderRadius: 14, borderWidth: 1, marginRight: 10 },
   replyAuthor: { fontFamily: THEME.font.bold, fontSize: 13 },
   replyTime: { fontFamily: THEME.font.regular, fontSize: 11, marginTop: 1 },
   replyBody: { fontFamily: THEME.font.regular, fontSize: 14, lineHeight: 20, marginLeft: 38 },
-  
+
   replyFooter: { flexDirection: 'row', alignItems: 'center', marginTop: 10, marginLeft: 38 },
   actionBtn: { flexDirection: 'row', alignItems: 'center', gap: 4, paddingVertical: 4, paddingRight: 12 },
   actionText: { fontFamily: THEME.font.bold, fontSize: 12 },
 
   emptyText: { textAlign: 'center', marginTop: 40, fontFamily: THEME.font.regular, fontSize: 14 },
-  
+
   replyingBanner: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', paddingHorizontal: 16, paddingVertical: 10, borderTopWidth: 1 },
   replyingBannerText: { fontFamily: THEME.font.bold, fontSize: 13 },
 
