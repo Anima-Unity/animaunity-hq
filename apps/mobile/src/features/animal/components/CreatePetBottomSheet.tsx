@@ -1,5 +1,3 @@
-// apps/mobile/src/features/animal/components/CreatePetBottomSheet.tsx
-
 import React, { useState } from 'react';
 import { 
   StyleSheet, 
@@ -8,10 +6,12 @@ import {
   TextInput, 
   Pressable, 
   ScrollView,
-  Alert
+  Alert,
+  Image
 } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import * as Haptics from 'expo-haptics';
+import * as ImagePicker from 'expo-image-picker';
 import { THEME } from '@/constants/Theme';
 import { useThemeColor } from '@/hooks/useThemeColor';
 
@@ -37,7 +37,22 @@ export default function CreatePetBottomSheet({ onSubmit, onClose }: CreatePetBot
     weight: '',
     vaccinationStatus: 'Up-to-Date', 
     nextVetDate: 'Oct 12, 2026',
+    photoUri: null as string | null,
   });
+
+  const handlePickImage = async () => {
+    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+    const result = await ImagePicker.launchImageLibraryAsync({
+      mediaTypes: ImagePicker.MediaTypeOptions.Images,
+      allowsEditing: true,
+      aspect: [1, 1],
+      quality: 0.8,
+    });
+
+    if (!result.canceled) {
+      setForm({ ...form, photoUri: result.assets[0].uri });
+    }
+  };
 
   const handleSubmit = () => {
     if (!form.name.trim()) {
@@ -57,7 +72,7 @@ export default function CreatePetBottomSheet({ onSubmit, onClose }: CreatePetBot
         <View style={styles.headerRow}>
           <View style={styles.headerTextWrap}>
             <Text style={[styles.title, { color: textColor }]}>Register Ecosystem Pet</Text>
-            <Text style={[styles.subtitle, { color: textSecondary }]}>Add comprehensive biometric & medical telemetry</Text>
+            <Text style={[styles.subtitle, { color: textSecondary }]}>Add comprehensive biometric telemetry</Text>
           </View>
           <Pressable 
             onPress={() => {
@@ -77,6 +92,20 @@ export default function CreatePetBottomSheet({ onSubmit, onClose }: CreatePetBot
         showsVerticalScrollIndicator={false}
         keyboardShouldPersistTaps="handled"
       >
+        {/* Photo Picker */}
+        <View style={styles.photoPickerContainer}>
+          <Pressable onPress={handlePickImage} style={[styles.photoPicker, { borderColor, backgroundColor: cardBg }]}>
+            {form.photoUri ? (
+              <Image source={{ uri: form.photoUri }} style={styles.photoPreview} />
+            ) : (
+              <View style={styles.photoPlaceholder}>
+                <Ionicons name="camera" size={24} color={primaryTint} />
+                <Text style={[styles.photoText, { color: textSecondary }]}>Upload Photo</Text>
+              </View>
+            )}
+          </Pressable>
+        </View>
+
         <View style={styles.inputGroup}>
           <Text style={[styles.label, { color: textSecondary }]}>PET NAME & SPECIES</Text>
           <View style={styles.rowInputs}>
@@ -281,6 +310,32 @@ const styles = StyleSheet.create({
     padding: 6,
     borderRadius: 8,
     backgroundColor: 'rgba(150,150,150,0.1)',
+  },
+  photoPickerContainer: {
+    alignItems: 'center',
+    marginBottom: 8,
+  },
+  photoPicker: {
+    width: 80,
+    height: 80,
+    borderRadius: 40,
+    borderWidth: 1,
+    borderStyle: 'dashed',
+    justifyContent: 'center',
+    alignItems: 'center',
+    overflow: 'hidden',
+  },
+  photoPreview: {
+    width: '100%',
+    height: '100%',
+  },
+  photoPlaceholder: {
+    alignItems: 'center',
+    gap: 2,
+  },
+  photoText: {
+    fontSize: 8,
+    fontFamily: THEME.font.bold,
   },
   scrollArea: {
     flexShrink: 1,

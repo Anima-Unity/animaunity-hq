@@ -1,5 +1,3 @@
-// apps/mobile/src/app/(tabs)/my-pets.tsx
-
 import React, { useState } from 'react';
 import { 
   StyleSheet, 
@@ -9,20 +7,24 @@ import {
   Modal, 
   FlatList,
   KeyboardAvoidingView,
-  Platform
+  Platform,
+  Alert
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
 import * as Haptics from 'expo-haptics';
+import { useRouter } from 'expo-router';
 import { THEME } from '@/constants/Theme';
 import { useThemeColor } from '@/hooks/useThemeColor';
 
 import RegisteredPetCard from '@/features/animal/components/RegisteredPetCard';
 import AdoptionMatchCard from '@/features/animal/components/AdoptionMatchCard';
 import CreatePetBottomSheet from '@/features/animal/components/CreatePetBottomSheet';
+import AdoptionInquiryBottomSheet from '@/features/animal/components/AdoptionInquiryBottomSheet';
 import { PetProfile, AdoptionListing, ThemeColors } from '@/features/animal/types';
 
 export default function DashboardScreen() {
+  const router = useRouter();
   const appBackground = useThemeColor({}, 'background');
   const cardBg = useThemeColor({}, 'card');
   const textColor = useThemeColor({}, 'text');
@@ -31,6 +33,7 @@ export default function DashboardScreen() {
   const primaryTint = useThemeColor({}, 'tint');
 
   const [isCreateModalVisible, setIsCreateModalVisible] = useState(false);
+  const [selectedAdoptionForInquiry, setSelectedAdoptionForInquiry] = useState<AdoptionListing | null>(null);
   const [activeTab, setActiveTab] = useState<'My Pets' | 'Adoption' | 'Health Hub'>('My Pets');
 
   const themeColors: ThemeColors = {
@@ -109,8 +112,8 @@ export default function DashboardScreen() {
       ownershipStatus: 'Registered',
       gender: newPetData.gender || 'Male',
       microchipNumber: newPetData.microchipId || '888-000-Z',
-      ageDisplay: newPetData.age || '1 Year',
-      photoUri: 'https://images.unsplash.com/photo-1543466835-00a7907e9de1?q=80&w=300&auto=format&fit=crop',
+      ageDisplay: newPetData.age ? `${newPetData.age} Years` : '1 Year',
+      photoUri: newPetData.photoUri || 'https://images.unsplash.com/photo-1543466835-00a7907e9de1?q=80&w=300&auto=format&fit=crop',
       medicalRecord: {
         vaccinationStatus: newPetData.vaccinationStatus || 'Pending',
         weight: parseFloat(newPetData.weight) || 5.0,
@@ -122,7 +125,16 @@ export default function DashboardScreen() {
     Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
   };
 
-  const listData = activeTab === 'My Pets' ? pets : activeTab === 'Adoption' ? adoptions : [];
+  // Menggunakan Alert biasa sebagai pengganti native notification
+  const scheduleReminder = (petName: string, dateString: string) => {
+    Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
+    Alert.alert(
+      "Reminder Set", 
+      `Pengingat untuk ${petName} pada tanggal ${dateString} berhasil dicatat!`
+    );
+  };
+
+  const listData = activeTab === 'Adoption' ? adoptions : pets;
 
   const renderHeader = () => (
     <>
@@ -158,16 +170,14 @@ export default function DashboardScreen() {
         })}
       </View>
 
-      {activeTab !== 'Health Hub' && (
-        <View style={styles.sectionHeader}>
-          <Text style={[styles.sectionTitle, { color: textColor }]}>
-            {activeTab === 'My Pets' ? 'Registered Ecosystem' : 'Adoption Matches'}
-          </Text>
-          <Text style={[styles.sectionCount, { color: textSecondary }]}>
-            {listData.length} {activeTab === 'My Pets' ? 'Total' : 'Available'}
-          </Text>
-        </View>
-      )}
+      <View style={styles.sectionHeader}>
+        <Text style={[styles.sectionTitle, { color: textColor }]}>
+          {activeTab === 'My Pets' ? 'Registered Ecosystem' : activeTab === 'Adoption' ? 'Adoption Matches' : 'Health Hub & Telemetry'}
+        </Text>
+        <Text style={[styles.sectionCount, { color: textSecondary }]}>
+          {listData.length} {activeTab === 'Adoption' ? 'Available' : 'Total'}
+        </Text>
+      </View>
     </>
   );
 
@@ -210,36 +220,41 @@ export default function DashboardScreen() {
         contentContainerStyle={styles.scrollContent}
         ListHeaderComponent={renderHeader}
         ListEmptyComponent={
-          activeTab === 'Health Hub' ? (
-            <View style={[styles.emptyContainer, { backgroundColor: cardBg, borderColor: borderDefault }]}>
-              <Ionicons name="pulse" size={36} color={primaryTint} />
-              <Text style={[styles.emptyTitle, { color: textColor }]}>Health Hub & Reminders</Text>
-              <Text style={[styles.emptySubtitle, { color: textSecondary }]}>
-                Jadwal vaksinasi dan pemeriksaan kesehatan seluruh hewan peliharaan Anda akan muncul di sini.
-              </Text>
-            </View>
-          ) : (
-            <Text style={[styles.emptyText, { color: textColor }]}>No profiles found in this category.</Text>
-          )
+          <Text style={[styles.emptyText, { color: textColor }]}>No profiles found in this category.</Text>
         }
         renderItem={({ item }) => (
           <View style={styles.feedCardSpacing}>
             {activeTab === 'My Pets' ? (
-              <RegisteredPetCard 
-                pet={item as PetProfile} 
-                colors={themeColors} 
-              />
+              <Pressable onPress={() => router.push(`/pet/${item.id}` as any)}>
+                <RegisteredPetCard pet={item as PetProfile} colors={themeColors} />
+              </Pressable>
+            ) : activeTab === 'Adoption' ? (
+              <Pressable onPress={() => setSelectedAdoptionForInquiry(item as AdoptionListing)}>
+                <AdoptionMatchCard item={item as AdoptionListing} colors={themeColors} />
+              </Pressable>
             ) : (
-              <AdoptionMatchCard 
-                item={item as AdoptionListing} 
-                colors={themeColors} 
-              />
+              /* Health Hub Card */
+              <View style={[styles.healthCard, { backgroundColor: cardBg, borderColor: borderDefault }]}>
+                <View style={styles.healthInfo}>
+                  <Text style={[styles.healthPetName, { color: textColor }]}>{(item as PetProfile).name}</Text>
+                  <Text style={[styles.healthDetail, { color: textSecondary }]}>
+                    Next Vet: {(item as PetProfile).medicalRecord.nextVeterinaryVisit}
+                  </Text>
+                </View>
+                <Pressable 
+                  style={[styles.reminderBtn, { backgroundColor: themeColors.subtleBgInfo }]}
+                  onPress={() => scheduleReminder((item as PetProfile).name, (item as PetProfile).medicalRecord.nextVeterinaryVisit)}
+                >
+                  <Ionicons name="notifications-outline" size={16} color={themeColors.info} />
+                  <Text style={[styles.reminderText, { color: themeColors.info }]}>Remind Me</Text>
+                </Pressable>
+              </View>
             )}
           </View>
         )}
       />
 
-      {/* Modal Form BottomSheet */}
+      {/* Modal Form Create Pet */}
       <Modal
         visible={isCreateModalVisible}
         animationType="slide"
@@ -255,6 +270,27 @@ export default function DashboardScreen() {
             onSubmit={handleAddNewPet} 
             onClose={() => setIsCreateModalVisible(false)} 
           />
+        </KeyboardAvoidingView>
+      </Modal>
+
+      {/* Modal Adoption Inquiry */}
+      <Modal
+        visible={!!selectedAdoptionForInquiry}
+        animationType="slide"
+        transparent={true}
+        onRequestClose={() => setSelectedAdoptionForInquiry(null)}
+      >
+        <KeyboardAvoidingView 
+          behavior={Platform.OS === 'ios' ? 'padding' : 'padding'} 
+          style={styles.modalOverlay}
+        >
+          <Pressable style={StyleSheet.absoluteFill} onPress={() => setSelectedAdoptionForInquiry(null)} />
+          {selectedAdoptionForInquiry && (
+            <AdoptionInquiryBottomSheet 
+              petName={selectedAdoptionForInquiry.name} 
+              onClose={() => setSelectedAdoptionForInquiry(null)} 
+            />
+          )}
         </KeyboardAvoidingView>
       </Modal>
 
@@ -328,19 +364,29 @@ const styles = StyleSheet.create({
   
   feedCardSpacing: { marginBottom: 12, paddingHorizontal: 24 },
   
-  emptyContainer: {
-    marginHorizontal: 24,
-    padding: 32,
-    borderRadius: 16,
-    borderWidth: 1,
-    alignItems: 'center',
-    marginTop: 20,
-    gap: 8,
-  },
-  emptyTitle: { fontSize: 16, fontFamily: THEME.font.bold },
-  emptySubtitle: { fontSize: 12, fontFamily: THEME.font.regular, textAlign: 'center', opacity: 0.8 },
   emptyText: { fontFamily: THEME.font.regular, fontSize: 14, opacity: 0.6, marginTop: 16, textAlign: 'center' },
   
+  healthCard: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    padding: 16,
+    borderRadius: 16,
+    borderWidth: 1,
+  },
+  healthInfo: { gap: 4, flex: 1 },
+  healthPetName: { fontSize: 16, fontFamily: THEME.font.bold },
+  healthDetail: { fontSize: 12, fontFamily: THEME.font.medium },
+  reminderBtn: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    paddingHorizontal: 12,
+    paddingVertical: 8,
+    borderRadius: 8,
+    gap: 4,
+  },
+  reminderText: { fontSize: 12, fontFamily: THEME.font.bold },
+
   modalOverlay: { 
     flex: 1, 
     backgroundColor: 'rgba(0, 0, 0, 0.6)', 
