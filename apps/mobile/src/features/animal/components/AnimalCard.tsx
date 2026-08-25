@@ -1,44 +1,69 @@
-import React from 'react';
+import React, { memo, useState } from 'react';
 import { 
   StyleSheet, 
   View, 
   Text, 
   Image, 
-  TouchableOpacity,
+  Pressable,
   Platform,
   Dimensions
 } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
+import * as Haptics from 'expo-haptics';
+import { THEME } from '@/constants/Theme';
+import { useThemeColor } from '@/hooks/useThemeColor';
 
 interface AnimalCardProps {
   data: {
-    id: number;
+    id: number | string;
     name: string;
     breed: string;
     age: string;
     gender: string;
     image_url: string;
     distance: string;
-    status: string;
-    category: string;
+    status?: string;
+    category?: string;
   };
   onPress: () => void;
 }
 
 const { width } = Dimensions.get('window');
-const CARD_WIDTH = (width - 54) / 2; // 20px padding + 14px gap
+const CARD_WIDTH = (width - 44) / 2; // Grid 2 kolom yang presisi
 
-export default function AnimalCard({ data, onPress }: AnimalCardProps) {
-  const genderIcon = data.gender === 'Jantan' ? 'male' : 'female';
-  const genderColor = data.gender === 'Jantan' ? '#3B82F6' : '#EC4899';
+function AnimalCard({ data, onPress }: AnimalCardProps) {
+  const [isFavorite, setIsFavorite] = useState(false);
+
+  const cardBg = useThemeColor({}, 'card');
+  const textColor = useThemeColor({}, 'text');
+  const textSecondary = useThemeColor({}, 'textSecondary');
+  const borderColor = useThemeColor({}, 'border');
+  const primaryTint = useThemeColor({}, 'tint');
+
+  const isMale = data.gender === 'Jantan' || data.gender === 'Male';
+  const genderIcon = isMale ? 'male' : 'female';
+  const genderColor = isMale ? '#3B82F6' : '#EC4899';
+
+  const handleFavoritePress = (e: any) => {
+    e.stopPropagation();
+    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+    setIsFavorite((prev) => !prev);
+  };
 
   return (
-    <TouchableOpacity 
-      style={styles.container} 
+    <Pressable 
       onPress={onPress}
-      activeOpacity={0.9}
+      style={({ pressed }) => [
+        styles.container, 
+        { 
+          backgroundColor: cardBg,
+          borderColor: borderColor,
+          borderWidth: THEME.border.width,
+        },
+        pressed && styles.pressedState
+      ]}
     >
-      {/* Image Container */}
+      {/* Image Viewport */}
       <View style={styles.imageContainer}>
         <Image 
           source={{ uri: data.image_url }} 
@@ -46,77 +71,103 @@ export default function AnimalCard({ data, onPress }: AnimalCardProps) {
           resizeMode="cover"
         />
         
-        {/* Overlay untuk readability - menggunakan View dengan opacity */}
+        {/* Soft Futuristic Overlay Gradient */}
         <View style={styles.overlay} />
 
-        {/* Favorite Button */}
-        <TouchableOpacity 
-          style={styles.favoriteButton}
-          onPress={(e) => {
-            e.stopPropagation();
-            console.log('Favorite:', data.name);
-          }}
-        >
-          <Ionicons name="heart-outline" size={20} color="white" />
-        </TouchableOpacity>
+        {/* Status Tag (If available) */}
+        {data.status && (
+          <View style={[styles.statusBadge, { backgroundColor: primaryTint }]}>
+            <Text style={styles.statusText}>{data.status}</Text>
+          </View>
+        )}
 
-        {/* Distance Badge */}
+        {/* Favorite Glass Button */}
+        <Pressable 
+          style={({ pressed }) => [
+            styles.favoriteButton,
+            pressed && { scale: 0.9 }
+          ]}
+          hitSlop={8}
+          onPress={handleFavoritePress}
+        >
+          <Ionicons 
+            name={isFavorite ? "heart" : "heart-outline"} 
+            size={16} 
+            color={isFavorite ? "#EF4444" : "#FFFFFF"} 
+          />
+        </Pressable>
+
+        {/* Distance Glass Pill */}
         <View style={styles.distanceBadge}>
-          <Ionicons name="location" size={12} color="white" />
+          <Ionicons name="navigate-outline" size={10} color="#FFFFFF" />
           <Text style={styles.distanceText}>{data.distance}</Text>
         </View>
       </View>
 
-      {/* Info Container */}
+      {/* Info Telemetry Section */}
       <View style={styles.infoContainer}>
-        {/* Name and Gender */}
+        {/* Name and Gender Pill */}
         <View style={styles.nameRow}>
-          <Text style={styles.name} numberOfLines={1}>
+          <Text style={[styles.name, { color: textColor }]} numberOfLines={1}>
             {data.name}
           </Text>
-          <View style={[styles.genderBadge, { backgroundColor: genderColor }]}>
-            <Ionicons name={genderIcon} size={12} color="white" />
+          <View style={[styles.genderBadge, { backgroundColor: genderColor + '18', borderColor: genderColor + '40' }]}>
+            <Ionicons name={genderIcon} size={10} color={genderColor} />
           </View>
         </View>
 
         {/* Breed */}
-        <Text style={styles.breed} numberOfLines={1}>
+        <Text style={[styles.breed, { color: textSecondary }]} numberOfLines={1}>
           {data.breed}
         </Text>
 
-        {/* Age */}
-        <View style={styles.ageRow}>
-          <Ionicons name="time-outline" size={12} color="#9CA3AF" />
-          <Text style={styles.age}>{data.age}</Text>
+        {/* Meta / Age Row */}
+        <View style={[styles.metaRow, { backgroundColor: cardBg }]}>
+          <View style={styles.metaItem}>
+            <Ionicons name="time-outline" size={11} color={textSecondary} />
+            <Text style={[styles.age, { color: textSecondary }]}>{data.age}</Text>
+          </View>
+
+          {data.category && (
+            <Text style={[styles.categoryPill, { color: primaryTint }]}>
+              {data.category}
+            </Text>
+          )}
         </View>
       </View>
-    </TouchableOpacity>
+    </Pressable>
   );
 }
+
+export default memo(AnimalCard);
 
 const styles = StyleSheet.create({
   container: {
     width: CARD_WIDTH,
-    backgroundColor: 'white',
-    borderRadius: 20,
+    borderRadius: 18,
     overflow: 'hidden',
+    marginBottom: 12,
     ...Platform.select({
       ios: {
-        shadowColor: '#000',
-        shadowOffset: { width: 0, height: 4 },
-        shadowOpacity: 0.08,
-        shadowRadius: 12,
+        shadowColor: THEME.shadow.darkColor,
+        shadowOffset: THEME.shadow.iosOffset,
+        shadowOpacity: THEME.shadow.opacity,
+        shadowRadius: THEME.shadow.radius,
       },
       android: {
-        elevation: 4,
+        elevation: 2,
       },
     }),
+  },
+  pressedState: {
+    transform: [{ scale: 0.985 }],
+    opacity: 0.94,
   },
   
   // Image Section
   imageContainer: {
     width: '100%',
-    height: CARD_WIDTH * 1.2, // Aspect ratio 5:6
+    height: CARD_WIDTH * 1.1,
     position: 'relative',
     backgroundColor: '#F3F4F6',
   },
@@ -125,56 +176,74 @@ const styles = StyleSheet.create({
     height: '100%',
   },
   
-  // Overlay menggunakan View biasa dengan background opacity
+  // Overlay Gradient
   overlay: {
     position: 'absolute',
     bottom: 0,
     left: 0,
     right: 0,
     height: '50%',
-    backgroundColor: 'rgba(0, 0, 0, 0.3)',
+    backgroundColor: 'rgba(0, 0, 0, 0.28)',
+  },
+
+  // Status Badge
+  statusBadge: {
+    position: 'absolute',
+    top: 8,
+    left: 8,
+    paddingHorizontal: 8,
+    paddingVertical: 3,
+    borderRadius: 6,
+  },
+  statusText: {
+    color: '#FFFFFF',
+    fontSize: 9,
+    fontFamily: THEME.font.bold,
+    textTransform: 'uppercase',
+    letterSpacing: 0.4,
   },
   
   // Favorite Button
   favoriteButton: {
     position: 'absolute',
-    top: 10,
-    right: 10,
-    width: 36,
-    height: 36,
-    borderRadius: 18,
-    backgroundColor: 'rgba(0, 0, 0, 0.4)',
+    top: 8,
+    right: 8,
+    width: 30,
+    height: 30,
+    borderRadius: 10,
+    backgroundColor: 'rgba(0, 0, 0, 0.45)',
     justifyContent: 'center',
     alignItems: 'center',
-    borderWidth: 1.5,
-    borderColor: 'rgba(255, 255, 255, 0.3)',
+    borderWidth: 1,
+    borderColor: 'rgba(255, 255, 255, 0.25)',
   },
 
   // Distance Badge
   distanceBadge: {
     position: 'absolute',
-    bottom: 10,
-    left: 10,
+    bottom: 8,
+    left: 8,
     flexDirection: 'row',
     alignItems: 'center',
-    backgroundColor: 'rgba(0, 0, 0, 0.6)',
-    paddingHorizontal: 10,
-    paddingVertical: 6,
-    borderRadius: 10,
+    backgroundColor: 'rgba(0, 0, 0, 0.55)',
+    paddingHorizontal: 7,
+    paddingVertical: 3,
+    borderRadius: 6,
+    borderWidth: 1,
+    borderColor: 'rgba(255, 255, 255, 0.15)',
     gap: 4,
   },
   distanceText: {
-    color: 'white',
-    fontSize: 11,
-    fontWeight: '600',
+    color: '#FFFFFF',
+    fontSize: 10,
+    fontFamily: THEME.font.bold,
   },
 
   // Info Section
   infoContainer: {
-    padding: 12,
-    gap: 6,
+    padding: 10,
+    gap: 3,
   },
-  
   nameRow: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -183,34 +252,40 @@ const styles = StyleSheet.create({
   },
   name: {
     flex: 1,
-    fontSize: 16,
-    fontWeight: '700',
-    color: '#111827',
-    letterSpacing: -0.3,
+    fontSize: 14,
+    fontFamily: THEME.font.bold,
+    letterSpacing: -0.2,
   },
   genderBadge: {
-    width: 24,
-    height: 24,
-    borderRadius: 12,
+    width: 18,
+    height: 18,
+    borderRadius: 6,
     justifyContent: 'center',
     alignItems: 'center',
+    borderWidth: 1,
   },
-  
   breed: {
-    fontSize: 13,
-    color: '#6B7280',
-    fontWeight: '500',
+    fontSize: 11,
+    fontFamily: THEME.font.medium,
   },
-  
-  ageRow: {
+  metaRow: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 4,
-    marginTop: 2,
+    justifyContent: 'space-between',
+    marginTop: 4,
+  },
+  metaItem: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 3,
   },
   age: {
-    fontSize: 12,
-    color: '#9CA3AF',
-    fontWeight: '500',
+    fontSize: 10,
+    fontFamily: THEME.font.regular,
+  },
+  categoryPill: {
+    fontSize: 9,
+    fontFamily: THEME.font.bold,
+    textTransform: 'uppercase',
   },
 });

@@ -1,663 +1,340 @@
-// apps/mobile/src/app/(tabs)/pets.tsx
+// apps/mobile/src/app/(tabs)/my-pets.tsx
 
-import React, { useRef, useMemo } from 'react';
+import React, { useState } from 'react';
 import { 
+  StyleSheet, 
   View, 
   Text, 
-  StyleSheet, 
-  ScrollView, 
-  Image, 
   Pressable, 
-  Animated,
-  Dimensions
+  Modal, 
+  FlatList 
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
 import * as Haptics from 'expo-haptics';
-
-// Internal Absolute Aliases Imports
 import { THEME } from '@/constants/Theme';
-import BentoCard from '@/components/ui/atoms/BentoCard'; 
 import { useThemeColor } from '@/hooks/useThemeColor';
 
-// 1. COMPLEX ENTERPRISE ARCHITECTURE INTERFACES
-interface MedicalRecord {
-  vaccinationStatus: 'Up-to-Date' | 'Pending' | 'Overdue';
-  weight: number;
-  nextVeterinaryVisit: string;
-}
+import RegisteredPetCard from '@/features/animal/components/RegisteredPetCard';
+import AdoptionMatchCard from '@/features/animal/components/AdoptionMatchCard';
+import CreatePetBottomSheet from '@/features/animal/components/CreatePetBottomSheet';
+import { PetProfile, AdoptionListing, ThemeColors } from '@/features/animal/types';
 
-interface PetProfile {
-  id: string;
-  name: string;
-  species: string;
-  breed: string;
-  ownershipStatus: 'Registered' | 'In Shelter' | 'Adopted';
-  gender: 'Male' | 'Female' | 'Unknown';
-  microchipNumber: string;
-  ageDisplay: string;
-  photoUri: string;
-  medicalRecord: MedicalRecord;
-}
+export default function DashboardScreen() {
+  const appBackground = useThemeColor({}, 'background');
+  const cardBg = useThemeColor({}, 'card');
+  const textColor = useThemeColor({}, 'text');
+  const textSecondary = useThemeColor({}, 'textSecondary');
+  const borderDefault = useThemeColor({}, 'border');
+  const primaryTint = useThemeColor({}, 'tint');
 
-interface AdoptionListing {
-  id: string;
-  name: string;
-  species: string;
-  breed: string;
-  gender: 'Male' | 'Female';
-  ageDisplay: string;
-  isUrgentAdoption: boolean;
-  compatibilityScore: number; // Kompleksitas data: persentase kecocokan algoritma adopsi
-  photoUri: string;
-  characteristics: string[];
-}
+  const [isCreateModalVisible, setIsCreateModalVisible] = useState(false);
+  const [activeTab, setActiveTab] = useState<'My Pets' | 'Adoption' | 'Health Hub'>('My Pets');
 
-export default function PetsScreen() {
-  // ===== MASTER ADAPTIVE DESIGN TOKENS (Enterprise Standard Object) =====
-  const colors = {
-    background: useThemeColor({}, 'background'),
-    text: useThemeColor({}, 'text'),
-    textSecondary: useThemeColor({}, 'textSecondary'),
-    cardBg: useThemeColor({}, 'card'),
-    border: useThemeColor({}, 'border'),
-    primaryTint: useThemeColor({}, 'tint'),         // Forest Green (#1A4D33)
-    primaryMint: useThemeColor({}, 'primary'),      // Mint Green Main Identity
-    accent: useThemeColor({}, 'accent'),            // Soft Red State / Urgent State
-    success: useThemeColor({}, 'success'),          // Calm Green
-    info: useThemeColor({}, 'info'),                // Cool Blue
-    
-    // Mapped Subtle Background Layers
-    subtleBgPrimary: useThemeColor({}, 'subtleBgPrimary'),
-    subtleBgAccent: useThemeColor({}, 'subtleBgAccent'),
-    subtleBgSuccess: useThemeColor({}, 'subtleBgSuccess'),
-    subtleBgInfo: useThemeColor({}, 'subtleBgInfo'),
+  const themeColors: ThemeColors = {
+    background: appBackground,
+    text: textColor,
+    textSecondary: textSecondary,
+    cardBg: cardBg,
+    border: borderDefault,
+    primaryTint: primaryTint,
+    primaryMint: '#10B981',
+    accent: '#EF4444',
+    success: '#10B981',
+    info: '#3B82F6',
+    subtleBgPrimary: 'rgba(99, 102, 241, 0.1)',
+    subtleBgSuccess: 'rgba(16, 185, 129, 0.1)',
+    subtleBgAccent: 'rgba(239, 68, 68, 0.1)',
+    subtleBgInfo: 'rgba(59, 130, 246, 0.1)',
   };
 
-  // Premium Micro-interaction Animation Scale Physics (Anti-Crash)
-  const scanBtnScale = useRef<Animated.Value>(new Animated.Value(1)).current;
-  const fabScale = useRef<Animated.Value>(new Animated.Value(1)).current;
-
-  const createPressAnimation = (animatedValue: Animated.Value, toValue: number) => {
-    return Animated.spring(animatedValue, {
-      toValue,
-      useNativeDriver: true,
-      tension: 140,
-      friction: 14,
-    });
-  };
-
-  // ===========================================================================
-  // ENTERPRISE COMPLEX MOCK DATA ENGINE (Complex Relational Framework)
-  // ===========================================================================
-  const myRegisteredPets: PetProfile[] = useMemo(() => [
+  const [pets, setPets] = useState<PetProfile[]>([
     {
-      id: 'pet-profile-01',
-      name: 'Luna',
-      species: 'Cat',
-      breed: 'Domestic Shorthair',
-      ownershipStatus: 'Registered',
-      gender: 'Female',
-      microchipNumber: 'ID-882-901-X',
-      ageDisplay: '3 Years Old',
-      photoUri: 'https://images.unsplash.com/photo-1514888286974-6c03e2ca1dba?w=500&q=80',
-      medicalRecord: {
-        vaccinationStatus: 'Up-to-Date',
-        weight: 4.2,
-        nextVeterinaryVisit: 'Oct 12, 2026'
-      }
-    },
-    {
-      id: 'pet-profile-02',
-      name: 'Bellow',
-      species: 'Dog',
+      id: '1',
+      name: 'Milo',
+      species: 'DOG',
       breed: 'Golden Retriever',
       ownershipStatus: 'Registered',
       gender: 'Male',
-      microchipNumber: 'ID-104-773-Y',
-      ageDisplay: '18 Months',
-      photoUri: 'https://images.unsplash.com/photo-1552053831-71594a27632d?w=500&q=80',
+      microchipNumber: '882-901-X',
+      ageDisplay: '2 Years',
+      photoUri: 'https://images.unsplash.com/photo-1552053831-71594a27632d?q=80&w=300&auto=format&fit=crop',
       medicalRecord: {
-        vaccinationStatus: 'Pending',
+        vaccinationStatus: 'Up-to-Date',
         weight: 28.5,
-        nextVeterinaryVisit: 'Jul 24, 2026'
-      }
-    }
-  ], []);
-
-  const adoptionListings: AdoptionListing[] = useMemo(() => [
-    {
-      id: 'listing-adopt-01',
-      name: 'Milo',
-      species: 'Cat',
-      breed: 'Stray Domestic',
-      gender: 'Male',
-      ageDisplay: '4 Months',
-      isUrgentAdoption: true,
-      compatibilityScore: 94,
-      photoUri: 'https://images.unsplash.com/photo-1543852786-1cf6624b9987?w=400&q=80',
-      characteristics: ['Vaccinated', 'Playful', 'House-Trained']
+        nextVeterinaryVisit: 'Oct 12, 2026',
+      },
     },
     {
-      id: 'listing-adopt-02',
-      name: 'Rocky',
-      species: 'Dog',
-      breed: 'Mixed Terrier',
-      gender: 'Male',
-      ageDisplay: '2 Years',
-      isUrgentAdoption: false,
-      compatibilityScore: 88,
-      photoUri: 'https://images.unsplash.com/photo-1537151608804-ea2f1ea14a15?w=400&q=80',
-      characteristics: ['Spayed', 'Friendly', 'Active']
-    }
-  ], []);
+      id: '2',
+      name: 'Luna',
+      species: 'CAT',
+      breed: 'Persian Domestic',
+      ownershipStatus: 'Registered',
+      gender: 'Female',
+      microchipNumber: '104-773-Y',
+      ageDisplay: '1 Year',
+      photoUri: 'https://images.unsplash.com/photo-1514888286974-6c03e2ca1dba?q=80&w=300&auto=format&fit=crop',
+      medicalRecord: {
+        vaccinationStatus: 'Pending',
+        weight: 4.2,
+        nextVeterinaryVisit: 'Jul 24, 2026',
+      },
+    },
+  ]);
 
-  return (
-    <SafeAreaView style={[styles.container, { backgroundColor: colors.background }]} edges={['top', 'left', 'right']}>
-      
-      {/* ================= HEADER SECTION ================= */}
-      <View style={[styles.header, { borderBottomColor: colors.border + '30' }]}>
-        <View style={styles.headerTitleWrap}>
-          <Text style={[styles.sysTag, { color: colors.primaryTint }]}>Verified Registry</Text>
-          <Text style={[styles.headerTitle, { color: colors.text }]}>My Pets</Text>
-        </View>
-        
-        <Animated.View style={{ transform: [{ scale: scanBtnScale }] }}>
-          <Pressable 
-            style={({ pressed }) => [
-              styles.scanBtn, 
-              { borderColor: colors.primaryTint, backgroundColor: colors.cardBg }, 
-              pressed && styles.controlPressed
-            ]}
-            onPressIn={() => createPressAnimation(scanBtnScale, 0.95).start()}
-            onPressOut={() => createPressAnimation(scanBtnScale, 1).start()}
-            onPress={() => Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light)}
-          >
-            <Ionicons name="scan-outline" size={14} color={colors.primaryTint} />
-            <Text style={[styles.scanText, { color: colors.primaryTint }]}>Scan Microchip</Text>
-          </Pressable>
-        </Animated.View>
+  const [adoptions] = useState<AdoptionListing[]>([
+    {
+      id: 'a1',
+      name: 'Rocky',
+      species: 'DOG',
+      breed: 'German Shepherd Mix',
+      gender: 'Male',
+      ageDisplay: '1.5 Years',
+      isUrgentAdoption: true,
+      compatibilityScore: 92,
+      photoUri: 'https://images.unsplash.com/photo-1589941013453-ec89f33b5e95?q=80&w=300&auto=format&fit=crop',
+      characteristics: ['Friendly', 'Energetic', 'Vaccinated'],
+    },
+  ]);
+
+  const handleAddNewPet = (newPetData: any) => {
+    const formattedPet: PetProfile = {
+      id: String(Date.now()),
+      name: newPetData.name || 'New Pet',
+      species: (newPetData.species || 'DOG').toUpperCase(),
+      breed: newPetData.breed || 'Mixed Breed',
+      ownershipStatus: 'Registered',
+      gender: newPetData.gender || 'Male',
+      microchipNumber: newPetData.microchipId || '888-000-Z',
+      ageDisplay: newPetData.age || '1 Year',
+      photoUri: 'https://images.unsplash.com/photo-1543466835-00a7907e9de1?q=80&w=300&auto=format&fit=crop',
+      medicalRecord: {
+        vaccinationStatus: newPetData.vaccinationStatus || 'Pending',
+        weight: parseFloat(newPetData.weight) || 5.0,
+        nextVeterinaryVisit: newPetData.nextVetDate || 'N/A',
+      },
+    };
+    setPets([formattedPet, ...pets]);
+    setIsCreateModalVisible(false);
+    Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
+  };
+
+  const listData = activeTab === 'My Pets' ? pets : activeTab === 'Adoption' ? adoptions : [];
+
+  const renderHeader = () => (
+    <>
+      <View style={styles.tabSelectorRow}>
+        {[
+          { key: 'My Pets', icon: 'paw' },
+          { key: 'Adoption', icon: 'heart-outline' },
+          { key: 'Health Hub', icon: 'pulse' },
+        ].map((tab) => {
+          const isActive = activeTab === tab.key;
+          return (
+            <Pressable
+              key={tab.key}
+              onPress={() => {
+                Haptics.selectionAsync();
+                setActiveTab(tab.key as any);
+              }}
+              style={[
+                styles.tabItem,
+                { backgroundColor: isActive ? primaryTint : cardBg, borderColor: borderDefault },
+              ]}
+            >
+              <Ionicons 
+                name={tab.icon as any} 
+                size={14} 
+                color={isActive ? '#FFFFFF' : textSecondary} 
+              />
+              <Text style={[styles.tabText, { color: isActive ? '#FFFFFF' : textSecondary }]}>
+                {tab.key}
+              </Text>
+            </Pressable>
+          );
+        })}
       </View>
 
-      <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={styles.scrollContent}>
-        
-        {/* ================= CATEGORY SUB-NAVIGATION BAR ================= */}
-        <ScrollView horizontal showsHorizontalScrollIndicator={false} style={styles.navScroll} contentContainerStyle={styles.navScrollContent}>
-          <Pressable style={styles.navWrap}>
-            <BentoCard bg={colors.subtleBgPrimary} borderColor="transparent" radius={THEME.border.pillRadius} noShadow={true} style={styles.navPill}>
-              <Text style={[styles.navTextActive, { color: colors.primaryTint }]}>All Pets</Text>
-            </BentoCard>
-          </Pressable>
-          <Pressable style={styles.navWrap}>
-            <BentoCard bg={colors.cardBg} borderColor={colors.border} radius={THEME.border.pillRadius} noShadow={true} style={styles.navPill}>
-              <Text style={[styles.navText, { color: colors.textSecondary }]}>Adoption Board</Text>
-            </BentoCard>
-          </Pressable>
-          <Pressable style={styles.navWrap}>
-            <BentoCard bg={colors.cardBg} borderColor={colors.border} radius={THEME.border.pillRadius} noShadow={true} style={styles.navPill}>
-              <Text style={[styles.navText, { color: colors.textSecondary }]}>Medical Records</Text>
-            </BentoCard>
-          </Pressable>
-        </ScrollView>
-
-        {/* ================= SECTION 01: REGISTERED PETS ================= */}
+      {activeTab !== 'Health Hub' && (
         <View style={styles.sectionHeader}>
-          <View style={styles.titleRow}>
-            <Ionicons name="paw-outline" size={16} color={colors.primaryTint} />
-            <Text style={[styles.sectionTitle, { color: colors.text }]}>Registered Animals</Text>
-          </View>
-          <Pressable style={({ pressed }) => pressed && styles.linkPressed} hitSlop={8}>
-            <Text style={[styles.sectionLink, { color: colors.primaryTint }]}>View Full List</Text>
-          </Pressable>
+          <Text style={[styles.sectionTitle, { color: textColor }]}>
+            {activeTab === 'My Pets' ? 'Registered Ecosystem' : 'Adoption Matches'}
+          </Text>
+          <Text style={[styles.sectionCount, { color: textSecondary }]}>
+            {listData.length} {activeTab === 'My Pets' ? 'Total' : 'Available'}
+          </Text>
         </View>
+      )}
+    </>
+  );
 
-        {myRegisteredPets.map((pet) => (
-          <View key={pet.id} style={styles.idCardWrap}>
-            <BentoCard bg={colors.cardBg} borderColor={colors.border + '80'} radius={THEME.border.radius - 2} noShadow={false}>
-              <View style={styles.idCardInner}>
-                
-                {/* Microchip System Identification Bar */}
-                <View style={[styles.idTopBar, { borderBottomColor: colors.border + '20' }]}>
-                  <Text style={[styles.idSerial, { color: colors.textSecondary }]}>Microchip: {pet.microchipNumber}</Text>
-                  <View style={[styles.statusTag, { backgroundColor: colors.subtleBgSuccess }]}>
-                    <Text style={[styles.statusText, { color: colors.success }]}>
-                      {pet.ownershipStatus}
-                    </Text>
-                  </View>
-                </View>
-
-                {/* Profile Core Component Layout */}
-                <View style={styles.idMain}>
-                  <View style={[styles.idPhotoWrap, { borderColor: colors.border + '40' }]}>
-                    <Image source={{ uri: pet.photo_uri }} style={styles.idPhoto} />
-                  </View>
-
-                  <View style={styles.idData}>
-                    <Text style={[styles.petName, { color: colors.text }]} numberOfLines={1}>
-                      {pet.name}
-                    </Text>
-                    <Text style={[styles.petSpecies, { color: colors.textSecondary }]}>
-                      {pet.breed} • {pet.ageDisplay}
-                    </Text>
-                    
-                    {/* Complex Data Specification Grid */}
-                    <View style={styles.bioGrid}>
-                      <View style={styles.bioItem}>
-                        <Text style={[styles.bioLabel, { color: colors.textSecondary }]}>GENDER</Text>
-                        <Text style={[styles.bioValue, { color: colors.text }]}>{pet.gender}</Text>
-                      </View>
-                      <View style={styles.bioItem}>
-                        <Text style={[styles.bioLabel, { color: colors.textSecondary }]}>WEIGHT</Text>
-                        <Text style={[styles.bioValue, { color: colors.text }]}>{pet.medicalRecord.weight} kg</Text>
-                      </View>
-                      <View style={styles.bioItem}>
-                        <Text style={[styles.bioLabel, { color: colors.textSecondary }]}>NEXT VET</Text>
-                        <Text style={[styles.bioValue, { color: colors.text }]} numberOfLines={1}>{pet.medicalRecord.nextVeterinaryVisit}</Text>
-                      </View>
-                    </View>
-                  </View>
-                </View>
-
-                {/* Complex Inline Health Metrics Banner */}
-                <View style={[styles.diagnosticFooter, { backgroundColor: colors.background + '80', borderColor: colors.border + '30' }]}>
-                  <View style={styles.diagnosticRow}>
-                    <Ionicons 
-                      name="shield-checkmark-outline" 
-                      size={13} 
-                      color={pet.medicalRecord.vaccinationStatus === 'Up-to-Date' ? colors.success : colors.accent} 
-                    />
-                    <Text style={[styles.diagnosticText, { color: colors.textSecondary }]}>
-                      Health Status: <Text style={{ color: colors.text, fontFamily: THEME.font.bold }}>{pet.medicalRecord.vaccinationStatus}</Text>
-                    </Text>
-                  </View>
-                </View>
-
-              </View>
-            </BentoCard>
-          </View>
-        ))}
-
-        {/* ================= SECTION 02: ADOPTION BOARD ================= */}
-        <View style={styles.sectionHeader}>
-          <View style={styles.titleRow}>
-            <Ionicons name="heart-outline" size={16} color={colors.primaryTint} />
-            <Text style={[styles.sectionTitle, { color: colors.text }]}>Adoption Portal</Text>
-          </View>
-          <Pressable style={({ pressed }) => [styles.filterBtn, { borderColor: colors.border, backgroundColor: colors.cardBg }, pressed && styles.controlPressed]} hitSlop={8}>
-            <Ionicons name="filter-outline" size={13} color={colors.primaryTint} />
-            <Text style={[styles.filterBtnText, { color: colors.primaryTint }]}>Filters</Text>
-          </Pressable>
-        </View>
-
-        {/* Scalable Layout Matrix Cell Distribution */}
-        <View style={styles.adoptFlexMatrix}>
-          {adoptionListings.map((item) => (
-            <View key={item.id} style={styles.adoptFlexCell}>
-              <BentoCard bg={colors.cardBg} borderColor={colors.border + '80'} radius={THEME.border.radius - 2} noShadow={false}>
-                <View style={styles.adoptCardInner}>
-                  
-                  {/* Listing Image Container */}
-                  <View style={[styles.adoptImgWrap, { borderColor: colors.border + '20' }]}>
-                    <Image source={{ uri: item.photo_uri }} style={styles.adoptImg} />
-                    {item.isUrgentAdoption && (
-                      <View style={[styles.urgencyPill, { backgroundColor: colors.accent }]}>
-                        <Text style={styles.urgencyText}>URGENT</Text>
-                      </View>
-                    )}
-                    <View style={[styles.matchIndicator, { backgroundColor: colors.primaryTint }]}>
-                      <Text style={styles.matchText}>{item.compatibilityScore}% Match</Text>
-                    </View>
-                  </View>
-                  
-                  {/* Listing Details & Metadata Content */}
-                  <View style={styles.adoptInfo}>
-                    <Text style={[styles.adoptName, { color: colors.text }]}>{item.name}</Text>
-                    <Text style={[styles.adoptBreed, { color: colors.textSecondary }]} numberOfLines={1}>
-                      {item.breed} • {item.gender}
-                    </Text>
-                    
-                    {/* Array Data Extraction Layout */}
-                    <View style={styles.traitRow}>
-                      <View style={[styles.traitBadge, { backgroundColor: colors.subtleBgPrimary }]}>
-                        <Text style={[styles.traitText, { color: colors.primaryTint }]}>{item.ageDisplay}</Text>
-                      </View>
-                      {item.characteristics.slice(0, 1).map((trait, index) => (
-                        <View key={index} style={[styles.traitBadge, { backgroundColor: colors.subtleBgInfo }]}>
-                          <Text style={[styles.traitText, { color: colors.info }]} numberOfLines={1}>{trait}</Text>
-                        </View>
-                      ))}
-                    </View>
-                  </View>
-                </View>
-              </BentoCard>
+  return (
+    <SafeAreaView style={[styles.container, { backgroundColor: appBackground }]} edges={['top', 'left', 'right']}>
+      
+      {/* Top Header */}
+      <View style={[styles.header, { borderBottomColor: borderDefault }]}>
+        <View style={styles.headerTitleWrap}>
+          <View style={styles.statusRow}>
+            <View style={[styles.statusDotWrapper, { backgroundColor: themeColors.subtleBgSuccess }]}>
+              <View style={[styles.statusDot, { backgroundColor: themeColors.success }]} />
             </View>
-          ))}
+            <Text style={[styles.sysTag, { color: primaryTint }]}>ANIMA UNITY</Text>
+          </View>
+          <Text style={[styles.headerTitle, { color: textColor }]}>Dashboard</Text>
         </View>
 
-      </ScrollView>
+        <Pressable 
+          style={({ pressed }) => [
+            styles.newPetButton,
+            { backgroundColor: primaryTint },
+            pressed && styles.controlPressed
+          ]}
+          onPress={() => {
+            Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+            setIsCreateModalVisible(true);
+          }}
+        >
+          <Ionicons name="add" size={16} color="#FFFFFF" />
+          <Text style={styles.newPetButtonText}>New Pet</Text>
+        </Pressable>
+      </View>
 
-      {/* ================= FLOATING ACTION CONTROLS (FAB) ================= */}
-      <Animated.View style={[styles.fabWrap, { transform: [{ scale: fabScale }] }]}>
-         <Pressable
-           onPressIn={() => createPressAnimation(fabScale, 0.92).start()}
-           onPressOut={() => createPressAnimation(fabScale, 1).start()}
-           onPress={() => Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium)}
-           style={styles.pressableFAB}
-         >
-           <BentoCard bg={colors.primaryMint} borderColor="transparent" radius={28} noShadow={true} style={styles.fabInner}>
-             <Ionicons name="add" size={26} color="#123B2A" />
-           </BentoCard>
-         </Pressable>
-      </Animated.View>
+      {/* FlatList */}
+      <FlatList
+        data={listData}
+        keyExtractor={(item) => item.id}
+        showsVerticalScrollIndicator={false}
+        contentContainerStyle={styles.scrollContent}
+        ListHeaderComponent={renderHeader}
+        ListEmptyComponent={
+          activeTab === 'Health Hub' ? (
+            <View style={[styles.emptyContainer, { backgroundColor: cardBg, borderColor: borderDefault }]}>
+              <Ionicons name="pulse" size={36} color={primaryTint} />
+              <Text style={[styles.emptyTitle, { color: textColor }]}>Health Hub & Reminders</Text>
+              <Text style={[styles.emptySubtitle, { color: textSecondary }]}>
+                Jadwal vaksinasi dan pemeriksaan kesehatan seluruh hewan peliharaan Anda akan muncul di sini.
+              </Text>
+            </View>
+          ) : (
+            <Text style={[styles.emptyText, { color: textColor }]}>No profiles found in this category.</Text>
+          )
+        }
+        renderItem={({ item }) => (
+          <View style={styles.feedCardSpacing}>
+            {activeTab === 'My Pets' ? (
+              <RegisteredPetCard 
+                pet={item as PetProfile} 
+                colors={themeColors} 
+              />
+            ) : (
+              <AdoptionMatchCard 
+                item={item as AdoptionListing} 
+                colors={themeColors} 
+              />
+            )}
+          </View>
+        )}
+      />
+
+      {/* Modal Form BottomSheet */}
+      <Modal
+        visible={isCreateModalVisible}
+        animationType="slide"
+        transparent={true}
+        onRequestClose={() => setIsCreateModalVisible(false)}
+      >
+        <View style={styles.modalOverlay}>
+          <Pressable style={{ flex: 1 }} onPress={() => setIsCreateModalVisible(false)} />
+          <CreatePetBottomSheet 
+            onSubmit={handleAddNewPet} 
+            onClose={() => setIsCreateModalVisible(false)} 
+          />
+        </View>
+      </Modal>
 
     </SafeAreaView>
   );
 }
 
-// ─────────────────────────────────────────────────────────────────────────────
-// STYLES - STYLESHEET MANAGEMENT DESIGN STANDARDS
-// ─────────────────────────────────────────────────────────────────────────────
 const styles = StyleSheet.create({
-  container: { 
-    flex: 1 
-  },
-  scrollContent: { 
-    paddingHorizontal: 24, 
-    paddingTop: 16, 
-    paddingBottom: 120 
-  },
+  container: { flex: 1 },
+  scrollContent: { paddingBottom: 130 }, 
   header: { 
     flexDirection: 'row', 
     justifyContent: 'space-between', 
     alignItems: 'center', 
     paddingHorizontal: 24, 
     paddingTop: 8, 
-    paddingBottom: 16,
-    borderBottomWidth: 1,
+    paddingBottom: 16, 
+    borderBottomWidth: 1 
   },
-  headerTitleWrap: { 
-    flex: 1 
+  headerTitleWrap: { flex: 1 },
+  statusRow: { flexDirection: 'row', alignItems: 'center', gap: 6, marginBottom: 2 },
+  statusDotWrapper: {
+    width: 14,
+    height: 14,
+    borderRadius: 7,
+    justifyContent: 'center',
+    alignItems: 'center',
   },
-  sysTag: { 
-    fontFamily: THEME.font.bold, 
-    fontSize: 11, 
-    letterSpacing: -0.1, 
-    marginBottom: 2, 
-    textTransform: 'uppercase' 
-  },
-  headerTitle: { 
-    fontFamily: THEME.font.bold, 
-    fontSize: 22, 
-    letterSpacing: -0.4 
-  },
-  scanBtn: { 
+  statusDot: { width: 6, height: 6, borderRadius: 3 },
+  sysTag: { fontFamily: THEME.font.bold, fontSize: 11, letterSpacing: 0.1, textTransform: 'uppercase' },
+  headerTitle: { fontFamily: THEME.font.bold, fontSize: 22, letterSpacing: -0.4 },
+  
+  newPetButton: { 
     flexDirection: 'row', 
     alignItems: 'center', 
-    height: 34, 
-    paddingHorizontal: 12, 
+    height: 36, 
+    paddingHorizontal: 16, 
     borderRadius: 99, 
-    borderWidth: 1,
     gap: 4 
   },
-  scanText: { 
-    fontFamily: THEME.font.bold, 
-    fontSize: 12 
+  newPetButtonText: { color: '#FFFFFF', fontSize: 12, fontFamily: THEME.font.bold },
+  controlPressed: { opacity: 0.7 },
+
+  tabSelectorRow: {
+    flexDirection: 'row',
+    paddingHorizontal: 24,
+    gap: 8,
+    marginVertical: 16,
   },
-  navScroll: { 
-    marginBottom: 24, 
-    overflow: 'visible' 
+  tabItem: {
+    flex: 1,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 6,
+    paddingVertical: 10,
+    borderRadius: 14,
+    borderWidth: 1,
   },
-  navScrollContent: { 
-    gap: 8, 
-    paddingBottom: 2 
-  },
-  navWrap: { 
-    overflow: 'visible' 
-  },
-  navPill: { 
-    paddingHorizontal: 16, 
-    paddingVertical: 8, 
-    justifyContent: 'center', 
-    alignItems: 'center' 
-  },
-  navText: { 
-    fontFamily: THEME.font.bold, 
-    fontSize: 13, 
-  },
-  navTextActive: { 
-    fontFamily: THEME.font.bold, 
-    fontSize: 13 
-  },
+  tabText: { fontSize: 12, fontFamily: THEME.font.bold },
+  
   sectionHeader: { 
     flexDirection: 'row', 
     justifyContent: 'space-between', 
     alignItems: 'center', 
-    marginBottom: 14, 
-    paddingHorizontal: 2 
+    marginBottom: 12, 
+    paddingHorizontal: 24 
   },
-  titleRow: { 
-    flexDirection: 'row', 
-    alignItems: 'center',
-    gap: 6,
-  },
-  sectionTitle: { 
-    fontFamily: THEME.font.bold, 
-    fontSize: 15, 
-    letterSpacing: -0.2,
-  },
-  sectionLink: { 
-    fontFamily: THEME.font.bold, 
-    fontSize: 13, 
-    textDecorationLine: 'underline' 
-  },
-  linkPressed: { 
-    opacity: 0.5 
-  },
-  filterBtn: { 
-    flexDirection: 'row', 
-    alignItems: 'center', 
-    paddingHorizontal: 10, 
-    borderRadius: 99, 
+  sectionTitle: { fontFamily: THEME.font.bold, fontSize: 16, letterSpacing: -0.2 },
+  sectionCount: { fontFamily: THEME.font.medium, fontSize: 12 },
+  
+  feedCardSpacing: { marginBottom: 12, paddingHorizontal: 24 },
+  
+  emptyContainer: {
+    marginHorizontal: 24,
+    padding: 32,
+    borderRadius: 16,
     borderWidth: 1,
-    gap: 4, 
-    height: 28 
-  },
-  filterBtnText: { 
-    fontFamily: THEME.font.bold, 
-    fontSize: 11 
-  },
-  idCardWrap: { 
-    marginBottom: 16, 
-    width: '100%' 
-  },
-  idCardInner: { 
-    padding: 14,
-    gap: 12,
-  },
-  idTopBar: { 
-    flexDirection: 'row', 
-    justifyContent: 'space-between', 
-    alignItems: 'center', 
-    borderBottomWidth: 1, 
-    paddingBottom: 8, 
-  },
-  idSerial: { 
-    fontFamily: THEME.font.regular, 
-    fontSize: 11, 
-  },
-  statusTag: { 
-    paddingHorizontal: 8, 
-    paddingVertical: 2, 
-    borderRadius: 4 
-  },
-  statusText: { 
-    fontFamily: THEME.font.bold, 
-    fontSize: 9,
-    letterSpacing: 0.2,
-  },
-  idMain: { 
-    flexDirection: 'row', 
-    gap: 14 
-  },
-  idPhotoWrap: { 
-    width: 76, 
-    height: 90, 
-    borderRadius: 6, 
-    overflow: 'hidden', 
-    borderWidth: 1 
-  },
-  idPhoto: { 
-    width: '100%', 
-    height: '100%' 
-  },
-  idData: { 
-    flex: 1, 
-    justifyContent: 'center' 
-  },
-  petName: { 
-    fontFamily: THEME.font.bold, 
-    fontSize: 20, 
-    letterSpacing: -0.4 
-  },
-  petSpecies: { 
-    fontFamily: THEME.font.regular, 
-    fontSize: 12, 
-    marginTop: 1, 
-    marginBottom: 4 
-  },
-  bioGrid: { 
-    flexDirection: 'row', 
-    gap: 12, 
-    marginTop: 4 
-  },
-  bioItem: { 
-    flexDirection: 'column',
-    flex: 1,
-  },
-  bioLabel: { 
-    fontFamily: THEME.font.bold, 
-    fontSize: 8, 
-    marginBottom: 1, 
-    letterSpacing: 0.4 
-  },
-  bioValue: { 
-    fontFamily: THEME.font.bold, 
-    fontSize: 12 
-  },
-  diagnosticFooter: {
-    width: '100%',
-    borderRadius: 4,
-    borderWidth: 1,
-    paddingVertical: 6,
-    paddingHorizontal: 8,
-  },
-  diagnosticRow: {
-    flexDirection: 'row',
     alignItems: 'center',
-    gap: 6,
+    marginTop: 20,
+    gap: 8,
   },
-  diagnosticText: {
-    fontFamily: THEME.font.regular,
-    fontSize: 11,
-  },
-
-  // Matrix Dynamic Flex Distribution Grid
-  adoptFlexMatrix: { 
-    flexDirection: 'row', 
-    flexWrap: 'wrap',
-    gap: 10, 
-    width: '100%' 
-  },
-  adoptFlexCell: { 
-    flexGrow: 1,
-    flexBasis: '46%', 
-  },
-  adoptCardInner: { 
-    overflow: 'hidden' 
-  },
-  adoptImgWrap: { 
-    width: '100%', 
-    height: 104, 
-    position: 'relative' 
-  },
-  adoptImg: { 
-    width: '100%', 
-    height: '100%', 
-    resizeMode: 'cover' 
-  },
-  urgencyPill: { 
-    position: 'absolute', 
-    top: 6, 
-    left: 6, 
-    paddingHorizontal: 6, 
-    paddingVertical: 2, 
-    borderRadius: 2 
-  },
-  urgencyText: { 
-    fontFamily: THEME.font.bold, 
-    fontSize: 8, 
-    color: '#FFFFFF', 
-    letterSpacing: 0.4 
-  },
-  matchIndicator: {
-    position: 'absolute',
-    bottom: 6,
-    right: 6,
-    paddingHorizontal: 6,
-    paddingVertical: 2,
-    borderRadius: 4,
-  },
-  matchText: {
-    fontFamily: THEME.font.bold,
-    fontSize: 8,
-    color: '#FFFFFF',
-  },
-  adoptInfo: { 
-    padding: 10, 
-    gap: 1 
-  },
-  adoptName: { 
-    fontFamily: THEME.font.bold, 
-    fontSize: 14, 
-    letterSpacing: -0.1 
-  },
-  adoptBreed: { 
-    fontFamily: THEME.font.regular, 
-    fontSize: 11 
-  },
-  traitRow: { 
-    flexDirection: 'row', 
-    gap: 4, 
-    flexWrap: 'wrap', 
-    marginTop: 4 
-  },
-  traitBadge: { 
-    paddingHorizontal: 6, 
-    paddingVertical: 2, 
-    borderRadius: 4 
-  },
-  traitText: { 
-    fontFamily: THEME.font.bold, 
-    fontSize: 9 
-  },
-  fabWrap: { 
-    position: 'absolute', 
-    bottom: 24, 
-    right: 24, 
-    width: 56, 
-    height: 56 
-  },
-  pressableFAB: { 
-    width: '100%', 
-    height: '100%' 
-  },
-  fabInner: { 
-    width: '100%', 
-    height: '100%', 
-    justifyContent: 'center', 
-    alignItems: 'center' 
-  },
-  controlPressed: { 
-    opacity: 0.7 
-  }
+  emptyTitle: { fontSize: 16, fontFamily: THEME.font.bold },
+  emptySubtitle: { fontSize: 12, fontFamily: THEME.font.regular, textAlign: 'center', opacity: 0.8 },
+  emptyText: { fontFamily: THEME.font.regular, fontSize: 14, opacity: 0.6, marginTop: 16, textAlign: 'center' },
+  
+  modalOverlay: { flex: 1, backgroundColor: 'rgba(0, 0, 0, 0.6)', justifyContent: 'flex-end' },
 });
