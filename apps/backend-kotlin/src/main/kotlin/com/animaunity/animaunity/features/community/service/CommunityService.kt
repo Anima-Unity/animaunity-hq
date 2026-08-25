@@ -133,107 +133,103 @@ class CommunityService(
         }
     }
 
-    @Transactional
-    fun createReply(userId: UUID, postId: UUID, request: CreateReplyRequest): ReplyResponseDto {
-        val post = postRepository.findByIdAndDeletedAtIsNull(postId)
-            ?: throw IllegalArgumentException("Post not found")
+@Transactional
+fun createReply(userId: UUID, postId: UUID, request: CreateReplyRequest): ReplyResponseDto {
+    val post = postRepository.findByIdAndDeletedAtIsNull(postId)
+        ?: throw IllegalArgumentException("Post not found")
 
-        if (post.isLocked) {
-            throw IllegalStateException("This post is locked and cannot receive new replies.")
+    if (post.isLocked) {
+        throw IllegalStateException("This post is locked and cannot receive new replies.")
+    }
+
+    val userEntity = userRepository.findById(userId)
+        .orElseThrow { IllegalArgumentException("User not found") }
+
+    var parent: Reply? = null
+    if (request.parentId != null) {
+        parent = replyRepository.findById(request.parentId)
+            .orElseThrow { IllegalArgumentException("Parent reply not found") }
+
+        if (parent.post?.id != postId) {
+            throw IllegalArgumentException("Parent reply does not belong to this post")
         }
+    }
 
-        val userEntity = userRepository.findById(userId)
-            .orElseThrow { IllegalArgumentException("User not found") }
+    val reply = Reply(body = request.body).apply {
+        this.post = post
+        this.user = userEntity
+        this.parentReply = parent
+    }
 
-        var parent: Reply? = null
-        if (request.parentId != null) {
-            parent = replyRepository.findById(request.parentId)
-                .orElseThrow { IllegalArgumentException("Parent reply not found") }
+    val savedReply = replyRepository.save(reply)
 
-            if (parent.post?.id != postId) {
-                throw IllegalArgumentException("Parent reply does not belong to this post")
-            }
-        }
+    // ==========================================
+    // LOGIKA TRIGGER NOTIFIKASI & WEBSOCKET (FIXED)
+    // ==========================================
 
-        val reply = Reply(
-            body = request.body
-        ).apply {
-            this.post = post
-            this.user = userEntity
-            this.parentReply = parent
-        }
+    // Kumpulkan kandidat recipient dengan type-nya, keyed by userId biar auto-dedup
+    data class Recipient(val user: com.animaunity.animaunity.model.User, val type: String, val message: String)
+    val recipients = LinkedHashMap<UUID, Recipient>()
 
-        val savedReply = replyRepository.save(reply)
-
-        // ==========================================
-        // LOGIKA TRIGGER NOTIFIKASI & WEBSOCKET
-        // ==========================================
-        if (request.parentId == null) {
-            if (post.user!!.id != userEntity.id) {
-                val notification = Notification(
-                    recipient = post.user,
-                    actor = userEntity,
-                    post = post,
-                    reply = savedReply,
-                    type = "POST_REPLY",
-                    message = "${userEntity.name} commented on your post."
-                )
-                val savedNotif = notificationRepository.save(notification)
-
-                val notifDto = NotificationResponseDto(
-                    id = savedNotif.id!!,
-                    actorName = savedNotif.actor!!.name,
-                    actorAvatarUrl = savedNotif.actor!!.avatarUrl,
-                    postId = savedNotif.post!!.id!!,
-                    replyId = savedNotif.reply?.id,
-                    type = savedNotif.type,
-                    message = savedNotif.message,
-                    isRead = savedNotif.isRead,
-                    createdAt = savedNotif.createdAt
-                )
-                messagingTemplate.convertAndSend("/topic/notifications/${post.user!!.id}", notifDto as Any)
-            }
-        } else {
-            if (parent!!.user!!.id != userEntity.id) {
-                val notification = Notification(
-                    recipient = parent.user,
-                    actor = userEntity,
-                    post = post,
-                    reply = savedReply,
-                    type = "COMMENT_REPLY",
-                    message = "${userEntity.name} replied to your comment."
-                )
-                val savedNotif = notificationRepository.save(notification)
-
-                val notifDto = NotificationResponseDto(
-                    id = savedNotif.id!!,
-                    actorName = savedNotif.actor!!.name,
-                    actorAvatarUrl = savedNotif.actor!!.avatarUrl,
-                    postId = savedNotif.post!!.id!!,
-                    replyId = savedNotif.reply?.id,
-                    type = savedNotif.type,
-                    message = savedNotif.message,
-                    isRead = savedNotif.isRead,
-                    createdAt = savedNotif.createdAt
-                )
-                messagingTemplate.convertAndSend("/topic/notifications/${parent.user!!.id}", notifDto as Any)
-            }
-        }
-        // ==========================================
-
-        return ReplyResponseDto(
-            id = savedReply.id!!,
-            author = PostAuthorDto(
-                id = userEntity.id!!,
-                name = userEntity.name,
-                avatarUrl = userEntity.avatarUrl
-            ),
-            body = savedReply.body,
-            createdAt = savedReply.createdAt,
-            parentId = savedReply.parentReply?.id,
-            replyToUsername = savedReply.parentReply?.user?.name
+    // 1. Parent reply owner (kalau ini reply-ke-reply, dan bukan reply ke diri sendiri)
+    if (parent != null && parent.user!!.id != userEntity.id) {
+        recipients[parent.user!!.id!!] = Recipient(
+            user = parent.user!!,
+            type = "COMMENT_REPLY",
+            message = "${userEntity.name} replied to your comment."
         )
     }
+
+    // 2. Post owner — SELALU dicek, independen dari kondisi di atas
+    //    (kecuali post owner = actor, atau sudah masuk recipients dari poin 1)
+    if (post.user!!.id != userEntity.id && !recipients.containsKey(post.user!!.id)) {
+        recipients[post.user!!.id!!] = Recipient(
+            user = post.user!!,
+            type = "POST_REPLY",
+            message = "${userEntity.name} commented on your post."
+        )
+    }
+
+    // Simpan & broadcast tiap recipient unik
+    recipients.values.forEach { rec ->
+        val notification = Notification(
+            recipient = rec.user,
+            actor = userEntity,
+            post = post,
+            reply = savedReply,
+            type = rec.type,
+            message = rec.message
+        )
+        val savedNotif = notificationRepository.save(notification)
+
+        val notifDto = NotificationResponseDto(
+            id = savedNotif.id!!,
+            actorName = savedNotif.actor!!.name,
+            actorAvatarUrl = savedNotif.actor!!.avatarUrl,
+            postId = savedNotif.post!!.id!!,
+            replyId = savedNotif.reply?.id,
+            type = savedNotif.type,
+            message = savedNotif.message,
+            isRead = savedNotif.isRead,
+            createdAt = savedNotif.createdAt
+        )
+        messagingTemplate.convertAndSend("/topic/notifications/${rec.user.id}", notifDto as Any)
+    }
+    // ==========================================
+
+    return ReplyResponseDto(
+        id = savedReply.id!!,
+        author = PostAuthorDto(
+            id = userEntity.id!!,
+            name = userEntity.name,
+            avatarUrl = userEntity.avatarUrl
+        ),
+        body = savedReply.body,
+        createdAt = savedReply.createdAt,
+        parentId = savedReply.parentReply?.id,
+        replyToUsername = savedReply.parentReply?.user?.name
+    )
+}
 
     // ==========================================
     // DELETE POST & REPLY (SOFT DELETE)
