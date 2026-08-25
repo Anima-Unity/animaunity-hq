@@ -125,7 +125,6 @@ export default function DashboardScreen() {
     Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
   };
 
-  // Menggunakan Alert biasa sebagai pengganti native notification
   const scheduleReminder = (petName: string, dateString: string) => {
     Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
     Alert.alert(
@@ -225,9 +224,14 @@ export default function DashboardScreen() {
         renderItem={({ item }) => (
           <View style={styles.feedCardSpacing}>
             {activeTab === 'My Pets' ? (
-              <Pressable onPress={() => router.push(`/pet/${item.id}` as any)}>
-                <RegisteredPetCard pet={item as PetProfile} colors={themeColors} />
-              </Pressable>
+              <RegisteredPetCard 
+                pet={item as PetProfile} 
+                colors={themeColors} 
+                onPress={() => {
+                  Haptics.selectionAsync();
+                  router.push(`/pet/${item.id}` as any);
+                }}
+              />
             ) : activeTab === 'Adoption' ? (
               <Pressable onPress={() => setSelectedAdoptionForInquiry(item as AdoptionListing)}>
                 <AdoptionMatchCard item={item as AdoptionListing} colors={themeColors} />
@@ -262,7 +266,7 @@ export default function DashboardScreen() {
         onRequestClose={() => setIsCreateModalVisible(false)}
       >
         <KeyboardAvoidingView 
-          behavior={Platform.OS === 'ios' ? 'padding' : 'padding'} 
+          behavior={Platform.OS === 'ios' ? 'padding' : 'height'} 
           style={styles.modalOverlay}
         >
           <Pressable style={StyleSheet.absoluteFill} onPress={() => setIsCreateModalVisible(false)} />
@@ -281,7 +285,7 @@ export default function DashboardScreen() {
         onRequestClose={() => setSelectedAdoptionForInquiry(null)}
       >
         <KeyboardAvoidingView 
-          behavior={Platform.OS === 'ios' ? 'padding' : 'padding'} 
+          behavior={Platform.OS === 'ios' ? 'padding' : 'height'} 
           style={styles.modalOverlay}
         >
           <Pressable style={StyleSheet.absoluteFill} onPress={() => setSelectedAdoptionForInquiry(null)} />
