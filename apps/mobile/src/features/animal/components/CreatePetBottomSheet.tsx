@@ -8,8 +8,6 @@ import {
   TextInput, 
   Pressable, 
   ScrollView,
-  KeyboardAvoidingView,
-  Platform,
   Alert
 } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
@@ -53,10 +51,7 @@ export default function CreatePetBottomSheet({ onSubmit, onClose }: CreatePetBot
   };
 
   return (
-    <KeyboardAvoidingView 
-      behavior={Platform.OS === 'ios' ? 'padding' : undefined}
-      style={[styles.container, { backgroundColor: cardBg, borderColor }]}
-    >
+    <View style={[styles.container, { backgroundColor: cardBg, borderColor }]}>
       <View style={styles.header}>
         <View style={styles.dragHandle} />
         <View style={styles.headerRow}>
@@ -77,6 +72,7 @@ export default function CreatePetBottomSheet({ onSubmit, onClose }: CreatePetBot
       </View>
 
       <ScrollView 
+        style={styles.scrollArea}
         contentContainerStyle={styles.formScroll} 
         showsVerticalScrollIndicator={false}
         keyboardShouldPersistTaps="handled"
@@ -234,17 +230,19 @@ export default function CreatePetBottomSheet({ onSubmit, onClose }: CreatePetBot
           <Text style={styles.submitButtonText}>Commit to Ecosystem</Text>
         </Pressable>
       </ScrollView>
-    </KeyboardAvoidingView>
+    </View>
   );
 }
 
 const styles = StyleSheet.create({
   container: {
+    width: '100%',
     paddingTop: 16,
     paddingHorizontal: 16,
     borderTopLeftRadius: 24,
     borderTopRightRadius: 24,
-    maxHeight: '90%',
+    maxHeight: '85%',
+    flexShrink: 1,
     borderWidth: 1,
     borderBottomWidth: 0,
   },
@@ -284,9 +282,13 @@ const styles = StyleSheet.create({
     borderRadius: 8,
     backgroundColor: 'rgba(150,150,150,0.1)',
   },
+  scrollArea: {
+    flexShrink: 1,
+    width: '100%',
+  },
   formScroll: {
     gap: 16,
-    paddingBottom: 40, // Ruang tambahan agar saat scroll tidak menempel di bawah
+    paddingBottom: 60, 
   },
   inputGroup: {
     gap: 6,

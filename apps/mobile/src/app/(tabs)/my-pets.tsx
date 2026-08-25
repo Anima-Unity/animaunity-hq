@@ -7,7 +7,9 @@ import {
   Text, 
   Pressable, 
   Modal, 
-  FlatList 
+  FlatList,
+  KeyboardAvoidingView,
+  Platform
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
@@ -244,13 +246,16 @@ export default function DashboardScreen() {
         transparent={true}
         onRequestClose={() => setIsCreateModalVisible(false)}
       >
-        <View style={styles.modalOverlay}>
-          <Pressable style={{ flex: 1 }} onPress={() => setIsCreateModalVisible(false)} />
+        <KeyboardAvoidingView 
+          behavior={Platform.OS === 'ios' ? 'padding' : 'padding'} 
+          style={styles.modalOverlay}
+        >
+          <Pressable style={StyleSheet.absoluteFill} onPress={() => setIsCreateModalVisible(false)} />
           <CreatePetBottomSheet 
             onSubmit={handleAddNewPet} 
             onClose={() => setIsCreateModalVisible(false)} 
           />
-        </View>
+        </KeyboardAvoidingView>
       </Modal>
 
     </SafeAreaView>
@@ -336,5 +341,9 @@ const styles = StyleSheet.create({
   emptySubtitle: { fontSize: 12, fontFamily: THEME.font.regular, textAlign: 'center', opacity: 0.8 },
   emptyText: { fontFamily: THEME.font.regular, fontSize: 14, opacity: 0.6, marginTop: 16, textAlign: 'center' },
   
-  modalOverlay: { flex: 1, backgroundColor: 'rgba(0, 0, 0, 0.6)', justifyContent: 'flex-end' },
+  modalOverlay: { 
+    flex: 1, 
+    backgroundColor: 'rgba(0, 0, 0, 0.6)', 
+    justifyContent: 'flex-end' 
+  },
 });
