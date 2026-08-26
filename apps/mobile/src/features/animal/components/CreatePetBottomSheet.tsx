@@ -26,6 +26,10 @@ export default function CreatePetBottomSheet({ onSubmit, onClose }: CreatePetBot
   const textSecondary = useThemeColor({}, 'textSecondary');
   const borderColor = useThemeColor({}, 'border');
   const primaryTint = useThemeColor({}, 'tint');
+  const successColor = useThemeColor({}, 'success');
+  const errorColor = useThemeColor({}, 'error');
+  const subtleBgSuccess = useThemeColor({}, 'subtleBgSuccess');
+  const subtleBgAccent = useThemeColor({}, 'subtleBgAccent');
 
   const [form, setForm] = useState({
     name: '',
@@ -71,8 +75,8 @@ export default function CreatePetBottomSheet({ onSubmit, onClose }: CreatePetBot
         <View style={styles.dragHandle} />
         <View style={styles.headerRow}>
           <View style={styles.headerTextWrap}>
-            <Text style={[styles.title, { color: textColor }]}>Register Ecosystem Pet</Text>
-            <Text style={[styles.subtitle, { color: textSecondary }]}>Add comprehensive biometric telemetry</Text>
+            <Text style={[styles.title, { color: textColor }]}>Add a New Pet</Text>
+            <Text style={[styles.subtitle, { color: textSecondary }]}>Fill in their profile and health details</Text>
           </View>
           <Pressable 
             onPress={() => {
@@ -107,7 +111,7 @@ export default function CreatePetBottomSheet({ onSubmit, onClose }: CreatePetBot
         </View>
 
         <View style={styles.inputGroup}>
-          <Text style={[styles.label, { color: textSecondary }]}>PET NAME & SPECIES</Text>
+          <Text style={[styles.label, { color: textSecondary }]}>NAME & SPECIES</Text>
           <View style={styles.rowInputs}>
             <TextInput 
               style={[styles.input, styles.flex1, { color: textColor, borderColor, backgroundColor: cardBg }]}
@@ -117,7 +121,7 @@ export default function CreatePetBottomSheet({ onSubmit, onClose }: CreatePetBot
               onChangeText={(val) => setForm({...form, name: val})}
               autoCorrect={false}
             />
-            <View style={styles.speciesToggle}>
+            <View style={[styles.speciesToggle, { backgroundColor: borderColor + '40' }]}>
               {['Dog', 'Cat'].map((item) => (
                 <Pressable 
                   key={item}
@@ -130,7 +134,7 @@ export default function CreatePetBottomSheet({ onSubmit, onClose }: CreatePetBot
                     form.species === item && { backgroundColor: primaryTint }
                   ]}
                 >
-                  <Text style={[styles.speciesText, form.species === item && { color: '#FFF' }]}>{item}</Text>
+                  <Text style={[styles.speciesText, { color: textSecondary }, form.species === item && { color: '#FFF' }]}>{item}</Text>
                 </Pressable>
               ))}
             </View>
@@ -138,7 +142,7 @@ export default function CreatePetBottomSheet({ onSubmit, onClose }: CreatePetBot
         </View>
 
         <View style={styles.inputGroup}>
-          <Text style={[styles.label, { color: textSecondary }]}>BREED & SYSTEM MICROCHIP ID</Text>
+          <Text style={[styles.label, { color: textSecondary }]}>BREED & MICROCHIP ID</Text>
           <View style={styles.rowInputs}>
             <TextInput 
               style={[styles.input, styles.flex1, { color: textColor, borderColor, backgroundColor: cardBg }]}
@@ -156,11 +160,11 @@ export default function CreatePetBottomSheet({ onSubmit, onClose }: CreatePetBot
         </View>
 
         <View style={styles.inputGroup}>
-          <Text style={[styles.label, { color: textSecondary }]}>BIOMETRIC METRICS</Text>
+          <Text style={[styles.label, { color: textSecondary }]}>DETAILS</Text>
           <View style={styles.metricsRow}>
             <View style={styles.metricItem}>
               <Text style={[styles.subLabel, { color: textSecondary }]}>Gender</Text>
-              <View style={styles.miniToggle}>
+              <View style={[styles.miniToggle, { backgroundColor: borderColor + '40' }]}>
                 {['Male', 'Female'].map((g) => (
                   <Pressable 
                     key={g} 
@@ -170,7 +174,7 @@ export default function CreatePetBottomSheet({ onSubmit, onClose }: CreatePetBot
                     }}
                     style={[styles.miniOption, form.gender === g && { backgroundColor: primaryTint }]}
                   >
-                    <Text style={[styles.miniText, form.gender === g && { color: '#FFF' }]}>
+                    <Text style={[styles.miniText, { color: textSecondary }, form.gender === g && { color: '#FFF' }]}>
                       {g === 'Male' ? 'M' : 'F'}
                     </Text>
                   </Pressable>
@@ -205,7 +209,7 @@ export default function CreatePetBottomSheet({ onSubmit, onClose }: CreatePetBot
         </View>
 
         <View style={styles.inputGroup}>
-          <Text style={[styles.label, { color: textSecondary }]}>MEDICAL ECOSYSTEM STATUS</Text>
+          <Text style={[styles.label, { color: textSecondary }]}>HEALTH STATUS</Text>
           <View style={styles.rowInputs}>
             <View style={styles.flex1}>
               <Text style={[styles.subLabel, { color: textSecondary }]}>Vaccination</Text>
@@ -221,16 +225,16 @@ export default function CreatePetBottomSheet({ onSubmit, onClose }: CreatePetBot
                   styles.statusSelectBtn, 
                   { 
                     borderColor, 
-                    backgroundColor: form.vaccinationStatus === 'Up-to-Date' ? 'rgba(16, 185, 129, 0.1)' : 'rgba(239, 68, 68, 0.1)' 
+                    backgroundColor: form.vaccinationStatus === 'Up-to-Date' ? subtleBgSuccess : subtleBgAccent
                   }
                 ]}
               >
                 <Ionicons 
                   name={form.vaccinationStatus === 'Up-to-Date' ? 'shield-checkmark' : 'alert-circle'} 
                   size={14} 
-                  color={form.vaccinationStatus === 'Up-to-Date' ? '#10B981' : '#EF4444'} 
+                  color={form.vaccinationStatus === 'Up-to-Date' ? successColor : errorColor} 
                 />
-                <Text style={[styles.statusSelectText, { color: form.vaccinationStatus === 'Up-to-Date' ? '#10B981' : '#EF4444' }]}>
+                <Text style={[styles.statusSelectText, { color: form.vaccinationStatus === 'Up-to-Date' ? successColor : errorColor }]}>
                   {form.vaccinationStatus}
                 </Text>
               </Pressable>
@@ -256,7 +260,7 @@ export default function CreatePetBottomSheet({ onSubmit, onClose }: CreatePetBot
           onPress={handleSubmit}
         >
           <Ionicons name="add-circle-outline" size={18} color="#FFFFFF" />
-          <Text style={styles.submitButtonText}>Commit to Ecosystem</Text>
+          <Text style={styles.submitButtonText}>Save Pet</Text>
         </Pressable>
       </ScrollView>
     </View>
@@ -268,8 +272,8 @@ const styles = StyleSheet.create({
     width: '100%',
     paddingTop: 16,
     paddingHorizontal: 16,
-    borderTopLeftRadius: 24,
-    borderTopRightRadius: 24,
+    borderTopLeftRadius: THEME.border.radius,
+    borderTopRightRadius: THEME.border.radius,
     maxHeight: '85%',
     flexShrink: 1,
     borderWidth: 1,
@@ -308,7 +312,7 @@ const styles = StyleSheet.create({
   },
   closeButton: {
     padding: 6,
-    borderRadius: 8,
+    borderRadius: THEME.border.smallRadius / 1.5,
     backgroundColor: 'rgba(150,150,150,0.1)',
   },
   photoPickerContainer: {
@@ -368,7 +372,7 @@ const styles = StyleSheet.create({
   input: {
     height: 42,
     borderWidth: 1,
-    borderRadius: 10,
+    borderRadius: THEME.border.smallRadius,
     paddingHorizontal: 12,
     fontSize: 13,
     fontFamily: THEME.font.medium,
@@ -380,8 +384,7 @@ const styles = StyleSheet.create({
   },
   speciesToggle: {
     flexDirection: 'row',
-    backgroundColor: 'rgba(150,150,150,0.1)',
-    borderRadius: 10,
+    borderRadius: THEME.border.smallRadius,
     padding: 3,
     height: 42,
     alignItems: 'center',
@@ -390,12 +393,11 @@ const styles = StyleSheet.create({
     paddingHorizontal: 12,
     height: '100%',
     justifyContent: 'center',
-    borderRadius: 8,
+    borderRadius: THEME.border.smallRadius - 2,
   },
   speciesText: {
     fontSize: 11,
     fontFamily: THEME.font.bold,
-    color: '#888',
   },
   metricsRow: {
     flexDirection: 'row',
@@ -406,8 +408,7 @@ const styles = StyleSheet.create({
   },
   miniToggle: {
     flexDirection: 'row',
-    backgroundColor: 'rgba(150,150,150,0.1)',
-    borderRadius: 10,
+    borderRadius: THEME.border.smallRadius,
     padding: 3,
     height: 42,
     alignItems: 'center',
@@ -417,17 +418,16 @@ const styles = StyleSheet.create({
     height: '100%',
     justifyContent: 'center',
     alignItems: 'center',
-    borderRadius: 8,
+    borderRadius: THEME.border.smallRadius - 2,
   },
   miniText: {
     fontSize: 11,
     fontFamily: THEME.font.bold,
-    color: '#888',
   },
   statusSelectBtn: {
     height: 42,
     borderWidth: 1,
-    borderRadius: 10,
+    borderRadius: THEME.border.smallRadius,
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
@@ -440,7 +440,7 @@ const styles = StyleSheet.create({
   },
   submitButton: {
     height: 46,
-    borderRadius: 12,
+    borderRadius: THEME.border.smallRadius,
     flexDirection: 'row',
     justifyContent: 'center',
     alignItems: 'center',

@@ -8,7 +8,8 @@ import {
   FlatList,
   KeyboardAvoidingView,
   Platform,
-  Alert
+  Alert,
+  Image
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
@@ -31,6 +32,13 @@ export default function DashboardScreen() {
   const textSecondary = useThemeColor({}, 'textSecondary');
   const borderDefault = useThemeColor({}, 'border');
   const primaryTint = useThemeColor({}, 'tint');
+  const accentColor = useThemeColor({}, 'accent');
+  const successColor = useThemeColor({}, 'success');
+  const infoColor = useThemeColor({}, 'info');
+  const subtleBgPrimary = useThemeColor({}, 'subtleBgPrimary');
+  const subtleBgSuccess = useThemeColor({}, 'subtleBgSuccess');
+  const subtleBgAccent = useThemeColor({}, 'subtleBgAccent');
+  const subtleBgInfo = useThemeColor({}, 'subtleBgInfo');
 
   const [isCreateModalVisible, setIsCreateModalVisible] = useState(false);
   const [selectedAdoptionForInquiry, setSelectedAdoptionForInquiry] = useState<AdoptionListing | null>(null);
@@ -43,14 +51,14 @@ export default function DashboardScreen() {
     cardBg: cardBg,
     border: borderDefault,
     primaryTint: primaryTint,
-    primaryMint: '#10B981',
-    accent: '#EF4444',
-    success: '#10B981',
-    info: '#3B82F6',
-    subtleBgPrimary: 'rgba(99, 102, 241, 0.1)',
-    subtleBgSuccess: 'rgba(16, 185, 129, 0.1)',
-    subtleBgAccent: 'rgba(239, 68, 68, 0.1)',
-    subtleBgInfo: 'rgba(59, 130, 246, 0.1)',
+    primaryMint: primaryTint,
+    accent: accentColor,
+    success: successColor,
+    info: infoColor,
+    subtleBgPrimary: subtleBgPrimary,
+    subtleBgSuccess: subtleBgSuccess,
+    subtleBgAccent: subtleBgAccent,
+    subtleBgInfo: subtleBgInfo,
   };
 
   const [pets, setPets] = useState<PetProfile[]>([
@@ -211,7 +219,7 @@ export default function DashboardScreen() {
         </Pressable>
       </View>
 
-      {/* FlatList */}
+      {/* FlatList — single column across all tabs, consistent with community's feed layout */}
       <FlatList
         data={listData}
         keyExtractor={(item) => item.id}
@@ -233,24 +241,33 @@ export default function DashboardScreen() {
                 }}
               />
             ) : activeTab === 'Adoption' ? (
-              <Pressable onPress={() => setSelectedAdoptionForInquiry(item as AdoptionListing)}>
-                <AdoptionMatchCard item={item as AdoptionListing} colors={themeColors} />
-              </Pressable>
+              <AdoptionMatchCard
+                item={item as AdoptionListing}
+                colors={themeColors}
+                onPress={() => setSelectedAdoptionForInquiry(item as AdoptionListing)}
+              />
             ) : (
-              /* Health Hub Card */
+              /* Health Hub Card — same avatarFrame + tagPill grammar as other pet cards */
               <View style={[styles.healthCard, { backgroundColor: cardBg, borderColor: borderDefault }]}>
-                <View style={styles.healthInfo}>
-                  <Text style={[styles.healthPetName, { color: textColor }]}>{(item as PetProfile).name}</Text>
-                  <Text style={[styles.healthDetail, { color: textSecondary }]}>
-                    Next Vet: {(item as PetProfile).medicalRecord.nextVeterinaryVisit}
-                  </Text>
+                <View style={styles.healthTopRow}>
+                  <View style={styles.healthIdentity}>
+                    <View style={[styles.avatarFrame, { borderColor: borderDefault }]}>
+                      <Image source={{ uri: (item as PetProfile).photoUri }} style={styles.avatarImg} />
+                    </View>
+                    <View style={styles.healthInfo}>
+                      <Text style={[styles.healthPetName, { color: textColor }]}>{(item as PetProfile).name}</Text>
+                      <Text style={[styles.healthDetail, { color: textSecondary }]}>
+                        Next Vet: {(item as PetProfile).medicalRecord.nextVeterinaryVisit}
+                      </Text>
+                    </View>
+                  </View>
                 </View>
                 <Pressable 
-                  style={[styles.reminderBtn, { backgroundColor: themeColors.subtleBgInfo }]}
+                  style={[styles.reminderBtn, { backgroundColor: subtleBgInfo }]}
                   onPress={() => scheduleReminder((item as PetProfile).name, (item as PetProfile).medicalRecord.nextVeterinaryVisit)}
                 >
-                  <Ionicons name="notifications-outline" size={16} color={themeColors.info} />
-                  <Text style={[styles.reminderText, { color: themeColors.info }]}>Remind Me</Text>
+                  <Ionicons name="notifications-outline" size={15} color={infoColor} />
+                  <Text style={[styles.reminderText, { color: infoColor }]}>Remind Me</Text>
                 </Pressable>
               </View>
             )}
@@ -291,7 +308,9 @@ export default function DashboardScreen() {
           <Pressable style={StyleSheet.absoluteFill} onPress={() => setSelectedAdoptionForInquiry(null)} />
           {selectedAdoptionForInquiry && (
             <AdoptionInquiryBottomSheet 
-              petName={selectedAdoptionForInquiry.name} 
+              petName={selectedAdoptionForInquiry.name}
+              petBreed={selectedAdoptionForInquiry.breed}
+              petPhotoUri={selectedAdoptionForInquiry.photoUri}
               onClose={() => setSelectedAdoptionForInquiry(null)} 
             />
           )}
@@ -332,7 +351,7 @@ const styles = StyleSheet.create({
     alignItems: 'center', 
     height: 36, 
     paddingHorizontal: 16, 
-    borderRadius: 99, 
+    borderRadius: THEME.border.pillRadius, 
     gap: 4 
   },
   newPetButtonText: { color: '#FFFFFF', fontSize: 12, fontFamily: THEME.font.bold },
@@ -351,7 +370,7 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     gap: 6,
     paddingVertical: 10,
-    borderRadius: 14,
+    borderRadius: THEME.border.smallRadius + 2,
     borderWidth: 1,
   },
   tabText: { fontSize: 12, fontFamily: THEME.font.bold },
@@ -371,23 +390,31 @@ const styles = StyleSheet.create({
   emptyText: { fontFamily: THEME.font.regular, fontSize: 14, opacity: 0.6, marginTop: 16, textAlign: 'center' },
   
   healthCard: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'center',
-    padding: 16,
-    borderRadius: 16,
+    borderRadius: THEME.border.radius,
+    borderWidth: 1,
+    padding: 14,
+    gap: 12,
+  },
+  healthTopRow: { flexDirection: 'row' },
+  healthIdentity: { flexDirection: 'row', alignItems: 'center', flex: 1 },
+  avatarFrame: {
+    width: 44,
+    height: 44,
+    borderRadius: 14,
+    overflow: 'hidden',
     borderWidth: 1,
   },
-  healthInfo: { gap: 4, flex: 1 },
-  healthPetName: { fontSize: 16, fontFamily: THEME.font.bold },
-  healthDetail: { fontSize: 12, fontFamily: THEME.font.medium },
+  avatarImg: { width: '100%', height: '100%' },
+  healthInfo: { marginLeft: 10, flex: 1 },
+  healthPetName: { fontSize: 15, fontFamily: THEME.font.bold, letterSpacing: -0.2 },
+  healthDetail: { fontSize: 12, fontFamily: THEME.font.regular, marginTop: 2 },
   reminderBtn: {
     flexDirection: 'row',
     alignItems: 'center',
-    paddingHorizontal: 12,
-    paddingVertical: 8,
-    borderRadius: 8,
-    gap: 4,
+    justifyContent: 'center',
+    paddingVertical: 9,
+    borderRadius: THEME.border.smallRadius,
+    gap: 6,
   },
   reminderText: { fontSize: 12, fontFamily: THEME.font.bold },
 

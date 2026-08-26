@@ -58,7 +58,7 @@ const styles = StyleSheet.create({
     backgroundColor: PALETTE.card, 
     borderWidth: THEME.border.width, 
     borderColor: PALETTE.ink, 
-    borderRadius: 16, 
+    borderRadius: THEME.border.smallRadius + 4, 
     paddingHorizontal: 16, 
     height: 60 
   },
@@ -68,7 +68,7 @@ const styles = StyleSheet.create({
     height: '100%', 
     color: PALETTE.ink, 
     fontSize: 14, 
-    fontFamily: THEME.font.bold // Teks input pakai Grotesk
+    fontFamily: THEME.font.medium // Diubah dari bold ke medium — teks input tidak perlu setebal label/heading
   },
   eyeBtn: { padding: 8, marginLeft: 8 },
 });

@@ -36,12 +36,12 @@ export default function BrutalistModal({
         {/* WRAPPER BENING: Tempat nampung stiker & card */}
         <View style={styles.modalWrapper}>
           
-          {/* FIX UTAMA: Stiker dikeluarkan dari BentoCard */}
+          {/* Stiker label sistem, dikeluarkan dari BentoCard agar tetap terlihat di atas card */}
           <View style={[styles.sysTag, { backgroundColor: accentColor }]}>
             <Text style={styles.sysTagText}>SYSTEM // {type.toUpperCase()}</Text>
           </View>
 
-          <BentoCard bg={PALETTE.card} shadowBg={accentColor} radius={24} style={styles.modalContent}>
+          <BentoCard bg={PALETTE.card} radius={THEME.border.radius} style={styles.modalContent}>
             
             <View style={styles.body}>
               <View style={[styles.iconBox, { backgroundColor: accentColor }]}>
@@ -56,7 +56,7 @@ export default function BrutalistModal({
 
             {/* Action Button */}
             <View style={{ marginTop: 24 }}>
-              <BentoCard bg={accentColor} shadowBg={PALETTE.ink} radius={16} onPress={onClose} style={styles.btn}>
+              <BentoCard bg={accentColor} radius={THEME.border.smallRadius} onPress={onClose} noShadow style={styles.btn}>
                 <Text style={styles.btnText}>ACKNOWLEDGE</Text>
               </BentoCard>
             </View>
@@ -94,7 +94,7 @@ const styles = StyleSheet.create({
     left: 20, 
     paddingHorizontal: 12, 
     paddingVertical: 6, 
-    borderRadius: 8, 
+    borderRadius: THEME.border.smallRadius / 1.5, 
     borderWidth: 2, 
     borderColor: PALETTE.ink, 
     transform: [{ rotate: '-3deg' }],
@@ -114,11 +114,11 @@ const styles = StyleSheet.create({
   },
   
   body: { flexDirection: 'row', alignItems: 'center' },
-  iconBox: { width: 56, height: 56, borderRadius: 16, borderWidth: 2, borderColor: PALETTE.ink, justifyContent: 'center', alignItems: 'center', marginRight: 16 },
+  iconBox: { width: 56, height: 56, borderRadius: THEME.border.smallRadius + 4, borderWidth: 2, borderColor: PALETTE.ink, justifyContent: 'center', alignItems: 'center', marginRight: 16 },
   
   textWrap: { flex: 1 },
   title: { fontFamily: THEME.font.bold, fontSize: 18, color: PALETTE.ink, letterSpacing: -0.5, marginBottom: 4 },
-  message: { fontFamily: THEME.font.monoBold, fontSize: 11, color: PALETTE.gray, lineHeight: 16 },
+  message: { fontFamily: THEME.font.medium, fontSize: 11, color: PALETTE.gray, lineHeight: 16 },
   
   btn: { paddingVertical: 14, alignItems: 'center', justifyContent: 'center' },
   btnText: { fontFamily: THEME.font.bold, fontSize: 14, color: PALETTE.ink, letterSpacing: 1 },

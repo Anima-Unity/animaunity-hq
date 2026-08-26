@@ -6,6 +6,12 @@ export const THEME = {
    * 🧼 MODERN & CLEAN BORDER SYSTEM
    * Ketebalan garis dikunci di 1px (hairline) agar elegan.
    * Sudut melengkung halus (Soft Rounded) memberikan kesan ramah dan premium.
+   *
+   * Skala radius dikunci ke 3 nilai — semua kartu/komponen baru harus memilih
+   * salah satu dari ini, bukan angka bebas (16/18/20 campur seperti sebelumnya):
+   *   radius       → kartu utama (Dashboard, Profile, Pet Detail, dll)
+   *   smallRadius  → elemen mikro (chip, avatar kecil, thumbnail, tombol form)
+   *   pillRadius   → badge/tombol kapsul penuh
    */
   border: {
     width: 1,         // Tipis & clean, menggantikan style tebal brutalist
@@ -54,11 +60,13 @@ export const THEME = {
   /**
    * 📋 TYPOGRAPHY HIERARCHY
    * Menjaga keseimbangan antara SpaceGrotesk yang ikonik untuk tajuk utama (headers),
-   * dan font sistem yang bersih serta rileks untuk teks deskripsi panjang (body).
+   * dan varian medium-nya untuk body text / label yang butuh sedikit penekanan
+   * tanpa seberat bold — dipakai luas di kartu hewan, form, dan detail screen.
    */
   font: {
     bold: 'SpaceGrotesk-Bold',
-    regular: 'sans-serif',             // Lebih nyaman di mata untuk membaca catatan medis / deskripsi hewan
+    medium: 'SpaceGrotesk-Medium',      // Ditambahkan — sebelumnya direferensikan di banyak komponen tapi tidak terdefinisi
+    regular: 'sans-serif',              // Lebih nyaman di mata untuk membaca catatan medis / deskripsi hewan
     mono: 'SpaceMono-Regular',
     monoBold: 'SpaceMono-Bold',
     monoRegular: 'SpaceMono-Regular',

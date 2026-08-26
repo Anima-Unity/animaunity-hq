@@ -16,86 +16,115 @@ export default function PetDetailScreen() {
   const textSecondary = useThemeColor({}, 'textSecondary');
   const borderDefault = useThemeColor({}, 'border');
   const primaryTint = useThemeColor({}, 'tint');
+  const successColor = useThemeColor({}, 'success');
+  const infoColor = useThemeColor({}, 'info');
+  const accentColor = useThemeColor({}, 'accent');
+  const subtleBgSuccess = useThemeColor({}, 'subtleBgSuccess');
+  const subtleBgInfo = useThemeColor({}, 'subtleBgInfo');
+  const subtleBgAccent = useThemeColor({}, 'subtleBgAccent');
 
-  // Contoh data dummy detail pet berdasarkan ID 
-  // (Nanti bisa diganti dengan fetch data dari state global atau database/API)
+  // Dummy — ganti dengan fetch state global / API
   const petData = {
     id: id || '1',
     name: id === '2' ? 'Luna' : 'Milo',
     species: id === '2' ? 'CAT' : 'DOG',
     breed: id === '2' ? 'Persian Domestic' : 'Golden Retriever',
     gender: id === '2' ? 'Female' : 'Male',
+    ownershipStatus: 'Registered',
     microchipNumber: id === '2' ? '104-773-Y' : '882-901-X',
     ageDisplay: id === '2' ? '1 Year' : '2 Years',
-    photoUri: id === '2' 
+    photoUri: id === '2'
       ? 'https://images.unsplash.com/photo-1514888286974-6c03e2ca1dba?q=80&w=500&auto=format&fit=crop'
       : 'https://images.unsplash.com/photo-1552053831-71594a27632d?q=80&w=500&auto=format&fit=crop',
     medicalRecord: {
       vaccinationStatus: 'Up-to-Date',
       weight: id === '2' ? 4.2 : 28.5,
       nextVeterinaryVisit: 'Oct 12, 2026',
-    }
+    },
   };
+
+  const isUpToDate = petData.medicalRecord.vaccinationStatus === 'Up-to-Date';
 
   return (
     <SafeAreaView style={[styles.container, { backgroundColor: appBackground }]} edges={['top', 'left', 'right']}>
-      {/* Header */}
+      {/* Header — same backBtn/headerTitle grammar as community's [id].tsx */}
       <View style={[styles.header, { borderBottomColor: borderDefault }]}>
-        <Pressable 
-          onPress={() => router.back()} 
-          style={[styles.backButton, { backgroundColor: cardBg, borderColor: borderDefault }]}
-        >
-          <Ionicons name="arrow-back" size={18} color={textColor} />
+        <Pressable onPress={() => router.back()} style={styles.backBtn} hitSlop={10}>
+          <Ionicons name="arrow-back" size={22} color={textColor} />
         </Pressable>
         <Text style={[styles.headerTitle, { color: textColor }]}>Pet Profile</Text>
-        <View style={{ width: 38 }} />
+        <View style={{ width: 22 }} />
       </View>
 
       <ScrollView contentContainerStyle={styles.scrollContent} showsVerticalScrollIndicator={false}>
-        {/* Foto & Info Utama */}
-        <View style={styles.profileHeader}>
-          <Image source={{ uri: petData.photoUri }} style={styles.petImage} />
-          <Text style={[styles.petName, { color: textColor }]}>{petData.name}</Text>
-          <Text style={[styles.petBreed, { color: textSecondary }]}>{petData.breed} • {petData.ageDisplay}</Text>
-          
-          <View style={[styles.badgeContainer, { backgroundColor: 'rgba(16, 185, 129, 0.1)' }]}>
-            <Ionicons name="shield-checkmark" size={14} color="#10B981" />
-            <Text style={styles.badgeText}>Verified Microchip: {petData.microchipNumber}</Text>
+        {/* Identity card — top row / badge row / stats row, identical grammar to ThreadCard */}
+        <View style={[styles.card, { backgroundColor: cardBg, borderColor: borderDefault, borderWidth: THEME.border.width }]}>
+          <View style={styles.topRow}>
+            <View style={styles.identityRow}>
+              <View style={[styles.avatarFrame, { borderColor: borderDefault }]}>
+                <Image source={{ uri: petData.photoUri }} style={styles.avatarImg} />
+              </View>
+              <View style={styles.identityMeta}>
+                <Text style={[styles.name, { color: textColor }]} numberOfLines={1}>{petData.name}</Text>
+                <Text style={[styles.breed, { color: textSecondary }]} numberOfLines={1}>
+                  {petData.breed} · {petData.ageDisplay}
+                </Text>
+              </View>
+            </View>
           </View>
-        </View>
 
-        {/* Informasi Detail / Medical Record */}
-        <View style={styles.section}>
-          <Text style={[styles.sectionTitle, { color: textColor }]}>Medical & Health Overview</Text>
-          
-          <View style={[styles.infoCard, { backgroundColor: cardBg, borderColor: borderDefault }]}>
-            <View style={styles.infoRow}>
-              <View style={styles.infoItem}>
-                <Ionicons name="fitness-outline" size={20} color={primaryTint} />
-                <Text style={[styles.infoLabel, { color: textSecondary }]}>Weight</Text>
-                <Text style={[styles.infoValue, { color: textColor }]}>{petData.medicalRecord.weight} kg</Text>
+          <View style={styles.badgeRow}>
+            <View style={[styles.tagPill, { backgroundColor: subtleBgSuccess }]}>
+              <View style={[styles.statusDot, { backgroundColor: successColor }]} />
+              <Text style={[styles.tagText, { color: successColor }]}>{petData.ownershipStatus}</Text>
+            </View>
+            <View style={[styles.tagPill, { backgroundColor: primaryTint + '15' }]}>
+              <Ionicons name="hardware-chip-outline" size={11} color={primaryTint} />
+              <Text style={[styles.tagText, { color: primaryTint }]}>{petData.microchipNumber}</Text>
+            </View>
+            <View style={[styles.tagPill, { backgroundColor: isUpToDate ? subtleBgSuccess : subtleBgAccent }]}>
+              <Ionicons
+                name={isUpToDate ? 'shield-checkmark' : 'alert-circle'}
+                size={11}
+                color={isUpToDate ? successColor : accentColor}
+              />
+              <Text style={[styles.tagText, { color: isUpToDate ? successColor : accentColor }]}>
+                {petData.medicalRecord.vaccinationStatus}
+              </Text>
+            </View>
+          </View>
+
+          <View style={[styles.statsRow, { borderTopColor: borderDefault + '40' }]}>
+            <View style={styles.statGroup}>
+              <View style={styles.statItem}>
+                <Ionicons name={petData.gender === 'Male' ? 'male' : 'female'} size={13} color={textSecondary} />
+                <Text style={[styles.statText, { color: textSecondary }]}>{petData.gender}</Text>
               </View>
-              <View style={[styles.divider, { backgroundColor: borderDefault }]} />
-              <View style={styles.infoItem}>
-                <Ionicons name="medkit-outline" size={20} color={primaryTint} />
-                <Text style={[styles.infoLabel, { color: textSecondary }]}>Vaccination</Text>
-                <Text style={[styles.infoValue, { color: textColor }]}>{petData.medicalRecord.vaccinationStatus}</Text>
+              <View style={styles.statItem}>
+                <Ionicons name="scale-outline" size={13} color={textSecondary} />
+                <Text style={[styles.statText, { color: textSecondary }]}>{petData.medicalRecord.weight} kg</Text>
               </View>
+            </View>
+            <View style={styles.statItem}>
+              <Ionicons name="paw-outline" size={13} color={textSecondary} />
+              <Text style={[styles.statText, { color: textSecondary }]}>{petData.species}</Text>
             </View>
           </View>
         </View>
 
-        {/* Next Vet Visit Card */}
-        <View style={[styles.vetCard, { backgroundColor: cardBg, borderColor: borderDefault }]}>
+        {/* Next Vet Visit — same list-item card grammar */}
+        <Pressable style={[styles.card, styles.vetCard, { backgroundColor: cardBg, borderColor: borderDefault, borderWidth: THEME.border.width }]}>
           <View style={styles.vetCardLeft}>
-            <Ionicons name="calendar-outline" size={22} color="#3B82F6" />
+            <View style={[styles.iconWrap, { backgroundColor: subtleBgInfo }]}>
+              <Ionicons name="calendar-outline" size={17} color={infoColor} />
+            </View>
             <View>
               <Text style={[styles.vetTitle, { color: textColor }]}>Next Veterinary Visit</Text>
               <Text style={[styles.vetDate, { color: textSecondary }]}>{petData.medicalRecord.nextVeterinaryVisit}</Text>
             </View>
           </View>
           <Ionicons name="chevron-forward" size={18} color={textSecondary} />
-        </View>
+        </Pressable>
       </ScrollView>
     </SafeAreaView>
   );
@@ -107,58 +136,96 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
-    paddingHorizontal: 20,
+    paddingHorizontal: 16,
     paddingVertical: 12,
     borderBottomWidth: 1,
   },
-  backButton: {
-    width: 38,
-    height: 38,
-    borderRadius: 12,
-    borderWidth: 1,
-    justifyContent: 'center',
-    alignItems: 'center',
+  backBtn: { padding: 4 },
+  headerTitle: { fontFamily: THEME.font.bold, fontSize: 18, letterSpacing: -0.2 },
+
+  scrollContent: { padding: 16, paddingBottom: 100, gap: 12 },
+
+  card: {
+    borderRadius: THEME.border.radius,
+    padding: 14,
   },
-  headerTitle: { fontSize: 16, fontFamily: THEME.font.bold },
-  scrollContent: { padding: 24, paddingBottom: 100 },
-  profileHeader: { alignItems: 'center', marginBottom: 24 },
-  petImage: { width: 110, height: 110, borderRadius: 55, marginBottom: 16 },
-  petName: { fontSize: 24, fontFamily: THEME.font.bold, marginBottom: 4 },
-  petBreed: { fontSize: 14, fontFamily: THEME.font.medium, marginBottom: 12 },
-  badgeContainer: {
+
+  topRow: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    marginBottom: 12,
+  },
+  identityRow: {
     flexDirection: 'row',
     alignItems: 'center',
-    paddingHorizontal: 12,
-    paddingVertical: 6,
-    borderRadius: 20,
-    gap: 6,
+    flex: 1,
   },
-  badgeText: { color: '#10B981', fontSize: 12, fontFamily: THEME.font.bold },
-  section: { marginBottom: 20 },
-  sectionTitle: { fontSize: 16, fontFamily: THEME.font.bold, marginBottom: 12 },
-  infoCard: {
+  avatarFrame: {
+    width: 52,
+    height: 52,
     borderRadius: 16,
+    overflow: 'hidden',
     borderWidth: 1,
-    padding: 16,
   },
-  infoRow: {
+  avatarImg: { width: '100%', height: '100%' },
+  identityMeta: { marginLeft: 12, flex: 1 },
+  name: {
+    fontFamily: THEME.font.bold,
+    fontSize: 18,
+    letterSpacing: -0.3,
+  },
+  breed: {
+    fontFamily: THEME.font.regular,
+    fontSize: 12,
+    marginTop: 2,
+  },
+
+  badgeRow: {
     flexDirection: 'row',
-    justifyContent: 'space-around',
-    alignItems: 'center',
+    gap: 6,
+    marginBottom: 12,
+    flexWrap: 'wrap',
   },
-  infoItem: { alignItems: 'center', gap: 4, flex: 1 },
-  infoLabel: { fontSize: 12, fontFamily: THEME.font.medium },
-  infoValue: { fontSize: 16, fontFamily: THEME.font.bold },
-  divider: { width: 1, height: '80%' },
+  tagPill: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 4,
+    paddingHorizontal: 8,
+    paddingVertical: 3,
+    borderRadius: 99,
+  },
+  statusDot: { width: 5, height: 5, borderRadius: 2.5 },
+  tagText: {
+    fontFamily: THEME.font.bold,
+    fontSize: 10,
+    letterSpacing: -0.1,
+  },
+
+  statsRow: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    borderTopWidth: 1,
+    paddingTop: 10,
+  },
+  statGroup: { flexDirection: 'row', gap: 12 },
+  statItem: { flexDirection: 'row', alignItems: 'center', gap: 4 },
+  statText: { fontFamily: THEME.font.regular, fontSize: 11 },
+
   vetCard: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
-    padding: 16,
-    borderRadius: 16,
-    borderWidth: 1,
   },
   vetCardLeft: { flexDirection: 'row', alignItems: 'center', gap: 12 },
+  iconWrap: {
+    width: 38,
+    height: 38,
+    borderRadius: THEME.border.smallRadius,
+    justifyContent: 'center',
+    alignItems: 'center',
+  },
   vetTitle: { fontSize: 14, fontFamily: THEME.font.bold },
   vetDate: { fontSize: 12, fontFamily: THEME.font.medium, marginTop: 2 },
 });

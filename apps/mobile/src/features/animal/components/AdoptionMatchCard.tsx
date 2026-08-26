@@ -1,7 +1,7 @@
 // apps/mobile/src/features/animal/components/AdoptionMatchCard.tsx
 
 import React, { useRef, memo } from 'react';
-import { View, Text, Image, StyleSheet, Pressable, Animated, Platform } from 'react-native';
+import { View, Text, Image, StyleSheet, Pressable, Animated } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import * as Haptics from 'expo-haptics';
 import { THEME } from '@/constants/Theme';
@@ -15,114 +15,100 @@ interface AdoptionMatchCardProps {
 }
 
 function AdoptionMatchCard({ item, colors: propColors, onPress }: AdoptionMatchCardProps) {
-  const scaleAnim = useRef(new Animated.Value(1)).current;
+  const scaleValue = useRef(new Animated.Value(1)).current;
 
-  // Menggunakan theme color hook jika prop colors tidak disertakan
   const fallbackCardBg = useThemeColor({}, 'card');
   const fallbackBorder = useThemeColor({}, 'border');
   const fallbackAccent = useThemeColor({}, 'accent');
   const fallbackText = useThemeColor({}, 'text');
+  const fallbackTextSecondary = useThemeColor({}, 'textSecondary');
+  const fallbackSuccess = useThemeColor({}, 'success');
+  const fallbackSubtleBgAccent = useThemeColor({}, 'subtleBgAccent');
+  const fallbackSubtleBgSuccess = useThemeColor({}, 'subtleBgSuccess');
+  const genderMaleColor = useThemeColor({}, 'genderMale');
+  const genderFemaleColor = useThemeColor({}, 'genderFemale');
 
   const accentColor = propColors?.accent || fallbackAccent;
   const textColor = propColors?.text || fallbackText;
+  const textSecondary = propColors?.textSecondary || fallbackTextSecondary;
   const borderColor = propColors?.border || fallbackBorder;
-
-  const animatePressIn = () => {
-    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
-    Animated.spring(scaleAnim, {
-      toValue: 0.96,
-      useNativeDriver: true,
-      tension: 140,
-      friction: 10,
-    }).start();
-  };
-
-  const animatePressOut = () => {
-    Animated.spring(scaleAnim, {
-      toValue: 1,
-      useNativeDriver: true,
-      tension: 140,
-      friction: 10,
-    }).start();
-  };
+  const cardBg = propColors?.cardBg || fallbackCardBg;
+  const successColor = propColors?.success || fallbackSuccess;
+  const subtleBgAccent = propColors?.subtleBgAccent || fallbackSubtleBgAccent;
+  const subtleBgSuccess = propColors?.subtleBgSuccess || fallbackSubtleBgSuccess;
 
   const isMale = item.gender === 'Male' || item.gender === 'Jantan';
+  const genderColor = isMale ? genderMaleColor : genderFemaleColor;
+
+  const animateScale = (toValue: number) => {
+    Animated.spring(scaleValue, {
+      toValue,
+      useNativeDriver: true,
+      tension: 140,
+      friction: 14,
+    }).start();
+  };
 
   return (
-    <View style={styles.wrapper}>
-      <Pressable 
-        onPress={onPress}
-        onPressIn={animatePressIn} 
-        onPressOut={animatePressOut} 
-        style={{ flex: 1 }}
-      >
-        <Animated.View 
-          style={[
-            styles.cardContainer, 
-            { 
-              transform: [{ scale: scaleAnim }],
-              borderColor: borderColor,
-              borderWidth: THEME.border.width,
-            }
-          ]}
+    <View style={styles.wrap}>
+      <Animated.View style={{ transform: [{ scale: scaleValue }] }}>
+        <Pressable
+          onPress={onPress}
+          onPressIn={() => {
+            Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+            animateScale(0.97);
+          }}
+          onPressOut={() => animateScale(1)}
+          style={[styles.card, { backgroundColor: cardBg, borderColor, borderWidth: THEME.border.width }]}
         >
-          {/* Edge-to-Edge Background Image */}
-          <Image source={{ uri: item.photoUri }} style={styles.bgImage} />
-          
-          {/* Multi-layered Glass Ambient Mask */}
-          <View style={styles.overlayMask} />
-
-          {/* Floating Top Telemetry Bar */}
-          <View style={styles.topActions}>
-            {item.isUrgentAdoption ? (
-              <View style={[styles.pill, { backgroundColor: accentColor }]}>
-                <View style={styles.pulseDot} />
-                <Text style={styles.pillText}>URGENT</Text>
+          {/* Top row — avatarFrame pattern, same as ThreadCard */}
+          <View style={styles.topRow}>
+            <View style={styles.identityRow}>
+              <View style={[styles.avatarFrame, { borderColor }]}>
+                <Image source={{ uri: item.photoUri }} style={styles.avatarImg} />
               </View>
-            ) : (
-              <View />
+              <View style={styles.identityMeta}>
+                <Text style={[styles.name, { color: textColor }]} numberOfLines={1}>
+                  {item.name}
+                </Text>
+                <Text style={[styles.breed, { color: textSecondary }]} numberOfLines={1}>
+                  {item.breed} · {item.ageDisplay}
+                </Text>
+              </View>
+            </View>
+
+            <View style={[styles.matchBadge, { backgroundColor: subtleBgSuccess }]}>
+              <Ionicons name="sparkles" size={10} color={successColor} />
+              <Text style={[styles.matchText, { color: successColor }]}>{item.compatibilityScore}%</Text>
+            </View>
+          </View>
+
+          {/* Badge row — tagPill pattern, urgent uses accent tint instead of solid fill */}
+          <View style={styles.badgeRow}>
+            {item.isUrgentAdoption && (
+              <View style={[styles.tagPill, { backgroundColor: subtleBgAccent }]}>
+                <View style={[styles.statusDot, { backgroundColor: accentColor }]} />
+                <Text style={[styles.tagText, { color: accentColor }]}>Urgent</Text>
+              </View>
             )}
-            
-            <View style={styles.matchBadge}>
-              <Ionicons name="sparkles" size={10} color="#10B981" />
-              <Text style={styles.matchText}>
-                {item.compatibilityScore}%
-              </Text>
+            <View style={[styles.tagPill, { backgroundColor: genderColor + '15' }]}>
+              <Ionicons name={isMale ? 'male' : 'female'} size={11} color={genderColor} />
+              <Text style={[styles.tagText, { color: genderColor }]}>{item.gender}</Text>
             </View>
+            {item.characteristics.slice(0, 1).map((trait, i) => (
+              <View key={i} style={[styles.tagPill, { backgroundColor: borderColor + '30' }]}>
+                <Text style={[styles.tagText, { color: textSecondary }]}>{trait}</Text>
+              </View>
+            ))}
           </View>
 
-          {/* Floating Bottom Info Dashboard */}
-          <View style={styles.bottomInfo}>
-            <View style={styles.nameRow}>
-              <Text style={styles.petName} numberOfLines={1}>{item.name}</Text>
-              <View style={[
-                styles.genderBadge, 
-                { backgroundColor: isMale ? 'rgba(59, 130, 246, 0.25)' : 'rgba(236, 72, 153, 0.25)' }
-              ]}>
-                <Ionicons 
-                  name={isMale ? 'male' : 'female'} 
-                  size={10} 
-                  color={isMale ? '#60A5FA' : '#F472B6'} 
-                />
-              </View>
-            </View>
-            
-            <Text style={styles.petBreed} numberOfLines={1}>{item.breed}</Text>
-            
-            <View style={styles.traitsRow}>
-              <View style={styles.traitBadge}>
-                <Text style={styles.traitText}>{item.ageDisplay}</Text>
-              </View>
-              {item.characteristics.slice(0, 1).map((trait, i) => (
-                <View key={i} style={styles.traitBadge}>
-                  <Text style={styles.traitText}>{trait}</Text>
-                </View>
-              ))}
-            </View>
+          {/* Stats row — borderTop divider */}
+          <View style={[styles.statsRow, { borderTopColor: borderColor + '40' }]}>
+            <Text style={[styles.hintText, { color: textSecondary }]}>Tap to view profile</Text>
+            <Ionicons name="chevron-forward" size={14} color={textSecondary} />
           </View>
-
-        </Animated.View>
-      </Pressable>
+        </Pressable>
+      </Animated.View>
     </View>
   );
 }
@@ -130,128 +116,86 @@ function AdoptionMatchCard({ item, colors: propColors, onPress }: AdoptionMatchC
 export default memo(AdoptionMatchCard);
 
 const styles = StyleSheet.create({
-  wrapper: { 
-    flexGrow: 1, 
-    flexBasis: '46%', 
-    height: 220 
+  wrap: { width: '100%' },
+  card: {
+    borderRadius: THEME.border.radius,
+    padding: 14,
   },
-  cardContainer: { 
-    flex: 1, 
-    borderRadius: 18, 
-    overflow: 'hidden', 
-    backgroundColor: '#09090B',
-    ...Platform.select({
-      ios: {
-        shadowColor: THEME.shadow.darkColor,
-        shadowOffset: THEME.shadow.iosOffset,
-        shadowOpacity: THEME.shadow.opacity,
-        shadowRadius: THEME.shadow.radius,
-      },
-      android: {
-        elevation: 2,
-      },
-    }),
+
+  topRow: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'flex-start',
+    marginBottom: 12,
   },
-  bgImage: { 
-    ...StyleSheet.absoluteFillObject, 
-    resizeMode: 'cover' 
-  },
-  overlayMask: { 
-    ...StyleSheet.absoluteFillObject, 
-    backgroundColor: 'rgba(9, 9, 11, 0.45)', 
-    top: '30%' 
-  },
-  topActions: { 
-    flexDirection: 'row', 
-    justifyContent: 'space-between', 
+  identityRow: {
+    flexDirection: 'row',
     alignItems: 'center',
-    padding: 10 
+    flex: 1,
+    marginRight: 12,
   },
-  pill: { 
-    flexDirection: 'row', 
-    alignItems: 'center', 
-    gap: 4, 
-    paddingHorizontal: 8, 
-    paddingVertical: 3, 
-    borderRadius: 6 
+  avatarFrame: {
+    width: 44,
+    height: 44,
+    borderRadius: 14,
+    overflow: 'hidden',
+    borderWidth: 1,
   },
-  pulseDot: {
-    width: 4,
-    height: 4,
-    borderRadius: 2,
-    backgroundColor: '#FFFFFF',
+  avatarImg: { width: '100%', height: '100%' },
+  identityMeta: { marginLeft: 10, flex: 1 },
+  name: {
+    fontFamily: THEME.font.bold,
+    fontSize: 15,
+    letterSpacing: -0.2,
   },
-  pillText: { 
-    fontFamily: THEME.font.bold, 
-    fontSize: 9, 
-    color: '#FFFFFF', 
-    letterSpacing: 0.5 
+  breed: {
+    fontFamily: THEME.font.regular,
+    fontSize: 12,
+    marginTop: 1,
   },
-  matchBadge: { 
+  matchBadge: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: 4,
-    paddingHorizontal: 8, 
-    paddingVertical: 3, 
-    borderRadius: 8,
-    backgroundColor: 'rgba(18, 18, 20, 0.75)',
-    borderWidth: 1,
-    borderColor: 'rgba(255, 255, 255, 0.15)',
+    paddingHorizontal: 8,
+    paddingVertical: 4,
+    borderRadius: 99,
   },
-  matchText: { 
-    fontFamily: THEME.font.bold, 
-    fontSize: 10,
-    color: '#FFFFFF',
+  matchText: {
+    fontFamily: THEME.font.bold,
+    fontSize: 11,
   },
-  bottomInfo: { 
-    position: 'absolute', 
-    bottom: 0, 
-    left: 0, 
-    right: 0, 
-    padding: 10 
+
+  badgeRow: {
+    flexDirection: 'row',
+    gap: 6,
+    marginBottom: 12,
+    flexWrap: 'wrap',
   },
-  nameRow: { 
-    flexDirection: 'row', 
-    alignItems: 'center', 
-    justifyContent: 'space-between',
-    gap: 4 
-  },
-  petName: { 
-    fontFamily: THEME.font.bold, 
-    fontSize: 16, 
-    color: '#FFFFFF', 
-    letterSpacing: -0.3,
-    flex: 1,
-  },
-  genderBadge: {
-    padding: 4,
-    borderRadius: 6,
-    justifyContent: 'center',
+  tagPill: {
+    flexDirection: 'row',
     alignItems: 'center',
+    gap: 4,
+    paddingHorizontal: 8,
+    paddingVertical: 3,
+    borderRadius: 99,
   },
-  petBreed: { 
-    fontFamily: THEME.font.medium, 
-    fontSize: 11, 
-    color: 'rgba(255, 255, 255, 0.75)', 
-    marginTop: 1, 
-    marginBottom: 6 
+  statusDot: { width: 5, height: 5, borderRadius: 2.5 },
+  tagText: {
+    fontFamily: THEME.font.bold,
+    fontSize: 10,
+    letterSpacing: -0.1,
   },
-  traitsRow: { 
-    flexDirection: 'row', 
-    gap: 4, 
-    flexWrap: 'wrap' 
+
+  statsRow: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    borderTopWidth: 1,
+    paddingTop: 10,
   },
-  traitBadge: { 
-    backgroundColor: 'rgba(255, 255, 255, 0.12)', 
-    paddingHorizontal: 6, 
-    paddingVertical: 2, 
-    borderRadius: 5, 
-    borderWidth: 1, 
-    borderColor: 'rgba(255, 255, 255, 0.1)' 
-  },
-  traitText: { 
-    fontFamily: THEME.font.medium, 
-    fontSize: 9, 
-    color: 'rgba(255, 255, 255, 0.9)' 
+  hintText: {
+    fontFamily: THEME.font.regular,
+    fontSize: 11,
   },
 });

@@ -25,10 +25,19 @@ const BASE_PALETTE = {
   textSecondary: '#3E6B57',// Description / Subtitle
   textTertiary: '#7BAA95', // Placeholder / Hint
   textDisabled: '#B7CFC3', // Inactive UI
-  
+
   // Mascot Expression Extra
   mascotEye: '#0E2F22',   // Deepest green-black
-  mascotBlush: '#F7C8B8', 
+  mascotBlush: '#F7C8B8',
+
+  // Gender identity accents (dipakai lintas kartu hewan: AnimalCard, AdoptionMatchCard, RegisteredPetCard)
+  genderMale: '#3B82F6',
+  genderFemale: '#EC4899',
+
+  // Scrim untuk overlay di atas foto (image cards, adoption match cards)
+  overlayScrim: 'rgba(0, 0, 0, 0.45)',
+  overlayScrimStrong: 'rgba(9, 9, 11, 0.55)',
+  overlayScrimSoft: 'rgba(0, 0, 0, 0.28)',
 };
 
 export const PALETTE = {
@@ -37,6 +46,16 @@ export const PALETTE = {
   borderDefault: '#CFE8DA',
   borderStrong: '#1A4D33',
   borderSubtle: '#E6F3EC',
+
+  // Alias kompatibilitas — dipakai oleh komponen lama (BrutalistInput, BrutalistModal)
+  // yang mengacu ke nama token gaya "brutalist" sebelumnya. Dipetakan ke sistem
+  // token saat ini agar tidak ada referensi warna yang undefined.
+  ink: BASE_PALETTE.textPrimary,
+  gray: BASE_PALETTE.textTertiary,
+  coral: BASE_PALETTE.error,
+  green: BASE_PALETTE.success,
+  yellow: BASE_PALETTE.warning,
+  teal: BASE_PALETTE.info,
 };
 
 export const Colors = {
@@ -60,6 +79,13 @@ export const Colors = {
     error: PALETTE.error,
     info: PALETTE.info,
 
+    // Gender & overlay tokens
+    genderMale: PALETTE.genderMale,
+    genderFemale: PALETTE.genderFemale,
+    overlayScrim: PALETTE.overlayScrim,
+    overlayScrimStrong: PALETTE.overlayScrimStrong,
+    overlayScrimSoft: PALETTE.overlayScrimSoft,
+
     // Accessible Typography Tokens (Soft Contrast)
     textSecondary: PALETTE.textSecondary,
     textAccent: PALETTE.forest,
@@ -71,16 +97,17 @@ export const Colors = {
     subtleBgAccent: '#FFE9E9',  // errorBg feel
     subtleBgSuccessAlt: '#E9FFF2',
     subtleBgInfo: '#EAF6FF',    // infoBg
+    subtleBgSecondary: PALETTE.mintSoft,
 
     // Token SubtleText (Lolos Kontras di atas masing-masing subtleBg)
-    subtleTextPrimary: PALETTE.textPrimary,   
-    subtleTextSecondary: PALETTE.textSecondary, 
+    subtleTextPrimary: PALETTE.textPrimary,
+    subtleTextSecondary: PALETTE.textSecondary,
     subtleTextAccent: '#B42318',    // errorText (Soft UI policy)
-    subtleTextSuccess: PALETTE.success,   
+    subtleTextSuccess: PALETTE.success,
     subtleTextInfo: '#1D6FA5',      // infoText
 
     // Component-Scoped Tokens (Soft Brutalism Depth System)
-    metaChipBg: PALETTE.surfaceSoft, 
+    metaChipBg: PALETTE.surfaceSoft,
     metaChipBorder: PALETTE.borderSubtle,
     divider: PALETTE.borderSubtle,
   },
@@ -104,6 +131,13 @@ export const Colors = {
     error: PALETTE.error,
     info: PALETTE.info,
 
+    // Gender & overlay tokens (sama di kedua mode — overlay selalu di atas foto)
+    genderMale: '#60A5FA',
+    genderFemale: '#F472B6',
+    overlayScrim: PALETTE.overlayScrim,
+    overlayScrimStrong: PALETTE.overlayScrimStrong,
+    overlayScrimSoft: PALETTE.overlayScrimSoft,
+
     // Accessible Typography Tokens
     textSecondary: '#CFE8DA',
     textAccent: PALETTE.mint,
@@ -114,6 +148,7 @@ export const Colors = {
     subtleBgWarning: 'rgba(245, 183, 74, 0.15)',
     subtleBgAccent: 'rgba(227, 93, 93, 0.15)',
     subtleBgInfo: 'rgba(77, 163, 217, 0.15)',
+    subtleBgSecondary: 'rgba(125, 213, 190, 0.15)',
 
     // Token SubtleText
     subtleTextPrimary: PALETTE.mint,
@@ -126,7 +161,7 @@ export const Colors = {
     metaChipBg: '#1A4D33',
     metaChipBorder: 'rgba(171, 230, 193, 0.2)',
     divider: 'rgba(207, 232, 218, 0.1)',
-  } 
+  }
 };
 
 export const Fonts = Platform.select({
