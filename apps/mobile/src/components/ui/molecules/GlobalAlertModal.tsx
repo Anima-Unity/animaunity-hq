@@ -8,7 +8,7 @@ import { useAlertStore } from '@/store/useAlertStore';
 import { useThemeColor } from '@/hooks/useThemeColor';
 
 function GlobalAlertModalContent({ onExited }: { onExited: () => void }) {
-  // Ambil state 'visible' dari store untuk mentrigger animasi keluar
+  // Ambil state dari store untuk mentrigger animasi keluar
   const { visible, type, title, message, buttons, hideAlert } = useAlertStore();
 
   const cardBg = useThemeColor({}, 'card');
@@ -24,14 +24,23 @@ function GlobalAlertModalContent({ onExited }: { onExited: () => void }) {
   const scaleAnim = useRef(new Animated.Value(0.95)).current;
   const opacityAnim = useRef(new Animated.Value(0)).current;
 
+  // Deteksi otomatis jika layout tombol perlu beralih ke vertikal (agar teks tidak terpotong)
+  const isVerticalLayout = buttons.length > 2 || buttons.some((b) => (b.text?.length || 0) > 14);
+
   // Logic Animasi Masuk & Keluar yang smooth
   useEffect(() => {
     if (visible) {
       // ANIMASI MASUK
-      if (type === 'ERROR') Haptics.notificationAsync(Haptics.NotificationFeedbackType.Error);
-      else if (type === 'SUCCESS') Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
-      else if (type === 'WARNING') Haptics.notificationAsync(Haptics.NotificationFeedbackType.Warning);
-      else Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
+      const upperType = type?.toUpperCase();
+      if (upperType === 'ERROR' || upperType === 'DANGER') {
+        Haptics.notificationAsync(Haptics.NotificationFeedbackType.Error);
+      } else if (upperType === 'SUCCESS') {
+        Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
+      } else if (upperType === 'WARNING') {
+        Haptics.notificationAsync(Haptics.NotificationFeedbackType.Warning);
+      } else {
+        Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
+      }
 
       Animated.parallel([
         Animated.timing(scaleAnim, {
@@ -69,10 +78,12 @@ function GlobalAlertModalContent({ onExited }: { onExited: () => void }) {
   }, [visible, type]);
 
   const getAlertConfig = () => {
-    switch (type) {
+    const upperType = type?.toUpperCase();
+    switch (upperType) {
       case 'SUCCESS':
         return { color: successColor, icon: 'checkmark-circle' as const };
       case 'ERROR':
+      case 'DANGER':
         return { color: errorColor, icon: 'alert-circle' as const };
       case 'WARNING':
         return { color: warningColor, icon: 'warning' as const };
@@ -100,7 +111,7 @@ function GlobalAlertModalContent({ onExited }: { onExited: () => void }) {
               backgroundColor: cardBg,
               borderColor: borderDefault + '40', // Border super transparan sebagai pengganti shadow
               transform: [{ scale: scaleAnim }],
-              // ✅ FIX BUG BERBAYANG: elevation di-set 0 agar Android tidak glitch pas animasi opacity
+              // FIX BUG BERBAYANG: elevation di-set 0 agar Android tidak glitch pas animasi opacity
               elevation: 0, 
             }
           ]}
@@ -126,12 +137,22 @@ function GlobalAlertModalContent({ onExited }: { onExited: () => void }) {
             <Text style={[styles.alertMessage, { color: textSecondary }]}>{message}</Text>
           </View>
 
-          {/* ACTION BUTTONS */}
-          <View style={styles.actionRow}>
-            {buttons.length > 0 ? (
-              buttons.map((btn, index) => {
-                const isCancel = btn.style === 'cancel';
-                const isDestructive = type === 'ERROR' || btn.text.toLowerCase().includes('delete') || btn.text.toLowerCase().includes('hapus');
+          {/* ACTION BUTTONS (Responsif: Row jika 1-2 tombol pendek, Column/Right-aligned jika banyak) */}
+          <View
+            style={[
+              styles.actionRow,
+              isVerticalLayout ? styles.actionColumn : styles.actionRowHorizontal,
+            ]}
+          >
+            {buttons && buttons.length > 0 ? (
+              buttons.map((btn: any, index: number) => {
+                const isCancel = btn.style === 'cancel' || btn.variant === 'cancel';
+                const isDestructive =
+                  type?.toUpperCase() === 'ERROR' ||
+                  btn.variant === 'danger' ||
+                  btn.style === 'destructive' ||
+                  btn.text.toLowerCase().includes('delete') ||
+                  btn.text.toLowerCase().includes('hapus');
 
                 let textColorStyle = primaryTint; 
                 if (isCancel) textColorStyle = textSecondary; 
@@ -140,14 +161,24 @@ function GlobalAlertModalContent({ onExited }: { onExited: () => void }) {
                 return (
                   <TouchableOpacity
                     key={index}
-                    style={styles.actionBtn}
+                    style={[
+                      styles.actionBtn,
+                      isVerticalLayout && styles.actionBtnVertical,
+                    ]}
                     onPress={() => {
                       Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
                       if (btn.onPress) btn.onPress();
+                      else hideAlert();
                     }}
                     activeOpacity={0.5}
                   >
-                    <Text style={[styles.actionBtnText, { color: textColorStyle }]}>
+                    <Text
+                      style={[
+                        styles.actionBtnText,
+                        { color: textColorStyle },
+                        isVerticalLayout && styles.actionBtnTextVertical,
+                      ]}
+                    >
                       {btn.text}
                     </Text>
                   </TouchableOpacity>
@@ -191,7 +222,7 @@ export function GlobalAlertModal() {
 const styles = StyleSheet.create({
   alertOverlay: { 
     ...StyleSheet.absoluteFillObject,
-    backgroundColor: 'rgba(0, 0, 0, 0.25)', 
+    backgroundColor: 'rgba(0, 0, 0, 0.45)', 
     justifyContent: 'center', 
     alignItems: 'center', 
     padding: 24,
@@ -201,8 +232,8 @@ const styles = StyleSheet.create({
     width: '100%', 
     maxWidth: 360, 
     padding: 20, 
-    borderRadius: 12, 
-    borderWidth: 1, // Pengganti shadow untuk memisahkan card dengan background
+    borderRadius: 16, 
+    borderWidth: 1, 
   },
   headerRow: {
     flexDirection: 'row',
@@ -224,25 +255,43 @@ const styles = StyleSheet.create({
   },
   messageContainer: {
     paddingLeft: 32, 
-    marginBottom: 20,
+    marginBottom: 18,
   },
   alertMessage: { 
     fontFamily: THEME.font.regular, 
     fontSize: 14, 
     lineHeight: 20, 
   },
-  actionRow: { 
-    flexDirection: 'row', 
+  actionRow: {
+    paddingLeft: 32,
+  },
+  actionRowHorizontal: {
+    flexDirection: 'row',
     alignItems: 'center',
-    paddingLeft: 32, 
-    gap: 20, 
+    justifyContent: 'flex-end',
+    gap: 16,
+    flexWrap: 'wrap',
+  },
+  actionColumn: {
+    flexDirection: 'column',
+    alignItems: 'flex-end',
+    gap: 12,
   },
   actionBtn: { 
     paddingVertical: 6, 
     paddingHorizontal: 4, 
   },
+  actionBtnVertical: {
+    width: '100%',
+    alignItems: 'flex-end',
+    paddingVertical: 4,
+  },
   actionBtnText: { 
     fontFamily: THEME.font.bold, 
-    fontSize: 14, 
+    fontSize: 13.5, 
+    letterSpacing: 0.2,
+  },
+  actionBtnTextVertical: {
+    textAlign: 'right',
   },
 });

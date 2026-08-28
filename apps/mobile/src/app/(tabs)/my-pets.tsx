@@ -32,6 +32,7 @@ import AdoptedPetCard from '@/features/animal/components/AdoptedPetCard';
 import CreatePetBottomSheet from '@/features/animal/components/CreatePetBottomSheet';
 import { ThemeColors, PetProfile } from '@/features/animal/types';
 import { usePets } from '@/features/animal/hooks/usePets';
+import { animalApi } from '@/features/animal/services/animalApi';
 
 export default function MyPetsScreen() {
   const router = useRouter();
@@ -44,13 +45,13 @@ export default function MyPetsScreen() {
   const [isCreateModalVisible, setIsCreateModalVisible] = useState(false);
   const [searchQuery, setSearchQuery] = useState('');
 
-  // ── Hook My Pets ──
+  // ── Hook My Pets: Ambil data hewan milik user saat ini ────────
   const { pets, refreshing, refresh, createPetWithPhotos } = usePets({
     isMyPetsOnly: true,
     search: searchQuery.trim().length > 0 ? searchQuery.trim() : undefined,
   });
 
-  // ── Theme Tokens ──
+  // ── Theme Tokens ─────────────────────────────────────────────
   const cardShadow = {
     shadowColor: '#000000',
     shadowOffset: { width: 0, height: 4 },
@@ -84,7 +85,7 @@ export default function MyPetsScreen() {
     subtleTextInfo: useThemeColor({}, 'subtleTextInfo'),
   };
 
-  // ── Pemisahan Hewan Berdasarkan Status ──
+  // ── Pemisahan Hewan Berdasarkan Status ────────────────────────
   const registeredPets = useMemo(() => {
     return pets.filter((p) => !p.shelterId && p.status !== 'ADOPTED');
   }, [pets]);
@@ -94,17 +95,19 @@ export default function MyPetsScreen() {
   }, [pets]);
 
   const filteredReg = useMemo(() => {
-    return registeredPets.filter((p) =>
-      p.name.toLowerCase().includes(searchQuery.toLowerCase()) ||
-      p.breed?.toLowerCase().includes(searchQuery.toLowerCase()) ||
-      p.microchipId?.toLowerCase().includes(searchQuery.toLowerCase())
+    return registeredPets.filter(
+      (p) =>
+        p.name.toLowerCase().includes(searchQuery.toLowerCase()) ||
+        p.breed?.toLowerCase().includes(searchQuery.toLowerCase()) ||
+        p.microchipId?.toLowerCase().includes(searchQuery.toLowerCase())
     );
   }, [registeredPets, searchQuery]);
 
   const filteredAdo = useMemo(() => {
-    return adoptedPets.filter((a) =>
-      a.name.toLowerCase().includes(searchQuery.toLowerCase()) ||
-      a.breed?.toLowerCase().includes(searchQuery.toLowerCase())
+    return adoptedPets.filter(
+      (a) =>
+        a.name.toLowerCase().includes(searchQuery.toLowerCase()) ||
+        a.breed?.toLowerCase().includes(searchQuery.toLowerCase())
     );
   }, [adoptedPets, searchQuery]);
 
@@ -123,27 +126,53 @@ export default function MyPetsScreen() {
     [createPetWithPhotos]
   );
 
+  const confirmDeletePet = (pet: PetProfile) => {
+    showAlert({
+      type: 'warning',
+      title: 'HAPUS PROFIL',
+      message: `Apakah Anda yakin ingin menghapus profil paspor ${pet.name}? Data yang dihapus tidak dapat dipulihkan.`,
+      buttons: [
+        {
+          text: 'Ya, Hapus',
+          variant: 'danger',
+          onPress: async () => {
+            hideAlert();
+            try {
+              await animalApi.deletePet(pet.id);
+              Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
+              refresh();
+            } catch (err: any) {
+              showAlert({
+                type: 'error',
+                title: 'GAGAL MENGHAPUS',
+                message: err?.response?.data?.message || 'Gagal menghapus profil hewan.',
+                buttons: [{ text: 'OK', variant: 'primary', onPress: hideAlert }],
+              });
+            }
+          },
+        },
+        {
+          text: 'Batal',
+          variant: 'cancel',
+          onPress: hideAlert,
+        },
+      ],
+    });
+  };
+
   const handleOptionsPress = (pet: PetProfile) => {
     Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
     showAlert({
       type: 'info',
-      title: `PASPOR ${pet.name.toUpperCase()}`,
-      message: `Pilih tindakan pengelolaan untuk profil ${pet.name}:`,
+      title: pet.name.toUpperCase(),
+      message: `Pilih aksi kelola untuk profil ${pet.name}:`,
       buttons: [
         {
-          text: 'Detail Paspor',
+          text: 'Lihat Paspor Lengkap',
           variant: 'primary',
           onPress: () => {
             hideAlert();
             router.push(`/pet/${pet.id}` as any);
-          },
-        },
-        {
-          text: 'Rekam Medis',
-          variant: 'secondary',
-          onPress: () => {
-            hideAlert();
-            router.push(`/pet/${pet.id}/medical-log` as any);
           },
         },
         {
@@ -155,7 +184,15 @@ export default function MyPetsScreen() {
           },
         },
         {
-          text: 'Batal',
+          text: 'Hapus Profil Hewan',
+          variant: 'danger',
+          onPress: () => {
+            hideAlert();
+            confirmDeletePet(pet);
+          },
+        },
+        {
+          text: 'Tutup',
           variant: 'cancel',
           onPress: hideAlert,
         },
@@ -226,9 +263,7 @@ export default function MyPetsScreen() {
                   { backgroundColor: themeColors.subtleBgPrimary },
                 ]}
               >
-                <Text
-                  style={[styles.sectionBadgeText, { color: themeColors.primaryTint }]}
-                >
+                <Text style={[styles.sectionBadgeText, { color: themeColors.primaryTint }]}>
                   {filteredReg.length} Paspor
                 </Text>
               </View>
@@ -263,9 +298,7 @@ export default function MyPetsScreen() {
                   { backgroundColor: themeColors.subtleBgInfo },
                 ]}
               >
-                <Text
-                  style={[styles.sectionBadgeText, { color: themeColors.subtleTextInfo }]}
-                >
+                <Text style={[styles.sectionBadgeText, { color: themeColors.subtleTextInfo }]}>
                   {filteredAdo.length} Adopsi
                 </Text>
               </View>

@@ -99,28 +99,43 @@ export const animalApi = {
     };
   },
 
+  /**
+   * Detail profil lengkap hewan berdasarkan ID
+   */
   getPetById: async (id: string): Promise<PetProfile> => {
     const response = await api.get(`/pets/${id}`);
     const rawData = response.data;
     return rawData?.data !== undefined ? rawData.data : rawData;
   },
 
+  /**
+   * Mendaftarkan profil hewan baru
+   */
   createPet: async (payload: PetCreatePayload): Promise<PetProfile> => {
     const response = await api.post('/pets', payload);
     const rawData = response.data;
     return rawData?.data !== undefined ? rawData.data : rawData;
   },
 
+  /**
+   * Memperbarui profil hewan (Owner/Admin)
+   */
   updatePet: async (id: string, payload: PetUpdatePayload): Promise<PetProfile> => {
     const response = await api.put(`/pets/${id}`, payload);
     const rawData = response.data;
     return rawData?.data !== undefined ? rawData.data : rawData;
   },
 
+  /**
+   * Menghapus profil hewan / soft-delete
+   */
   deletePet: async (id: string): Promise<void> => {
     await api.delete(`/pets/${id}`);
   },
 
+  /**
+   * Upload batch foto profil hewan (Maksimal 4 foto)
+   */
   uploadPetPhotos: async (petId: string, files: ImageUploadItem[]): Promise<PetProfile> => {
     const formData = new FormData();
 
@@ -138,6 +153,15 @@ export const animalApi = {
       },
     });
 
+    const rawData = response.data;
+    return rawData?.data !== undefined ? rawData.data : rawData;
+  },
+
+  /**
+   * Menghapus salah satu foto profil hewan berdasarkan ID foto
+   */
+  deletePetPhoto: async (petId: string, photoId: string): Promise<PetProfile> => {
+    const response = await api.delete(`/pets/${petId}/photos/${photoId}`);
     const rawData = response.data;
     return rawData?.data !== undefined ? rawData.data : rawData;
   },
