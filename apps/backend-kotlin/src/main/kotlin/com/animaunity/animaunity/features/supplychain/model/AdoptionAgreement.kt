@@ -1,4 +1,5 @@
 package com.animaunity.animaunity.features.supplychain.model
+import com.animaunity.animaunity.features.pet.model.Pet
 
 import jakarta.persistence.*
 import org.hibernate.envers.Audited

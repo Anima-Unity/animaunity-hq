@@ -1,8 +1,9 @@
 package com.animaunity.animaunity.features.admin.service
+import com.animaunity.animaunity.features.pet.model.Pet
 
 import com.animaunity.animaunity.features.shelter.repository.ShelterRepository
 import com.animaunity.animaunity.features.supplychain.repository.AdoptionRequestRepository
-import com.animaunity.animaunity.features.supplychain.repository.PetRepository
+import com.animaunity.animaunity.features.pet.repository.PetRepository
 import com.animaunity.animaunity.features.admin.dto.*
 import com.animaunity.animaunity.model.User
 import org.slf4j.LoggerFactory

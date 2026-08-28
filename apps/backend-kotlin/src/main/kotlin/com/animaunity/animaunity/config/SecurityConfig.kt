@@ -86,13 +86,15 @@ class SecurityConfig(
                 // ==========================================
                 auth.requestMatchers("/api/v1/shelters/register").authenticated()
 
-                auth.requestMatchers(HttpMethod.GET, "/api/v1/pets").permitAll()
+                auth.requestMatchers(HttpMethod.GET, "/api/v1/pets", "/api/v1/pets/**").permitAll()
+                auth.requestMatchers(HttpMethod.POST, "/api/v1/pets", "/api/v1/pets/**").authenticated()
+                auth.requestMatchers(HttpMethod.PUT, "/api/v1/pets/**").authenticated()
+                auth.requestMatchers(HttpMethod.DELETE, "/api/v1/pets/**").authenticated()
+                auth.requestMatchers("/api/v1/adoption-agreements/**", "/api/v1/adoption-requests/**").authenticated()
                 
                 // ✅ PERBAIKAN: Menggabungkan hak akses baca (GET) untuk List, Detail, dan Replies
                 auth.requestMatchers(HttpMethod.GET, "/api/v1/community/posts", "/api/v1/community/posts/**").permitAll()
                 
-                auth.requestMatchers("/api/v1/shelter/pets").authenticated()
-                auth.requestMatchers("/api/v1/pets/{id}/adopt").authenticated()
 
                 auth.requestMatchers("/api/v1/pawhelp/campaigns", "/api/v1/pawhelp/campaigns/**").authenticated()
                 auth.requestMatchers(HttpMethod.POST, "/api/v1/callback/midtrans").permitAll() 

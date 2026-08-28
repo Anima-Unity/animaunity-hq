@@ -62,7 +62,7 @@ class StorageService(
             // 7. Tembak langsung ke Supabase
             s3Client.putObject(
                 putObjectRequest,
-                RequestBody.fromInputStream(file.inputStream, file.size)
+                RequestBody.fromBytes(file.bytes)
             )
 
             // 8. Generate URL Publik
