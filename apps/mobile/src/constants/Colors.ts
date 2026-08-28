@@ -2,54 +2,52 @@
 import { Platform } from 'react-native';
 
 const BASE_PALETTE = {
-  // Core Brand Colors (Mint & Forest Green System)
-  mint: '#ABE6C1',        // Primary Identity
-  mintDark: '#7DD5BE',    // Hover / Active Depth
-  forest: '#1A4D33',      // Contrast / Text / Strong Borders
-  mintSoft: '#DDF6E7',    // Background Tint
+  // Core Brand Colors (The Natural Harmony - Solid Corporate)
+  emerald: '#059669',     // Primary Identity (Hijau Zamrud Solid)
+  emeraldDark: '#047857', // Aksen gelap untuk efek tekan/hover
+  sand: '#D97706',        // Secondary (Cokelat Keemasan/Earthy)
+  red: '#DC2626',         // Error / Urgent (Merah Solid)
+  blue: '#2563EB',        // Info (Biru Profesional)
 
-  // Background & Surface System
-  canvas: '#FAFAF8',      // Main App Background (Whiteboard feel)
-  surfaceSoft: '#F2FBF6', // Section Background
-  white: '#FFFFFF',       // Elevated Cards / Modals
-  surfaceMuted: '#EAF5EF',// Disabled Panels
+  // Solid Background & Surface System (Clean & Structured)
+  canvas: '#F4F7F6',      // Abu-abu dengan hint hijau sangat tipis (Background Utama)
+  surfaceSoft: '#EBF1F0', // Background sekunder untuk pemisah antar seksi
+  white: '#FFFFFF',       // Putih murni untuk Card utama
+  surfaceMuted: '#DEE7E5',
 
-  // Semantic UI Colors (Gentle & Calm Meanings)
-  success: '#2E7D5B',     // Calm Green
-  warning: '#F5B74A',     // Gentle Amber
-  error: '#E35D5D',       // Soft Red
-  info: '#4DA3D9',        // Cool Blue
+  // Semantic UI Colors
+  success: '#059669',     // Menggunakan Emerald sebagai indikator sukses
+  warning: '#D97706',     // Sand/Gold
+  error: '#DC2626',       
+  info: '#2563EB',        
 
-  // Text Color Hierarchy
-  textPrimary: '#123B2A',  // Deep Forest (High Readability)
-  textSecondary: '#3E6B57',// Description / Subtitle
-  textTertiary: '#7BAA95', // Placeholder / Hint
-  textDisabled: '#B7CFC3', // Inactive UI
+  // Text Color Hierarchy (High Contrast)
+  textPrimary: '#111827',   // Hitam pekat (Slate 900) - Sangat terbaca
+  textSecondary: '#4B5563', // Abu-abu gelap (Slate 600) - Untuk deskripsi
+  textTertiary: '#9CA3AF',
+  textDisabled: '#D1D5DB',
 
   // Mascot Expression Extra
-  mascotEye: '#0E2F22',   // Deepest green-black
-  mascotBlush: '#F7C8B8',
+  mascotEye: '#111827',
+  mascotBlush: '#FCA5A5',
 
-  // Gender identity accents (dipakai lintas kartu hewan: AnimalCard, AdoptionMatchCard, RegisteredPetCard)
+  // Gender identity accents
   genderMale: '#3B82F6',
   genderFemale: '#EC4899',
 
-  // Scrim untuk overlay di atas foto (image cards, adoption match cards)
-  overlayScrim: 'rgba(0, 0, 0, 0.45)',
-  overlayScrimStrong: 'rgba(9, 9, 11, 0.55)',
-  overlayScrimSoft: 'rgba(0, 0, 0, 0.28)',
+  // Scrim untuk overlay di atas foto (Lebih netral/gelap)
+  overlayScrim: 'rgba(17, 24, 39, 0.45)',
+  overlayScrimStrong: 'rgba(17, 24, 39, 0.70)',
+  overlayScrimSoft: 'rgba(17, 24, 39, 0.20)',
 };
 
 export const PALETTE = {
   ...BASE_PALETTE,
   card: BASE_PALETTE.white,
-  borderDefault: '#CFE8DA',
-  borderStrong: '#1A4D33',
-  borderSubtle: '#E6F3EC',
+  borderDefault: '#E5E7EB', // Border abu-abu netral untuk struktur card yang rapi
+  borderStrong: '#D1D5DB',
+  borderSubtle: '#F3F4F6',
 
-  // Alias kompatibilitas — dipakai oleh komponen lama (BrutalistInput, BrutalistModal)
-  // yang mengacu ke nama token gaya "brutalist" sebelumnya. Dipetakan ke sistem
-  // token saat ini agar tidak ada referensi warna yang undefined.
   ink: BASE_PALETTE.textPrimary,
   gray: BASE_PALETTE.textTertiary,
   coral: BASE_PALETTE.error,
@@ -60,107 +58,96 @@ export const PALETTE = {
 
 export const Colors = {
   light: {
-    // Canvas & Core Surfaces
     text: PALETTE.textPrimary,
     background: PALETTE.canvas,
-    tint: PALETTE.forest,
-    icon: PALETTE.forest,
+    tint: PALETTE.emerald,
+    icon: PALETTE.textSecondary,
     tabIconDefault: PALETTE.textTertiary,
-    tabIconSelected: PALETTE.forest,
+    tabIconSelected: PALETTE.emerald,
     card: PALETTE.white,
     border: PALETTE.borderDefault,
 
-    // Core Brand Semantic
-    primary: PALETTE.mint,
-    secondary: PALETTE.mintDark,
-    accent: PALETTE.forest,
+    primary: PALETTE.emerald,
+    secondary: PALETTE.sand,
+    accent: PALETTE.sand,
     success: PALETTE.success,
     warning: PALETTE.warning,
     error: PALETTE.error,
     info: PALETTE.info,
 
-    // Gender & overlay tokens
     genderMale: PALETTE.genderMale,
     genderFemale: PALETTE.genderFemale,
     overlayScrim: PALETTE.overlayScrim,
     overlayScrimStrong: PALETTE.overlayScrimStrong,
     overlayScrimSoft: PALETTE.overlayScrimSoft,
 
-    // Accessible Typography Tokens (Soft Contrast)
     textSecondary: PALETTE.textSecondary,
-    textAccent: PALETTE.forest,
+    textAccent: PALETTE.emerald,
 
-    // Token SubtleBg — Notification & Micro Container System
-    subtleBgPrimary: PALETTE.mintSoft,
-    subtleBgSuccess: '#E9FFF2', // successBg
-    subtleBgWarning: '#FFF6E5', // warningBg
-    subtleBgAccent: '#FFE9E9',  // errorBg feel
-    subtleBgSuccessAlt: '#E9FFF2',
-    subtleBgInfo: '#EAF6FF',    // infoBg
-    subtleBgSecondary: PALETTE.mintSoft,
+    // Subtle Backgrounds -> Menggunakan Solid Hex yang sangat terang (Corporate/Clean)
+    subtleBgPrimary: '#ECFDF5',   // Hijau Emerald super terang
+    subtleBgSuccess: '#ECFDF5',
+    subtleBgWarning: '#FFFBEB',   // Kuning/Sand super terang
+    subtleBgAccent: '#FEF2F2',    // Merah super terang (Urgent Incidents)
+    subtleBgSuccessAlt: '#ECFDF5',
+    subtleBgInfo: '#EFF6FF',      // Biru super terang
+    subtleBgSecondary: '#FFFBEB', 
 
-    // Token SubtleText (Lolos Kontras di atas masing-masing subtleBg)
-    subtleTextPrimary: PALETTE.textPrimary,
-    subtleTextSecondary: PALETTE.textSecondary,
-    subtleTextAccent: '#B42318',    // errorText (Soft UI policy)
-    subtleTextSuccess: PALETTE.success,
-    subtleTextInfo: '#1D6FA5',      // infoText
+    // Subtle Text -> Warna gelap solid yang senada untuk kontras di atas Subtle Bg
+    subtleTextPrimary: '#065F46', // Emerald gelap
+    subtleTextSecondary: '#92400E', // Cokelat/Sand gelap
+    subtleTextAccent: '#991B1B',  // Merah gelap
+    subtleTextSuccess: '#065F46',
+    subtleTextInfo: '#1E40AF',
 
-    // Component-Scoped Tokens (Soft Brutalism Depth System)
-    metaChipBg: PALETTE.surfaceSoft,
-    metaChipBorder: PALETTE.borderSubtle,
-    divider: PALETTE.borderSubtle,
+    metaChipBg: PALETTE.white,
+    metaChipBorder: PALETTE.borderDefault,
+    divider: PALETTE.borderDefault,
   },
   dark: {
-    // Canvas & Core Surfaces (Deep Forest Theme)
-    text: '#FAFAF8',
-    background: '#0E2F22', // Menggunakan mascotEye base untuk kenyamanan mata
-    tint: PALETTE.mint,
-    icon: PALETTE.textTertiary,
-    tabIconDefault: PALETTE.textSecondary,
-    tabIconSelected: PALETTE.mint,
-    card: '#123B2A',       // Elevasi card menggunakan Forest tingkat menengah
-    border: '#1A4D33',
+    text: '#F9FAFB',
+    background: '#0F172A', // Slate 900 - Mode gelap yang profesional, bukan hitam murni
+    tint: PALETTE.emerald,
+    icon: '#9CA3AF',
+    tabIconDefault: '#64748B',
+    tabIconSelected: PALETTE.emerald,
+    card: '#1E293B', // Slate 800 untuk card
+    border: '#334155',
 
-    // Core Brand Semantic
-    primary: PALETTE.mint,
-    secondary: PALETTE.mintDark,
-    accent: PALETTE.mintSoft,
+    primary: PALETTE.emerald,
+    secondary: PALETTE.sand,
+    accent: PALETTE.sand,
     success: PALETTE.success,
     warning: PALETTE.warning,
     error: PALETTE.error,
     info: PALETTE.info,
 
-    // Gender & overlay tokens (sama di kedua mode — overlay selalu di atas foto)
     genderMale: '#60A5FA',
     genderFemale: '#F472B6',
     overlayScrim: PALETTE.overlayScrim,
     overlayScrimStrong: PALETTE.overlayScrimStrong,
     overlayScrimSoft: PALETTE.overlayScrimSoft,
 
-    // Accessible Typography Tokens
-    textSecondary: '#CFE8DA',
-    textAccent: PALETTE.mint,
+    textSecondary: '#CBD5E1',
+    textAccent: '#34D399', // Hijau terang untuk mode gelap
 
-    // Token SubtleBg dengan Opasitas Terkontrol untuk Dark Mode
-    subtleBgPrimary: 'rgba(171, 230, 193, 0.15)',
-    subtleBgSuccess: 'rgba(46, 125, 91, 0.25)',
-    subtleBgWarning: 'rgba(245, 183, 74, 0.15)',
-    subtleBgAccent: 'rgba(227, 93, 93, 0.15)',
-    subtleBgInfo: 'rgba(77, 163, 217, 0.15)',
-    subtleBgSecondary: 'rgba(125, 213, 190, 0.15)',
+    // Warna solid untuk komponen subtle di mode gelap
+    subtleBgPrimary: '#064E3B',
+    subtleBgSuccess: '#064E3B',
+    subtleBgWarning: '#78350F',
+    subtleBgAccent: '#7F1D1D',
+    subtleBgInfo: '#1E3A8A',
+    subtleBgSecondary: '#78350F',
 
-    // Token SubtleText
-    subtleTextPrimary: PALETTE.mint,
-    subtleTextSecondary: '#7DD5BE',
-    subtleTextAccent: '#E35D5D',
-    subtleTextSuccess: '#7DD5BE',
-    subtleTextInfo: '#4DA3D9',
+    subtleTextPrimary: '#6EE7B7',
+    subtleTextSecondary: '#FCD34D',
+    subtleTextAccent: '#FCA5A5',
+    subtleTextSuccess: '#6EE7B7',
+    subtleTextInfo: '#93C5FD',
 
-    // Component-Scoped Tokens
-    metaChipBg: '#1A4D33',
-    metaChipBorder: 'rgba(171, 230, 193, 0.2)',
-    divider: 'rgba(207, 232, 218, 0.1)',
+    metaChipBg: '#1E293B',
+    metaChipBorder: '#334155',
+    divider: '#1E293B',
   }
 };
 

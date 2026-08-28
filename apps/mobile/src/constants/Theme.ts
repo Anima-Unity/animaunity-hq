@@ -3,37 +3,31 @@ import { Colors } from './Colors';
 
 export const THEME = {
   /**
-   * 🧼 MODERN & CLEAN BORDER SYSTEM
-   * Ketebalan garis dikunci di 1px (hairline) agar elegan.
-   * Sudut melengkung halus (Soft Rounded) memberikan kesan ramah dan premium.
-   *
-   * Skala radius dikunci ke 3 nilai — semua kartu/komponen baru harus memilih
-   * salah satu dari ini, bukan angka bebas (16/18/20 campur seperti sebelumnya):
-   *   radius       → kartu utama (Dashboard, Profile, Pet Detail, dll)
-   *   smallRadius  → elemen mikro (chip, avatar kecil, thumbnail, tombol form)
-   *   pillRadius   → badge/tombol kapsul penuh
+   * 🧼 STRUCTURED & SOLID BORDER SYSTEM
+   * Radius yang lebih kotak (12px) memberikan kesan rapi dan tertata 
+   * layaknya aplikasi produktivitas / e-commerce modern.
    */
   border: {
-    width: 1,         // Tipis & clean, menggantikan style tebal brutalist
-    radius: 20,       // Sudut kartu utama (Dashboard, Profile, dll)
-    pillRadius: 99,   // Untuk tombol kapsul & badge status bulat penuh
-    smallRadius: 12,  // Elemen mikro / tag / thumbnail hewan
+    width: 1,         
+    radius: 12,       // Berubah dari 20 menjadi 12 untuk kesan kotak yang rapi
+    pillRadius: 99,   // Tetap ada untuk elemen khusus (seperti indikator status)
+    smallRadius: 8,   // Untuk tombol standar, form input, dan thumbnail
     microWidth: 0,
   },
 
   /**
-   * 🌬️ AMBIENT SOFT SHADOW SYSTEM
-   * Menyediakan 'offset' dan 'amount' berupa angka mentah untuk backward compatibility 
-   * agar komponen lama tidak crash, serta 'iosOffset' untuk render bayangan halus premium iOS.
+   * 🌬️ FLAT & SUBTLE SHADOW SYSTEM
+   * Opasitas diturunkan drastis agar tidak terlihat 'bubbly'. 
+   * Fokus pada garis tepi (border), shadow hanya pemanis mikro.
    */
   shadow: {
-    offset: 4,                          // MASTER FALLBACK: Mencegah error NaN di ProfileHeader dkk
-    amount: 4,                          // Angka mentah (fallback aman jika ada komponen lama yang manggil)
-    iosOffset: { width: 0, height: 4 }, // Spesifik objek untuk properti shadowOffset iOS
-    radius: 12,                        // Blur radius yang lembut
-    opacity: 0.06,                     // Transparansi tinggi agar bayangan terlihat samar & natural
-    lightColor: '#1A4D33',             // Bayangan Forest Green tipis di mode terang
-    darkColor: '#000000',              // Bayangan hitam natural di mode gelap
+    offset: 2,                          
+    amount: 2,                          
+    iosOffset: { width: 0, height: 2 }, 
+    radius: 4,                        // Blur sangat kecil
+    opacity: 0.03,                    // Hampir rata dengan background
+    lightColor: '#000000',            // Hitam pekat, bukan warna, agar tegas
+    darkColor: '#000000',              
   },
 
   /**
@@ -48,25 +42,21 @@ export const THEME = {
   },
 
   /**
-   * 📦 MODERN LAYOUT CONTAINER
-   * Menggantikan struktur bento grid kaku dengan susunan kontainer yang lebih mengalir (fluid).
+   * 📦 SOLID LAYOUT CONTAINER
    */
   container: {
-    gap: 12,
+    gap: 16,         // Jarak antar komponen diperbesar agar tidak terlihat sesak
     padding: 16,
-    paddingLarge: 20,
+    paddingLarge: 24,
   },
 
   /**
    * 📋 TYPOGRAPHY HIERARCHY
-   * Menjaga keseimbangan antara SpaceGrotesk yang ikonik untuk tajuk utama (headers),
-   * dan varian medium-nya untuk body text / label yang butuh sedikit penekanan
-   * tanpa seberat bold — dipakai luas di kartu hewan, form, dan detail screen.
    */
   font: {
     bold: 'SpaceGrotesk-Bold',
-    medium: 'SpaceGrotesk-Medium',      // Ditambahkan — sebelumnya direferensikan di banyak komponen tapi tidak terdefinisi
-    regular: 'sans-serif',              // Lebih nyaman di mata untuk membaca catatan medis / deskripsi hewan
+    medium: 'SpaceGrotesk-Medium',      
+    regular: 'sans-serif',              
     mono: 'SpaceMono-Regular',
     monoBold: 'SpaceMono-Bold',
     monoRegular: 'SpaceMono-Regular',
