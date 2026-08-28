@@ -16,7 +16,6 @@ import { NotifDropdown } from '@/features/home/components/NotifDropdown';
 import { StatsRow } from '@/features/home/components/StatsRow';
 import { NearbyIncidentCard } from '@/features/home/components/NearbyIncidentCard';
 import { QuickAccessGrid } from '@/features/home/components/QuickAccessGrid';
-import { AreaScanner } from '@/features/home/components/AreaScanner';
 
 export default function HomeScreen() {
   // ===== CENTRALIZED CANVAS BACKGROUND INJECTION =====
@@ -70,7 +69,7 @@ export default function HomeScreen() {
         </View>
 
         <View style={styles.section}>
-          <AreaScanner />
+
         </View>
       </ScrollView>
     </SafeAreaView>
