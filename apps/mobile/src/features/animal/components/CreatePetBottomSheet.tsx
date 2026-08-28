@@ -1,3 +1,4 @@
+// apps/mobile/src/features/animal/components/CreatePetBottomSheet.tsx
 import React, { useState } from 'react';
 import {
   StyleSheet,
@@ -6,7 +7,6 @@ import {
   TextInput,
   Pressable,
   ScrollView,
-  Alert,
   Image,
 } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
@@ -15,6 +15,7 @@ import * as ImagePicker from 'expo-image-picker';
 
 import { THEME } from '@/constants/Theme';
 import { useThemeColor } from '@/hooks/useThemeColor';
+import { useAlertStore } from '@/store/useAlertStore';
 import { ImageUploadItem } from '../services/animalApi';
 
 interface SelectedImageItem extends ImageUploadItem {
@@ -38,6 +39,9 @@ interface CreatePetBottomSheetProps {
 }
 
 export default function CreatePetBottomSheet({ onSubmit, onClose }: CreatePetBottomSheetProps) {
+  const showAlert = useAlertStore((state) => state.showAlert);
+  const hideAlert = useAlertStore((state) => state.hideAlert);
+
   const cardBg = useThemeColor({}, 'card');
   const textColor = useThemeColor({}, 'text');
   const textSecondary = useThemeColor({}, 'textSecondary');
@@ -61,7 +65,7 @@ export default function CreatePetBottomSheet({ onSubmit, onClose }: CreatePetBot
 
   const [form, setForm] = useState({
     name: '',
-    species: 'Dog',
+    species: 'DOG' as 'DOG' | 'CAT',
     breed: '',
     microchipId: `ID-${Math.floor(100 + Math.random() * 900)}-${Math.floor(100 + Math.random() * 900)}-X`,
     gender: 'MALE' as 'MALE' | 'FEMALE',
@@ -76,10 +80,17 @@ export default function CreatePetBottomSheet({ onSubmit, onClose }: CreatePetBot
   const [selectedPhotos, setSelectedPhotos] = useState<SelectedImageItem[]>([]);
   const [submitting, setSubmitting] = useState(false);
 
+  const isCat = form.species === 'CAT';
+
   const handlePickImages = async () => {
     if (selectedPhotos.length >= 4) {
       Haptics.notificationAsync(Haptics.NotificationFeedbackType.Warning);
-      Alert.alert('Batas Foto', 'Maksimal 4 foto untuk satu profil hewan.');
+      showAlert({
+        type: 'warning',
+        title: 'BATAS FOTO',
+        message: 'Maksimal 4 foto untuk satu profil hewan.',
+        buttons: [{ text: 'Mengerti', variant: 'primary', onPress: hideAlert }],
+      });
       return;
     }
 
@@ -87,7 +98,7 @@ export default function CreatePetBottomSheet({ onSubmit, onClose }: CreatePetBot
     const remainingSlots = 4 - selectedPhotos.length;
 
     const result = await ImagePicker.launchImageLibraryAsync({
-      mediaTypes: ImagePicker.MediaTypeOptions.Images,
+      mediaTypes: ['images'],
       allowsMultipleSelection: true,
       selectionLimit: remainingSlots,
       quality: 0.8,
@@ -116,11 +127,15 @@ export default function CreatePetBottomSheet({ onSubmit, onClose }: CreatePetBot
   const handleSubmit = async () => {
     if (!form.name.trim()) {
       Haptics.notificationAsync(Haptics.NotificationFeedbackType.Warning);
-      Alert.alert('Informasi Kurang', 'Nama hewan wajib diisi.');
+      showAlert({
+        type: 'warning',
+        title: 'DATA BELUM LENGKAP',
+        message: 'Nama hewan wajib diisi.',
+        buttons: [{ text: 'OK', variant: 'primary', onPress: hideAlert }],
+      });
       return;
     }
 
-    // Kalkulasi total usia dalam satuan bulan
     const years = parseInt(form.ageYears, 10) || 0;
     const months = parseInt(form.ageMonthsExtra, 10) || 0;
     const totalAgeMonths = years * 12 + months;
@@ -132,13 +147,8 @@ export default function CreatePetBottomSheet({ onSubmit, onClose }: CreatePetBot
       gender: form.gender,
       size: form.size,
       ageMonths: totalAgeMonths > 0 ? totalAgeMonths : undefined,
-      microchipId: form.microchipId.trim() || undefined,
-      distinctiveFeatures: [
-        form.distinctiveFeatures.trim(),
-        `Status Vaksin: ${form.vaccinationStatus}`,
-      ]
-        .filter(Boolean)
-        .join(' · '),
+      microchipId: form.microchipId,
+      distinctiveFeatures: form.distinctiveFeatures.trim() || undefined,
       description: form.description.trim() || undefined,
       images: selectedPhotos.map(({ uri, name, type }) => ({ uri, name, type })),
     };
@@ -148,7 +158,12 @@ export default function CreatePetBottomSheet({ onSubmit, onClose }: CreatePetBot
       Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
       await onSubmit(payload);
     } catch (err: any) {
-      Alert.alert('Gagal Menyimpan', err?.message || 'Terjadi kesalahan saat menyimpan hewan.');
+      showAlert({
+        type: 'error',
+        title: 'GAGAL MENYIMPAN',
+        message: err?.response?.data?.message || err?.message || 'Terjadi kesalahan saat menyimpan data hewan.',
+        buttons: [{ text: 'Coba Lagi', variant: 'primary', onPress: hideAlert }],
+      });
     } finally {
       setSubmitting(false);
     }
@@ -165,7 +180,7 @@ export default function CreatePetBottomSheet({ onSubmit, onClose }: CreatePetBot
           <View style={styles.headerTextWrap}>
             <Text style={[styles.title, { color: textColor }]}>Add a New Pet</Text>
             <Text style={[styles.subtitle, { color: textSecondary }]}>
-              Multi-photo profil & riwayat kesehatan (Maks 4 foto)
+              Multi-photo profil & paspor digital (Maks 4 foto)
             </Text>
           </View>
           <Pressable
@@ -186,7 +201,7 @@ export default function CreatePetBottomSheet({ onSubmit, onClose }: CreatePetBot
         showsVerticalScrollIndicator={false}
         keyboardShouldPersistTaps="handled"
       >
-        {/* Multi-Photo Grid Picker (Maks 4 Foto) */}
+        {/* Multi-Photo Grid */}
         <View style={styles.photoSection}>
           <View style={styles.photoHeaderRow}>
             <Text style={[styles.label, { color: textSecondary }]}>FOTO HEWAN ({selectedPhotos.length}/4)</Text>
@@ -237,30 +252,33 @@ export default function CreatePetBottomSheet({ onSubmit, onClose }: CreatePetBot
           <View style={styles.rowInputs}>
             <TextInput
               style={[styles.input, styles.flex1, { color: textColor, borderColor, backgroundColor: cardBg }]}
-              placeholder="e.g. Milo"
+              placeholder={isCat ? "Contoh: Ciki, Mochi" : "Contoh: Milo, Rocky"}
               placeholderTextColor={textSecondary}
               value={form.name}
               onChangeText={(val) => setForm({ ...form, name: val })}
               autoCorrect={false}
             />
             <View style={[styles.speciesToggle, { backgroundColor: metaChipBg }]}>
-              {['Dog', 'Cat'].map((item) => (
+              {[
+                { label: 'Dog', val: 'DOG' as const },
+                { label: 'Cat', val: 'CAT' as const },
+              ].map((item) => (
                 <Pressable
-                  key={item}
+                  key={item.val}
                   onPress={() => {
                     Haptics.selectionAsync();
-                    setForm({ ...form, species: item });
+                    setForm({ ...form, species: item.val });
                   }}
-                  style={[styles.speciesOption, form.species === item && { backgroundColor: primaryTint }]}
+                  style={[styles.speciesOption, form.species === item.val && { backgroundColor: primaryTint }]}
                 >
                   <Text
                     style={[
                       styles.speciesText,
                       { color: textSecondary },
-                      form.species === item && { color: '#FFF' },
+                      form.species === item.val && { color: '#FFF' },
                     ]}
                   >
-                    {item}
+                    {item.label}
                   </Text>
                 </Pressable>
               ))}
@@ -274,7 +292,7 @@ export default function CreatePetBottomSheet({ onSubmit, onClose }: CreatePetBot
           <View style={styles.rowInputs}>
             <TextInput
               style={[styles.input, styles.flex1, { color: textColor, borderColor, backgroundColor: cardBg }]}
-              placeholder="e.g. Golden Retriever"
+              placeholder={isCat ? "Contoh: British Shorthair, Domestik" : "Contoh: Golden Retriever, Pomeranian"}
               placeholderTextColor={textSecondary}
               value={form.breed}
               onChangeText={(val) => setForm({ ...form, breed: val })}
@@ -291,7 +309,7 @@ export default function CreatePetBottomSheet({ onSubmit, onClose }: CreatePetBot
           </View>
         </View>
 
-        {/* Details: Gender, Age (Years & Months), Size */}
+        {/* Details: Gender, Age, Size */}
         <View style={styles.inputGroup}>
           <Text style={[styles.label, { color: textSecondary }]}>DETAILS & SIZE</Text>
           <View style={styles.metricsRow}>
@@ -331,7 +349,7 @@ export default function CreatePetBottomSheet({ onSubmit, onClose }: CreatePetBot
               <View style={styles.rowAge}>
                 <TextInput
                   style={[styles.input, styles.ageHalfInput, { color: textColor, borderColor, backgroundColor: cardBg }]}
-                  placeholder="Thn"
+                  placeholder="0 Thn"
                   placeholderTextColor={textSecondary}
                   value={form.ageYears}
                   onChangeText={(val) => setForm({ ...form, ageYears: val })}
@@ -339,7 +357,7 @@ export default function CreatePetBottomSheet({ onSubmit, onClose }: CreatePetBot
                 />
                 <TextInput
                   style={[styles.input, styles.ageHalfInput, { color: textColor, borderColor, backgroundColor: cardBg }]}
-                  placeholder="Bln"
+                  placeholder="6 Bln"
                   placeholderTextColor={textSecondary}
                   value={form.ageMonthsExtra}
                   onChangeText={(val) => setForm({ ...form, ageMonthsExtra: val })}
@@ -411,7 +429,7 @@ export default function CreatePetBottomSheet({ onSubmit, onClose }: CreatePetBot
               <Text style={[styles.subLabel, { color: textSecondary }]}>Ciri Khusus / Belang</Text>
               <TextInput
                 style={[styles.input, { color: textColor, borderColor, backgroundColor: cardBg }]}
-                placeholder="e.g. Ekor bengkok"
+                placeholder={isCat ? "Contoh: Ekor bengkok, telinga putih" : "Contoh: Bercak mata hitam, ekor panjang"}
                 placeholderTextColor={textSecondary}
                 value={form.distinctiveFeatures}
                 onChangeText={(val) => setForm({ ...form, distinctiveFeatures: val })}
@@ -429,7 +447,7 @@ export default function CreatePetBottomSheet({ onSubmit, onClose }: CreatePetBot
               styles.textArea,
               { color: textColor, borderColor, backgroundColor: cardBg },
             ]}
-            placeholder="Ceritakan kepribadian atau kebiasaan hewan ini..."
+            placeholder="Tuliskan kepribadian, makanan favorit, atau riwayat perawatan hewan ini..."
             placeholderTextColor={textSecondary}
             value={form.description}
             onChangeText={(val) => setForm({ ...form, description: val })}
@@ -497,8 +515,6 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
-
-  // Multi-photo section
   photoSection: { marginBottom: THEME.spacing.xs },
   photoHeaderRow: {
     flexDirection: 'row',
@@ -552,16 +568,13 @@ const styles = StyleSheet.create({
     gap: 2,
   },
   addPhotoText: { fontSize: 9, fontFamily: THEME.font.bold },
-
   scrollArea: { flexShrink: 1, width: '100%' },
   formScroll: { gap: THEME.spacing.md, paddingBottom: 60 },
-
   inputGroup: { gap: THEME.spacing.xs + 2 },
   label: { fontSize: 9, fontFamily: THEME.font.bold, letterSpacing: 0.8 },
   subLabel: { fontSize: 10, fontFamily: THEME.font.medium, marginBottom: 4 },
   rowInputs: { flexDirection: 'row', gap: THEME.spacing.xs + 2 },
   flex1: { flex: 1 },
-
   input: {
     height: 44,
     borderWidth: THEME.border.width,
@@ -576,7 +589,6 @@ const styles = StyleSheet.create({
     textAlignVertical: 'top',
   },
   microchipInput: { width: 140, textAlign: 'center', fontSize: 11 },
-
   speciesToggle: {
     flexDirection: 'row',
     borderRadius: THEME.border.smallRadius,
@@ -591,12 +603,10 @@ const styles = StyleSheet.create({
     borderRadius: THEME.border.smallRadius - 2,
   },
   speciesText: { fontSize: 11, fontFamily: THEME.font.bold },
-
   metricsRow: { flexDirection: 'row', gap: THEME.spacing.xs + 2 },
   metricItem: { flex: 1 },
   rowAge: { flexDirection: 'row', gap: 4 },
   ageHalfInput: { flex: 1, textAlign: 'center', paddingHorizontal: 4 },
-
   miniToggle: {
     flexDirection: 'row',
     borderRadius: THEME.border.smallRadius,
@@ -612,7 +622,6 @@ const styles = StyleSheet.create({
     borderRadius: THEME.border.smallRadius - 2,
   },
   miniText: { fontSize: 11, fontFamily: THEME.font.bold },
-
   statusSelectBtn: {
     height: 44,
     borderRadius: THEME.border.smallRadius,
@@ -623,7 +632,6 @@ const styles = StyleSheet.create({
     paddingHorizontal: THEME.spacing.sm + 2,
   },
   statusSelectText: { fontSize: 12, fontFamily: THEME.font.bold },
-
   submitButton: {
     height: 48,
     borderRadius: THEME.border.smallRadius,

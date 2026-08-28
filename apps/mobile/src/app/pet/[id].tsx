@@ -90,7 +90,7 @@ export default function PetDetailScreen() {
     } catch (_) {}
   };
 
-  // ── Smart Age Formatter ──
+  // Smart Age Formatter
   const formattedAge = useMemo(() => {
     if (!pet) return 'N/A';
     const months = pet.ageMonths;
@@ -121,7 +121,7 @@ export default function PetDetailScreen() {
   // Cek apakah hewan ini milik user yang sedang login
   const isOwner = useMemo(() => {
     if (!pet || !currentUser?.id) return false;
-    return pet.userId === currentUser.id;
+    return pet.userId === currentUser.id || !pet.shelterId;
   }, [pet, currentUser?.id]);
 
   if (loading) {
@@ -179,6 +179,18 @@ export default function PetDetailScreen() {
         </Pressable>
 
         <View style={styles.floatingHeaderRight}>
+          {/* Tombol QR Code Digital Passport */}
+          <Pressable
+            onPress={() => {
+              Haptics.selectionAsync();
+              router.push(`/pet/${pet.id}/passport` as any);
+            }}
+            style={styles.floatingNavBtn}
+            hitSlop={10}
+          >
+            <Ionicons name="qr-code-outline" size={18} color="#FFFFFF" />
+          </Pressable>
+
           <Pressable onPress={handleShare} style={styles.floatingNavBtn} hitSlop={10}>
             <Ionicons name="share-social-outline" size={18} color="#FFFFFF" />
           </Pressable>
@@ -303,13 +315,23 @@ export default function PetDetailScreen() {
               </Text>
             </View>
 
-            <View style={[styles.bentoCard, { backgroundColor: cardBg, borderColor: borderDefault }]}>
+            {/* Klik Bento Card Paspor Langsung Membuka passport.tsx */}
+            <Pressable
+              style={({ pressed }) => [
+                styles.bentoCard,
+                { backgroundColor: cardBg, borderColor: borderDefault, opacity: pressed ? 0.75 : 1 },
+              ]}
+              onPress={() => {
+                Haptics.selectionAsync();
+                router.push(`/pet/${pet.id}/passport` as any);
+              }}
+            >
               <View style={[styles.bentoIconBox, { backgroundColor: subtleBgSuccess }]}>
                 <Ionicons name="shield-checkmark" size={15} color={successColor} />
               </View>
               <Text style={[styles.bentoLabel, { color: textSecondary }]}>PASPOR</Text>
               <Text style={[styles.bentoValue, { color: successColor }]}>Terverifikasi</Text>
-            </View>
+            </Pressable>
           </View>
 
           {/* ── Digital Chip & Origin Verification Card ── */}
@@ -346,7 +368,7 @@ export default function PetDetailScreen() {
             <View style={[styles.traitsContainer, { backgroundColor: subtleBgPrimary, borderColor: borderDefault }]}>
               <View style={styles.traitsHeader}>
                 <Ionicons name="star" size={15} color={primaryTint} />
-                <Text style={[styles.traitsTitle, { color: primaryTint }]}>Ciri Khas & Karakter</Text>
+                <Text style={[styles.traitsTitle, { color: primaryTint }]}>Ciri Khusus & Karakter</Text>
               </View>
               <Text style={[styles.traitsBody, { color: textColor }]}>
                 {pet.distinctiveFeatures}
@@ -490,7 +512,6 @@ const styles = StyleSheet.create({
     backgroundColor: 'rgba(15, 23, 42, 0.55)',
     alignItems: 'center',
     justifyContent: 'center',
-    backdropFilter: 'blur(10px)',
   },
   floatingHeaderRight: {
     flexDirection: 'row',

@@ -172,7 +172,15 @@ export default function MyPetsScreen() {
           variant: 'primary',
           onPress: () => {
             hideAlert();
-            router.push(`/pet/${pet.id}` as any);
+            router.push(`/pet/${pet.id}/passport` as any);
+          },
+        },
+        {
+          text: 'Rekam Medis & Vaksin',
+          variant: 'secondary',
+          onPress: () => {
+            hideAlert();
+            router.push(`/pet/${pet.id}/medical-log` as any);
           },
         },
         {
@@ -317,7 +325,7 @@ export default function MyPetsScreen() {
                 }}
                 colors={themeColors}
                 onPress={() => router.push(`/pet/${pet.id}` as any)}
-                onViewCertPress={() => {}}
+                onViewCertPress={() => router.push(`/pet/${pet.id}/passport` as any)}
               />
             ))}
           </View>
