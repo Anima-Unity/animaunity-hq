@@ -49,6 +49,24 @@ class PetController(
         }
     }
 
+    @GetMapping("/my-pets")
+    @Operation(summary = "Daftar hewan milik pengguna yang sedang terautentikasi", security = [SecurityRequirement(name = "bearerAuth")])
+    fun getMyPets(
+        @RequestParam(required = false) status: String?,
+        @RequestParam(required = false) search: String?,
+        @PageableDefault(size = 20, sort = ["createdAt"], direction = Sort.Direction.DESC) pageable: Pageable
+    ): ResponseEntity<Any> {
+        val currentUser = resolveCurrentUser()
+            ?: return ResponseEntity.status(HttpStatus.UNAUTHORIZED).body(ErrorResponse("Sesi Anda tidak valid"))
+
+        return try {
+            val pagedResult = petService.getMyPetsPaged(currentUser, status, search, pageable)
+            ResponseEntity.ok(pagedResult)
+        } catch (e: Exception) {
+            ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR).body(ErrorResponse(e.message ?: "Failed to fetch my pets"))
+        }
+    }
+
     @GetMapping("/{id}")
     @Operation(summary = "Detail profil lengkap hewan berdasarkan ID")
     fun getPetById(@PathVariable id: UUID): ResponseEntity<Any> {

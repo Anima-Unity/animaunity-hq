@@ -46,6 +46,18 @@ class PetService(
     }
 
     @Transactional(readOnly = true)
+    fun getMyPetsPaged(
+        currentUser: User,
+        status: String?,
+        search: String?,
+        pageable: Pageable
+    ): Page<PetResponseDto> {
+        val userId = currentUser.id ?: throw IllegalArgumentException("User ID tidak valid")
+        val spec = PetSpecification.filterMyPets(userId, currentUser.email, status, search)
+        return petRepository.findAll(spec, pageable).map { mapToPetResponseDto(it) }
+    }
+
+    @Transactional(readOnly = true)
     fun getPetById(id: UUID): Result<PetResponseDto> {
         val pet = petRepository.findByIdWithDetails(id)
             ?: return Result.failure(NoSuchElementException("Hewan peliharaan tidak ditemukan"))

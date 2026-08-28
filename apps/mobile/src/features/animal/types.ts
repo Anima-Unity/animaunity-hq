@@ -1,6 +1,14 @@
-export type PetStatus = 'AVAILABLE' | 'ADOPTED' | 'REGISTERED' | 'PENDING_ADOPTION';
+// apps/mobile/src/features/animal/types.ts
+export type PetStatus = 'AVAILABLE' | 'ADOPTED' | 'REGISTERED' | 'PENDING' | 'PENDING_ADOPTION' | 'SUSPENDED';
 export type PetGender = 'MALE' | 'FEMALE' | 'UNKNOWN';
 export type PetSize = 'SMALL' | 'MEDIUM' | 'LARGE' | 'EXTRA_LARGE';
+
+export interface PetPhoto {
+  id: string;
+  photoUrl: string;
+  isPrimary: boolean;
+  sortOrder: number;
+}
 
 export interface MedicalRecord {
   id: string;
@@ -17,24 +25,68 @@ export interface MedicalRecord {
 
 export interface PetProfile {
   id: string;
-  userId?: string;
+  shelterId?: string | null;
+  shelterName?: string;
+  userId?: string | null;
+  name: string;
+  species?: string | null;
+  breed?: string | null;
+  color?: string | null;
+  dateOfBirth?: string | null;
+  ageMonths?: number | null;
+  gender?: PetGender | null;
+  size?: PetSize | null;
+  distinctiveFeatures?: string | null;
+  microchipId?: string | null;
+  photoPath?: string | null;
+  photoUrls?: string[];
+  photos?: PetPhoto[];
+  description?: string | null;
+  status: PetStatus;
+  createdAt: string;
+  updatedAt?: string;
+  medicalRecords?: MedicalRecord[];
+}
+
+export interface PetFilterParams {
+  status?: string;
+  species?: string;
+  breed?: string;
+  gender?: string;
+  size?: string;
   shelterId?: string;
+  search?: string;
+  page?: number;
+  sizePerPage?: number;
+}
+
+export interface PetCreatePayload {
   name: string;
   species?: string;
   breed?: string;
-  ageMonths?: number;
+  color?: string;
   dateOfBirth?: string;
+  ageMonths?: number;
   gender?: PetGender;
   size?: PetSize;
-  color?: string;
   distinctiveFeatures?: string;
-  description?: string;
-  status: PetStatus;
   microchipId?: string;
-  photoPath?: string;
-  createdAt: string;
-  updatedAt: string;
-  medicalRecords?: MedicalRecord[];
+  description?: string;
+}
+
+export interface PetUpdatePayload extends Partial<PetCreatePayload> {
+  status?: PetStatus;
+}
+
+export interface PageResponse<T> {
+  content: T[];
+  totalPages: number;
+  totalElements: number;
+  number: number;
+  size: number;
+  first: boolean;
+  last: boolean;
+  empty: boolean;
 }
 
 export interface ThemeColors {
@@ -43,23 +95,23 @@ export interface ThemeColors {
   textSecondary: string;
   cardBg: string;
   border: string;
-  divider: string;            // BARU — dipakai AdoptedPetCard sebagai border footer (lebih halus dari `border`)
+  divider: string;
   primaryTint: string;
   primaryMint: string;
   accent: string;
   success: string;
   info: string;
-  genderMale: string;         // BARU — sebelumnya AdoptedPetCard/UserPetCard fallback ke `info`/`accent`
-  genderFemale: string;       // BARU
+  genderMale: string;
+  genderFemale: string;
 
   subtleBgPrimary: string;
   subtleBgSuccess: string;
-  subtleBgWarning: string;    // BARU — dipakai status "Vaksin Segera"
+  subtleBgWarning: string;
   subtleBgAccent: string;
   subtleBgInfo: string;
 
-  subtleTextAccent: string;   // BARU — teks kontras di atas subtleBgAccent (alert medis, vaksin kadaluarsa)
-  subtleTextSuccess: string;  // BARU — teks kontras di atas subtleBgSuccess (vaksin aktif, paspor aktif)
-  subtleTextWarning: string;  // BARU — teks kontras di atas subtleBgWarning (vaksin segera)
-  subtleTextInfo: string;     // BARU — teks kontras di atas subtleBgInfo (shelter banner, sertifikat)
+  subtleTextAccent: string;
+  subtleTextSuccess: string;
+  subtleTextWarning: string;
+  subtleTextInfo: string;
 }

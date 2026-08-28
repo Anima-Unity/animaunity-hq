@@ -1,3 +1,4 @@
+// apps/mobile/src/features/animal/components/AdoptedPetCard.tsx
 import React, { memo } from 'react';
 import { View, Text, Image, StyleSheet, Pressable } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
@@ -8,12 +9,11 @@ import BentoCard from '@/components/ui/atoms/BentoCard';
 import { PetProfile, ThemeColors } from '../types';
 
 interface DetailedAdoptedPet extends PetProfile {
-  shelterName: string;
-  adoptionCertId: string;
-  adoptionDate: string;
-  isNeutered: boolean;
-  microchipId?: string;
-  passportActive: boolean;
+  shelterName?: string;
+  adoptionCertId?: string;
+  adoptionDate?: string;
+  isNeutered?: boolean;
+  passportActive?: boolean;
 }
 
 interface AdoptedPetCardProps {
@@ -24,10 +24,13 @@ interface AdoptedPetCardProps {
 }
 
 function AdoptedPetCard({ pet, colors, onPress, onViewCertPress }: AdoptedPetCardProps) {
-  const formatAge = (months?: number) => {
+  const formatAge = (months?: number | null) => {
     if (!months) return 'N/A';
     return `${Math.floor(months / 12)} Thn ${months % 12} Bln`;
   };
+
+  const displayImage = pet.photoUrls?.[0] || pet.photoPath || 'https://images.unsplash.com/photo-1514888286974-6c03e2ca1dba?w=300&q=80';
+  const totalPhotos = pet.photoUrls?.length || pet.photos?.length || (pet.photoPath ? 1 : 0);
 
   return (
     <BentoCard
@@ -37,24 +40,32 @@ function AdoptedPetCard({ pet, colors, onPress, onViewCertPress }: AdoptedPetCar
       onPress={onPress}
       style={styles.card}
     >
-      {/* Banner shelter & sertifikasi — pill, bukan strip lebar */}
+      {/* Banner shelter & sertifikasi */}
       <View style={styles.certHeaderRow}>
         <View style={[styles.certPill, { backgroundColor: colors.subtleBgInfo }]}>
           <Ionicons name="ribbon" size={12} color={colors.subtleTextInfo} />
           <Text style={[styles.certShelterName, { color: colors.subtleTextInfo }]} numberOfLines={1}>
-            {pet.shelterName}
+            {pet.shelterName || 'Adopsi Mandiri'}
           </Text>
         </View>
-        <Text style={[styles.certIdText, { color: colors.textSecondary }]}>{pet.adoptionCertId}</Text>
+        <Text style={[styles.certIdText, { color: colors.textSecondary }]}>
+          {pet.adoptionCertId || `#${pet.id.slice(0, 8).toUpperCase()}`}
+        </Text>
       </View>
 
       {/* Foto & identitas utama */}
       <View style={styles.bodyRow}>
         <View style={[styles.imageFrame, { borderColor: colors.border }]}>
           <Image
-            source={{ uri: pet.photoPath || 'https://images.unsplash.com/photo-1514888286974-6c03e2ca1dba?w=300&q=80' }}
+            source={{ uri: displayImage }}
             style={styles.image}
           />
+          {totalPhotos > 1 && (
+            <View style={[styles.photoCountBadge, { backgroundColor: colors.cardBg, borderColor: colors.border }]}>
+              <Ionicons name="images" size={8} color={colors.text} />
+              <Text style={[styles.photoCountText, { color: colors.text }]}>{totalPhotos}</Text>
+            </View>
+          )}
           <View style={[styles.verifyTag, { backgroundColor: colors.success, borderColor: colors.cardBg }]}>
             <Ionicons name="checkmark" size={9} color="#FFF" />
           </View>
@@ -74,7 +85,7 @@ function AdoptedPetCard({ pet, colors, onPress, onViewCertPress }: AdoptedPetCar
             )}
           </View>
           <Text style={[styles.breedText, { color: colors.textSecondary }]} numberOfLines={1}>
-            {pet.breed || pet.species} · {formatAge(pet.ageMonths)}
+            {pet.breed || pet.species || 'Ras Campuran'} · {formatAge(pet.ageMonths)}
           </Text>
 
           <View style={styles.badgeWrap}>
@@ -94,11 +105,13 @@ function AdoptedPetCard({ pet, colors, onPress, onViewCertPress }: AdoptedPetCar
         </View>
       </View>
 
-      {/* Metadata bawah: tanggal adopsi + aksi sertifikat */}
+      {/* Metadata bawah */}
       <View style={[styles.certFooter, { borderTopColor: colors.divider }]}>
         <View style={styles.dateMeta}>
           <Ionicons name="calendar-outline" size={12} color={colors.textSecondary} />
-          <Text style={[styles.dateText, { color: colors.textSecondary }]}>Diadopsi {pet.adoptionDate}</Text>
+          <Text style={[styles.dateText, { color: colors.textSecondary }]}>
+            {pet.adoptionDate ? `Diadopsi ${pet.adoptionDate}` : `Terdaftar ${new Date(pet.createdAt).toLocaleDateString('id-ID')}`}
+          </Text>
         </View>
 
         <Pressable
@@ -113,7 +126,7 @@ function AdoptedPetCard({ pet, colors, onPress, onViewCertPress }: AdoptedPetCar
           }}
           hitSlop={6}
         >
-          <Text style={[styles.certActionText, { color: colors.subtleTextInfo }]}>Sertifikat</Text>
+          <Text style={[styles.certActionText, { color: colors.subtleTextInfo }]}>Detail</Text>
           <Ionicons name="chevron-forward" size={12} color={colors.subtleTextInfo} />
         </Pressable>
       </View>
@@ -160,6 +173,19 @@ const styles = StyleSheet.create({
     position: 'relative',
   },
   image: { width: '100%', height: '100%' },
+  photoCountBadge: {
+    position: 'absolute',
+    top: 2,
+    left: 2,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 2,
+    paddingHorizontal: 3,
+    paddingVertical: 1,
+    borderRadius: 4,
+    borderWidth: StyleSheet.hairlineWidth,
+  },
+  photoCountText: { fontFamily: THEME.font.bold, fontSize: 8 },
   verifyTag: {
     position: 'absolute',
     bottom: 2,
