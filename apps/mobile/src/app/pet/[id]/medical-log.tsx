@@ -16,6 +16,7 @@ import {
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
+import DateTimePicker, { DateTimePickerEvent } from '@react-native-community/datetimepicker';
 import * as Haptics from 'expo-haptics';
 
 import { THEME } from '@/constants/Theme';
@@ -26,6 +27,13 @@ import { animalApi } from '@/features/animal/services/animalApi';
 import { PetProfile, MedicalRecord, MedicalRecordType, CreateMedicalRecordPayload } from '@/features/animal/types';
 
 type CategoryFilter = 'ALL' | MedicalRecordType;
+
+const formatDateToStr = (date: Date): string => {
+  const y = date.getFullYear();
+  const m = String(date.getMonth() + 1).padStart(2, '0');
+  const d = String(date.getDate()).padStart(2, '0');
+  return `${y}-${m}-${d}`;
+};
 
 export default function PetMedicalLogScreen() {
   const router = useRouter();
@@ -43,16 +51,19 @@ export default function PetMedicalLogScreen() {
   const [selectedFilter, setSelectedFilter] = useState<CategoryFilter>('ALL');
   const [isAddModalOpen, setIsAddModalOpen] = useState(false);
 
-  // Form State (Sinkron dengan CreateMedicalRecordPayload)
-  const todayStr = useMemo(() => new Date().toISOString().split('T')[0], []);
+  // Form State
   const [recordType, setRecordType] = useState<MedicalRecordType>('VACCINE');
   const [recordTitle, setRecordTitle] = useState('');
-  const [recordDate, setRecordDate] = useState(todayStr);
+  const [recordDate, setRecordDate] = useState<Date>(new Date());
   const [clinicName, setClinicName] = useState('');
   const [vetName, setVetName] = useState('');
   const [weightKg, setWeightKg] = useState('');
-  const [nextDueDate, setNextDueDate] = useState('');
+  const [nextDueDate, setNextDueDate] = useState<Date | null>(null);
   const [notes, setNotes] = useState('');
+
+  // DatePicker Modals
+  const [showRecordDatePicker, setShowRecordDatePicker] = useState(false);
+  const [showDueDatePicker, setShowDueDatePicker] = useState(false);
 
   // Theme Tokens
   const cardBg = useThemeColor({}, 'card');
@@ -101,13 +112,11 @@ export default function PetMedicalLogScreen() {
     fetchData();
   };
 
-  // Filtered Timeline
   const filteredRecords = useMemo(() => {
     if (selectedFilter === 'ALL') return records;
     return records.filter((r) => r.type === selectedFilter);
   }, [records, selectedFilter]);
 
-  // Status Vaksin & Jadwal Terdekat
   const latestVaccine = useMemo(() => {
     return records.find((r) => r.type === 'VACCINE');
   }, [records]);
@@ -120,12 +129,26 @@ export default function PetMedicalLogScreen() {
   const resetForm = () => {
     setRecordType('VACCINE');
     setRecordTitle('');
-    setRecordDate(todayStr);
+    setRecordDate(new Date());
     setClinicName('');
     setVetName('');
     setWeightKg('');
-    setNextDueDate('');
+    setNextDueDate(null);
     setNotes('');
+  };
+
+  const handleRecordDateChange = (event: DateTimePickerEvent, selected?: Date) => {
+    setShowRecordDatePicker(Platform.OS === 'ios');
+    if (event.type === 'set' && selected) {
+      setRecordDate(selected);
+    }
+  };
+
+  const handleDueDateChange = (event: DateTimePickerEvent, selected?: Date) => {
+    setShowDueDatePicker(Platform.OS === 'ios');
+    if (event.type === 'set' && selected) {
+      setNextDueDate(selected);
+    }
   };
 
   const handleCreateRecord = async () => {
@@ -141,27 +164,6 @@ export default function PetMedicalLogScreen() {
       return;
     }
 
-    const dateRegex = /^\d{4}-\d{2}-\d{2}$/;
-    if (!recordDate.trim() || !dateRegex.test(recordDate.trim())) {
-      showAlert({
-        type: 'warning',
-        title: 'FORMAT TANGGAL SALAH',
-        message: 'Tanggal tindakan wajib berformat YYYY-MM-DD (Contoh: 2026-08-29).',
-        buttons: [{ text: 'OK', variant: 'primary', onPress: hideAlert }],
-      });
-      return;
-    }
-
-    if (nextDueDate.trim() && !dateRegex.test(nextDueDate.trim())) {
-      showAlert({
-        type: 'warning',
-        title: 'FORMAT JADWAL SALAH',
-        message: 'Jadwal ulang/booster harus berformat YYYY-MM-DD (Contoh: 2027-08-29).',
-        buttons: [{ text: 'OK', variant: 'primary', onPress: hideAlert }],
-      });
-      return;
-    }
-
     try {
       setSaving(true);
       const parsedWeight = weightKg.trim() ? parseFloat(weightKg.replace(',', '.')) : undefined;
@@ -169,11 +171,11 @@ export default function PetMedicalLogScreen() {
       const payload: CreateMedicalRecordPayload = {
         type: recordType,
         title: recordTitle.trim(),
-        recordDate: recordDate.trim(),
+        recordDate: formatDateToStr(recordDate),
         clinicName: clinicName.trim() || undefined,
         vetName: vetName.trim() || undefined,
         weightKg: Number.isNaN(parsedWeight) ? undefined : parsedWeight,
-        nextDueDate: nextDueDate.trim() || undefined,
+        nextDueDate: nextDueDate ? formatDateToStr(nextDueDate) : undefined,
         notes: notes.trim() || undefined,
       };
 
@@ -345,6 +347,7 @@ export default function PetMedicalLogScreen() {
             { key: 'CHECKUP', label: 'Kontrol Rutin' },
             { key: 'TREATMENT', label: 'Pengobatan' },
             { key: 'SURGERY', label: 'Operasi / Steril' },
+            { key: 'WEIGHT', label: 'Timbangan' },
           ].map((tab) => {
             const isActive = selectedFilter === tab.key;
             return (
@@ -510,17 +513,18 @@ export default function PetMedicalLogScreen() {
                 />
               </View>
 
-              {/* Tanggal Tindakan */}
+              {/* Tanggal Tindakan (Date Picker) */}
               <View style={styles.inputGroup}>
-                <Text style={[styles.inputLabel, { color: textSecondary }]}>TANGGAL TINDAKAN (YYYY-MM-DD) *</Text>
-                <TextInput
-                  style={[styles.input, { color: textColor, borderColor: borderDefault, backgroundColor: appBackground }]}
-                  placeholder="2026-08-29"
-                  placeholderTextColor={textSecondary}
-                  value={recordDate}
-                  onChangeText={setRecordDate}
-                  keyboardType="numbers-and-punctuation"
-                />
+                <Text style={[styles.inputLabel, { color: textSecondary }]}>TANGGAL TINDAKAN *</Text>
+                <Pressable
+                  onPress={() => setShowRecordDatePicker(true)}
+                  style={[styles.datePickerBtn, { borderColor: borderDefault, backgroundColor: appBackground }]}
+                >
+                  <Ionicons name="calendar-outline" size={16} color={primaryTint} />
+                  <Text style={[styles.datePickerBtnText, { color: textColor }]}>
+                    {formatDateToStr(recordDate)}
+                  </Text>
+                </Pressable>
               </View>
 
               {/* Row: Klinik & Nama Dokter */}
@@ -563,15 +567,27 @@ export default function PetMedicalLogScreen() {
                 </View>
 
                 <View style={[styles.inputGroup, { flex: 1 }]}>
-                  <Text style={[styles.inputLabel, { color: textSecondary }]}>JADWAL ULANG (YYYY-MM-DD)</Text>
-                  <TextInput
-                    style={[styles.input, { color: textColor, borderColor: borderDefault, backgroundColor: appBackground }]}
-                    placeholder="2027-08-29"
-                    placeholderTextColor={textSecondary}
-                    value={nextDueDate}
-                    onChangeText={setNextDueDate}
-                    keyboardType="numbers-and-punctuation"
-                  />
+                  <Text style={[styles.inputLabel, { color: textSecondary }]}>JADWAL ULANG / BOOSTER</Text>
+                  <Pressable
+                    onPress={() => setShowDueDatePicker(true)}
+                    style={[styles.datePickerBtn, { borderColor: borderDefault, backgroundColor: appBackground }]}
+                  >
+                    <Ionicons name="alarm-outline" size={16} color={infoColor} />
+                    <Text style={[styles.datePickerBtnText, { color: nextDueDate ? textColor : textSecondary }]}>
+                      {nextDueDate ? formatDateToStr(nextDueDate) : 'Pilih Tanggal'}
+                    </Text>
+                    {nextDueDate && (
+                      <Pressable
+                        onPress={(e) => {
+                          e.stopPropagation();
+                          setNextDueDate(null);
+                        }}
+                        hitSlop={8}
+                      >
+                        <Ionicons name="close-circle" size={15} color={textSecondary} />
+                      </Pressable>
+                    )}
+                  </Pressable>
                 </View>
               </View>
 
@@ -608,6 +624,28 @@ export default function PetMedicalLogScreen() {
             </ScrollView>
           </View>
         </KeyboardAvoidingView>
+
+        {/* Calendar Picker for Record Date */}
+        {showRecordDatePicker && (
+          <DateTimePicker
+            value={recordDate}
+            mode="date"
+            display={Platform.OS === 'ios' ? 'inline' : 'default'}
+            maximumDate={new Date()}
+            onChange={handleRecordDateChange}
+          />
+        )}
+
+        {/* Calendar Picker for Next Due Date */}
+        {showDueDatePicker && (
+          <DateTimePicker
+            value={nextDueDate || new Date()}
+            mode="date"
+            display={Platform.OS === 'ios' ? 'inline' : 'default'}
+            minimumDate={new Date()}
+            onChange={handleDueDateChange}
+          />
+        )}
       </Modal>
     </SafeAreaView>
   );
@@ -752,6 +790,21 @@ const styles = StyleSheet.create({
   rowInputs: { flexDirection: 'row', gap: 10 },
   inputLabel: { fontFamily: THEME.font.bold, fontSize: 9, letterSpacing: 0.4 },
   input: { height: 42, borderWidth: 1, borderRadius: 10, paddingHorizontal: 12, fontSize: 13, fontFamily: THEME.font.medium },
+  datePickerBtn: {
+    height: 42,
+    borderWidth: 1,
+    borderRadius: 10,
+    paddingHorizontal: 12,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+    justifyContent: 'space-between',
+  },
+  datePickerBtnText: {
+    flex: 1,
+    fontSize: 13,
+    fontFamily: THEME.font.medium,
+  },
   textArea: { minHeight: 65, borderWidth: 1, borderRadius: 10, padding: 10, fontSize: 13, fontFamily: THEME.font.regular },
   saveRecordBtn: {
     flexDirection: 'row',
