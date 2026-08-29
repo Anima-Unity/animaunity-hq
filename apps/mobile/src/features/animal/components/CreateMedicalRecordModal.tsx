@@ -1,4 +1,4 @@
-import React, { useState, useMemo } from 'react';
+import React, { useState, useEffect } from 'react';
 import {
   StyleSheet,
   View,
@@ -8,8 +8,10 @@ import {
   ActivityIndicator,
   Modal,
   TextInput,
-  KeyboardAvoidingView,
   Platform,
+  Keyboard,
+  KeyboardEvent,
+  Dimensions,
 } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import DateTimePicker, { DateTimePickerEvent } from '@react-native-community/datetimepicker';
@@ -59,6 +61,29 @@ export function CreateMedicalRecordModal({
   const [showRecordDatePicker, setShowRecordDatePicker] = useState(false);
   const [showDueDatePicker, setShowDueDatePicker] = useState(false);
 
+  // Dynamic Keyboard Height Tracker
+  const [keyboardSpace, setKeyboardSpace] = useState(0);
+
+  useEffect(() => {
+    const showSub = Keyboard.addListener(
+      Platform.OS === 'ios' ? 'keyboardWillShow' : 'keyboardDidShow',
+      (e: KeyboardEvent) => {
+        setKeyboardSpace(e.endCoordinates.height);
+      }
+    );
+    const hideSub = Keyboard.addListener(
+      Platform.OS === 'ios' ? 'keyboardWillHide' : 'keyboardDidHide',
+      () => {
+        setKeyboardSpace(0);
+      }
+    );
+
+    return () => {
+      showSub.remove();
+      hideSub.remove();
+    };
+  }, []);
+
   const resetForm = () => {
     setRecordType('VACCINE');
     setRecordTitle('');
@@ -87,6 +112,7 @@ export function CreateMedicalRecordModal({
   const handleSave = async () => {
     if (!recordTitle.trim()) return;
 
+    Keyboard.dismiss();
     const parsedWeight = weightKg.trim() ? parseFloat(weightKg.replace(',', '.')) : undefined;
     const payload: CreateMedicalRecordPayload = {
       type: recordType,
@@ -103,21 +129,60 @@ export function CreateMedicalRecordModal({
     resetForm();
   };
 
+  const screenHeight = Dimensions.get('window').height;
+  const sheetMaxHeight = keyboardSpace > 0 ? screenHeight - keyboardSpace - 40 : screenHeight * 0.85;
+
   return (
-    <Modal visible={visible} animationType="slide" transparent onRequestClose={onClose}>
-      <KeyboardAvoidingView
-        behavior={Platform.OS === 'ios' ? 'padding' : undefined}
-        style={styles.modalOverlay}
-      >
-        <View style={[styles.modalContent, { backgroundColor: cardBg, borderColor: borderDefault }]}>
-          <View style={styles.modalHeader}>
+    <Modal
+      visible={visible}
+      animationType="slide"
+      transparent
+      onRequestClose={onClose}
+      statusBarTranslucent
+    >
+      <View style={styles.modalOverlay}>
+        <Pressable
+          style={styles.backdrop}
+          onPress={() => {
+            Keyboard.dismiss();
+            onClose();
+          }}
+        />
+
+        <View
+          style={[
+            styles.modalSheet,
+            {
+              backgroundColor: cardBg,
+              borderColor: borderDefault,
+              maxHeight: sheetMaxHeight,
+              marginBottom: keyboardSpace > 0 ? keyboardSpace : 0,
+            },
+          ]}
+        >
+          {/* Header */}
+          <View style={[styles.modalHeader, { borderBottomColor: borderDefault }]}>
             <Text style={[styles.modalTitle, { color: textColor }]}>Catat Rekam Medis</Text>
-            <Pressable onPress={onClose} hitSlop={10}>
-              <Ionicons name="close" size={20} color={textSecondary} />
+            <Pressable
+              onPress={() => {
+                Keyboard.dismiss();
+                onClose();
+              }}
+              hitSlop={12}
+              style={styles.closeBtn}
+            >
+              <Ionicons name="close" size={22} color={textSecondary} />
             </Pressable>
           </View>
 
-          <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={styles.modalScrollBody}>
+          {/* Form Content */}
+          <ScrollView
+            style={styles.scrollView}
+            contentContainerStyle={styles.scrollContent}
+            keyboardShouldPersistTaps="handled"
+            showsVerticalScrollIndicator={true}
+          >
+            {/* Type Selector */}
             <View style={styles.typeSelector}>
               {(['VACCINE', 'CHECKUP', 'TREATMENT', 'SURGERY', 'WEIGHT'] as const).map((t) => (
                 <Pressable
@@ -139,6 +204,7 @@ export function CreateMedicalRecordModal({
               ))}
             </View>
 
+            {/* Judul Tindakan */}
             <View style={styles.inputGroup}>
               <Text style={[styles.inputLabel, { color: textSecondary }]}>JUDUL TINDAKAN / NAMA VAKSIN *</Text>
               <TextInput
@@ -150,10 +216,14 @@ export function CreateMedicalRecordModal({
               />
             </View>
 
+            {/* Tanggal Tindakan */}
             <View style={styles.inputGroup}>
               <Text style={[styles.inputLabel, { color: textSecondary }]}>TANGGAL TINDAKAN *</Text>
               <Pressable
-                onPress={() => setShowRecordDatePicker(true)}
+                onPress={() => {
+                  Keyboard.dismiss();
+                  setShowRecordDatePicker(true);
+                }}
                 style={[styles.datePickerBtn, { borderColor: borderDefault, backgroundColor: appBackground }]}
               >
                 <Ionicons name="calendar-outline" size={16} color={primaryTint} />
@@ -163,6 +233,7 @@ export function CreateMedicalRecordModal({
               </Pressable>
             </View>
 
+            {/* Row: Klinik & Nama Dokter */}
             <View style={styles.rowInputs}>
               <View style={[styles.inputGroup, { flex: 1 }]}>
                 <Text style={[styles.inputLabel, { color: textSecondary }]}>KLINIK / RS</Text>
@@ -187,6 +258,7 @@ export function CreateMedicalRecordModal({
               </View>
             </View>
 
+            {/* Row: Berat & Jadwal Ulang */}
             <View style={styles.rowInputs}>
               <View style={[styles.inputGroup, { flex: 1 }]}>
                 <Text style={[styles.inputLabel, { color: textSecondary }]}>BERAT (KG)</Text>
@@ -203,7 +275,10 @@ export function CreateMedicalRecordModal({
               <View style={[styles.inputGroup, { flex: 1 }]}>
                 <Text style={[styles.inputLabel, { color: textSecondary }]}>JADWAL ULANG / BOOSTER</Text>
                 <Pressable
-                  onPress={() => setShowDueDatePicker(true)}
+                  onPress={() => {
+                    Keyboard.dismiss();
+                    setShowDueDatePicker(true);
+                  }}
                   style={[styles.datePickerBtn, { borderColor: borderDefault, backgroundColor: appBackground }]}
                 >
                   <Ionicons name="alarm-outline" size={16} color={infoColor} />
@@ -225,6 +300,7 @@ export function CreateMedicalRecordModal({
               </View>
             </View>
 
+            {/* Catatan Tindakan */}
             <View style={styles.inputGroup}>
               <Text style={[styles.inputLabel, { color: textSecondary }]}>CATATAN TINDAKAN</Text>
               <TextInput
@@ -239,6 +315,7 @@ export function CreateMedicalRecordModal({
               />
             </View>
 
+            {/* Submit Button */}
             <Pressable
               style={[styles.saveRecordBtn, { backgroundColor: primaryTint }, saving && { opacity: 0.7 }]}
               onPress={handleSave}
@@ -255,7 +332,7 @@ export function CreateMedicalRecordModal({
             </Pressable>
           </ScrollView>
         </View>
-      </KeyboardAvoidingView>
+      </View>
 
       {showRecordDatePicker && (
         <DateTimePicker
@@ -283,19 +360,39 @@ export function CreateMedicalRecordModal({
 const styles = StyleSheet.create({
   modalOverlay: {
     flex: 1,
-    backgroundColor: 'rgba(15, 23, 42, 0.6)',
+    backgroundColor: 'rgba(15, 23, 42, 0.65)',
     justifyContent: 'flex-end',
   },
-  modalContent: {
+  backdrop: {
+    ...StyleSheet.absoluteFillObject,
+  },
+  modalSheet: {
+    width: '100%',
     borderTopLeftRadius: 24,
     borderTopRightRadius: 24,
     borderWidth: 1,
-    padding: 20,
-    maxHeight: '85%',
+    borderBottomWidth: 0,
+    overflow: 'hidden',
   },
-  modalHeader: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 12 },
+  modalHeader: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    paddingHorizontal: 20,
+    paddingVertical: 14,
+    borderBottomWidth: StyleSheet.hairlineWidth,
+  },
   modalTitle: { fontFamily: THEME.font.bold, fontSize: 16 },
-  modalScrollBody: { gap: 12, paddingBottom: 16 },
+  closeBtn: { padding: 4 },
+  scrollView: {
+    flexShrink: 1,
+  },
+  scrollContent: {
+    paddingHorizontal: 20,
+    paddingTop: 14,
+    paddingBottom: 20,
+    gap: 12,
+  },
   typeSelector: { flexDirection: 'row', flexWrap: 'wrap', gap: 6 },
   typeOption: {
     paddingHorizontal: 10,
@@ -307,9 +404,16 @@ const styles = StyleSheet.create({
   inputGroup: { gap: 5 },
   rowInputs: { flexDirection: 'row', gap: 10 },
   inputLabel: { fontFamily: THEME.font.bold, fontSize: 9, letterSpacing: 0.4 },
-  input: { height: 42, borderWidth: 1, borderRadius: 10, paddingHorizontal: 12, fontSize: 13, fontFamily: THEME.font.medium },
+  input: {
+    height: 44,
+    borderWidth: 1,
+    borderRadius: 10,
+    paddingHorizontal: 12,
+    fontSize: 13,
+    fontFamily: THEME.font.medium,
+  },
   datePickerBtn: {
-    height: 42,
+    height: 44,
     borderWidth: 1,
     borderRadius: 10,
     paddingHorizontal: 12,
@@ -323,15 +427,23 @@ const styles = StyleSheet.create({
     fontSize: 13,
     fontFamily: THEME.font.medium,
   },
-  textArea: { minHeight: 65, borderWidth: 1, borderRadius: 10, padding: 10, fontSize: 13, fontFamily: THEME.font.regular },
+  textArea: {
+    minHeight: 70,
+    borderWidth: 1,
+    borderRadius: 10,
+    padding: 10,
+    fontSize: 13,
+    fontFamily: THEME.font.regular,
+  },
   saveRecordBtn: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
-    paddingVertical: 13,
+    paddingVertical: 14,
     borderRadius: 12,
     gap: 8,
     marginTop: 6,
+    marginBottom: 10,
   },
   saveRecordBtnText: { color: '#FFF', fontFamily: THEME.font.bold, fontSize: 14 },
 });
