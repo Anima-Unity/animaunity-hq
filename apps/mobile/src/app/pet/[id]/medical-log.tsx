@@ -209,7 +209,12 @@ export default function PetMedicalLogScreen() {
         showsVerticalScrollIndicator={false}
         refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor={primaryTint} />}
       >
-        <MedicalSummaryCard latestVaccine={latestVaccine} nextUpcomingSchedule={nextUpcomingSchedule} />
+        <MedicalSummaryCard
+  latestVaccine={latestVaccine}
+  nextUpcomingSchedule={nextUpcomingSchedule}
+  totalRecordsCount={records.length}
+/>
+
 
         <MedicalFilterTabs selectedFilter={selectedFilter} onSelectFilter={setSelectedFilter} />
 

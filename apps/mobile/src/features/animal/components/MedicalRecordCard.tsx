@@ -1,6 +1,7 @@
 import React from 'react';
 import { StyleSheet, View, Text, Pressable } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
+import * as Haptics from 'expo-haptics';
 import { THEME } from '@/constants/Theme';
 import { useThemeColor } from '@/hooks/useThemeColor';
 import { MedicalRecord, MedicalRecordType } from '../types';
@@ -33,7 +34,7 @@ export function MedicalRecordCard({ item, isLast, onDelete }: MedicalRecordCardP
       case 'CHECKUP':
         return { bg: subtleBgInfo, color: infoColor, label: 'KONTROL RUTIN', icon: 'fitness' as const };
       case 'SURGERY':
-        return { bg: subtleBgAccent, color: accentColor, label: 'STERIL / OPERASI', icon: 'medkit' as const };
+        return { bg: subtleBgAccent, color: accentColor, label: 'OPERASI / STERIL', icon: 'medkit' as const };
       case 'WEIGHT':
         return { bg: subtleBgPrimary, color: primaryTint, label: 'TIMBANGAN', icon: 'scale' as const };
       default:
@@ -45,62 +46,92 @@ export function MedicalRecordCard({ item, isLast, onDelete }: MedicalRecordCardP
 
   return (
     <View style={styles.timelineItem}>
+      {/* ── Timeline Track & Node ── */}
       <View style={styles.timelineIndicator}>
-        <View style={[styles.dot, { backgroundColor: badge.color }]} />
-        {!isLast && <View style={[styles.line, { backgroundColor: borderDefault }]} />}
+        <View style={[styles.nodeHalo, { backgroundColor: `${badge.color}15` }]}>
+          <View style={[styles.nodeCore, { backgroundColor: badge.color }]} />
+        </View>
+        {!isLast && <View style={[styles.trackLine, { backgroundColor: borderDefault }]} />}
       </View>
 
+      {/* ── Main SaaS Card ── */}
       <View style={[styles.recordCard, { backgroundColor: cardBg, borderColor: borderDefault }]}>
-        <View style={styles.recordCardHeader}>
-          <View style={[styles.typeBadge, { backgroundColor: badge.bg }]}>
+        {/* Header: Type Badge, Date, Delete Action */}
+        <View style={styles.cardHeader}>
+          <View style={[styles.typeBadge, { backgroundColor: badge.bg, borderColor: `${badge.color}25` }]}>
             <Ionicons name={badge.icon} size={11} color={badge.color} />
             <Text style={[styles.typeBadgeText, { color: badge.color }]}>{badge.label}</Text>
           </View>
-          <View style={styles.cardHeaderRight}>
-            <Text style={[styles.recordDate, { color: textSecondary }]}>{item.recordDate}</Text>
-            <Pressable onPress={() => onDelete(item.id)} hitSlop={8} style={styles.deleteIconBtn}>
-              <Ionicons name="trash-outline" size={14} color={accentColor} />
+
+          <View style={styles.headerRight}>
+            <View style={[styles.dateChip, { backgroundColor: appBackground }]}>
+              <Ionicons name="time-outline" size={10.5} color={textSecondary} />
+              <Text style={[styles.recordDate, { color: textSecondary }]}>{item.recordDate}</Text>
+            </View>
+
+            <Pressable
+              onPress={() => {
+                Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+                onDelete(item.id);
+              }}
+              hitSlop={10}
+              style={styles.deleteBtn}
+            >
+              <Ionicons name="trash-outline" size={13.5} color={textSecondary} />
             </Pressable>
           </View>
         </View>
 
+        {/* Action Title */}
         <Text style={[styles.recordTitle, { color: textColor }]}>{item.title}</Text>
 
-        {(item.clinicName || item.vetName) && (
-          <View style={styles.clinicRow}>
-            <Ionicons name="business-outline" size={12} color={textSecondary} />
-            <Text style={[styles.clinicText, { color: textSecondary }]}>
-              {item.clinicName || 'Klinik'}
-            </Text>
+        {/* Metadata Grid (Clinic, Doctor, Weight) */}
+        {(item.clinicName || item.vetName || (item.weightKg !== undefined && item.weightKg !== null)) && (
+          <View style={styles.metaWrap}>
+            {item.clinicName && (
+              <View style={[styles.metaPill, { backgroundColor: appBackground, borderColor: borderDefault }]}>
+                <Ionicons name="business-outline" size={11} color={textSecondary} />
+                <Text style={[styles.metaPillText, { color: textColor }]} numberOfLines={1}>
+                  {item.clinicName}
+                </Text>
+              </View>
+            )}
+
             {item.vetName && (
-              <>
-                <Text style={[styles.clinicDot, { color: textSecondary }]}>•</Text>
-                <Text style={[styles.clinicText, { color: textSecondary }]}>{item.vetName}</Text>
-              </>
+              <View style={[styles.metaPill, { backgroundColor: appBackground, borderColor: borderDefault }]}>
+                <Ionicons name="person-outline" size={11} color={textSecondary} />
+                <Text style={[styles.metaPillText, { color: textSecondary }]} numberOfLines={1}>
+                  {item.vetName}
+                </Text>
+              </View>
+            )}
+
+            {item.weightKg !== undefined && item.weightKg !== null && (
+              <View style={[styles.metaPill, { backgroundColor: subtleBgPrimary, borderColor: `${primaryTint}25` }]}>
+                <Ionicons name="scale-outline" size={11} color={primaryTint} />
+                <Text style={[styles.metaPillText, { color: primaryTint, fontFamily: THEME.font.bold }]}>
+                  {item.weightKg} kg
+                </Text>
+              </View>
             )}
           </View>
         )}
 
-        {item.weightKg !== undefined && item.weightKg !== null && (
-          <View style={styles.clinicRow}>
-            <Ionicons name="scale-outline" size={12} color={primaryTint} />
-            <Text style={[styles.clinicText, { color: textColor }]}>
-              Berat Badan: {item.weightKg} kg
-            </Text>
-          </View>
-        )}
-
+        {/* Next Due Date Schedule Banner */}
         {item.nextDueDate && (
-          <View style={[styles.dueDatePill, { backgroundColor: subtleBgInfo }]}>
-            <Ionicons name="alarm-outline" size={12} color={infoColor} />
-            <Text style={[styles.dueDateText, { color: infoColor }]}>
-              Jadwal Ulang: {item.nextDueDate}
-            </Text>
+          <View style={[styles.scheduleBanner, { backgroundColor: subtleBgInfo, borderColor: `${infoColor}20` }]}>
+            <View style={styles.scheduleBannerLeft}>
+              <Ionicons name="calendar-outline" size={12} color={infoColor} />
+              <Text style={[styles.scheduleLabel, { color: infoColor }]}>Jadwal Ulang</Text>
+            </View>
+            <Text style={[styles.scheduleValue, { color: textColor }]}>{item.nextDueDate}</Text>
           </View>
         )}
 
+        {/* Clinical Notes Box */}
         {item.notes && (
-          <View style={[styles.notesBox, { backgroundColor: appBackground }]}>
+          <View style={[styles.notesContainer, { backgroundColor: appBackground, borderColor: borderDefault }]}>
+            <Ionicons name="chatbox-ellipses-outline" size={12} color={textSecondary} style={styles.notesIcon} />
             <Text style={[styles.notesText, { color: textColor }]}>{item.notes}</Text>
           </View>
         )}
@@ -110,45 +141,138 @@ export function MedicalRecordCard({ item, isLast, onDelete }: MedicalRecordCardP
 }
 
 const styles = StyleSheet.create({
-  timelineItem: { flexDirection: 'row', gap: 10 },
-  timelineIndicator: { alignItems: 'center', width: 14 },
-  dot: { width: 10, height: 10, borderRadius: 5, marginTop: 6 },
-  line: { flex: 1, width: 2, marginVertical: 4 },
+  timelineItem: {
+    flexDirection: 'row',
+    gap: 12,
+  },
+  timelineIndicator: {
+    alignItems: 'center',
+    width: 18,
+  },
+  nodeHalo: {
+    width: 18,
+    height: 18,
+    borderRadius: 9,
+    alignItems: 'center',
+    justifyContent: 'center',
+    marginTop: 4,
+  },
+  nodeCore: {
+    width: 8,
+    height: 8,
+    borderRadius: 4,
+  },
+  trackLine: {
+    flex: 1,
+    width: 1.5,
+    marginVertical: 4,
+  },
   recordCard: {
     flex: 1,
-    padding: 14,
+    padding: 13,
     borderRadius: 16,
     borderWidth: 1,
-    gap: 6,
+    gap: 8,
   },
-  recordCardHeader: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
-  cardHeaderRight: { flexDirection: 'row', alignItems: 'center', gap: 8 },
-  deleteIconBtn: { padding: 2 },
+  cardHeader: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+  },
   typeBadge: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 4,
-    paddingHorizontal: 8,
+    gap: 4.5,
+    paddingHorizontal: 7.5,
     paddingVertical: 3,
     borderRadius: 6,
+    borderWidth: 0.8,
   },
-  typeBadgeText: { fontFamily: THEME.font.bold, fontSize: 9.5 },
-  recordDate: { fontFamily: THEME.font.medium, fontSize: 11 },
-  recordTitle: { fontFamily: THEME.font.bold, fontSize: 14 },
-  clinicRow: { flexDirection: 'row', alignItems: 'center', gap: 4 },
-  clinicDot: { fontSize: 10 },
-  clinicText: { fontFamily: THEME.font.medium, fontSize: 11.5 },
-  dueDatePill: {
+  typeBadgeText: {
+    fontFamily: THEME.font.bold,
+    fontSize: 9,
+    letterSpacing: 0.3,
+  },
+  headerRight: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+  },
+  dateChip: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 3.5,
+    paddingHorizontal: 6,
+    paddingVertical: 2.5,
+    borderRadius: 5,
+  },
+  recordDate: {
+    fontFamily: THEME.font.medium,
+    fontSize: 10,
+  },
+  deleteBtn: {
+    padding: 3,
+  },
+  recordTitle: {
+    fontFamily: THEME.font.bold,
+    fontSize: 13.5,
+    lineHeight: 18,
+  },
+  metaWrap: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    gap: 6,
+  },
+  metaPill: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: 4,
-    paddingHorizontal: 8,
-    paddingVertical: 3,
+    paddingHorizontal: 7,
+    paddingVertical: 3.5,
     borderRadius: 6,
-    alignSelf: 'flex-start',
-    marginTop: 2,
+    borderWidth: 0.8,
   },
-  dueDateText: { fontFamily: THEME.font.bold, fontSize: 10.5 },
-  notesBox: { padding: 10, borderRadius: 10, marginTop: 4 },
-  notesText: { fontFamily: THEME.font.regular, fontSize: 12, lineHeight: 17 },
+  metaPillText: {
+    fontFamily: THEME.font.medium,
+    fontSize: 10.5,
+  },
+  scheduleBanner: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    paddingHorizontal: 9,
+    paddingVertical: 5.5,
+    borderRadius: 8,
+    borderWidth: 0.8,
+  },
+  scheduleBannerLeft: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 5,
+  },
+  scheduleLabel: {
+    fontFamily: THEME.font.bold,
+    fontSize: 10,
+  },
+  scheduleValue: {
+    fontFamily: THEME.font.bold,
+    fontSize: 10.5,
+  },
+  notesContainer: {
+    flexDirection: 'row',
+    alignItems: 'flex-start',
+    gap: 6,
+    padding: 8.5,
+    borderRadius: 8,
+    borderWidth: 0.8,
+  },
+  notesIcon: {
+    marginTop: 1,
+  },
+  notesText: {
+    flex: 1,
+    fontFamily: THEME.font.regular,
+    fontSize: 11.5,
+    lineHeight: 16,
+  },
 });
