@@ -26,6 +26,7 @@ import MyPetsHeader from '@/features/animal/components/MyPetsHeader';
 import PetStatsCard from '@/features/animal/components/PetStatsCard';
 import PetSearchAndFilter, { FilterTab } from '@/features/animal/components/PetSearchAndFilter';
 import PetEmptyState from '@/features/animal/components/PetEmptyState';
+import AdoptedEmptyState from '@/features/animal/components/AdoptedEmptyState';
 
 import UserPetCard from '@/features/animal/components/UserPetCard';
 import AdoptedPetCard from '@/features/animal/components/AdoptedPetCard';
@@ -66,6 +67,7 @@ export default function MyPetsScreen() {
     textSecondary: useThemeColor({}, 'textSecondary'),
     cardBg: useThemeColor({}, 'card'),
     border: useThemeColor({}, 'border'),
+    borderDefault: useThemeColor({}, 'border'),
     divider: useThemeColor({}, 'divider'),
     primaryTint: useThemeColor({}, 'tint'),
     primaryMint: useThemeColor({}, 'tint'),
@@ -240,6 +242,10 @@ export default function MyPetsScreen() {
           adoptedPetsCount={adoptedPets.length}
           colors={themeColors}
           cardShadow={cardShadow}
+          onPressCard={(type) => {
+            Haptics.selectionAsync();
+            setActiveTab(type);
+          }}
         />
 
         {/* ── Search & Modern Segmented Control ── */}
@@ -321,7 +327,7 @@ export default function MyPetsScreen() {
                   adoptionCertId: `#${pet.id.slice(0, 8).toUpperCase()}`,
                   adoptionDate: new Date(pet.createdAt).toLocaleDateString('id-ID'),
                   isNeutered: false,
-                  passportActive: false,
+                  passportActive: true,
                 }}
                 colors={themeColors}
                 onPress={() => router.push(`/pet/${pet.id}` as any)}
@@ -331,15 +337,34 @@ export default function MyPetsScreen() {
           </View>
         )}
 
-        {/* ── Empty State Handling ── */}
+        {/* ── Fallback Khusus: Tab Adopsi Kosong ── */}
+        {activeTab === 'ADOPTED' && filteredAdo.length === 0 && searchQuery.length === 0 && (
+          <View style={styles.emptyContainer}>
+            <AdoptedEmptyState colors={themeColors} />
+          </View>
+        )}
+
+        {/* ── Fallback Khusus: Tab Registered Kosong ── */}
+        {activeTab === 'REGISTERED' && filteredReg.length === 0 && searchQuery.length === 0 && (
+          <View style={styles.emptyContainer}>
+            <PetEmptyState type="no-pets" colors={themeColors} />
+          </View>
+        )}
+
+        {/* ── Fallback: Pencarian Tidak Ditemukan ── */}
         {searchQuery.length > 0 &&
           filteredReg.length === 0 &&
           filteredAdo.length === 0 && (
-            <PetEmptyState type="not-found" colors={themeColors} />
+            <View style={styles.emptyContainer}>
+              <PetEmptyState type="not-found" colors={themeColors} />
+            </View>
           )}
 
-        {totalPetsCount === 0 && searchQuery.length === 0 && (
-          <PetEmptyState type="no-pets" colors={themeColors} />
+        {/* ── Fallback: Belum Ada Hewan Sama Sekali di Tab ALL ── */}
+        {activeTab === 'ALL' && totalPetsCount === 0 && searchQuery.length === 0 && (
+          <View style={styles.emptyContainer}>
+            <PetEmptyState type="no-pets" colors={themeColors} />
+          </View>
         )}
       </ScrollView>
 
@@ -399,6 +424,9 @@ const styles = StyleSheet.create({
   sectionBadgeText: {
     fontFamily: THEME.font.bold,
     fontSize: 11,
+  },
+  emptyContainer: {
+    paddingHorizontal: THEME.container.padding,
   },
   modalOverlay: {
     flex: 1,

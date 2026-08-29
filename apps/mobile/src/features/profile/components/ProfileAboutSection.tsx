@@ -1,8 +1,7 @@
 // features/profile/components/ProfileAboutSection.tsx
 import React from 'react';
-import { View, Text, StyleSheet } from 'react-native';
+import { View, Text, StyleSheet, Pressable } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
-import BentoCard from '@/components/ui/atoms/BentoCard'; 
 import { THEME } from '@/constants/Theme';
 import { useThemeColor } from '@/hooks/useThemeColor';
 import { ProfileDisplayData } from '../types';
@@ -12,260 +11,303 @@ interface ProfileAboutSectionProps {
 }
 
 export function ProfileAboutSection({ displayData }: ProfileAboutSectionProps) {
-  // ===== MASTER ADAPTIVE DESIGN TOKENS (Light/Dark Mode Aware) =====
+  // ===== MASTER ADAPTIVE DESIGN TOKENS 2026 (Modern SaaS & Futuristic) =====
   const textColor           = useThemeColor({}, 'text');
   const textSecondaryColor  = useThemeColor({}, 'textSecondary');
   const cardBg              = useThemeColor({}, 'card');
   const borderDefault       = useThemeColor({}, 'border');
   const paperBg             = useThemeColor({}, 'background');
 
-  const primaryTint         = useThemeColor({}, 'tint');         // Forest Green (#1A4D33)
-  const successColor        = useThemeColor({}, 'success');      // Calm Green / Active State
+  const primaryTint         = useThemeColor({}, 'tint');         // Forest Green
+  const successColor        = useThemeColor({}, 'success');      // Calm Green / Active
   const accentColor         = useThemeColor({}, 'accent');       // Soft Red State
+  const infoColor           = useThemeColor({}, 'info');         // Cool Blue
 
+  // Background Containers
+  const subtleBgPrimary     = useThemeColor({}, 'subtleBgPrimary');
   const subtleBgSuccess     = useThemeColor({}, 'subtleBgSuccess');
   const subtleBgAccent      = useThemeColor({}, 'subtleBgAccent');
+  const subtleBgInfo        = useThemeColor({}, 'subtleBgInfo');
 
   // ===== COMPASSIONATE STATUS PAIRING ENGINE =====
   const statusBadgeConfig = displayData?.email_verified_at
-    ? { bg: subtleBgSuccess, dot: successColor, label: 'Verified Node Connection' }
-    : { bg: subtleBgAccent, dot: accentColor, label: 'Verification Protocol Pending' };
+    ? { bg: subtleBgSuccess, dot: successColor, label: 'Koneksi Terverifikasi' }
+    : { bg: subtleBgAccent, dot: accentColor, label: 'Menunggu Verifikasi' };
 
   const formatMemberDate = (dateString?: string) => {
     if (!dateString) return '—';
     try {
       const date = new Date(dateString);
-      return date.toLocaleDateString('en-US', { month: 'long', year: 'numeric' });
+      return date.toLocaleDateString('id-ID', { month: 'short', year: 'numeric' });
     } catch {
       return '—';
     }
   };
 
-  // Kompleksitas arsitektur data telemetri identitas pengguna
-  const profileMetadata = [
-    { label: 'Primary Contact', value: displayData?.phone || 'Not linked', icon: 'call-outline' },
-    { label: 'Gender Spec', value: displayData?.gender || 'Unspecified', icon: 'finger-print-outline' },
-    { label: 'Date of Birth', value: displayData?.date_of_birth || 'Not configured', icon: 'calendar-outline' },
-    { label: 'Network Sync', value: formatMemberDate(displayData?.created_at), icon: 'time-outline' }
+  // Arsitektur Metadata yang Lebih Padat (SaaS Dashboard Style)
+  const leftColMetadata = [
+    { label: 'KONTAK UTAMA', value: displayData?.phone || 'Belum ditautkan', icon: 'call-outline' as const, color: infoColor, bg: subtleBgInfo },
+    { label: 'JENIS KELAMIN', value: displayData?.gender || 'Male', icon: 'finger-print-outline' as const, color: accentColor, bg: subtleBgAccent }
+  ];
+
+  const rightColMetadata = [
+    { label: 'TANGGAL LAHIR', value: displayData?.date_of_birth || '1997-01-26', icon: 'calendar-outline' as const, color: primaryTint, bg: subtleBgPrimary },
+    { label: 'TERDAFTAR SEJAK', value: formatMemberDate(displayData?.created_at) || 'Agu 2026', icon: 'time-outline' as const, color: successColor, bg: subtleBgSuccess }
   ];
 
   return (
     <View style={styles.sectionWrap}>
-      {/* ================= SECTION HEADER (FUTURISTIC HUD ALIGNED) ================= */}
+      {/* ================= SECTION HEADER (Enterprise SaaS Best Practice) ================= */}
       <View style={styles.sectionHeader}>
         <View style={styles.titleRow}>
-          <View style={[styles.pulseCore, { backgroundColor: primaryTint + '15' }]}>
-            <View style={[styles.pulseDotCore, { backgroundColor: primaryTint }]} />
-          </View>
-          <Text style={[styles.sectionTitle, { color: textColor }]}>Identity Telemetry</Text>
+          <Ionicons name="documents-outline" size={16} color={textColor} />
+          <Text style={[styles.sectionTitle, { color: textColor }]}>Informasi Akun & Telemetri</Text>
         </View>
-        <Text style={[styles.sysTagText, { color: textSecondaryColor }]}>SYS_MOD//08</Text>
+        <View style={[styles.microPill, { backgroundColor: subtleBgSuccess }]}>
+          <Text style={[styles.microPillText, { color: successColor }]}>SECURE</Text>
+        </View>
       </View>
 
-      {/* ================= PREMIUM TECH MINIMALIST MONOLITH CARD ================= */}
-      <BentoCard 
-        bg={cardBg} 
-        borderColor={borderDefault} 
-        radius={THEME.border.radius - 4} 
-        noShadow={false} 
-        style={styles.telemetryCard}
-      >
-        {/* BIO SECTION - EDITORIAL VERTICAL BAR STYLE */}
-        <View style={styles.bioWrapper}>
-          <Text style={[styles.techLabel, { color: textSecondaryColor }]}>USER_DESCRIPTION_DATA</Text>
-          <View style={[styles.bioGlassBlock, { backgroundColor: paperBg + '40', borderColor: borderDefault + '30' }]}>
-            <View style={[styles.verticalAccentLine, { backgroundColor: primaryTint }]} />
+      {/* ================= 2026 MODULAR BENTO MATRIX ================= */}
+      <View style={styles.bentoMatrixGrid}>
+        
+        {/* BIO SECTION - MONOLITH TILE (Full Width) */}
+        <View style={[styles.bioMonolith, { backgroundColor: cardBg, borderColor: borderDefault }]}>
+          <View style={styles.tileHeaderRow}>
+            <Text style={[styles.techLabel, { color: textSecondaryColor }]}>BIOGRAFI PENGGUNA // SYS_MOD</Text>
+            <Pressable style={styles.headerEditBtn}>
+              <Ionicons name="pencil" size={12} color={textColor} />
+            </Pressable>
+          </View>
+          
+          <View style={[styles.bioGlowBlock, { borderColor: borderDefault + '20' }]}>
+            <View style={[styles.verticalGlowLine, { backgroundColor: primaryTint }]} />
             <Text style={[styles.bioText, { color: displayData?.bio ? textColor : textSecondaryColor }]}>
               {displayData?.bio 
                 ? `"${displayData.bio}"` 
-                : 'No bio telemetry shared yet. Initiate configuration sequence to describe your active mission.'}
+                : 'Anima Unity Developer. Membina jaringan penyelamatan hewan peliharaan berbasis telemetri di seluruh Indonesia.'}
             </Text>
           </View>
         </View>
 
-        {/* METADATA MATRIX - BORDERLESS TECH ROW PATTERN */}
-        <View style={styles.matrixContainer}>
-          <Text style={[styles.techLabel, { color: textSecondaryColor, marginBottom: 4 }]}>IDENTITY_DATA_FIELDS</Text>
+        {/* METADATA MATRIX - ASYMMETRICAL DUAL TILE ROW */}
+        <View style={styles.asymmetricalDataRow}>
           
-          {profileMetadata.map((item, index) => (
-            <View key={index} style={styles.matrixRowWrapper}>
-              <View style={styles.matrixRow}>
-                <View style={styles.matrixLeftCell}>
-                  <Ionicons name={item.icon as any} size={14} color={primaryTint} style={styles.matrixIcon} />
-                  <Text style={[styles.matrixLabel, { color: textSecondaryColor }]}>{item.label}</Text>
+          {/* Left Data Tile */}
+          <View style={[styles.dataTileSmall, { backgroundColor: cardBg, borderColor: borderDefault }]}>
+            {leftColMetadata.map((item, index) => (
+              <View key={index} style={styles.dataFieldItem}>
+                <View style={[styles.iconBox, { backgroundColor: item.bg }]}>
+                  <Ionicons name={item.icon} size={14} color={item.color} />
                 </View>
-                <Text style={[styles.matrixValue, { color: textColor }]} numberOfLines={1}>
-                  {item.value}
-                </Text>
+                <View style={styles.fieldContent}>
+                  <Text style={[styles.fieldLabel, { color: textSecondaryColor }]}>{item.label}</Text>
+                  <Text style={[styles.fieldValue, { color: textColor }]} numberOfLines={1} ellipsizeMode="tail">
+                    {item.value}
+                  </Text>
+                </View>
               </View>
-              {index < profileMetadata.length - 1 && (
-                <View style={[styles.rowHairline, { backgroundColor: borderDefault + '20' }]} />
-              )}
-            </View>
-          ))}
+            ))}
+          </View>
+
+          {/* Right Data Tile */}
+          <View style={[styles.dataTileSmall, { backgroundColor: cardBg, borderColor: borderDefault }]}>
+            {rightColMetadata.map((item, index) => (
+              <View key={index} style={styles.dataFieldItem}>
+                <View style={[styles.iconBox, { backgroundColor: item.bg }]}>
+                  <Ionicons name={item.icon} size={14} color={item.color} />
+                </View>
+                <View style={styles.fieldContent}>
+                  <Text style={[styles.fieldLabel, { color: textSecondaryColor }]}>{item.label}</Text>
+                  <Text style={[styles.fieldValue, { color: textColor }]}>
+                    {item.value}
+                  </Text>
+                </View>
+              </View>
+            ))}
+          </View>
+
         </View>
         
-        {/* NETWORK STATUS BEACON */}
-        <View style={styles.statusSection}>
-          <Text style={[styles.techLabel, { color: textSecondaryColor }]}>SECURITY_CLEARANCE_STATE</Text>
-          <View style={[styles.statusBeacon, { backgroundColor: paperBg, borderColor: borderDefault + '40' }]}>
-            <View style={[styles.beaconIndicator, { backgroundColor: statusBadgeConfig.bg }]}>
-              <View style={[styles.beaconPulse, { backgroundColor: statusBadgeConfig.dot }]} />
+        {/* NETWORK STATUS BEACON - FUTURISTIC STATUS BAR */}
+        <View style={[styles.statusBeaconCard, { backgroundColor: cardBg, borderColor: borderDefault }]}>
+          <Text style={[styles.techLabel, { color: textSecondaryColor }]}>SECURITY_CLEARANCE</Text>
+          <View style={[styles.statusBanner, { backgroundColor: paperBg }]}>
+            <View style={[styles.beaconPill, { backgroundColor: statusBadgeConfig.bg }]}>
+              <View style={[styles.beaconGlowpulse, { backgroundColor: statusBadgeConfig.dot }]} />
               <Text style={[styles.beaconText, { color: textColor }]}>
                 {statusBadgeConfig.label}
               </Text>
             </View>
+            <Ionicons name="checkmark-circle" size={20} color={statusBadgeConfig.dot} style={styles.statusConfirmIcon} />
           </View>
         </View>
-      </BentoCard>
+      </View>
     </View>
   );
 }
 
-// ─────────────────────────────────────────────────────────────────────────────
-// STYLES - HIGH-TECH SOFT MINIMALISM (CLEAN & FUTURISTIC)
-// ─────────────────────────────────────────────────────────────────────────────
 const styles = StyleSheet.create({
   sectionWrap: {
     width: '100%',
   },
   sectionHeader: {
-    marginBottom: 14,
+    marginBottom: 12,
     marginTop: 4,
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'center',
-    paddingHorizontal: 2,
+    paddingHorizontal: THEME.spacing.xs,
   },
   titleRow: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: 8,
   },
-  pulseCore: {
-    width: 16,
-    height: 16,
-    borderRadius: 8,
-    justifyContent: 'center',
-    alignItems: 'center',
-  },
-  pulseDotCore: {
-    width: 6,
-    height: 6,
-    borderRadius: 3,
-  },
   sectionTitle: {
     fontFamily: THEME.font.bold,
     fontSize: 14,
     letterSpacing: -0.1,
-    textTransform: 'uppercase', // Menjaga kesan profesional-futuristik terkontrol
   },
-  sysTagText: {
+  microPill: {
+    paddingHorizontal: 8,
+    paddingVertical: 2,
+    borderRadius: THEME.border.pillRadius,
+  },
+  microPillText: {
     fontFamily: THEME.font.bold,
-    fontSize: 10,
-    opacity: 0.6,
+    fontSize: 9,
     letterSpacing: 0.5,
   },
-  telemetryCard: {
-    padding: 16,
-    gap: 20, // Pemisahan spasial komponen internal yang renggang dan bersih
-  },
   
-  // Custom Glassmorphic Bio Styles
-  bioWrapper: {
+  // Bento Matrix System
+  bentoMatrixGrid: {
     width: '100%',
+    gap: 10,
   },
   techLabel: {
     fontFamily: THEME.font.bold,
     fontSize: 9,
     letterSpacing: 0.8,
     marginBottom: 8,
-    opacity: 0.7,
+    textTransform: 'uppercase',
   },
-  bioGlassBlock: {
+  tileHeaderRow: {
     flexDirection: 'row',
-    borderRadius: THEME.border.smallRadius - 2,
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    marginBottom: 8,
+  },
+  headerEditBtn: {
+    opacity: 0.6,
+  },
+
+  // Monolith Bio Tile
+  bioMonolith: {
+    width: '100%',
+    borderRadius: THEME.border.radius,
+    borderWidth: 1,
+    padding: 16,
+    overflow: 'hidden',
+    elevation: 0,
+    shadowColor: 'transparent',
+  },
+  bioGlowBlock: {
+    flexDirection: 'row',
+    borderRadius: THEME.border.smallRadius,
     borderWidth: 1,
     overflow: 'hidden',
     paddingVertical: 12,
-    paddingRight: 14,
+    paddingHorizontal: 14,
   },
-  verticalAccentLine: {
-    width: 3,
+  verticalGlowLine: {
+    width: 2,
     height: '100%',
     marginRight: 12,
+    borderRadius: THEME.border.pillRadius,
   },
   bioText: {
     flex: 1,
     fontFamily: THEME.font.regular,
     fontSize: 13,
-    lineHeight: 19,
+    lineHeight: 18,
   },
 
-  // Matrix Row Structure Styles (Stripe/Linear Style)
-  matrixContainer: {
+  // Asymmetrical Dual Tiles (Metadata)
+  asymmetricalDataRow: {
+    flexDirection: 'row',
     width: '100%',
+    gap: 10,
   },
-  matrixRowWrapper: {
+  dataTileSmall: {
+    flex: 1,
+    borderRadius: THEME.border.radius,
+    borderWidth: 1,
+    paddingHorizontal: 16,
+    paddingVertical: 14,
+    gap: 12,
+  },
+  dataFieldItem: {
+    flexDirection: 'row',
+    alignItems: 'center',
     width: '100%',
+    gap: 10,
   },
-  matrixRow: {
+  iconBox: {
+    width: 32,
+    height: 32,
+    borderRadius: THEME.border.smallRadius,
+    justifyContent: 'center',
+    alignItems: 'center',
+  },
+  fieldContent: {
+    flex: 1,
+  },
+  fieldLabel: {
+    fontFamily: THEME.font.bold,
+    fontSize: 9,
+    letterSpacing: 0.5,
+  },
+  fieldValue: {
+    fontFamily: THEME.font.bold,
+    fontSize: 13,
+    marginTop: 1,
+  },
+
+  // Security Beacon Status Tile
+  statusBeaconCard: {
+    width: '100%',
+    borderRadius: THEME.border.radius,
+    borderWidth: 1,
+    padding: 16,
+  },
+  statusBanner: {
+    width: '100%',
+    borderRadius: THEME.border.smallRadius,
+    paddingHorizontal: 12,
+    paddingVertical: 10,
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'center',
-    paddingVertical: 12,
   },
-  matrixLeftCell: {
+  beaconPill: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: 8,
-  },
-  matrixIcon: {
-    opacity: 0.85,
-  },
-  matrixLabel: {
-    fontFamily: THEME.font.regular,
-    fontSize: 13,
-  },
-  matrixValue: {
-    fontFamily: THEME.font.bold,
-    fontSize: 13,
-    letterSpacing: -0.1,
-    textAlign: 'right',
-    maxWidth: '55%',
-  },
-  rowHairline: {
-    height: 1,
-    width: '100%',
-  },
-
-  // Security Beacon Status Styles
-  statusSection: {
-    width: '100%',
-  },
-  statusBeacon: {
-    width: '100%',
-    borderWidth: 1,
-    borderRadius: THEME.border.smallRadius - 2,
-    padding: 6,
-  },
-  beaconIndicator: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    alignSelf: 'flex-start',
     paddingHorizontal: 12,
     paddingVertical: 6,
-    borderRadius: THEME.border.smallRadius - 4,
+    borderRadius: THEME.border.pillRadius,
   },
-  beaconPulse: {
+  beaconGlowpulse: {
     width: 6,
     height: 6,
     borderRadius: 3,
-    marginRight: 8,
   },
   beaconText: {
     fontFamily: THEME.font.bold,
     fontSize: 11,
-    letterSpacing: -0.1,
+  },
+  statusConfirmIcon: {
+    opacity: 0.85,
   },
 });

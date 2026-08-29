@@ -9,7 +9,11 @@
     "userInterfaceStyle": "automatic",
     "newArchEnabled": false,
     "ios": {
-      "supportsTablet": true
+      "supportsTablet": true,
+      "bundleIdentifier": "com.anonymous.AnimaUnity",
+      "associatedDomains": [
+        "applinks:animaunity.app"
+      ]
     },
     "android": {
       "softwareKeyboardLayoutMode": "resize",
@@ -30,6 +34,25 @@
             {
               "scheme": "animaunity",
               "host": "verify-email"
+            },
+            {
+              "scheme": "animaunity",
+              "host": "passport"
+            }
+          ],
+          "category": [
+            "BROWSABLE",
+            "DEFAULT"
+          ]
+        },
+        {
+          "action": "VIEW",
+          "autoVerify": true,
+          "data": [
+            {
+              "scheme": "https",
+              "host": "animaunity.app",
+              "pathPrefix": "/passport"
             }
           ],
           "category": [

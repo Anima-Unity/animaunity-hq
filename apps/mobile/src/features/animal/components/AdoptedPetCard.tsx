@@ -5,7 +5,6 @@ import { Ionicons } from '@expo/vector-icons';
 import * as Haptics from 'expo-haptics';
 
 import { THEME } from '@/constants/Theme';
-import BentoCard from '@/components/ui/atoms/BentoCard';
 import { PetProfile, ThemeColors } from '../types';
 
 interface DetailedAdoptedPet extends PetProfile {
@@ -25,209 +24,324 @@ interface AdoptedPetCardProps {
 
 function AdoptedPetCard({ pet, colors, onPress, onViewCertPress }: AdoptedPetCardProps) {
   const formatAge = (months?: number | null) => {
-    if (!months) return 'N/A';
-    return `${Math.floor(months / 12)} Thn ${months % 12} Bln`;
+    if (!months) return 'Usia N/A';
+    const years = Math.floor(months / 12);
+    const remMonths = months % 12;
+    if (years === 0) return `${remMonths} Bln`;
+    if (remMonths === 0) return `${years} Thn`;
+    return `${years} Thn ${remMonths} Bln`;
   };
 
-  const displayImage = pet.photoUrls?.[0] || pet.photoPath || 'https://images.unsplash.com/photo-1514888286974-6c03e2ca1dba?w=300&q=80';
+  const displayImage =
+    pet.photoUrls?.[0] ||
+    pet.photos?.[0]?.photoUrl ||
+    pet.photoPath ||
+    'https://images.unsplash.com/photo-1514888286974-6c03e2ca1dba?w=400&q=80';
+
   const totalPhotos = pet.photoUrls?.length || pet.photos?.length || (pet.photoPath ? 1 : 0);
+  const isMale = pet.gender?.toUpperCase() === 'MALE';
 
   return (
-    <BentoCard
-      bg={colors.cardBg}
-      borderColor={colors.border}
-      radius={THEME.border.radius}
-      onPress={onPress}
-      style={styles.card}
+    <Pressable
+      style={({ pressed }) => [
+        styles.cardContainer,
+        {
+          backgroundColor: colors.cardBg,
+          borderColor: colors.borderDefault || 'rgba(0,0,0,0.06)',
+        },
+        pressed && styles.cardPressed,
+      ]}
+      onPress={() => {
+        Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+        onPress?.();
+      }}
     >
-      {/* Banner shelter & sertifikasi */}
-      <View style={styles.certHeaderRow}>
-        <View style={[styles.certPill, { backgroundColor: colors.subtleBgInfo }]}>
-          <Ionicons name="ribbon" size={12} color={colors.subtleTextInfo} />
-          <Text style={[styles.certShelterName, { color: colors.subtleTextInfo }]} numberOfLines={1}>
-            {pet.shelterName || 'Adopsi Mandiri'}
+      {/* ── 1. TOP HEADER: Official Adoption Ribbon & Cert Chip ── */}
+      <View style={styles.topHeader}>
+        <View style={[styles.shelterBadge, { backgroundColor: colors.subtleBgInfo || 'rgba(59, 130, 246, 0.08)' }]}>
+          <Ionicons name="ribbon" size={13} color={colors.info || '#3B82F6'} />
+          <Text style={[styles.shelterText, { color: colors.info || '#3B82F6' }]} numberOfLines={1}>
+            {pet.shelterName || 'Adopsi Resmi'}
           </Text>
         </View>
-        <Text style={[styles.certIdText, { color: colors.textSecondary }]}>
-          {pet.adoptionCertId || `#${pet.id.slice(0, 8).toUpperCase()}`}
-        </Text>
+
+        <View style={[styles.certTag, { backgroundColor: colors.subtleBgPrimary }]}>
+          <Ionicons name="shield-checkmark" size={11} color={colors.primaryTint} />
+          <Text style={[styles.certIdText, { color: colors.primaryTint }]}>
+            {pet.adoptionCertId || `#${pet.id.slice(0, 8).toUpperCase()}`}
+          </Text>
+        </View>
       </View>
 
-      {/* Foto & identitas utama */}
-      <View style={styles.bodyRow}>
-        <View style={[styles.imageFrame, { borderColor: colors.border }]}>
-          <Image
-            source={{ uri: displayImage }}
-            style={styles.image}
-          />
+      {/* ── 2. MAIN IDENTITY BODY ── */}
+      <View style={styles.bodyContent}>
+        {/* Floating Squircle Avatar */}
+        <View style={[styles.avatarWrapper, { borderColor: colors.borderDefault || '#E2E8F0' }]}>
+          <Image source={{ uri: displayImage }} style={styles.avatarImage} />
+          
           {totalPhotos > 1 && (
-            <View style={[styles.photoCountBadge, { backgroundColor: colors.cardBg, borderColor: colors.border }]}>
-              <Ionicons name="images" size={8} color={colors.text} />
-              <Text style={[styles.photoCountText, { color: colors.text }]}>{totalPhotos}</Text>
+            <View style={styles.photoCountOverlay}>
+              <Ionicons name="images-outline" size={9} color="#FFFFFF" />
+              <Text style={styles.photoCountNum}>{totalPhotos}</Text>
             </View>
           )}
-          <View style={[styles.verifyTag, { backgroundColor: colors.success, borderColor: colors.cardBg }]}>
-            <Ionicons name="checkmark" size={9} color="#FFF" />
+
+          <View style={[styles.badgeVerifyFloating, { backgroundColor: colors.success || '#10B981', borderColor: colors.cardBg }]}>
+            <Ionicons name="checkmark-sharp" size={10} color="#FFFFFF" />
           </View>
         </View>
 
-        <View style={styles.mainDetail}>
-          <View style={styles.nameRow}>
-            <Text style={[styles.name, { color: colors.text }]} numberOfLines={1}>
+        {/* Pet Name, Gender & Species details */}
+        <View style={styles.identityDetails}>
+          <View style={styles.nameHeaderRow}>
+            <Text style={[styles.petName, { color: colors.text }]} numberOfLines={1}>
               {pet.name}
             </Text>
             {pet.gender && (
-              <Ionicons
-                name={pet.gender === 'MALE' ? 'male' : 'female'}
-                size={13}
-                color={pet.gender === 'MALE' ? colors.genderMale : colors.genderFemale}
-              />
+              <View
+                style={[
+                  styles.genderChip,
+                  {
+                    backgroundColor: isMale
+                      ? 'rgba(59, 130, 246, 0.1)'
+                      : 'rgba(236, 72, 153, 0.1)',
+                  },
+                ]}
+              >
+                <Ionicons
+                  name={isMale ? 'male' : 'female'}
+                  size={12}
+                  color={isMale ? (colors.genderMale || '#3B82F6') : (colors.genderFemale || '#EC4899')}
+                />
+              </View>
             )}
           </View>
-          <Text style={[styles.breedText, { color: colors.textSecondary }]} numberOfLines={1}>
+
+          <Text style={[styles.subDetailText, { color: colors.textSecondary }]} numberOfLines={1}>
             {pet.breed || pet.species || 'Ras Campuran'} · {formatAge(pet.ageMonths)}
           </Text>
 
-          <View style={styles.badgeWrap}>
+          {/* Micro Status Badges */}
+          <View style={styles.badgeRow}>
             {pet.isNeutered && (
-              <View style={[styles.miniBadge, { backgroundColor: colors.subtleBgPrimary }]}>
-                <Ionicons name="cut" size={10} color={colors.primaryTint} />
-                <Text style={[styles.miniBadgeText, { color: colors.primaryTint }]}>Steril</Text>
+              <View style={[styles.statusPill, { backgroundColor: colors.subtleBgPrimary }]}>
+                <Ionicons name="cut-outline" size={10} color={colors.primaryTint} />
+                <Text style={[styles.statusPillText, { color: colors.primaryTint }]}>Steril</Text>
               </View>
             )}
-            {pet.passportActive && (
-              <View style={[styles.miniBadge, { backgroundColor: colors.subtleBgSuccess }]}>
-                <Ionicons name="book-outline" size={10} color={colors.subtleTextSuccess} />
-                <Text style={[styles.miniBadgeText, { color: colors.subtleTextSuccess }]}>Paspor Aktif</Text>
+            {pet.passportActive !== false && (
+              <View style={[styles.statusPill, { backgroundColor: colors.subtleBgSuccess || 'rgba(16, 185, 129, 0.1)' }]}>
+                <Ionicons name="finger-print-outline" size={10} color={colors.success || '#10B981'} />
+                <Text style={[styles.statusPillText, { color: colors.success || '#10B981' }]}>Paspor Aktif</Text>
               </View>
             )}
           </View>
         </View>
       </View>
 
-      {/* Metadata bawah */}
-      <View style={[styles.certFooter, { borderTopColor: colors.divider }]}>
-        <View style={styles.dateMeta}>
-          <Ionicons name="calendar-outline" size={12} color={colors.textSecondary} />
-          <Text style={[styles.dateText, { color: colors.textSecondary }]}>
-            {pet.adoptionDate ? `Diadopsi ${pet.adoptionDate}` : `Terdaftar ${new Date(pet.createdAt).toLocaleDateString('id-ID')}`}
+      {/* ── 3. BOTTOM FOOTER BAR ── */}
+      <View style={[styles.footerBar, { borderTopColor: colors.borderDefault || 'rgba(0,0,0,0.05)' }]}>
+        <View style={styles.dateMetaWrap}>
+          <Ionicons name="calendar-outline" size={13} color={colors.textSecondary} />
+          <Text style={[styles.dateMetaText, { color: colors.textSecondary }]}>
+            {pet.adoptionDate ? `Adopsi: ${pet.adoptionDate}` : `Terdaftar: ${new Date(pet.createdAt).toLocaleDateString('id-ID')}`}
           </Text>
         </View>
 
         <Pressable
           style={({ pressed }) => [
-            styles.certActionBtn,
-            { backgroundColor: colors.subtleBgInfo, opacity: pressed ? 0.7 : 1 },
+            styles.actionDetailBtn,
+            { backgroundColor: colors.subtleBgInfo || 'rgba(59, 130, 246, 0.1)', opacity: pressed ? 0.75 : 1 },
           ]}
           onPress={(e) => {
             e.stopPropagation();
             Haptics.selectionAsync();
             onViewCertPress?.();
           }}
-          hitSlop={6}
+          hitSlop={8}
         >
-          <Text style={[styles.certActionText, { color: colors.subtleTextInfo }]}>Detail</Text>
-          <Ionicons name="chevron-forward" size={12} color={colors.subtleTextInfo} />
+          <Text style={[styles.actionDetailText, { color: colors.info || '#3B82F6' }]}>Sertifikat</Text>
+          <Ionicons name="arrow-forward" size={12} color={colors.info || '#3B82F6'} />
         </Pressable>
       </View>
-    </BentoCard>
+    </Pressable>
   );
 }
 
 export default memo(AdoptedPetCard);
 
 const styles = StyleSheet.create({
-  card: {
-    padding: THEME.spacing.lg,
-    marginBottom: THEME.spacing.md,
-    shadowColor: THEME.shadow.lightColor,
-    shadowOffset: THEME.shadow.iosOffset,
-    shadowOpacity: THEME.shadow.opacity,
-    shadowRadius: THEME.shadow.radius,
+  cardContainer: {
+    borderRadius: 22,
+    borderWidth: 1.2,
+    padding: 16,
+    marginBottom: 12,
+    shadowColor: '#000000',
+    shadowOffset: { width: 0, height: 4 },
+    shadowOpacity: 0.04,
+    shadowRadius: 12,
     elevation: 2,
+    gap: 14,
   },
-  certHeaderRow: {
+  cardPressed: {
+    transform: [{ scale: 0.985 }],
+    opacity: 0.92,
+  },
+
+  // ── HEADER ──
+  topHeader: {
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'center',
-    marginBottom: THEME.spacing.md,
   },
-  certPill: {
+  shelterBadge: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: THEME.spacing.xs,
-    paddingHorizontal: THEME.spacing.sm,
-    paddingVertical: THEME.spacing.xs,
-    borderRadius: THEME.border.pillRadius,
-    flexShrink: 1,
+    gap: 5,
+    paddingHorizontal: 10,
+    paddingVertical: 4.5,
+    borderRadius: 999,
+    maxWidth: '65%',
   },
-  certShelterName: { fontFamily: THEME.font.bold, fontSize: 10.5, flexShrink: 1 },
-  certIdText: { fontFamily: THEME.font.regular, fontSize: 9.5, marginLeft: THEME.spacing.xs },
-  bodyRow: { flexDirection: 'row', alignItems: 'center' },
-  imageFrame: {
-    width: 60,
-    height: 60,
-    borderRadius: THEME.border.smallRadius,
-    borderWidth: THEME.border.width,
-    overflow: 'hidden',
+  shelterText: {
+    fontFamily: THEME.font.bold,
+    fontSize: 11,
+    letterSpacing: 0.2,
+  },
+  certTag: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 4,
+    paddingHorizontal: 8,
+    paddingVertical: 4,
+    borderRadius: 8,
+  },
+  certIdText: {
+    fontFamily: THEME.font.bold,
+    fontSize: 10.5,
+    letterSpacing: 0.5,
+  },
+
+  // ── BODY ──
+  bodyContent: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 14,
+  },
+  avatarWrapper: {
+    width: 68,
+    height: 68,
+    borderRadius: 18,
+    borderWidth: 1.5,
     position: 'relative',
   },
-  image: { width: '100%', height: '100%' },
-  photoCountBadge: {
+  avatarImage: {
+    width: '100%',
+    height: '100%',
+    borderRadius: 16,
+  },
+  photoCountOverlay: {
     position: 'absolute',
-    top: 2,
-    left: 2,
+    top: 3,
+    left: 3,
     flexDirection: 'row',
     alignItems: 'center',
     gap: 2,
-    paddingHorizontal: 3,
-    paddingVertical: 1,
-    borderRadius: 4,
-    borderWidth: StyleSheet.hairlineWidth,
+    backgroundColor: 'rgba(0, 0, 0, 0.55)',
+    paddingHorizontal: 4,
+    paddingVertical: 1.5,
+    borderRadius: 5,
   },
-  photoCountText: { fontFamily: THEME.font.bold, fontSize: 8 },
-  verifyTag: {
+  photoCountNum: {
+    color: '#FFFFFF',
+    fontFamily: THEME.font.bold,
+    fontSize: 8.5,
+  },
+  badgeVerifyFloating: {
     position: 'absolute',
-    bottom: 2,
-    right: 2,
-    width: 15,
-    height: 15,
-    borderRadius: THEME.border.pillRadius,
-    borderWidth: 1.5,
-    justifyContent: 'center',
+    bottom: -3,
+    right: -3,
+    width: 18,
+    height: 18,
+    borderRadius: 9,
+    borderWidth: 2,
     alignItems: 'center',
+    justifyContent: 'center',
   },
-  mainDetail: { flex: 1, marginLeft: THEME.spacing.md },
-  nameRow: { flexDirection: 'row', alignItems: 'center', gap: THEME.spacing.xs },
-  name: { fontFamily: THEME.font.bold, fontSize: 16, letterSpacing: -0.2 },
-  breedText: { fontFamily: THEME.font.medium, fontSize: 12, marginTop: 3 },
-  badgeWrap: { flexDirection: 'row', gap: THEME.spacing.xs, marginTop: THEME.spacing.xs + 2, flexWrap: 'wrap' },
-  miniBadge: {
+
+  identityDetails: {
+    flex: 1,
+    gap: 3,
+  },
+  nameHeaderRow: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 3,
-    paddingHorizontal: THEME.spacing.xs + 2,
-    paddingVertical: 3,
-    borderRadius: THEME.border.pillRadius,
+    justifyContent: 'space-between',
   },
-  miniBadgeText: { fontFamily: THEME.font.bold, fontSize: 9.5 },
-  certFooter: {
+  petName: {
+    fontFamily: THEME.font.bold,
+    fontSize: 17,
+    letterSpacing: -0.3,
+    flex: 1,
+  },
+  genderChip: {
+    width: 22,
+    height: 22,
+    borderRadius: 7,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  subDetailText: {
+    fontFamily: THEME.font.medium,
+    fontSize: 12,
+  },
+  badgeRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+    marginTop: 4,
+    flexWrap: 'wrap',
+  },
+  statusPill: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 4,
+    paddingHorizontal: 7,
+    paddingVertical: 3,
+    borderRadius: 6,
+  },
+  statusPillText: {
+    fontFamily: THEME.font.bold,
+    fontSize: 10,
+  },
+
+  // ── FOOTER ──
+  footerBar: {
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'center',
-    marginTop: THEME.spacing.md,
-    paddingTop: THEME.spacing.sm + THEME.spacing.xs,
+    paddingTop: 10,
     borderTopWidth: StyleSheet.hairlineWidth,
   },
-  dateMeta: { flexDirection: 'row', alignItems: 'center', gap: 4 },
-  dateText: { fontFamily: THEME.font.medium, fontSize: 11 },
-  certActionBtn: {
+  dateMetaWrap: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 3,
-    paddingHorizontal: THEME.spacing.sm,
-    paddingVertical: THEME.spacing.xs,
-    borderRadius: THEME.border.pillRadius,
+    gap: 5,
   },
-  certActionText: { fontFamily: THEME.font.bold, fontSize: 11 },
+  dateMetaText: {
+    fontFamily: THEME.font.medium,
+    fontSize: 11,
+  },
+  actionDetailBtn: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 4,
+    paddingHorizontal: 9,
+    paddingVertical: 4.5,
+    borderRadius: 8,
+  },
+  actionDetailText: {
+    fontFamily: THEME.font.bold,
+    fontSize: 11,
+  },
 });

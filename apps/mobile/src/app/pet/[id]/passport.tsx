@@ -8,6 +8,7 @@ import {
   Pressable,
   ActivityIndicator,
   Share,
+  Linking,
 } from 'react-native';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useLocalSearchParams, useRouter } from 'expo-router';
@@ -20,8 +21,7 @@ import { useAlertStore } from '@/store/useAlertStore';
 import { animalApi } from '@/features/animal/services/animalApi';
 import { PetProfile } from '@/features/animal/types';
 
-// Menggunakan logo bersih tanpa background & tanpa padding kosong
-const CLEAN_LOGO = require('../../../../assets/images/logo.png');
+const APP_LOGO = require('../../../../assets/images/icon.png');
 
 export default function DigitalPassportScreen() {
   const router = useRouter();
@@ -53,7 +53,16 @@ export default function DigitalPassportScreen() {
         type: 'error',
         title: 'GAGAL MEMUAT',
         message: 'Gagal memuat paspor digital hewan.',
-        buttons: [{ text: 'Kembali', variant: 'primary', onPress: () => { hideAlert(); router.back(); } }],
+        buttons: [
+          {
+            text: 'Kembali',
+            variant: 'primary',
+            onPress: () => {
+              hideAlert();
+              router.back();
+            },
+          },
+        ],
       });
     } finally {
       setLoading(false);
@@ -64,17 +73,65 @@ export default function DigitalPassportScreen() {
     fetchPet();
   }, [fetchPet]);
 
+  const mainPhoto =
+    pet?.photos?.[0]?.photoUrl ||
+    pet?.photoUrls?.[0] ||
+    'https://images.unsplash.com/photo-1543466835-00a7907e9de1?w=800';
+
+  const passportUrl = `https://animaunity.app/passport/${pet?.id}`;
+  const qrUrl = `https://api.qrserver.com/v1/create-qr-code/?size=260x260&ecc=H&data=${encodeURIComponent(passportUrl)}`;
+  const isMale = pet?.gender?.toUpperCase() === 'MALE';
+
+  // ── Share Teks & URL Paspor Terverifikasi ──
   const handleSharePassport = async () => {
     if (!pet) return;
-    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
     try {
+      Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
       await Share.share({
         title: `Paspor Digital AnimaUnity - ${pet.name}`,
-        message: `🛡️ Paspor Digital Resmi AnimaUnity\nNama: ${pet.name}\nSpesies: ${pet.species}\nMicrochip: ${pet.microchipId || 'N/A'}\nVerifikasi Identitas: https://animaunity.app/passport/${pet.id}`,
+        message: `🛡️ Paspor Digital Resmi AnimaUnity\nNama: ${pet.name}\nSpesies: ${pet.species}\nMicrochip: ${pet.microchipId || 'N/A'}\nVerifikasi Identitas: ${passportUrl}`,
       });
     } catch (error) {
       console.error('Error sharing passport:', error);
     }
+  };
+
+  // ── Buka Versi Cetak / Web Paspor ──
+  const handleOpenWebPassport = () => {
+    Haptics.selectionAsync();
+    Linking.openURL(passportUrl);
+  };
+
+  const showShareOptions = () => {
+    Haptics.selectionAsync();
+    showAlert({
+      type: 'info',
+      title: 'BAGIKAN PASPOR',
+      message: 'Pilih tindakan untuk paspor digital hewan Anda:',
+      buttons: [
+        {
+          text: 'Bagikan Tautan Verifikasi',
+          variant: 'primary',
+          onPress: () => {
+            hideAlert();
+            handleSharePassport();
+          },
+        },
+        {
+          text: 'Buka Halaman Web Paspor',
+          variant: 'secondary',
+          onPress: () => {
+            hideAlert();
+            handleOpenWebPassport();
+          },
+        },
+        {
+          text: 'Batal',
+          variant: 'cancel',
+          onPress: hideAlert,
+        },
+      ],
+    });
   };
 
   if (loading || !pet) {
@@ -85,13 +142,6 @@ export default function DigitalPassportScreen() {
       </View>
     );
   }
-
-  const mainPhoto =
-    pet.photos?.[0]?.photoUrl ||
-    pet.photoUrls?.[0] ||
-    'https://images.unsplash.com/photo-1543466835-00a7907e9de1?w=800';
-  const qrUrl = `https://api.qrserver.com/v1/create-qr-code/?size=260x260&ecc=H&data=https://animaunity.app/passport/${pet.id}`;
-  const isMale = pet.gender?.toUpperCase() === 'MALE';
 
   return (
     <SafeAreaView style={[styles.container, { backgroundColor: appBackground }]} edges={['top', 'left', 'right']}>
@@ -109,7 +159,7 @@ export default function DigitalPassportScreen() {
         </Pressable>
         <Text style={[styles.headerTitle, { color: textColor }]}>Paspor Digital</Text>
         <Pressable
-          onPress={handleSharePassport}
+          onPress={showShareOptions}
           style={[styles.backBtn, { backgroundColor: cardBg, borderColor: borderDefault }]}
           hitSlop={10}
         >
@@ -123,8 +173,9 @@ export default function DigitalPassportScreen() {
           {/* Brand Header */}
           <View style={styles.cardHeader}>
             <View style={styles.brandRow}>
-              {/* Logo Header Tanpa Space Putih */}
-              <Image source={CLEAN_LOGO} style={styles.headerLogo} resizeMode="contain" />
+              <View style={[styles.logoIconBox, { borderColor: borderDefault }]}>
+                <Image source={APP_LOGO} style={styles.appLogoAdjusted} resizeMode="cover" />
+              </View>
               <View style={styles.brandTitleWrap}>
                 <Text style={[styles.brandText, { color: textColor }]}>ANIMA UNITY</Text>
                 <Text style={[styles.brandSubText, { color: textSecondary }]}>OFFICIAL PASSPORT</Text>
@@ -155,14 +206,12 @@ export default function DigitalPassportScreen() {
 
           <View style={[styles.divider, { backgroundColor: borderDefault }]} />
 
-          {/* QR Code with Center Clean Logo */}
+          {/* QR Code with Snug Center Logo */}
           <View style={styles.qrSection}>
             <View style={[styles.qrWrapper, { borderColor: borderDefault }]}>
               <Image source={{ uri: qrUrl }} style={styles.qrImage} />
-              
-              {/* Logo di Tengah QR: Presisi & Pas */}
               <View style={styles.qrCenterBadge}>
-                <Image source={CLEAN_LOGO} style={styles.qrCenterLogo} resizeMode="contain" />
+                <Image source={APP_LOGO} style={styles.qrCenterLogoAdjusted} resizeMode="cover" />
               </View>
             </View>
             <View style={styles.qrDetails}>
@@ -175,16 +224,18 @@ export default function DigitalPassportScreen() {
         </View>
 
         {/* ── Share Action Button ── */}
-        <Pressable
-          style={({ pressed }) => [
-            styles.exportBtn,
-            { backgroundColor: primaryTint, opacity: pressed ? 0.88 : 1 },
-          ]}
-          onPress={handleSharePassport}
-        >
-          <Ionicons name="share-social-outline" size={18} color="#FFFFFF" />
-          <Text style={styles.exportBtnText}>Bagikan Paspor Digital</Text>
-        </Pressable>
+        <View style={styles.actionContainer}>
+          <Pressable
+            style={({ pressed }) => [
+              styles.exportBtn,
+              { backgroundColor: primaryTint, opacity: pressed ? 0.88 : 1 },
+            ]}
+            onPress={showShareOptions}
+          >
+            <Ionicons name="share-social-outline" size={18} color="#FFFFFF" />
+            <Text style={styles.exportBtnText}>Bagikan Paspor Digital</Text>
+          </Pressable>
+        </View>
       </View>
     </SafeAreaView>
   );
@@ -237,9 +288,20 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     gap: 10,
   },
-  headerLogo: {
-    width: 26,
-    height: 26,
+  logoIconBox: {
+    width: 34,
+    height: 34,
+    borderRadius: 9,
+    overflow: 'hidden',
+    alignItems: 'center',
+    justifyContent: 'center',
+    backgroundColor: '#FFFFFF',
+    borderWidth: 1,
+  },
+  appLogoAdjusted: {
+    width: 34,
+    height: 34,
+    transform: [{ scale: 1.5 }],
   },
   brandTitleWrap: {
     gap: 1,
@@ -329,23 +391,25 @@ const styles = StyleSheet.create({
   },
   qrCenterBadge: {
     position: 'absolute',
-    width: 24,
-    height: 24,
-    borderRadius: 6,
-    backgroundColor: '#FFFFFF',
+    width: 22,
+    height: 22,
+    borderRadius: 5,
+    overflow: 'hidden',
     alignItems: 'center',
     justifyContent: 'center',
-    borderWidth: 1.5,
-    borderColor: '#FFFFFF',
+    backgroundColor: '#FFFFFF',
+    borderWidth: 1,
+    borderColor: '#E2E8F0',
     shadowColor: '#000000',
-    shadowOffset: { width: 0, height: 1.5 },
-    shadowOpacity: 0.18,
+    shadowOffset: { width: 0, height: 1 },
+    shadowOpacity: 0.15,
     shadowRadius: 2,
-    elevation: 3,
+    elevation: 2,
   },
-  qrCenterLogo: {
-    width: 18,
-    height: 18,
+  qrCenterLogoAdjusted: {
+    width: 22,
+    height: 22,
+    transform: [{ scale: 1.5 }],
   },
   qrDetails: {
     flex: 1,
@@ -359,6 +423,9 @@ const styles = StyleSheet.create({
     fontFamily: THEME.font.regular,
     fontSize: 12,
     lineHeight: 17,
+  },
+  actionContainer: {
+    gap: 10,
   },
   exportBtn: {
     flexDirection: 'row',

@@ -11,101 +11,140 @@ interface PetStatsCardProps {
   registeredPetsCount: number;
   adoptedPetsCount: number;
   colors: ThemeColors;
-  cardShadow: any;
+  cardShadow?: any;
   onPressCard?: (type: 'ALL' | 'REGISTERED' | 'ADOPTED') => void;
 }
 
-export default function PetStatsCard({ 
-  totalPets, 
-  registeredPetsCount, 
-  adoptedPetsCount, 
-  colors, 
-  cardShadow,
-  onPressCard 
+export default function PetStatsCard({
+  totalPets,
+  registeredPetsCount,
+  adoptedPetsCount,
+  colors,
+  onPressCard,
 }: PetStatsCardProps) {
+  // Hitung rasio dinamis untuk micro-badge
+  const ownRatio = totalPets > 0 ? Math.round((registeredPetsCount / totalPets) * 100) : 0;
+  const adoptRatio = totalPets > 0 ? Math.round((adoptedPetsCount / totalPets) * 100) : 0;
+
   return (
     <View style={styles.container}>
-      
-      {/* ── KARTU KIRI: TALL CARD (Total Pets) ── */}
+      {/* ── 1. HERO EXPANSIVE BENTO (Total Pets + Live Pulse) ── */}
       <Pressable
         style={({ pressed }) => [
-          styles.tallCard,
-          { backgroundColor: colors.cardBg },
-          cardShadow,
-          pressed && { opacity: 0.85, transform: [{ scale: 0.98 }] }
+          styles.heroBento,
+          {
+            backgroundColor: colors.cardBg,
+            borderColor: colors.borderDefault || 'rgba(16, 185, 129, 0.15)',
+          },
+          pressed && styles.cardPressed,
         ]}
         onPress={() => {
-          Haptics.selectionAsync();
+          Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
           onPressCard?.('ALL');
         }}
       >
-        {/* Watermark Icon di Background */}
-        <Ionicons 
-          name="paw" 
-          size={90} 
-          color={colors.primaryTint} 
-          style={styles.watermarkIcon} 
+        {/* Glow Accent Ambient Background */}
+        <View style={[styles.ambientGlow, { backgroundColor: colors.primaryTint }]} />
+
+        {/* Floating Futuristic Watermark */}
+        <Ionicons
+          name="finger-print-outline"
+          size={115}
+          color={colors.primaryTint}
+          style={styles.watermarkIcon}
         />
 
-        <View style={[styles.iconCircle, { backgroundColor: colors.subtleBgPrimary }]}>
-          <Ionicons name="apps" size={22} color={colors.primaryTint} />
+        {/* Top Header Row */}
+        <View style={styles.heroTopRow}>
+          <View style={[styles.glowBadge, { backgroundColor: colors.subtleBgPrimary }]}>
+            <Ionicons name="sparkles" size={16} color={colors.primaryTint} />
+          </View>
+          
+          <View style={[styles.liveStatusPill, { backgroundColor: colors.subtleBgSuccess || 'rgba(16, 185, 129, 0.1)' }]}>
+            <View style={[styles.pulseDot, { backgroundColor: colors.success || '#10B981' }]} />
+            <Text style={[styles.liveStatusText, { color: colors.success || '#10B981' }]}>
+              LIVE SYNC
+            </Text>
+          </View>
         </View>
-        
-        <View style={styles.tallCardContent}>
-          <Text style={[styles.bigNumber, { color: colors.text }]}>{totalPets}</Text>
-          <Text style={[styles.softLabel, { color: colors.textSecondary }]}>All Pets</Text>
+
+        {/* Center & Bottom Data */}
+        <View style={styles.heroMainData}>
+          <Text style={[styles.heroBigValue, { color: colors.text }]}>{totalPets}</Text>
+          <View style={styles.heroBottomRow}>
+            <View>
+              <Text style={[styles.heroLabelText, { color: colors.text }]}>Total Ekosistem</Text>
+              <Text style={[styles.heroSubText, { color: colors.textSecondary }]}>Anabul Terdata</Text>
+            </View>
+            <View style={[styles.actionCircle, { backgroundColor: colors.subtleBgPrimary }]}>
+              <Ionicons name="arrow-forward" size={14} color={colors.primaryTint} />
+            </View>
+          </View>
         </View>
       </Pressable>
 
-      {/* ── KOLOM KANAN: STACKED CARDS ── */}
-      <View style={styles.rightColumn}>
-        
-        {/* Kartu Atas: My Own */}
+      {/* ── 2. STACKED MODULAR CARDS (Registered & Adopted) ── */}
+      <View style={styles.stackedColumn}>
+        {/* Metric 1: My Own Registered */}
         <Pressable
           style={({ pressed }) => [
-            styles.shortCard,
-            { backgroundColor: colors.cardBg },
-            cardShadow,
-            pressed && { opacity: 0.85, transform: [{ scale: 0.98 }] }
+            styles.miniMetricCard,
+            {
+              backgroundColor: colors.cardBg,
+              borderColor: colors.borderDefault || 'rgba(16, 185, 129, 0.12)',
+            },
+            pressed && styles.cardPressed,
           ]}
           onPress={() => {
-            Haptics.selectionAsync();
+            Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
             onPressCard?.('REGISTERED');
           }}
         >
-          <View style={styles.shortCardLeft}>
-            <View style={[styles.smallIconCircle, { backgroundColor: colors.subtleBgPrimary }]}>
-              <Ionicons name="home" size={14} color={colors.primaryTint} />
+          <View style={styles.miniCardTop}>
+            <View style={[styles.miniIconCircle, { backgroundColor: colors.subtleBgPrimary }]}>
+              <Ionicons name="shield-checkmark" size={14} color={colors.primaryTint} />
             </View>
-            <Text style={[styles.shortCardLabel, { color: colors.textSecondary }]}>My Own</Text>
+            <View style={[styles.tagPill, { backgroundColor: colors.subtleBgPrimary }]}>
+              <Text style={[styles.tagPillText, { color: colors.primaryTint }]}>{ownRatio}%</Text>
+            </View>
           </View>
-          <Text style={[styles.shortCardNumber, { color: colors.text }]}>{registeredPetsCount}</Text>
+          
+          <View style={styles.miniCardBottom}>
+            <Text style={[styles.miniValue, { color: colors.text }]}>{registeredPetsCount}</Text>
+            <Text style={[styles.miniLabel, { color: colors.textSecondary }]}>Peliharaan Saya</Text>
+          </View>
         </Pressable>
 
-        {/* Kartu Bawah: Adopted */}
+        {/* Metric 2: Adopted Pets */}
         <Pressable
           style={({ pressed }) => [
-            styles.shortCard,
-            { backgroundColor: colors.cardBg },
-            cardShadow,
-            pressed && { opacity: 0.85, transform: [{ scale: 0.98 }] }
+            styles.miniMetricCard,
+            {
+              backgroundColor: colors.cardBg,
+              borderColor: colors.borderDefault || 'rgba(59, 130, 246, 0.12)',
+            },
+            pressed && styles.cardPressed,
           ]}
           onPress={() => {
-            Haptics.selectionAsync();
+            Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
             onPressCard?.('ADOPTED');
           }}
         >
-          <View style={styles.shortCardLeft}>
-            <View style={[styles.smallIconCircle, { backgroundColor: colors.subtleBgInfo }]}>
-              <Ionicons name="heart" size={14} color={colors.info} />
+          <View style={styles.miniCardTop}>
+            <View style={[styles.miniIconCircle, { backgroundColor: colors.subtleBgInfo || 'rgba(59, 130, 246, 0.12)' }]}>
+              <Ionicons name="heart" size={14} color={colors.info || '#3B82F6'} />
             </View>
-            <Text style={[styles.shortCardLabel, { color: colors.textSecondary }]}>Adopted</Text>
+            <View style={[styles.tagPill, { backgroundColor: colors.subtleBgInfo || 'rgba(59, 130, 246, 0.12)' }]}>
+              <Text style={[styles.tagPillText, { color: colors.info || '#3B82F6' }]}>{adoptRatio}%</Text>
+            </View>
           </View>
-          <Text style={[styles.shortCardNumber, { color: colors.text }]}>{adoptedPetsCount}</Text>
+          
+          <View style={styles.miniCardBottom}>
+            <Text style={[styles.miniValue, { color: colors.text }]}>{adoptedPetsCount}</Text>
+            <Text style={[styles.miniLabel, { color: colors.textSecondary }]}>Diadopsi</Text>
+          </View>
         </Pressable>
-
       </View>
-
     </View>
   );
 }
@@ -115,80 +154,159 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     marginHorizontal: THEME.container.padding,
     marginTop: THEME.spacing.md,
-    gap: 12, // Jarak antar kolom
+    gap: 12,
   },
-  
-  // -- TALL CARD (Kiri) --
-  tallCard: {
-    flex: 1,
-    borderRadius: 24, // Radius besar agar empuk/tidak kaku
+  cardPressed: {
+    transform: [{ scale: 0.975 }],
+    opacity: 0.9,
+  },
+
+  // ── HERO EXPANSIVE BENTO ──
+  heroBento: {
+    flex: 1.25,
+    borderRadius: 24,
+    borderWidth: 1.2,
     padding: 18,
-    minHeight: 140,
+    minHeight: 168,
     justifyContent: 'space-between',
+    position: 'relative',
     overflow: 'hidden',
+    shadowColor: '#000000',
+    shadowOffset: { width: 0, height: 6 },
+    shadowOpacity: 0.04,
+    shadowRadius: 14,
+    elevation: 2,
+  },
+  ambientGlow: {
+    position: 'absolute',
+    top: -40,
+    right: -40,
+    width: 100,
+    height: 100,
+    borderRadius: 50,
+    opacity: 0.08,
   },
   watermarkIcon: {
     position: 'absolute',
-    bottom: -15,
-    right: -15,
-    opacity: 0.1, // Transparan
-    transform: [{ rotate: '-15deg' }],
+    bottom: -22,
+    right: -20,
+    opacity: 0.07,
+    transform: [{ rotate: '-10deg' }],
   },
-  iconCircle: {
-    width: 44,
-    height: 44,
-    borderRadius: 22,
+  heroTopRow: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+  },
+  glowBadge: {
+    width: 36,
+    height: 36,
+    borderRadius: 12,
     alignItems: 'center',
     justifyContent: 'center',
   },
-  tallCardContent: {
-    marginTop: 16,
+  liveStatusPill: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 5,
+    paddingHorizontal: 8,
+    paddingVertical: 4,
+    borderRadius: 999,
   },
-  bigNumber: {
+  pulseDot: {
+    width: 6,
+    height: 6,
+    borderRadius: 3,
+  },
+  liveStatusText: {
     fontFamily: THEME.font.bold,
-    fontSize: 34,
-    letterSpacing: -1,
-    marginBottom: 2,
+    fontSize: 9.5,
+    letterSpacing: 0.6,
   },
-  softLabel: {
-    fontFamily: THEME.font.medium,
+  heroMainData: {
+    marginTop: 14,
+    gap: 4,
+  },
+  heroBigValue: {
+    fontFamily: THEME.font.bold,
+    fontSize: 38,
+    lineHeight: 44,
+    letterSpacing: -1.2,
+  },
+  heroBottomRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+  },
+  heroLabelText: {
+    fontFamily: THEME.font.bold,
     fontSize: 13,
+    letterSpacing: -0.2,
+  },
+  heroSubText: {
+    fontFamily: THEME.font.medium,
+    fontSize: 11,
+  },
+  actionCircle: {
+    width: 28,
+    height: 28,
+    borderRadius: 14,
+    alignItems: 'center',
+    justifyContent: 'center',
   },
 
-  // -- RIGHT COLUMN (Kanan) --
-  rightColumn: {
+  // ── STACKED MODULAR COLUMN ──
+  stackedColumn: {
     flex: 1,
-    gap: 12, // Jarak antar kartu atas & bawah
-    justifyContent: 'space-between',
-  },
-  shortCard: {
-    flex: 1,
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    borderRadius: 20, // Radius besar yang senada
-    paddingHorizontal: 16,
-    paddingVertical: 12,
-  },
-  shortCardLeft: {
-    flexDirection: 'row',
-    alignItems: 'center',
     gap: 10,
+    justifyContent: 'space-between',
   },
-  smallIconCircle: {
-    width: 32,
-    height: 32,
-    borderRadius: 12, // Squircle shape
+  miniMetricCard: {
+    flex: 1,
+    borderRadius: 20,
+    borderWidth: 1.2,
+    paddingHorizontal: 14,
+    paddingVertical: 12,
+    justifyContent: 'space-between',
+    shadowColor: '#000000',
+    shadowOffset: { width: 0, height: 4 },
+    shadowOpacity: 0.03,
+    shadowRadius: 10,
+    elevation: 1,
+  },
+  miniCardTop: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+  },
+  miniIconCircle: {
+    width: 28,
+    height: 28,
+    borderRadius: 9,
     alignItems: 'center',
     justifyContent: 'center',
   },
-  shortCardLabel: {
-    fontFamily: THEME.font.medium,
-    fontSize: 12.5,
+  tagPill: {
+    paddingHorizontal: 6.5,
+    paddingVertical: 2,
+    borderRadius: 6,
   },
-  shortCardNumber: {
+  tagPillText: {
     fontFamily: THEME.font.bold,
-    fontSize: 20,
+    fontSize: 10,
+  },
+  miniCardBottom: {
+    gap: 1,
+    marginTop: 6,
+  },
+  miniValue: {
+    fontFamily: THEME.font.bold,
+    fontSize: 21,
     letterSpacing: -0.5,
+    lineHeight: 25,
+  },
+  miniLabel: {
+    fontFamily: THEME.font.medium,
+    fontSize: 11,
   },
 });

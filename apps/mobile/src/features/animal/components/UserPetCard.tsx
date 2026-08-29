@@ -30,9 +30,10 @@ function UserPetCard({ pet, colors, onPress, onQuickLog, onMorePress }: UserPetC
       if (pet.dateOfBirth) {
         const birth = new Date(pet.dateOfBirth);
         if (!isNaN(birth.getTime())) {
+          const now = new Date();
           const diffMonths =
-            (new Date().getFullYear() - birth.getFullYear()) * 12 +
-            (new Date().getMonth() - birth.getMonth());
+            (now.getFullYear() - birth.getFullYear()) * 12 +
+            (now.getMonth() - birth.getMonth());
           if (diffMonths > 0 && diffMonths < 360) {
             const y = Math.floor(diffMonths / 12);
             const m = diffMonths % 12;
@@ -49,6 +50,36 @@ function UserPetCard({ pet, colors, onPress, onQuickLog, onMorePress }: UserPetC
     const m = months % 12;
     return `${y} Thn ${m > 0 ? `${m} Bln` : ''}`;
   }, [pet.ageMonths, pet.dateOfBirth]);
+
+  // ── Size Formatter ──
+  const formattedSize = useMemo(() => {
+    if (pet.weightKg) return `${pet.weightKg} kg`;
+    if (!pet.size) return 'Sedang';
+    switch (pet.size.toUpperCase()) {
+      case 'S':
+      case 'SMALL':
+        return 'Small (Kecil)';
+      case 'M':
+      case 'MEDIUM':
+        return 'Medium (Sedang)';
+      case 'L':
+      case 'LARGE':
+        return 'Large (Besar)';
+      case 'XL':
+      case 'EXTRA_LARGE':
+        return 'Extra Large';
+      default:
+        return pet.size;
+    }
+  }, [pet.size, pet.weightKg]);
+
+  // ── Microchip ID Formatter (No truncation bug) ──
+  const formattedMicrochip = useMemo(() => {
+    if (!pet.microchipId) {
+      return `#${pet.id ? pet.id.slice(0, 8).toUpperCase() : 'N/A'}`;
+    }
+    return pet.microchipId.startsWith('#') ? pet.microchipId : `#${pet.microchipId}`;
+  }, [pet.microchipId, pet.id]);
 
   const vacConfig = useMemo(() => {
     switch (pet.vaccinationStatus) {
@@ -78,10 +109,11 @@ function UserPetCard({ pet, colors, onPress, onQuickLog, onMorePress }: UserPetC
 
   const displayImage =
     pet.photoUrls?.[0] ||
+    pet.photos?.[0]?.photoUrl ||
     pet.photoPath ||
     'https://images.unsplash.com/photo-1543466835-00a7907e9de1?w=400&q=80';
   const totalPhotos = pet.photoUrls?.length || pet.photos?.length || (pet.photoPath ? 1 : 0);
-  const isMale = pet.gender?.toUpperCase() === 'MALE';
+  const isMale = pet.gender?.toUpperCase() === 'MALE' || pet.gender?.toUpperCase() === 'M';
 
   return (
     <Pressable
@@ -89,7 +121,7 @@ function UserPetCard({ pet, colors, onPress, onQuickLog, onMorePress }: UserPetC
         styles.cardContainer,
         {
           backgroundColor: colors.cardBg,
-          borderColor: colors.border,
+          borderColor: colors.borderDefault || colors.border || 'rgba(0,0,0,0.06)',
           transform: [{ scale: pressed ? 0.985 : 1 }],
         },
       ]}
@@ -103,7 +135,7 @@ function UserPetCard({ pet, colors, onPress, onQuickLog, onMorePress }: UserPetC
         <View style={styles.passportBadge}>
           <Ionicons name="finger-print-outline" size={13} color={colors.primaryTint} />
           <Text style={[styles.passportText, { color: colors.primaryTint }]}>
-            PASSPORT #{pet.id ? pet.id.slice(0, 6).toUpperCase() : 'ID'}
+            PASSPORT #{pet.id ? pet.id.slice(0, 8).toUpperCase() : 'ID'}
           </Text>
         </View>
 
@@ -150,7 +182,7 @@ function UserPetCard({ pet, colors, onPress, onQuickLog, onMorePress }: UserPetC
             style={[
               styles.genderBadge,
               {
-                backgroundColor: isMale ? '#0284C7' : '#E11D48',
+                backgroundColor: isMale ? (colors.genderMale || '#0284C7') : (colors.genderFemale || '#E11D48'),
                 borderColor: colors.cardBg,
               },
             ]}
@@ -182,8 +214,8 @@ function UserPetCard({ pet, colors, onPress, onQuickLog, onMorePress }: UserPetC
           {/* Micro Tags (Age & Species) */}
           <View style={styles.microTagsRow}>
             <View style={[styles.microTag, { backgroundColor: colors.background }]}>
-              <Ionicons name="sparkles-outline" size={11} color={colors.textSecondary} />
-              <Text style={[styles.microTagText, { color: colors.textSecondary }]}>
+              <Ionicons name="sparkles-outline" size={11} color={colors.primaryTint} />
+              <Text style={[styles.microTagText, { color: colors.primaryTint }]}>
                 {formattedAge}
               </Text>
             </View>
@@ -197,31 +229,31 @@ function UserPetCard({ pet, colors, onPress, onQuickLog, onMorePress }: UserPetC
         </View>
       </View>
 
-      {/* ── Bento Metrics Matrix ── */}
+      {/* ── Bento Metrics Matrix (Ukuran Tubuh & Microchip ID) ── */}
       <View style={styles.bentoMatrix}>
-        <View style={[styles.bentoCell, { backgroundColor: colors.background, borderColor: colors.border }]}>
-          <Text style={[styles.bentoLabel, { color: colors.textSecondary }]}>BERAT BADAN</Text>
+        <View style={[styles.bentoCell, { backgroundColor: colors.background, borderColor: colors.borderDefault || colors.border }]}>
+          <Text style={[styles.bentoLabel, { color: colors.textSecondary }]}>UKURAN TUBUH</Text>
           <View style={styles.bentoValRow}>
-            <Ionicons name="scale-outline" size={13} color={colors.textSecondary} />
-            <Text style={[styles.bentoValue, { color: colors.text }]}>
-              {pet.weightKg ? `${pet.weightKg} kg` : 'Belum diisi'}
+            <Ionicons name="resize-outline" size={13} color={colors.primaryTint} />
+            <Text style={[styles.bentoValue, { color: colors.text }]} numberOfLines={1}>
+              {formattedSize}
             </Text>
           </View>
         </View>
 
-        <View style={[styles.bentoCell, { backgroundColor: colors.background, borderColor: colors.border }]}>
+        <View style={[styles.bentoCell, { backgroundColor: colors.background, borderColor: colors.borderDefault || colors.border }]}>
           <Text style={[styles.bentoLabel, { color: colors.textSecondary }]}>MICROCHIP</Text>
           <View style={styles.bentoValRow}>
-            <Ionicons name="hardware-chip-outline" size={13} color={colors.textSecondary} />
+            <Ionicons name="hardware-chip-outline" size={13} color={colors.primaryTint} />
             <Text style={[styles.bentoValue, { color: colors.text }]} numberOfLines={1}>
-              {pet.microchipId ? `#${pet.microchipId.slice(-6).toUpperCase()}` : 'Belum ada'}
+              {formattedMicrochip}
             </Text>
           </View>
         </View>
       </View>
 
       {/* ── Footer Medical Quick Bar ── */}
-      <View style={[styles.footerBar, { borderTopColor: colors.border }]}>
+      <View style={[styles.footerBar, { borderTopColor: colors.borderDefault || colors.border }]}>
         <View style={styles.vetScheduleInfo}>
           <Text style={[styles.vetLabel, { color: colors.textSecondary }]}>KONTROL DOKTER</Text>
           <Text style={[styles.vetDate, { color: colors.text }]} numberOfLines={1}>
@@ -258,20 +290,20 @@ export default memo(UserPetCard);
 const styles = StyleSheet.create({
   cardContainer: {
     borderRadius: 24,
-    borderWidth: 1,
-    padding: 18,
-    marginBottom: 16,
+    borderWidth: 1.2,
+    padding: 16,
+    marginBottom: 14,
     shadowColor: '#000000',
-    shadowOffset: { width: 0, height: 6 },
+    shadowOffset: { width: 0, height: 4 },
     shadowOpacity: 0.04,
-    shadowRadius: 14,
+    shadowRadius: 12,
     elevation: 2,
+    gap: 12,
   },
   topPassportHeader: {
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'center',
-    marginBottom: 14,
   },
   passportBadge: {
     flexDirection: 'row',
@@ -281,7 +313,7 @@ const styles = StyleSheet.create({
   passportText: {
     fontFamily: THEME.font.bold,
     fontSize: 10.5,
-    letterSpacing: 0.8,
+    letterSpacing: 0.6,
   },
   headerRightActions: {
     flexDirection: 'row',
@@ -298,60 +330,62 @@ const styles = StyleSheet.create({
   },
   statusPillText: {
     fontFamily: THEME.font.bold,
-    fontSize: 10.5,
+    fontSize: 10,
   },
   actionMenuBtn: {
-    width: 28,
-    height: 28,
-    borderRadius: 14,
+    width: 26,
+    height: 26,
+    borderRadius: 8,
     alignItems: 'center',
     justifyContent: 'center',
   },
   profileSection: {
     flexDirection: 'row',
     alignItems: 'center',
+    gap: 14,
   },
   avatarWrapper: {
     position: 'relative',
+    width: 68,
+    height: 68,
   },
   avatarImage: {
-    width: 72,
-    height: 72,
-    borderRadius: 20,
+    width: '100%',
+    height: '100%',
+    borderRadius: 18,
     backgroundColor: '#E2E8F0',
   },
   galleryBadge: {
     position: 'absolute',
-    top: 4,
-    left: 4,
+    top: 3,
+    left: 3,
     backgroundColor: 'rgba(15, 23, 42, 0.75)',
     flexDirection: 'row',
     alignItems: 'center',
-    paddingHorizontal: 5,
-    paddingVertical: 2,
-    borderRadius: 6,
-    gap: 2.5,
+    paddingHorizontal: 4,
+    paddingVertical: 1.5,
+    borderRadius: 5,
+    gap: 2,
   },
   galleryText: {
     color: '#FFFFFF',
     fontFamily: THEME.font.bold,
-    fontSize: 9,
+    fontSize: 8.5,
   },
   genderBadge: {
     position: 'absolute',
-    bottom: -3,
-    right: -3,
-    width: 20,
-    height: 20,
-    borderRadius: 10,
-    borderWidth: 2,
+    bottom: -2,
+    right: -2,
+    width: 18,
+    height: 18,
+    borderRadius: 9,
+    borderWidth: 1.5,
     alignItems: 'center',
     justifyContent: 'center',
   },
   profileDetails: {
     flex: 1,
-    marginLeft: 14,
-    justifyContent: 'center',
+    gap: 2,
   },
   nameRow: {
     flexDirection: 'row',
@@ -360,13 +394,13 @@ const styles = StyleSheet.create({
   },
   petName: {
     fontFamily: THEME.font.bold,
-    fontSize: 18,
-    letterSpacing: -0.4,
+    fontSize: 17.5,
+    letterSpacing: -0.3,
   },
   ownerTag: {
     paddingHorizontal: 6,
-    paddingVertical: 2,
-    borderRadius: 6,
+    paddingVertical: 1.5,
+    borderRadius: 5,
   },
   ownerTagText: {
     fontFamily: THEME.font.bold,
@@ -375,88 +409,80 @@ const styles = StyleSheet.create({
   },
   breedText: {
     fontFamily: THEME.font.medium,
-    fontSize: 13,
-    marginTop: 2,
+    fontSize: 12.5,
   },
   microTagsRow: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: 6,
-    marginTop: 8,
+    marginTop: 4,
   },
   microTag: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: 3.5,
     paddingHorizontal: 7,
-    paddingVertical: 3,
-    borderRadius: 8,
+    paddingVertical: 2.5,
+    borderRadius: 6,
   },
   microTagText: {
-    fontFamily: THEME.font.medium,
-    fontSize: 10.5,
+    fontFamily: THEME.font.bold,
+    fontSize: 10,
   },
   bentoMatrix: {
     flexDirection: 'row',
     gap: 8,
-    marginTop: 14,
   },
   bentoCell: {
     flex: 1,
-    paddingVertical: 10,
-    paddingHorizontal: 12,
-    borderRadius: 14,
+    paddingVertical: 8,
+    paddingHorizontal: 10,
+    borderRadius: 12,
     borderWidth: 1,
-    gap: 3,
+    gap: 2,
   },
   bentoLabel: {
     fontFamily: THEME.font.bold,
-    fontSize: 9,
-    letterSpacing: 0.6,
+    fontSize: 8.5,
+    letterSpacing: 0.4,
   },
   bentoValRow: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 5,
+    gap: 4,
   },
   bentoValue: {
     fontFamily: THEME.font.bold,
-    fontSize: 12.5,
+    fontSize: 12,
   },
   footerBar: {
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'center',
-    marginTop: 14,
-    paddingTop: 12,
-    borderTopWidth: 1,
+    paddingTop: 10,
+    borderTopWidth: StyleSheet.hairlineWidth,
   },
   vetScheduleInfo: {
     flex: 1,
     marginRight: 10,
-    gap: 2,
+    gap: 1,
   },
   vetLabel: {
     fontFamily: THEME.font.bold,
     fontSize: 8.5,
-    letterSpacing: 0.5,
+    letterSpacing: 0.4,
   },
   vetDate: {
-    fontFamily: THEME.font.semiBold,
-    fontSize: 11.5,
+    fontFamily: THEME.font.medium,
+    fontSize: 11,
   },
   logActionBtn: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: 4,
-    paddingHorizontal: 13,
-    paddingVertical: 7.5,
+    paddingHorizontal: 12,
+    paddingVertical: 6,
     borderRadius: THEME.border.pillRadius,
-    shadowColor: '#000000',
-    shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.1,
-    shadowRadius: 4,
-    elevation: 2,
   },
   logActionText: {
     color: '#FFFFFF',

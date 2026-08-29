@@ -25,7 +25,7 @@ import { animalApi } from '@/features/animal/services/animalApi';
 import { PetProfile } from '@/features/animal/types';
 
 const { width: SCREEN_WIDTH } = Dimensions.get('window');
-const HERO_HEIGHT = 360;
+const HERO_HEIGHT = 400;
 
 export default function PetDetailScreen() {
   const router = useRouter();
@@ -44,11 +44,12 @@ export default function PetDetailScreen() {
   const textColor = useThemeColor({}, 'text');
   const textSecondary = useThemeColor({}, 'textSecondary');
   const borderDefault = useThemeColor({}, 'border');
-  const dividerColor = useThemeColor({}, 'divider');
   const primaryTint = useThemeColor({}, 'tint');
   const successColor = useThemeColor({}, 'success');
   const infoColor = useThemeColor({}, 'info');
   const accentColor = useThemeColor({}, 'accent');
+  const genderMaleColor = useThemeColor({}, 'genderMale') || '#0284C7';
+  const genderFemaleColor = useThemeColor({}, 'genderFemale') || '#E11D48';
 
   const subtleBgPrimary = useThemeColor({}, 'subtleBgPrimary');
   const subtleBgSuccess = useThemeColor({}, 'subtleBgSuccess');
@@ -85,12 +86,12 @@ export default function PetDetailScreen() {
     Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
     try {
       await Share.share({
-        message: `Lihat profil paspor ${pet.name} (${pet.breed || pet.species}) di AnimaUnity!`,
+        title: `Paspor Digital AnimaUnity - ${pet.name}`,
+        message: `🛡️ Paspor Digital Resmi AnimaUnity\nNama: ${pet.name}\nSpesies: ${pet.species}\nMicrochip: ${pet.microchipId || 'N/A'}\nVerifikasi Identitas: animaunity://passport/${pet.id}`,
       });
     } catch (_) {}
   };
 
-  // Smart Age Formatter
   const formattedAge = useMemo(() => {
     if (!pet) return 'N/A';
     const months = pet.ageMonths;
@@ -98,13 +99,14 @@ export default function PetDetailScreen() {
       if (pet.dateOfBirth) {
         const birth = new Date(pet.dateOfBirth);
         if (!isNaN(birth.getTime())) {
+          const now = new Date();
           const diffMonths =
-            (new Date().getFullYear() - birth.getFullYear()) * 12 +
-            (new Date().getMonth() - birth.getMonth());
+            (now.getFullYear() - birth.getFullYear()) * 12 +
+            (now.getMonth() - birth.getMonth());
           if (diffMonths > 0 && diffMonths < 360) {
             const y = Math.floor(diffMonths / 12);
             const m = diffMonths % 12;
-            if (y === 0) return `${m} Bulan`;
+            if (y === 0) return `${m} Bln`;
             return `${y} Thn ${m} Bln`;
           }
         }
@@ -115,10 +117,36 @@ export default function PetDetailScreen() {
     if (months < 12) return `${months} Bulan`;
     const y = Math.floor(months / 12);
     const m = months % 12;
-    return `${y} Tahun${m > 0 ? ` ${m} Bln` : ''}`;
+    return `${y} Thn${m > 0 ? ` ${m} Bln` : ''}`;
   }, [pet]);
 
-  // Cek apakah hewan ini milik user yang sedang login
+  const formattedSize = useMemo(() => {
+    if (!pet?.size) return 'Medium';
+    switch (pet.size.toUpperCase()) {
+      case 'S':
+      case 'SMALL':
+        return 'Small (S)';
+      case 'M':
+      case 'MEDIUM':
+        return 'Medium (M)';
+      case 'L':
+      case 'LARGE':
+        return 'Large (L)';
+      case 'XL':
+      case 'EXTRA_LARGE':
+        return 'Extra Large';
+      default:
+        return pet.size;
+    }
+  }, [pet?.size]);
+
+  const formattedMicrochip = useMemo(() => {
+    if (!pet?.microchipId) {
+      return `#${pet?.id ? pet.id.slice(0, 8).toUpperCase() : 'N/A'}`;
+    }
+    return pet.microchipId.startsWith('#') ? pet.microchipId : `#${pet.microchipId}`;
+  }, [pet?.microchipId, pet?.id]);
+
   const isOwner = useMemo(() => {
     if (!pet || !currentUser?.id) return false;
     return pet.userId === currentUser.id || !pet.shelterId;
@@ -128,7 +156,7 @@ export default function PetDetailScreen() {
     return (
       <View style={[styles.centerContainer, { backgroundColor: appBackground }]}>
         <ActivityIndicator size="large" color={primaryTint} />
-        <Text style={[styles.loadingText, { color: textSecondary }]}>Menghubungkan Paspor Hewan...</Text>
+        <Text style={[styles.loadingText, { color: textSecondary }]}>Menghubungkan Paspor Digital...</Text>
       </View>
     );
   }
@@ -137,14 +165,17 @@ export default function PetDetailScreen() {
     return (
       <View style={[styles.centerContainer, { backgroundColor: appBackground, paddingTop: insets.top }]}>
         <View style={[styles.errorIconWrap, { backgroundColor: subtleBgAccent }]}>
-          <Ionicons name="alert-circle" size={40} color={accentColor} />
+          <Ionicons name="alert-circle" size={38} color={accentColor} />
         </View>
         <Text style={[styles.errorTitle, { color: textColor }]}>Profil Tidak Ditemukan</Text>
         <Text style={[styles.errorDesc, { color: textSecondary }]}>
           {error || 'Data hewan peliharaan ini tidak tersedia atau sudah dihapus.'}
         </Text>
         <Pressable
-          style={[styles.retryBtn, { backgroundColor: primaryTint }]}
+          style={({ pressed }) => [
+            styles.retryBtn,
+            { backgroundColor: primaryTint, opacity: pressed ? 0.85 : 1 },
+          ]}
           onPress={loadPetDetail}
         >
           <Text style={styles.retryBtnText}>Muat Ulang</Text>
@@ -161,47 +192,53 @@ export default function PetDetailScreen() {
     ? [pet.photoPath]
     : ['https://images.unsplash.com/photo-1543466835-00a7907e9de1?w=800&q=80'];
 
-  const isMale = pet.gender?.toUpperCase() === 'MALE';
+  const isMale = pet.gender?.toUpperCase() === 'MALE' || pet.gender?.toUpperCase() === 'M';
 
   return (
     <View style={[styles.container, { backgroundColor: appBackground }]}>
-      {/* ── Floating Header Actions ── */}
-      <View style={[styles.floatingHeader, { top: insets.top + 8 }]}>
+      {/* ── 1. Floating Glassmorphic Header ── */}
+      <View style={[styles.floatingHeader, { top: insets.top + 10 }]}>
         <Pressable
           onPress={() => {
             Haptics.selectionAsync();
             router.back();
           }}
-          style={styles.floatingNavBtn}
+          style={({ pressed }) => [styles.glassHeaderBtn, pressed && styles.btnPressed]}
           hitSlop={10}
         >
           <Ionicons name="arrow-back" size={19} color="#FFFFFF" />
         </Pressable>
 
         <View style={styles.floatingHeaderRight}>
-          {/* Tombol QR Code Digital Passport */}
           <Pressable
             onPress={() => {
               Haptics.selectionAsync();
               router.push(`/pet/${pet.id}/passport` as any);
             }}
-            style={styles.floatingNavBtn}
+            style={({ pressed }) => [styles.glassHeaderBtn, pressed && styles.btnPressed]}
             hitSlop={10}
           >
             <Ionicons name="qr-code-outline" size={18} color="#FFFFFF" />
           </Pressable>
 
-          <Pressable onPress={handleShare} style={styles.floatingNavBtn} hitSlop={10}>
+          <Pressable
+            onPress={handleShare}
+            style={({ pressed }) => [styles.glassHeaderBtn, pressed && styles.btnPressed]}
+            hitSlop={10}
+          >
             <Ionicons name="share-social-outline" size={18} color="#FFFFFF" />
           </Pressable>
         </View>
       </View>
 
       <ScrollView
-        contentContainerStyle={styles.scrollContent}
+        contentContainerStyle={[
+          styles.scrollContent,
+          { paddingBottom: Math.max(insets.bottom, 20) + 100 },
+        ]}
         showsVerticalScrollIndicator={false}
       >
-        {/* ── Immersive Full-Bleed Carousel ── */}
+        {/* ── 2. Immersive Full-Bleed Carousel ── */}
         <View style={styles.heroWrapper}>
           <ScrollView
             horizontal
@@ -218,15 +255,15 @@ export default function PetDetailScreen() {
             ))}
           </ScrollView>
 
-          {/* Photo Counter & Dot Indicator */}
           {galleryPhotos.length > 1 && (
             <View style={styles.heroIndicatorBar}>
               <View style={styles.heroCounterPill}>
-                <Ionicons name="images" size={10} color="#FFFFFF" />
+                <Ionicons name="images-outline" size={11} color="#FFFFFF" />
                 <Text style={styles.heroCounterText}>
                   {activePhotoIndex + 1}/{galleryPhotos.length}
                 </Text>
               </View>
+
               <View style={styles.heroDotsRow}>
                 {galleryPhotos.map((_, i) => (
                   <View
@@ -234,8 +271,8 @@ export default function PetDetailScreen() {
                     style={[
                       styles.heroDot,
                       {
-                        backgroundColor: i === activePhotoIndex ? '#FFFFFF' : 'rgba(255,255,255,0.45)',
-                        width: i === activePhotoIndex ? 18 : 6,
+                        backgroundColor: i === activePhotoIndex ? '#FFFFFF' : 'rgba(255,255,255,0.4)',
+                        width: i === activePhotoIndex ? 22 : 6,
                       },
                     ]}
                   />
@@ -245,97 +282,127 @@ export default function PetDetailScreen() {
           )}
         </View>
 
-        {/* ── Content Container (Overlapping Card) ── */}
+        {/* ── 3. Overlapping Modern Bento Sheet ── */}
         <View style={[styles.mainSheet, { backgroundColor: appBackground }]}>
-          {/* Top Identity Row */}
+          {/* Top Identity Header */}
           <View style={styles.identityHeader}>
             <View style={styles.titleInfo}>
               <View style={styles.nameRow}>
                 <Text style={[styles.petName, { color: textColor }]}>{pet.name}</Text>
                 <View
                   style={[
-                    styles.genderBadge,
-                    { backgroundColor: isMale ? '#EBF5FF' : '#FFF0F5' },
+                    styles.genderPill,
+                    {
+                      backgroundColor: isMale ? 'rgba(2, 132, 199, 0.12)' : 'rgba(225, 29, 72, 0.12)',
+                    },
                   ]}
                 >
                   <Ionicons
                     name={isMale ? 'male' : 'female'}
-                    size={13}
-                    color={isMale ? '#0284C7' : '#E11D48'}
+                    size={12}
+                    color={isMale ? genderMaleColor : genderFemaleColor}
                   />
+                  <Text
+                    style={[
+                      styles.genderText,
+                      { color: isMale ? genderMaleColor : genderFemaleColor },
+                    ]}
+                  >
+                    {isMale ? 'Jantan' : 'Betina'}
+                  </Text>
                 </View>
               </View>
               <Text style={[styles.petBreedSubtitle, { color: textSecondary }]}>
-                {pet.breed || pet.species || 'Peliharaan'} • {pet.color || 'Warna Alami'}
+                {pet.breed || pet.species || 'Domestik'} • {pet.color || 'Warna Alami'}
               </Text>
             </View>
 
             <View
               style={[
                 styles.statusBadge,
-                {
-                  backgroundColor: pet.status === 'AVAILABLE' ? subtleBgSuccess : subtleBgPrimary,
-                },
+                { backgroundColor: isOwner ? subtleBgSuccess : subtleBgPrimary },
               ]}
             >
-              <View
-                style={[
-                  styles.statusDot,
-                  { backgroundColor: pet.status === 'AVAILABLE' ? successColor : primaryTint },
-                ]}
-              />
+              <View style={[styles.statusPulseDot, { backgroundColor: isOwner ? successColor : primaryTint }]} />
               <Text
                 style={[
                   styles.statusBadgeText,
-                  { color: pet.status === 'AVAILABLE' ? successColor : primaryTint },
+                  { color: isOwner ? successColor : primaryTint },
                 ]}
               >
-                {isOwner ? 'MILIK SAYA' : pet.status || 'ACTIVE'}
+                {isOwner ? 'MILIK SAYA' : pet.status || 'TERVERIFIKASI'}
               </Text>
             </View>
           </View>
 
-          {/* ── Digital Passport Bento Metrics ── */}
-          <View style={styles.bentoGrid}>
-            <View style={[styles.bentoCard, { backgroundColor: cardBg, borderColor: borderDefault }]}>
-              <View style={[styles.bentoIconBox, { backgroundColor: subtleBgPrimary }]}>
-                <Ionicons name="sparkles" size={15} color={primaryTint} />
-              </View>
-              <Text style={[styles.bentoLabel, { color: textSecondary }]}>UMUR</Text>
-              <Text style={[styles.bentoValue, { color: textColor }]}>{formattedAge}</Text>
-            </View>
-
-            <View style={[styles.bentoCard, { backgroundColor: cardBg, borderColor: borderDefault }]}>
-              <View style={[styles.bentoIconBox, { backgroundColor: subtleBgInfo }]}>
-                <Ionicons name="scale-outline" size={15} color={infoColor} />
-              </View>
-              <Text style={[styles.bentoLabel, { color: textSecondary }]}>UKURAN</Text>
-              <Text style={[styles.bentoValue, { color: textColor }]}>
-                {pet.size ? pet.size.toUpperCase() : 'MEDIUM'}
-              </Text>
-            </View>
-
-            {/* Klik Bento Card Paspor Langsung Membuka passport.tsx */}
+          {/* ── 4. ASYMMETRICAL SAAS BENTO GRID ── */}
+          <View style={styles.bentoContainer}>
+            {/* HERO PASSPORT TILE */}
             <Pressable
               style={({ pressed }) => [
-                styles.bentoCard,
-                { backgroundColor: cardBg, borderColor: borderDefault, opacity: pressed ? 0.75 : 1 },
+                styles.passportHeroTile,
+                {
+                  backgroundColor: cardBg,
+                  borderColor: borderDefault || 'rgba(16, 185, 129, 0.2)',
+                },
+                pressed && styles.cardPressed,
               ]}
               onPress={() => {
                 Haptics.selectionAsync();
                 router.push(`/pet/${pet.id}/passport` as any);
               }}
             >
-              <View style={[styles.bentoIconBox, { backgroundColor: subtleBgSuccess }]}>
-                <Ionicons name="shield-checkmark" size={15} color={successColor} />
+              <View style={[styles.ambientGlow, { backgroundColor: primaryTint }]} />
+              <Ionicons name="shield-checkmark" size={80} color={primaryTint} style={styles.watermarkIcon} />
+
+              <View style={styles.passportHeroTop}>
+                <View style={[styles.iconCircleBadge, { backgroundColor: subtleBgSuccess }]}>
+                  <Ionicons name="finger-print-outline" size={18} color={successColor} />
+                </View>
+                <View style={[styles.verifiedPill, { backgroundColor: subtleBgSuccess }]}>
+                  <Text style={[styles.verifiedPillText, { color: successColor }]}>E-PASSPORT READY</Text>
+                </View>
               </View>
-              <Text style={[styles.bentoLabel, { color: textSecondary }]}>PASPOR</Text>
-              <Text style={[styles.bentoValue, { color: successColor }]}>Terverifikasi</Text>
+
+              <View style={styles.passportHeroBottom}>
+                <View>
+                  <Text style={[styles.passportHeroTitle, { color: textColor }]}>Paspor Digital Resmi</Text>
+                  <Text style={[styles.passportHeroSub, { color: textSecondary }]}>Ketuk untuk QR & sertifikat identitas</Text>
+                </View>
+                <View style={[styles.heroArrowBtn, { backgroundColor: subtleBgPrimary }]}>
+                  <Ionicons name="arrow-forward" size={14} color={primaryTint} />
+                </View>
+              </View>
             </Pressable>
+
+            {/* DUAL SPLIT ROW */}
+            <View style={styles.bentoSplitRow}>
+              {/* Umur */}
+              <View style={[styles.bentoSplitCard, { backgroundColor: cardBg, borderColor: borderDefault }]}>
+                <View style={[styles.splitIconBox, { backgroundColor: subtleBgPrimary }]}>
+                  <Ionicons name="sparkles" size={16} color={primaryTint} />
+                </View>
+                <View style={styles.splitContent}>
+                  <Text style={[styles.splitLabel, { color: textSecondary }]}>ESTIMASI UMUR</Text>
+                  <Text style={[styles.splitValue, { color: textColor }]}>{formattedAge}</Text>
+                </View>
+              </View>
+
+              {/* Ukuran Tubuh */}
+              <View style={[styles.bentoSplitCard, { backgroundColor: cardBg, borderColor: borderDefault }]}>
+                <View style={[styles.splitIconBox, { backgroundColor: subtleBgInfo }]}>
+                  <Ionicons name="resize-outline" size={16} color={infoColor} />
+                </View>
+                <View style={styles.splitContent}>
+                  <Text style={[styles.splitLabel, { color: textSecondary }]}>UKURAN TUBUH</Text>
+                  <Text style={[styles.splitValue, { color: textColor }]}>{formattedSize}</Text>
+                </View>
+              </View>
+            </View>
           </View>
 
-          {/* ── Digital Chip & Origin Verification Card ── */}
-          <View style={[styles.cardContainer, { backgroundColor: cardBg, borderColor: borderDefault }]}>
+          {/* ── 5. ORIGIN & NFC MICROCHIP CARD ── */}
+          <View style={[styles.infoTileCard, { backgroundColor: cardBg, borderColor: borderDefault }]}>
             <View style={styles.metaCardRow}>
               <View style={[styles.metaIconWrap, { backgroundColor: subtleBgInfo }]}>
                 <Ionicons name="home-outline" size={18} color={infoColor} />
@@ -348,7 +415,7 @@ export default function PetDetailScreen() {
               </View>
             </View>
 
-            <View style={[styles.cardDivider, { backgroundColor: dividerColor }]} />
+            <View style={[styles.cardDivider, { backgroundColor: borderDefault || 'rgba(0,0,0,0.06)' }]} />
 
             <View style={styles.metaCardRow}>
               <View style={[styles.metaIconWrap, { backgroundColor: subtleBgPrimary }]}>
@@ -356,95 +423,101 @@ export default function PetDetailScreen() {
               </View>
               <View style={styles.metaTextGroup}>
                 <Text style={[styles.metaLabel, { color: textSecondary }]}>MICROCHIP NFC ID</Text>
-                <Text style={[styles.metaTitle, { color: textColor }]}>
-                  {pet.microchipId ? `#${pet.microchipId.toUpperCase()}` : 'Belum Dipasang'}
-                </Text>
+                <View style={styles.chipTextRow}>
+                  <Text style={[styles.chipMonoText, { color: textColor }]}>{formattedMicrochip}</Text>
+                  <View style={[styles.chipLiveTag, { backgroundColor: subtleBgSuccess }]}>
+                    <Text style={[styles.chipLiveTagText, { color: successColor }]}>ACTIVE</Text>
+                  </View>
+                </View>
               </View>
             </View>
           </View>
 
-          {/* ── Distinctive Traits Box ── */}
-          {pet.distinctiveFeatures && (
+          {/* ── 6. CIRI KHUSUS & KARAKTER ── */}
+          {pet.distinctiveFeatures ? (
             <View style={[styles.traitsContainer, { backgroundColor: subtleBgPrimary, borderColor: borderDefault }]}>
               <View style={styles.traitsHeader}>
-                <Ionicons name="star" size={15} color={primaryTint} />
-                <Text style={[styles.traitsTitle, { color: primaryTint }]}>Ciri Khusus & Karakter</Text>
+                <View style={[styles.starIconBox, { backgroundColor: primaryTint }]}>
+                  <Ionicons name="star" size={12} color="#FFFFFF" />
+                </View>
+                <Text style={[styles.traitsTitle, { color: primaryTint }]}>Ciri Khusus & Karakteristik</Text>
               </View>
               <Text style={[styles.traitsBody, { color: textColor }]}>
                 {pet.distinctiveFeatures}
               </Text>
             </View>
-          )}
+          ) : null}
 
-          {/* ── Description Section ── */}
+          {/* ── 7. DESKRIPSI PROFIL ── */}
           <View style={styles.descriptionBlock}>
             <Text style={[styles.sectionHeading, { color: textColor }]}>Tentang {pet.name}</Text>
             <Text style={[styles.descriptionText, { color: textSecondary }]}>
-              {pet.description || 'Pemilik belum menambahkan deskripsi lengkap untuk profil hewan ini.'}
+              {pet.description || 'Pemilik belum menambahkan cerita atau deskripsi lengkap mengenai kebiasaan hewan ini.'}
             </Text>
           </View>
         </View>
       </ScrollView>
 
-      {/* ── Bottom Action Dock ── */}
+      {/* ── 8. FLOATING ISLAND DOCK (SAAS 2026 CAPSULE) ── */}
       <View
-        style={[
-          styles.bottomDock,
-          {
-            backgroundColor: appBackground,
-            borderTopColor: dividerColor,
-            paddingBottom: Math.max(insets.bottom, 16),
-          },
-        ]}
+        pointerEvents="box-none"
+        style={[styles.floatingDockWrapper, { bottom: Math.max(insets.bottom, 16) }]}
       >
-        {isOwner ? (
-          <View style={styles.ownerActionsRow}>
-            <Pressable
-              style={({ pressed }) => [
-                styles.secondaryDockBtn,
-                { backgroundColor: cardBg, borderColor: borderDefault, opacity: pressed ? 0.75 : 1 },
-              ]}
-              onPress={() => {
-                Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
-                router.push(`/pet/${pet.id}/edit` as any);
-              }}
-            >
-              <Ionicons name="create-outline" size={18} color={textColor} />
-              <Text style={[styles.secondaryDockBtnText, { color: textColor }]}>Edit</Text>
-            </Pressable>
+        <View style={[styles.islandDock, { backgroundColor: cardBg, borderColor: borderDefault || 'rgba(0,0,0,0.08)' }]}>
+          {isOwner ? (
+            <>
+              {/* Squircle Edit Icon Button */}
+              <Pressable
+                style={({ pressed }) => [
+                  styles.dockSquareBtn,
+                  { backgroundColor: subtleBgPrimary, borderColor: borderDefault },
+                  pressed && styles.btnPressed,
+                ]}
+                onPress={() => {
+                  Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+                  router.push(`/pet/${pet.id}/edit` as any);
+                }}
+                hitSlop={6}
+              >
+                <Ionicons name="create-outline" size={19} color={textColor} />
+              </Pressable>
 
+              {/* Primary Capsule Action Pill */}
+              <Pressable
+                style={({ pressed }) => [
+                  styles.dockPrimaryPill,
+                  { backgroundColor: primaryTint },
+                  pressed && styles.btnPressed,
+                ]}
+                onPress={() => {
+                  Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
+                  router.push(`/pet/${pet.id}/medical-log` as any);
+                }}
+              >
+                <Ionicons name="document-text-outline" size={18} color="#FFFFFF" />
+                <Text style={styles.dockPrimaryText}>Paspor & Log Medis</Text>
+              </Pressable>
+            </>
+          ) : (
             <Pressable
               style={({ pressed }) => [
-                styles.primaryDockBtn,
-                { backgroundColor: primaryTint, opacity: pressed ? 0.88 : 1 },
+                styles.dockPrimaryPill,
+                { backgroundColor: primaryTint, width: '100%' },
+                pressed && styles.btnPressed,
               ]}
               onPress={() => {
                 Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
-                router.push(`/pet/${pet.id}/medical-log` as any);
+                router.push({
+                  pathname: '/(tabs)/community',
+                  params: { adoptPetId: pet.id, petName: pet.name },
+                });
               }}
             >
-              <Ionicons name="document-text-outline" size={18} color="#FFFFFF" />
-              <Text style={styles.primaryDockBtnText}>Paspor & Log Medis</Text>
+              <Ionicons name="heart" size={18} color="#FFFFFF" />
+              <Text style={styles.dockPrimaryText}>Ajukan Adopsi {pet.name}</Text>
             </Pressable>
-          </View>
-        ) : (
-          <Pressable
-            style={({ pressed }) => [
-              styles.adoptButton,
-              { backgroundColor: primaryTint, opacity: pressed ? 0.88 : 1 },
-            ]}
-            onPress={() => {
-              Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
-              router.push({
-                pathname: '/(tabs)/community',
-                params: { adoptPetId: pet.id, petName: pet.name },
-              });
-            }}
-          >
-            <Ionicons name="heart" size={19} color="#FFFFFF" />
-            <Text style={styles.adoptButtonText}>Ajukan Adopsi {pet.name}</Text>
-          </Pressable>
-        )}
+          )}
+        </View>
       </View>
     </View>
   );
@@ -495,7 +568,7 @@ const styles = StyleSheet.create({
     fontSize: 13.5,
   },
 
-  // Floating Header
+  // ── Glassmorphic Floating Header ──
   floatingHeader: {
     position: 'absolute',
     left: 16,
@@ -505,25 +578,31 @@ const styles = StyleSheet.create({
     justifyContent: 'space-between',
     alignItems: 'center',
   },
-  floatingNavBtn: {
+  glassHeaderBtn: {
     width: 40,
     height: 40,
-    borderRadius: 20,
-    backgroundColor: 'rgba(15, 23, 42, 0.55)',
+    borderRadius: 14,
+    backgroundColor: 'rgba(15, 23, 42, 0.65)',
     alignItems: 'center',
     justifyContent: 'center',
+    borderWidth: 1,
+    borderColor: 'rgba(255, 255, 255, 0.22)',
+  },
+  btnPressed: {
+    opacity: 0.82,
+    transform: [{ scale: 0.96 }],
   },
   floatingHeaderRight: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 8,
+    gap: 10,
   },
 
   scrollContent: {
-    paddingBottom: 120,
+    // Ruang bawah diisi secara dinamis melalui inline style
   },
 
-  // Hero Carousel
+  // ── Hero Carousel ──
   heroWrapper: {
     width: SCREEN_WIDTH,
     height: HERO_HEIGHT,
@@ -544,7 +623,7 @@ const styles = StyleSheet.create({
   },
   heroIndicatorBar: {
     position: 'absolute',
-    bottom: 24,
+    bottom: 34,
     left: 20,
     right: 20,
     flexDirection: 'row',
@@ -556,14 +635,14 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     gap: 4,
     backgroundColor: 'rgba(15, 23, 42, 0.65)',
-    paddingHorizontal: 8,
-    paddingVertical: 3.5,
+    paddingHorizontal: 9,
+    paddingVertical: 4,
     borderRadius: 8,
   },
   heroCounterText: {
     color: '#FFFFFF',
     fontFamily: THEME.font.bold,
-    fontSize: 11,
+    fontSize: 10.5,
   },
   heroDotsRow: {
     flexDirection: 'row',
@@ -575,15 +654,24 @@ const styles = StyleSheet.create({
     borderRadius: 3,
   },
 
-  // Content Sheet
+  // ── Content Sheet ──
   mainSheet: {
-    borderTopLeftRadius: 28,
-    borderTopRightRadius: 28,
-    marginTop: -20,
-    paddingTop: 24,
-    paddingHorizontal: THEME.container.padding,
-    gap: 20,
-  },
+  borderTopLeftRadius: 30,
+  borderTopRightRadius: 30,
+  marginTop: -24,
+  paddingTop: 24,
+  paddingHorizontal: THEME.container.padding,
+  gap: 18,
+  // Shadow lembut di iOS
+  shadowColor: '#000000',
+  shadowOffset: { width: 0, height: -4 },
+  shadowOpacity: 0.05,
+  shadowRadius: 12,
+  // Matikan garis border & hardware shadow di Android
+  elevation: 0,
+  borderWidth: 0,
+},
+
   identityHeader: {
     flexDirection: 'row',
     justifyContent: 'space-between',
@@ -599,19 +687,24 @@ const styles = StyleSheet.create({
   },
   petName: {
     fontFamily: THEME.font.bold,
-    fontSize: 26,
-    letterSpacing: -0.5,
+    fontSize: 27,
+    letterSpacing: -0.6,
   },
-  genderBadge: {
-    width: 22,
-    height: 22,
-    borderRadius: 11,
+  genderPill: {
+    flexDirection: 'row',
     alignItems: 'center',
-    justifyContent: 'center',
+    gap: 3.5,
+    paddingHorizontal: 8,
+    paddingVertical: 3,
+    borderRadius: 8,
+  },
+  genderText: {
+    fontFamily: THEME.font.bold,
+    fontSize: 10.5,
   },
   petBreedSubtitle: {
     fontFamily: THEME.font.medium,
-    fontSize: 14,
+    fontSize: 13.5,
     marginTop: 4,
   },
   statusBadge: {
@@ -620,57 +713,152 @@ const styles = StyleSheet.create({
     gap: 5,
     paddingHorizontal: 10,
     paddingVertical: 5,
-    borderRadius: THEME.border.pillRadius,
+    borderRadius: 999,
   },
-  statusDot: {
+  statusPulseDot: {
     width: 6,
     height: 6,
     borderRadius: 3,
   },
   statusBadgeText: {
     fontFamily: THEME.font.bold,
-    fontSize: 11,
-    letterSpacing: 0.3,
+    fontSize: 10.5,
+    letterSpacing: 0.4,
   },
 
-  // Bento Metrics
-  bentoGrid: {
+  // ── Bento Grid ──
+  bentoContainer: {
+    gap: 10,
+  },
+  passportHeroTile: {
+    borderRadius: 22,
+    borderWidth: 1.2,
+    padding: 16,
+    gap: 12,
+    position: 'relative',
+    overflow: 'hidden',
+    shadowColor: '#000000',
+    shadowOffset: { width: 0, height: 3 },
+    shadowOpacity: 0.03,
+    shadowRadius: 10,
+    elevation: 2,
+  },
+  ambientGlow: {
+    position: 'absolute',
+    top: -30,
+    right: -30,
+    width: 90,
+    height: 90,
+    borderRadius: 45,
+    opacity: 0.07,
+  },
+  watermarkIcon: {
+    position: 'absolute',
+    bottom: -15,
+    right: -10,
+    opacity: 0.05,
+    transform: [{ rotate: '-10deg' }],
+  },
+  passportHeroTop: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+  },
+  iconCircleBadge: {
+    width: 36,
+    height: 36,
+    borderRadius: 12,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  verifiedPill: {
+    paddingHorizontal: 8,
+    paddingVertical: 3.5,
+    borderRadius: 6,
+  },
+  verifiedPillText: {
+    fontFamily: THEME.font.bold,
+    fontSize: 9.5,
+    letterSpacing: 0.5,
+  },
+  passportHeroBottom: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+  },
+  passportHeroTitle: {
+    fontFamily: THEME.font.bold,
+    fontSize: 16,
+    letterSpacing: -0.2,
+  },
+  passportHeroSub: {
+    fontFamily: THEME.font.regular,
+    fontSize: 12,
+    marginTop: 1,
+  },
+  heroArrowBtn: {
+    width: 30,
+    height: 30,
+    borderRadius: 15,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  cardPressed: {
+    opacity: 0.88,
+    transform: [{ scale: 0.985 }],
+  },
+
+  bentoSplitRow: {
     flexDirection: 'row',
     gap: 10,
   },
-  bentoCard: {
+  bentoSplitCard: {
     flex: 1,
-    paddingVertical: 14,
-    paddingHorizontal: 12,
-    borderRadius: 18,
-    borderWidth: 1,
+    flexDirection: 'row',
     alignItems: 'center',
-    gap: 4,
+    borderRadius: 18,
+    borderWidth: 1.2,
+    padding: 12,
+    gap: 10,
+    shadowColor: '#000000',
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.02,
+    shadowRadius: 6,
+    elevation: 1,
   },
-  bentoIconBox: {
-    width: 30,
-    height: 30,
-    borderRadius: 10,
+  splitIconBox: {
+    width: 36,
+    height: 36,
+    borderRadius: 12,
     alignItems: 'center',
     justifyContent: 'center',
-    marginBottom: 2,
   },
-  bentoLabel: {
-    fontFamily: THEME.font.bold,
-    fontSize: 9.5,
-    letterSpacing: 0.6,
+  splitContent: {
+    flex: 1,
+    gap: 1,
   },
-  bentoValue: {
+  splitLabel: {
     fontFamily: THEME.font.bold,
-    fontSize: 13,
+    fontSize: 9,
+    letterSpacing: 0.5,
+  },
+  splitValue: {
+    fontFamily: THEME.font.bold,
+    fontSize: 13.5,
+    letterSpacing: -0.2,
   },
 
-  // Meta Cards
-  cardContainer: {
-    borderRadius: 20,
-    borderWidth: 1,
+  // ── Info Tile Card ──
+  infoTileCard: {
+    borderRadius: 22,
+    borderWidth: 1.2,
     padding: 16,
-    gap: 14,
+    gap: 12,
+    shadowColor: '#000000',
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.03,
+    shadowRadius: 8,
+    elevation: 1,
   },
   metaCardRow: {
     flexDirection: 'row',
@@ -678,8 +866,8 @@ const styles = StyleSheet.create({
     gap: 12,
   },
   metaIconWrap: {
-    width: 38,
-    height: 38,
+    width: 36,
+    height: 36,
     borderRadius: 12,
     alignItems: 'center',
     justifyContent: 'center',
@@ -690,28 +878,55 @@ const styles = StyleSheet.create({
   },
   metaLabel: {
     fontFamily: THEME.font.bold,
-    fontSize: 9.5,
+    fontSize: 9,
     letterSpacing: 0.5,
   },
   metaTitle: {
     fontFamily: THEME.font.semiBold,
     fontSize: 13.5,
   },
+  chipTextRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+  },
+  chipMonoText: {
+    fontFamily: THEME.font.bold,
+    fontSize: 13,
+    letterSpacing: 0.5,
+  },
+  chipLiveTag: {
+    paddingHorizontal: 6,
+    paddingVertical: 2,
+    borderRadius: 5,
+  },
+  chipLiveTagText: {
+    fontFamily: THEME.font.bold,
+    fontSize: 8.5,
+    letterSpacing: 0.5,
+  },
   cardDivider: {
-    height: 1,
+    height: StyleSheet.hairlineWidth,
   },
 
-  // Traits
+  // ── Traits ──
   traitsContainer: {
     padding: 16,
-    borderRadius: 18,
-    borderWidth: 1,
+    borderRadius: 20,
+    borderWidth: 1.2,
     gap: 8,
   },
   traitsHeader: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 6,
+    gap: 8,
+  },
+  starIconBox: {
+    width: 22,
+    height: 22,
+    borderRadius: 7,
+    alignItems: 'center',
+    justifyContent: 'center',
   },
   traitsTitle: {
     fontFamily: THEME.font.bold,
@@ -724,84 +939,64 @@ const styles = StyleSheet.create({
     lineHeight: 20,
   },
 
-  // Description
+  // ── Description ──
   descriptionBlock: {
-    gap: 8,
+    gap: 6,
   },
   sectionHeading: {
     fontFamily: THEME.font.bold,
-    fontSize: 17,
-    letterSpacing: -0.2,
+    fontSize: 16.5,
+    letterSpacing: -0.3,
   },
   descriptionText: {
     fontFamily: THEME.font.regular,
-    fontSize: 14,
-    lineHeight: 22,
+    fontSize: 13.5,
+    lineHeight: 21,
   },
 
-  // Bottom Dock
-  bottomDock: {
+  // ── Floating Island Dock (2026 SaaS Capsule) ──
+  floatingDockWrapper: {
     position: 'absolute',
-    bottom: 0,
-    left: 0,
-    right: 0,
-    paddingHorizontal: THEME.container.padding,
-    paddingTop: 12,
-    borderTopWidth: StyleSheet.hairlineWidth,
+    left: 20,
+    right: 20,
+    zIndex: 30,
+    alignItems: 'center',
   },
-  ownerActionsRow: {
+  islandDock: {
     flexDirection: 'row',
+    alignItems: 'center',
+    padding: 8,
+    borderRadius: 26,
+    borderWidth: 1.2,
     gap: 10,
+    width: '100%',
+    shadowColor: '#000000',
+    shadowOffset: { width: 0, height: 8 },
+    shadowOpacity: 0.12,
+    shadowRadius: 20,
+    elevation: 8,
   },
-  secondaryDockBtn: {
+  dockSquareBtn: {
+    width: 48,
+    height: 48,
+    borderRadius: 18,
+    borderWidth: 1,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  dockPrimaryPill: {
+    flex: 1,
+    height: 48,
+    borderRadius: 20,
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
-    paddingVertical: 14,
-    paddingHorizontal: 18,
-    borderRadius: THEME.border.pillRadius,
-    borderWidth: 1,
-    gap: 6,
+    gap: 8,
   },
-  secondaryDockBtnText: {
+  dockPrimaryText: {
+    color: '#FFFFFF',
     fontFamily: THEME.font.bold,
     fontSize: 14,
-  },
-  primaryDockBtn: {
-    flex: 1,
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
-    paddingVertical: 14,
-    borderRadius: THEME.border.pillRadius,
-    gap: 8,
-    shadowColor: '#000000',
-    shadowOffset: { width: 0, height: 4 },
-    shadowOpacity: 0.15,
-    shadowRadius: 8,
-    elevation: 3,
-  },
-  primaryDockBtnText: {
-    color: '#FFFFFF',
-    fontFamily: THEME.font.bold,
-    fontSize: 14.5,
-  },
-  adoptButton: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
-    paddingVertical: 15,
-    borderRadius: THEME.border.pillRadius,
-    gap: 8,
-    shadowColor: '#000000',
-    shadowOffset: { width: 0, height: 4 },
-    shadowOpacity: 0.15,
-    shadowRadius: 8,
-    elevation: 3,
-  },
-  adoptButtonText: {
-    color: '#FFFFFF',
-    fontFamily: THEME.font.bold,
-    fontSize: 15,
+    letterSpacing: 0.2,
   },
 });
