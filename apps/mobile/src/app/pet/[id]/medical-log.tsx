@@ -1,5 +1,5 @@
 // apps/mobile/src/app/pet/[id]/medical-log.tsx
-import React, { useState, useEffect, useCallback } from 'react';
+import React, { useState, useEffect, useCallback, useMemo } from 'react';
 import {
   StyleSheet,
   View,
@@ -11,6 +11,7 @@ import {
   TextInput,
   KeyboardAvoidingView,
   Platform,
+  RefreshControl,
 } from 'react-native';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useLocalSearchParams, useRouter } from 'expo-router';
@@ -20,18 +21,11 @@ import * as Haptics from 'expo-haptics';
 import { THEME } from '@/constants/Theme';
 import { useThemeColor } from '@/hooks/useThemeColor';
 import { useAlertStore } from '@/store/useAlertStore';
+import { useNotificationStore } from '@/store/useNotificationStore';
 import { animalApi } from '@/features/animal/services/animalApi';
-import { PetProfile } from '@/features/animal/types';
+import { PetProfile, MedicalRecord, MedicalRecordType } from '@/features/animal/types';
 
-interface MedicalRecordItem {
-  id: string;
-  date: string;
-  type: 'VACCINE' | 'CHECKUP' | 'SURGERY' | 'TREATMENT';
-  title: string;
-  clinic: string;
-  notes?: string;
-  doctorName?: string;
-}
+type CategoryFilter = 'ALL' | MedicalRecordType;
 
 export default function PetMedicalLogScreen() {
   const router = useRouter();
@@ -39,40 +33,26 @@ export default function PetMedicalLogScreen() {
   const insets = useSafeAreaInsets();
   const showAlert = useAlertStore((state) => state.showAlert);
   const hideAlert = useAlertStore((state) => state.hideAlert);
+  const addNotification = useNotificationStore((state) => state.addNotification);
 
   const [loading, setLoading] = useState(true);
+  const [refreshing, setRefreshing] = useState(false);
+  const [saving, setSaving] = useState(false);
   const [pet, setPet] = useState<PetProfile | null>(null);
+  const [records, setRecords] = useState<MedicalRecord[]>([]);
+  const [selectedFilter, setSelectedFilter] = useState<CategoryFilter>('ALL');
   const [isAddModalOpen, setIsAddModalOpen] = useState(false);
 
   // Form State
-  const [recordType, setRecordType] = useState<'VACCINE' | 'CHECKUP' | 'SURGERY' | 'TREATMENT'>('VACCINE');
+  const [recordType, setRecordType] = useState<MedicalRecordType>('VACCINE');
   const [recordTitle, setRecordTitle] = useState('');
   const [clinicName, setClinicName] = useState('');
   const [doctorName, setDoctorName] = useState('');
+  const [weightKg, setWeightKg] = useState('');
+  const [nextDueDate, setNextDueDate] = useState('');
   const [notes, setNotes] = useState('');
 
-  // Dummy Initial Medical Timeline
-  const [records, setRecords] = useState<MedicalRecordItem[]>([
-    {
-      id: 'rec-1',
-      date: '15 Agustus 2026',
-      type: 'VACCINE',
-      title: 'Vaksin Rabies & Tricat Primer',
-      clinic: 'Klinik Satwa Sejahtera',
-      doctorName: 'drh. Sarah Amelia',
-      notes: 'Kondisi fisik prima, suhu tubuh 38.4°C normal.',
-    },
-    {
-      id: 'rec-2',
-      date: '02 Juli 2026',
-      type: 'CHECKUP',
-      title: 'Pemberian Obat Cacing & Vitamin',
-      clinic: 'Anima Care Center',
-      doctorName: 'drh. Budi Gunawan',
-      notes: 'Berat badan 4.1 kg, bulu bersih bebas parasit kutu.',
-    },
-  ]);
-
+  // Theme Tokens
   const cardBg = useThemeColor({}, 'card');
   const textColor = useThemeColor({}, 'text');
   const textSecondary = useThemeColor({}, 'textSecondary');
@@ -88,66 +68,120 @@ export default function PetMedicalLogScreen() {
   const accentColor = useThemeColor({}, 'accent');
   const appBackground = useThemeColor({}, 'background');
 
-  const fetchPet = useCallback(async () => {
+  const fetchData = useCallback(async () => {
     if (!id) return;
     try {
-      setLoading(true);
-      const data = await animalApi.getPetById(id);
-      setPet(data);
+      const [petData, recordsData] = await Promise.all([
+        animalApi.getPetById(id),
+        animalApi.getMedicalRecords(id).catch(() => []),
+      ]);
+      setPet(petData);
+      setRecords(recordsData.length > 0 ? recordsData : (petData.medicalRecords || []));
     } catch (err: any) {
       showAlert({
         type: 'error',
         title: 'GAGAL MEMUAT',
-        message: err?.response?.data?.message || 'Gagal memuat rekam medis.',
+        message: err?.response?.data?.message || 'Gagal memuat data rekam medis.',
         buttons: [{ text: 'Kembali', variant: 'primary', onPress: () => { hideAlert(); router.back(); } }],
       });
     } finally {
       setLoading(false);
+      setRefreshing(false);
     }
   }, [id, showAlert, hideAlert, router]);
 
   useEffect(() => {
-    fetchPet();
-  }, [fetchPet]);
+    fetchData();
+  }, [fetchData]);
 
-  const handleCreateRecord = () => {
-    if (!recordTitle.trim() || !clinicName.trim()) {
+  const onRefresh = () => {
+    setRefreshing(true);
+    fetchData();
+  };
+
+  // Filtered Timeline
+  const filteredRecords = useMemo(() => {
+    if (selectedFilter === 'ALL') return records;
+    return records.filter((r) => r.type === selectedFilter);
+  }, [records, selectedFilter]);
+
+  // Status Vaksin & Jadwal Terdekat
+  const latestVaccine = useMemo(() => {
+    return records.find((r) => r.type === 'VACCINE');
+  }, [records]);
+
+  const nextUpcomingSchedule = useMemo(() => {
+    const withDueDate = records.filter((r) => Boolean(r.nextDueDate));
+    return withDueDate.length > 0 ? withDueDate[0] : null;
+  }, [records]);
+
+  const handleCreateRecord = async () => {
+    if (!recordTitle.trim() || !id) {
       showAlert({
         type: 'warning',
         title: 'FORM BELUM LENGKAP',
-        message: 'Judul tindakan dan nama klinik/dokter wajib diisi.',
+        message: 'Judul tindakan medis wajib diisi.',
         buttons: [{ text: 'OK', variant: 'primary', onPress: hideAlert }],
       });
       return;
     }
 
-    const newRecord: MedicalRecordItem = {
-      id: `rec-${Date.now()}`,
-      date: new Date().toLocaleDateString('id-ID', { day: 'numeric', month: 'long', year: 'numeric' }),
-      type: recordType,
-      title: recordTitle.trim(),
-      clinic: clinicName.trim(),
-      doctorName: doctorName.trim() || undefined,
-      notes: notes.trim() || undefined,
-    };
+    try {
+      setSaving(true);
+      const payload = {
+        type: recordType,
+        title: recordTitle.trim(),
+        recordDate: new Date().toISOString().split('T')[0],
+        clinicName: clinicName.trim() || undefined,
+        vetName: doctorName.trim() || undefined,
+        notes: notes.trim() || undefined,
+        weightKg: weightKg ? parseFloat(weightKg) : undefined,
+        nextDueDate: nextDueDate.trim() || undefined,
+      };
 
-    setRecords([newRecord, ...records]);
-    setIsAddModalOpen(false);
-    setRecordTitle('');
-    setClinicName('');
-    setDoctorName('');
-    setNotes('');
+      const savedRecord = await animalApi.createMedicalRecord(id, payload);
+      setRecords((prev) => [savedRecord, ...prev]);
 
-    Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
-    showAlert({
-      type: 'success',
-      title: 'LOG TERCATAT',
-      message: 'Rekam medis baru berhasil ditambahkan ke paspor digital.',
-      buttons: [{ text: 'Selesai', variant: 'primary', onPress: hideAlert }],
-    });
+      // Trigger Notifikasi jika ada jadwal kontrol ulang
+      if (payload.nextDueDate && addNotification) {
+        addNotification({
+          id: `med-${Date.now()}`,
+          title: `Pengingat Medis: ${pet?.name || 'Anabul'}`,
+          message: `Jadwal ${payload.title} dijadwalkan pada ${payload.nextDueDate}.`,
+          type: 'INFO',
+          createdAt: new Date().toISOString(),
+          isRead: false,
+        });
+      }
+
+      setIsAddModalOpen(false);
+      setRecordTitle('');
+      setClinicName('');
+      setDoctorName('');
+      setWeightKg('');
+      setNextDueDate('');
+      setNotes('');
+
+      Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
+      showAlert({
+        type: 'success',
+        title: 'LOG TERCATAT',
+        message: 'Rekam medis baru berhasil disimpan dan disinkronkan.',
+        buttons: [{ text: 'Selesai', variant: 'primary', onPress: hideAlert }],
+      });
+    } catch (err: any) {
+      showAlert({
+        type: 'error',
+        title: 'GAGAL MENYIMPAN',
+        message: err?.response?.data?.message || 'Gagal menyimpan rekam medis.',
+        buttons: [{ text: 'OK', variant: 'primary', onPress: hideAlert }],
+      });
+    } finally {
+      setSaving(false);
+    }
   };
 
-  const getBadgeConfig = (type: MedicalRecordItem['type']) => {
+  const getBadgeConfig = (type: MedicalRecordType) => {
     switch (type) {
       case 'VACCINE':
         return { bg: subtleBgSuccess, color: successColor, label: 'VAKSINASI', icon: 'shield-checkmark' as const };
@@ -155,8 +189,10 @@ export default function PetMedicalLogScreen() {
         return { bg: subtleBgInfo, color: infoColor, label: 'KONTROL RUTIN', icon: 'fitness' as const };
       case 'SURGERY':
         return { bg: subtleBgAccent, color: accentColor, label: 'STERIL / OPERASI', icon: 'medkit' as const };
+      case 'WEIGHT':
+        return { bg: subtleBgPrimary, color: primaryTint, label: 'TIMBANGAN', icon: 'scale' as const };
       default:
-        return { bg: subtleBgPrimary, color: primaryTint, label: 'PERAWATAN', icon: 'bandage' as const };
+        return { bg: subtleBgPrimary, color: primaryTint, label: 'PENGOBATAN', icon: 'bandage' as const };
     }
   };
 
@@ -171,7 +207,7 @@ export default function PetMedicalLogScreen() {
 
   return (
     <SafeAreaView style={[styles.container, { backgroundColor: appBackground }]} edges={['top', 'left', 'right']}>
-      {/* Header Bar */}
+      {/* ── HEADER BAR ── */}
       <View style={[styles.headerBar, { borderBottomColor: dividerColor }]}>
         <Pressable
           onPress={() => {
@@ -185,7 +221,9 @@ export default function PetMedicalLogScreen() {
         </Pressable>
         <View style={styles.headerTitleWrap}>
           <Text style={[styles.headerTitle, { color: textColor }]}>Rekam Medis & Vaksin</Text>
-          <Text style={[styles.headerSub, { color: textSecondary }]}>{pet.name} · #{pet.microchipId || pet.id.slice(0, 8)}</Text>
+          <Text style={[styles.headerSub, { color: textSecondary }]}>
+            {pet.name} · #{pet.microchipId || pet.id.slice(0, 8).toUpperCase()}
+          </Text>
         </View>
         <Pressable
           onPress={() => {
@@ -201,76 +239,157 @@ export default function PetMedicalLogScreen() {
       <ScrollView
         contentContainerStyle={[styles.scrollContent, { paddingBottom: insets.bottom + 40 }]}
         showsVerticalScrollIndicator={false}
+        refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor={primaryTint} />}
       >
-        {/* Quick Health Summary Card */}
+        {/* ── 1. SAAS BENTO TELEMETRY CARD ── */}
         <View style={[styles.summaryCard, { backgroundColor: cardBg, borderColor: borderDefault }]}>
           <View style={styles.summaryItem}>
-            <Ionicons name="shield-checkmark" size={22} color={successColor} />
-            <View>
+            <View style={[styles.summaryIconBox, { backgroundColor: latestVaccine ? subtleBgSuccess : subtleBgAccent }]}>
+              <Ionicons
+                name={latestVaccine ? 'shield-checkmark' : 'alert-circle'}
+                size={18}
+                color={latestVaccine ? successColor : accentColor}
+              />
+            </View>
+            <View style={styles.summaryTextWrap}>
               <Text style={[styles.summaryLabel, { color: textSecondary }]}>STATUS VAKSIN</Text>
-              <Text style={[styles.summaryValue, { color: successColor }]}>Up-to-Date</Text>
+              <Text style={[styles.summaryValue, { color: latestVaccine ? successColor : accentColor }]}>
+                {latestVaccine ? 'Up-to-Date' : 'Perlu Vaksin'}
+              </Text>
             </View>
           </View>
+
           <View style={[styles.summaryDivider, { backgroundColor: dividerColor }]} />
+
           <View style={styles.summaryItem}>
-            <Ionicons name="checkmark-done-circle" size={22} color={primaryTint} />
-            <View>
-              <Text style={[styles.summaryLabel, { color: textSecondary }]}>TOTAL LOG</Text>
-              <Text style={[styles.summaryValue, { color: textColor }]}>{records.length} Tindakan</Text>
+            <View style={[styles.summaryIconBox, { backgroundColor: subtleBgInfo }]}>
+              <Ionicons name="calendar-outline" size={18} color={infoColor} />
+            </View>
+            <View style={styles.summaryTextWrap}>
+              <Text style={[styles.summaryLabel, { color: textSecondary }]}>JADWAL BERIKUTNYA</Text>
+              <Text style={[styles.summaryValue, { color: textColor }]} numberOfLines={1}>
+                {nextUpcomingSchedule?.nextDueDate || 'Belum Dijadwalkan'}
+              </Text>
             </View>
           </View>
         </View>
 
-        {/* Timeline Records */}
-        <Text style={[styles.sectionTitle, { color: textColor }]}>Riwayat Perawatan & Vaksin</Text>
-
-        <View style={styles.timelineList}>
-          {records.map((item, index) => {
-            const badge = getBadgeConfig(item.type);
+        {/* ── 2. CATEGORY FILTER PILLS ── */}
+        <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.filterScroll}>
+          {[
+            { key: 'ALL', label: 'Semua Log' },
+            { key: 'VACCINE', label: 'Vaksin' },
+            { key: 'CHECKUP', label: 'Kontrol Rutin' },
+            { key: 'TREATMENT', label: 'Pengobatan' },
+            { key: 'SURGERY', label: 'Operasi / Steril' },
+          ].map((tab) => {
+            const isActive = selectedFilter === tab.key;
             return (
-              <View key={item.id} style={styles.timelineItem}>
-                {/* Timeline Line */}
-                <View style={styles.timelineIndicator}>
-                  <View style={[styles.dot, { backgroundColor: badge.color }]} />
-                  {index !== records.length - 1 && <View style={[styles.line, { backgroundColor: borderDefault }]} />}
-                </View>
+              <Pressable
+                key={tab.key}
+                onPress={() => {
+                  Haptics.selectionAsync();
+                  setSelectedFilter(tab.key as CategoryFilter);
+                }}
+                style={[
+                  styles.filterPill,
+                  { backgroundColor: cardBg, borderColor: borderDefault },
+                  isActive && { backgroundColor: primaryTint, borderColor: primaryTint },
+                ]}
+              >
+                <Text style={[styles.filterPillText, { color: isActive ? '#FFF' : textSecondary }]}>
+                  {tab.label}
+                </Text>
+              </Pressable>
+            );
+          })}
+        </ScrollView>
 
-                {/* Record Card */}
-                <View style={[styles.recordCard, { backgroundColor: cardBg, borderColor: borderDefault }]}>
-                  <View style={styles.recordCardHeader}>
-                    <View style={[styles.typeBadge, { backgroundColor: badge.bg }]}>
-                      <Ionicons name={badge.icon} size={11} color={badge.color} />
-                      <Text style={[styles.typeBadgeText, { color: badge.color }]}>{badge.label}</Text>
-                    </View>
-                    <Text style={[styles.recordDate, { color: textSecondary }]}>{item.date}</Text>
-                  </View>
+        {/* ── 3. TIMELINE RECORDS ── */}
+        <View style={styles.sectionHeaderRow}>
+          <Text style={[styles.sectionTitle, { color: textColor }]}>Riwayat Tindakan</Text>
+          <Text style={[styles.sectionCounter, { color: textSecondary }]}>{filteredRecords.length} Catatan</Text>
+        </View>
 
-                  <Text style={[styles.recordTitle, { color: textColor }]}>{item.title}</Text>
-                  
-                  <View style={styles.clinicRow}>
-                    <Ionicons name="business-outline" size={13} color={textSecondary} />
-                    <Text style={[styles.clinicText, { color: textSecondary }]}>{item.clinic}</Text>
-                    {item.doctorName && (
-                      <>
-                        <Text style={[styles.clinicDot, { color: textSecondary }]}>•</Text>
-                        <Text style={[styles.clinicText, { color: textSecondary }]}>{item.doctorName}</Text>
-                      </>
+        {filteredRecords.length === 0 ? (
+          <View style={[styles.emptyContainer, { backgroundColor: cardBg, borderColor: borderDefault }]}>
+            <Ionicons name="medkit-outline" size={32} color={textSecondary} />
+            <Text style={[styles.emptyTitle, { color: textColor }]}>Belum Ada Catatan Medis</Text>
+            <Text style={[styles.emptySub, { color: textSecondary }]}>
+              Ketuk tombol (+) di pojok kanan atas untuk menambahkan log vaksin atau kontrol dokter.
+            </Text>
+          </View>
+        ) : (
+          <View style={styles.timelineList}>
+            {filteredRecords.map((item, index) => {
+              const badge = getBadgeConfig(item.type);
+              return (
+                <View key={item.id || index} style={styles.timelineItem}>
+                  <View style={styles.timelineIndicator}>
+                    <View style={[styles.dot, { backgroundColor: badge.color }]} />
+                    {index !== filteredRecords.length - 1 && (
+                      <View style={[styles.line, { backgroundColor: borderDefault }]} />
                     )}
                   </View>
 
-                  {item.notes && (
-                    <View style={[styles.notesBox, { backgroundColor: appBackground }]}>
-                      <Text style={[styles.notesText, { color: textColor }]}>{item.notes}</Text>
+                  <View style={[styles.recordCard, { backgroundColor: cardBg, borderColor: borderDefault }]}>
+                    <View style={styles.recordCardHeader}>
+                      <View style={[styles.typeBadge, { backgroundColor: badge.bg }]}>
+                        <Ionicons name={badge.icon} size={11} color={badge.color} />
+                        <Text style={[styles.typeBadgeText, { color: badge.color }]}>{badge.label}</Text>
+                      </View>
+                      <Text style={[styles.recordDate, { color: textSecondary }]}>{item.recordDate}</Text>
                     </View>
-                  )}
+
+                    <Text style={[styles.recordTitle, { color: textColor }]}>{item.title}</Text>
+
+                    {(item.clinicName || item.vetName) && (
+                      <View style={styles.clinicRow}>
+                        <Ionicons name="business-outline" size={12} color={textSecondary} />
+                        <Text style={[styles.clinicText, { color: textSecondary }]}>
+                          {item.clinicName || 'Klinik'}
+                        </Text>
+                        {item.vetName && (
+                          <>
+                            <Text style={[styles.clinicDot, { color: textSecondary }]}>•</Text>
+                            <Text style={[styles.clinicText, { color: textSecondary }]}>{item.vetName}</Text>
+                          </>
+                        )}
+                      </View>
+                    )}
+
+                    {item.weightKg && (
+                      <View style={styles.clinicRow}>
+                        <Ionicons name="scale-outline" size={12} color={primaryTint} />
+                        <Text style={[styles.clinicText, { color: textColor }]}>
+                          Berat Badan: {item.weightKg} kg
+                        </Text>
+                      </View>
+                    )}
+
+                    {item.nextDueDate && (
+                      <View style={[styles.dueDatePill, { backgroundColor: subtleBgInfo }]}>
+                        <Ionicons name="alarm-outline" size={12} color={infoColor} />
+                        <Text style={[styles.dueDateText, { color: infoColor }]}>
+                          Jadwal Ulang: {item.nextDueDate}
+                        </Text>
+                      </View>
+                    )}
+
+                    {item.notes && (
+                      <View style={[styles.notesBox, { backgroundColor: appBackground }]}>
+                        <Text style={[styles.notesText, { color: textColor }]}>{item.notes}</Text>
+                      </View>
+                    )}
+                  </View>
                 </View>
-              </View>
-            );
-          })}
-        </View>
+              );
+            })}
+          </View>
+        )}
       </ScrollView>
 
-      {/* Modal Add Medical Record */}
+      {/* ── 4. MODAL ADD MEDICAL RECORD ── */}
       <Modal visible={isAddModalOpen} animationType="slide" transparent>
         <KeyboardAvoidingView
           behavior={Platform.OS === 'ios' ? 'padding' : undefined}
@@ -284,9 +403,8 @@ export default function PetMedicalLogScreen() {
               </Pressable>
             </View>
 
-            {/* Type Selector */}
             <View style={styles.typeSelector}>
-              {(['VACCINE', 'CHECKUP', 'SURGERY', 'TREATMENT'] as const).map((t) => (
+              {(['VACCINE', 'CHECKUP', 'TREATMENT', 'SURGERY'] as const).map((t) => (
                 <Pressable
                   key={t}
                   onPress={() => {
@@ -306,45 +424,58 @@ export default function PetMedicalLogScreen() {
               ))}
             </View>
 
-            {/* Inputs */}
             <View style={styles.inputGroup}>
               <Text style={[styles.inputLabel, { color: textSecondary }]}>JUDUL TINDAKAN / NAMA VAKSIN *</Text>
               <TextInput
                 style={[styles.input, { color: textColor, borderColor: borderDefault, backgroundColor: appBackground }]}
-                placeholder="Contoh: Vaksin Rabies Tahunan"
+                placeholder="Contoh: Vaksin Rabies & Tricat"
                 placeholderTextColor={textSecondary}
                 value={recordTitle}
                 onChangeText={setRecordTitle}
               />
             </View>
 
+            <View style={styles.rowInputs}>
+              <View style={[styles.inputGroup, { flex: 1 }]}>
+                <Text style={[styles.inputLabel, { color: textSecondary }]}>KLINIK / RS</Text>
+                <TextInput
+                  style={[styles.input, { color: textColor, borderColor: borderDefault, backgroundColor: appBackground }]}
+                  placeholder="Klinik Satwa"
+                  placeholderTextColor={textSecondary}
+                  value={clinicName}
+                  onChangeText={setClinicName}
+                />
+              </View>
+
+              <View style={[styles.inputGroup, { flex: 1 }]}>
+                <Text style={[styles.inputLabel, { color: textSecondary }]}>BERAT (KG)</Text>
+                <TextInput
+                  style={[styles.input, { color: textColor, borderColor: borderDefault, backgroundColor: appBackground }]}
+                  placeholder="4.2"
+                  placeholderTextColor={textSecondary}
+                  keyboardType="decimal-pad"
+                  value={weightKg}
+                  onChangeText={setWeightKg}
+                />
+              </View>
+            </View>
+
             <View style={styles.inputGroup}>
-              <Text style={[styles.inputLabel, { color: textSecondary }]}>NAMA KLINIK / RUMAH SAKIT HEWAN *</Text>
+              <Text style={[styles.inputLabel, { color: textSecondary }]}>JADWAL ULANG / BOOSTER (YYYY-MM-DD)</Text>
               <TextInput
                 style={[styles.input, { color: textColor, borderColor: borderDefault, backgroundColor: appBackground }]}
-                placeholder="Contoh: Vet Clinic Harmoni"
+                placeholder="2027-08-15"
                 placeholderTextColor={textSecondary}
-                value={clinicName}
-                onChangeText={setClinicName}
+                value={nextDueDate}
+                onChangeText={setNextDueDate}
               />
             </View>
 
             <View style={styles.inputGroup}>
-              <Text style={[styles.inputLabel, { color: textSecondary }]}>DOKTER HEWAN (OPSIONAL)</Text>
-              <TextInput
-                style={[styles.input, { color: textColor, borderColor: borderDefault, backgroundColor: appBackground }]}
-                placeholder="Contoh: drh. Rian Pratama"
-                placeholderTextColor={textSecondary}
-                value={doctorName}
-                onChangeText={setDoctorName}
-              />
-            </View>
-
-            <View style={styles.inputGroup}>
-              <Text style={[styles.inputLabel, { color: textSecondary }]}>CATATAN PERAWATAN</Text>
+              <Text style={[styles.inputLabel, { color: textSecondary }]}>CATATAN TINDAKAN</Text>
               <TextInput
                 style={[styles.textArea, { color: textColor, borderColor: borderDefault, backgroundColor: appBackground }]}
-                placeholder="Hasil diagnosa, dosis obat, atau anjuran kontrol kembali..."
+                placeholder="Dosis, reaksi setelah vaksin, atau rekomendasi..."
                 placeholderTextColor={textSecondary}
                 value={notes}
                 onChangeText={setNotes}
@@ -355,11 +486,18 @@ export default function PetMedicalLogScreen() {
             </View>
 
             <Pressable
-              style={[styles.saveRecordBtn, { backgroundColor: primaryTint }]}
+              style={[styles.saveRecordBtn, { backgroundColor: primaryTint }, saving && { opacity: 0.7 }]}
               onPress={handleCreateRecord}
+              disabled={saving}
             >
-              <Ionicons name="checkmark-circle-outline" size={18} color="#FFF" />
-              <Text style={styles.saveRecordBtnText}>Simpan ke Rekam Medis</Text>
+              {saving ? (
+                <ActivityIndicator size="small" color="#FFF" />
+              ) : (
+                <>
+                  <Ionicons name="checkmark-circle-outline" size={18} color="#FFF" />
+                  <Text style={styles.saveRecordBtnText}>Simpan ke Rekam Medis</Text>
+                </>
+              )}
             </Pressable>
           </View>
         </KeyboardAvoidingView>
@@ -389,7 +527,7 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   headerTitleWrap: { alignItems: 'center' },
-  headerTitle: { fontFamily: THEME.font.bold, fontSize: 16 },
+  headerTitle: { fontFamily: THEME.font.bold, fontSize: 15.5 },
   headerSub: { fontFamily: THEME.font.medium, fontSize: 11, marginTop: 1 },
   addBtn: {
     width: 36,
@@ -398,22 +536,49 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
-  scrollContent: { padding: THEME.container.padding, gap: 18 },
+  scrollContent: { padding: THEME.container.padding, gap: 16 },
   summaryCard: {
     flexDirection: 'row',
     alignItems: 'center',
-    padding: 16,
+    padding: 14,
     borderRadius: 18,
-    borderWidth: 1,
+    borderWidth: 1.2,
   },
   summaryItem: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: 10 },
-  summaryDivider: { width: 1, height: 32, marginHorizontal: 12 },
-  summaryLabel: { fontFamily: THEME.font.bold, fontSize: 9.5, letterSpacing: 0.5 },
-  summaryValue: { fontFamily: THEME.font.bold, fontSize: 14, marginTop: 1 },
-  sectionTitle: { fontFamily: THEME.font.bold, fontSize: 15, letterSpacing: -0.2 },
-  timelineList: { gap: 12 },
-  timelineItem: { flexDirection: 'row', gap: 12 },
-  timelineIndicator: { alignItems: 'center', width: 16 },
+  summaryIconBox: {
+    width: 34,
+    height: 34,
+    borderRadius: 10,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  summaryTextWrap: { flex: 1 },
+  summaryDivider: { width: 1, height: 32, marginHorizontal: 10 },
+  summaryLabel: { fontFamily: THEME.font.bold, fontSize: 8.5, letterSpacing: 0.4 },
+  summaryValue: { fontFamily: THEME.font.bold, fontSize: 13.5, marginTop: 1 },
+  filterScroll: { gap: 8, paddingVertical: 2 },
+  filterPill: {
+    paddingHorizontal: 14,
+    paddingVertical: 7,
+    borderRadius: 99,
+    borderWidth: 1,
+  },
+  filterPillText: { fontFamily: THEME.font.bold, fontSize: 11 },
+  sectionHeaderRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
+  sectionTitle: { fontFamily: THEME.font.bold, fontSize: 14.5, letterSpacing: -0.2 },
+  sectionCounter: { fontFamily: THEME.font.medium, fontSize: 12 },
+  emptyContainer: {
+    padding: 24,
+    borderRadius: 18,
+    borderWidth: 1,
+    alignItems: 'center',
+    gap: 8,
+  },
+  emptyTitle: { fontFamily: THEME.font.bold, fontSize: 14 },
+  emptySub: { fontFamily: THEME.font.regular, fontSize: 12, textAlign: 'center', lineHeight: 17 },
+  timelineList: { gap: 10 },
+  timelineItem: { flexDirection: 'row', gap: 10 },
+  timelineIndicator: { alignItems: 'center', width: 14 },
   dot: { width: 10, height: 10, borderRadius: 5, marginTop: 6 },
   line: { flex: 1, width: 2, marginVertical: 4 },
   recordCard: {
@@ -430,7 +595,7 @@ const styles = StyleSheet.create({
     gap: 4,
     paddingHorizontal: 8,
     paddingVertical: 3,
-    borderRadius: 8,
+    borderRadius: 6,
   },
   typeBadgeText: { fontFamily: THEME.font.bold, fontSize: 9.5 },
   recordDate: { fontFamily: THEME.font.medium, fontSize: 11 },
@@ -438,6 +603,17 @@ const styles = StyleSheet.create({
   clinicRow: { flexDirection: 'row', alignItems: 'center', gap: 4 },
   clinicDot: { fontSize: 10 },
   clinicText: { fontFamily: THEME.font.medium, fontSize: 11.5 },
+  dueDatePill: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 4,
+    paddingHorizontal: 8,
+    paddingVertical: 3,
+    borderRadius: 6,
+    alignSelf: 'flex-start',
+    marginTop: 2,
+  },
+  dueDateText: { fontFamily: THEME.font.bold, fontSize: 10.5 },
   notesBox: { padding: 10, borderRadius: 10, marginTop: 4 },
   notesText: { fontFamily: THEME.font.regular, fontSize: 12, lineHeight: 17 },
   modalOverlay: {
@@ -450,7 +626,7 @@ const styles = StyleSheet.create({
     borderTopRightRadius: 24,
     borderWidth: 1,
     padding: 20,
-    gap: 14,
+    gap: 12,
   },
   modalHeader: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
   modalTitle: { fontFamily: THEME.font.bold, fontSize: 16 },
@@ -462,11 +638,12 @@ const styles = StyleSheet.create({
     borderRadius: 10,
     borderWidth: 1,
   },
-  typeOptionText: { fontFamily: THEME.font.bold, fontSize: 10 },
-  inputGroup: { gap: 6 },
-  inputLabel: { fontFamily: THEME.font.bold, fontSize: 9.5, letterSpacing: 0.5 },
+  typeOptionText: { fontFamily: THEME.font.bold, fontSize: 9.5 },
+  inputGroup: { gap: 5 },
+  rowInputs: { flexDirection: 'row', gap: 10 },
+  inputLabel: { fontFamily: THEME.font.bold, fontSize: 9, letterSpacing: 0.4 },
   input: { height: 42, borderWidth: 1, borderRadius: 10, paddingHorizontal: 12, fontSize: 13, fontFamily: THEME.font.medium },
-  textArea: { minHeight: 70, borderWidth: 1, borderRadius: 10, padding: 10, fontSize: 13, fontFamily: THEME.font.regular },
+  textArea: { minHeight: 65, borderWidth: 1, borderRadius: 10, padding: 10, fontSize: 13, fontFamily: THEME.font.regular },
   saveRecordBtn: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -474,7 +651,7 @@ const styles = StyleSheet.create({
     paddingVertical: 13,
     borderRadius: 12,
     gap: 8,
-    marginTop: 4,
+    marginTop: 6,
   },
   saveRecordBtnText: { color: '#FFF', fontFamily: THEME.font.bold, fontSize: 14 },
 });

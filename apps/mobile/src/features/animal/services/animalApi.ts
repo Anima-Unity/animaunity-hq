@@ -6,6 +6,8 @@ import {
   PetFilterParams,
   PetCreatePayload,
   PetUpdatePayload,
+  MedicalRecord,
+  CreateMedicalRecordPayload,
 } from '../types';
 
 export interface ImageUploadItem {
@@ -15,9 +17,6 @@ export interface ImageUploadItem {
 }
 
 export const animalApi = {
-  /**
-   * Mengambil daftar hewan milik user yang sedang terautentikasi (My Pets)
-   */
   getMyPets: async (params?: PetFilterParams): Promise<PetCatalogResponse> => {
     const queryParams: Record<string, any> = {
       page: params?.page ?? 0,
@@ -55,9 +54,6 @@ export const animalApi = {
     };
   },
 
-  /**
-   * Mengambil katalog umum / adopsi publik
-   */
   getPets: async (params?: PetFilterParams): Promise<PetCatalogResponse> => {
     const queryParams: Record<string, any> = {
       page: params?.page ?? 0,
@@ -99,43 +95,28 @@ export const animalApi = {
     };
   },
 
-  /**
-   * Detail profil lengkap hewan berdasarkan ID
-   */
   getPetById: async (id: string): Promise<PetProfile> => {
     const response = await api.get(`/pets/${id}`);
     const rawData = response.data;
     return rawData?.data !== undefined ? rawData.data : rawData;
   },
 
-  /**
-   * Mendaftarkan profil hewan baru
-   */
   createPet: async (payload: PetCreatePayload): Promise<PetProfile> => {
     const response = await api.post('/pets', payload);
     const rawData = response.data;
     return rawData?.data !== undefined ? rawData.data : rawData;
   },
 
-  /**
-   * Memperbarui profil hewan (Owner/Admin)
-   */
   updatePet: async (id: string, payload: PetUpdatePayload): Promise<PetProfile> => {
     const response = await api.put(`/pets/${id}`, payload);
     const rawData = response.data;
     return rawData?.data !== undefined ? rawData.data : rawData;
   },
 
-  /**
-   * Menghapus profil hewan / soft-delete
-   */
   deletePet: async (id: string): Promise<void> => {
     await api.delete(`/pets/${id}`);
   },
 
-  /**
-   * Upload batch foto profil hewan (Maksimal 4 foto)
-   */
   uploadPetPhotos: async (petId: string, files: ImageUploadItem[]): Promise<PetProfile> => {
     const formData = new FormData();
 
@@ -157,12 +138,27 @@ export const animalApi = {
     return rawData?.data !== undefined ? rawData.data : rawData;
   },
 
-  /**
-   * Menghapus salah satu foto profil hewan berdasarkan ID foto
-   */
   deletePetPhoto: async (petId: string, photoId: string): Promise<PetProfile> => {
     const response = await api.delete(`/pets/${petId}/photos/${photoId}`);
     const rawData = response.data;
     return rawData?.data !== undefined ? rawData.data : rawData;
+  },
+
+  // ── MEDICAL RECORD ENDPOINTS ──
+  getMedicalRecords: async (petId: string): Promise<MedicalRecord[]> => {
+    const response = await api.get(`/pets/${petId}/medical-records`);
+    const rawData = response.data;
+    const payload = rawData?.data !== undefined ? rawData.data : rawData;
+    return Array.isArray(payload) ? payload : [];
+  },
+
+  createMedicalRecord: async (petId: string, payload: CreateMedicalRecordPayload): Promise<MedicalRecord> => {
+    const response = await api.post(`/pets/${petId}/medical-records`, payload);
+    const rawData = response.data;
+    return rawData?.data !== undefined ? rawData.data : rawData;
+  },
+
+  deleteMedicalRecord: async (petId: string, recordId: string): Promise<void> => {
+    await api.delete(`/pets/${petId}/medical-records/${recordId}`);
   },
 };

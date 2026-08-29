@@ -1,8 +1,8 @@
-// File: apps/backend-kotlin/src/main/kotlin/com/animaunity/animaunity/features/pet/dto/PetDto.kt
 package com.animaunity.animaunity.features.pet.dto
 
 import io.swagger.v3.oas.annotations.media.Schema
 import jakarta.validation.constraints.NotBlank
+import java.math.BigDecimal
 import java.time.LocalDate
 import java.time.OffsetDateTime
 import java.util.UUID
@@ -148,5 +148,48 @@ data class PetResponseDto(
     val status: String,
 
     @field:Schema(description = "Waktu pembuatan record UTC")
+    val createdAt: OffsetDateTime
+)
+
+@Schema(description = "Payload pencatatan rekam medis baru")
+data class CreateMedicalRecordDto(
+    @field:NotBlank(message = "Tipe tindakan medis wajib diisi (VACCINE, CHECKUP, SURGERY, TREATMENT, WEIGHT)")
+    val type: String,
+
+    @field:NotBlank(message = "Judul tindakan rekam medis wajib diisi")
+    val title: String,
+
+    @field:Schema(description = "Tanggal tindakan rekam medis (YYYY-MM-DD)", example = "2026-08-29")
+    val recordDate: LocalDate = LocalDate.now(),
+
+    @field:Schema(description = "Nama klinik atau RS hewan", example = "Klinik Satwa Sejahtera", nullable = true)
+    val clinicName: String? = null,
+
+    @field:Schema(description = "Nama dokter hewan penanggung jawab", example = "drh. Sarah Amelia", nullable = true)
+    val vetName: String? = null,
+
+    @field:Schema(description = "Catatan resep, diagnosa, atau anjuran", example = "Vaksin rabies tahunan booster", nullable = true)
+    val notes: String? = null,
+
+    @field:Schema(description = "Berat badan hewan saat diperiksa (kg)", example = "4.20", nullable = true)
+    val weightKg: BigDecimal? = null,
+
+    @field:Schema(description = "Tanggal jadwal vaksin atau kontrol ulang berikutnya (YYYY-MM-DD)", example = "2027-08-29", nullable = true)
+    val nextDueDate: LocalDate? = null
+)
+
+@Schema(description = "Response item rekam medis hewan")
+data class MedicalRecordResponseDto(
+    val id: UUID,
+    val petId: UUID,
+    val type: String,
+    val title: String,
+    val clinicName: String?,
+    val vetName: String?,
+    val recordDate: LocalDate,
+    val nextDueDate: LocalDate?,
+    val weightKg: BigDecimal?,
+    val notes: String?,
+    val attachmentPath: String?,
     val createdAt: OffsetDateTime
 )

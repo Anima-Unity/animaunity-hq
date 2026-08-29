@@ -1,10 +1,11 @@
-// File: apps/backend-kotlin/src/main/kotlin/com/animaunity/animaunity/features/pet/controller/PetController.kt
 package com.animaunity.animaunity.features.pet.controller
 
 import com.animaunity.animaunity.dto.ErrorResponse
+import com.animaunity.animaunity.features.pet.dto.CreateMedicalRecordDto
 import com.animaunity.animaunity.features.pet.dto.PetCreateDto
 import com.animaunity.animaunity.features.pet.dto.PetUpdateDto
 import com.animaunity.animaunity.features.pet.service.PetService
+import com.animaunity.animaunity.model.User
 import com.animaunity.animaunity.repository.UserRepository
 import io.swagger.v3.oas.annotations.Operation
 import io.swagger.v3.oas.annotations.security.SecurityRequirement
@@ -160,7 +161,65 @@ class PetController(
         )
     }
 
-    private fun resolveCurrentUser(): com.animaunity.animaunity.model.User? {
+    // ==========================================
+    // MEDICAL RECORDS ENDPOINTS
+    // ==========================================
+
+        @GetMapping("/{id}/medical-records")
+    @Operation(
+        summary = "Mengambil seluruh riwayat rekam medis hewan (Khusus Pemilik/Admin)",
+        security = [SecurityRequirement(name = "bearerAuth")]
+    )
+    fun getMedicalRecords(@PathVariable id: UUID): ResponseEntity<Any> {
+        val currentUser = resolveCurrentUser()
+            ?: return ResponseEntity.status(HttpStatus.UNAUTHORIZED).body(ErrorResponse("Sesi Anda tidak valid atau token kadaluwarsa"))
+
+        val result = petService.getMedicalRecords(currentUser, id)
+        return result.fold(
+            onSuccess = { ResponseEntity.ok(it) },
+            onFailure = { ex ->
+                when (ex) {
+                    is IllegalAccessException -> ResponseEntity.status(HttpStatus.FORBIDDEN).body(ErrorResponse(ex.message ?: "Akses ditolak"))
+                    else -> ResponseEntity.status(HttpStatus.NOT_FOUND).body(ErrorResponse(ex.message ?: "Hewan tidak ditemukan"))
+                }
+            }
+        )
+    }
+
+
+    @PostMapping("/{id}/medical-records")
+    @Operation(summary = "Menambahkan entri rekam medis / vaksin baru", security = [SecurityRequirement(name = "bearerAuth")])
+    fun createMedicalRecord(
+        @PathVariable id: UUID,
+        @Valid @RequestBody dto: CreateMedicalRecordDto
+    ): ResponseEntity<Any> {
+        val currentUser = resolveCurrentUser()
+            ?: return ResponseEntity.status(HttpStatus.UNAUTHORIZED).body(ErrorResponse("Sesi Anda tidak valid"))
+
+        val result = petService.createMedicalRecord(currentUser, id, dto)
+        return result.fold(
+            onSuccess = { ResponseEntity.status(HttpStatus.CREATED).body(it) },
+            onFailure = { ResponseEntity.status(HttpStatus.UNPROCESSABLE_ENTITY).body(ErrorResponse(it.message ?: "Gagal mencatat rekam medis")) }
+        )
+    }
+
+    @DeleteMapping("/{id}/medical-records/{recordId}")
+    @Operation(summary = "Menghapus salah satu log rekam medis", security = [SecurityRequirement(name = "bearerAuth")])
+    fun deleteMedicalRecord(
+        @PathVariable id: UUID,
+        @PathVariable recordId: UUID
+    ): ResponseEntity<Any> {
+        val currentUser = resolveCurrentUser()
+            ?: return ResponseEntity.status(HttpStatus.UNAUTHORIZED).body(ErrorResponse("Sesi Anda tidak valid"))
+
+        val result = petService.deleteMedicalRecord(currentUser, id, recordId)
+        return result.fold(
+            onSuccess = { ResponseEntity.ok(mapOf("message" to "Rekam medis berhasil dihapus")) },
+            onFailure = { ResponseEntity.status(HttpStatus.UNPROCESSABLE_ENTITY).body(ErrorResponse(it.message ?: "Gagal menghapus rekam medis")) }
+        )
+    }
+
+    private fun resolveCurrentUser(): User? {
         val authentication = SecurityContextHolder.getContext().authentication ?: return null
         val userIdStr = authentication.principal as? String ?: return null
         return try {

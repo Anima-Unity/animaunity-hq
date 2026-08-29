@@ -2,6 +2,7 @@
 export type PetStatus = 'AVAILABLE' | 'ADOPTED' | 'REGISTERED' | 'PENDING' | 'PENDING_ADOPTION' | 'SUSPENDED';
 export type PetGender = 'MALE' | 'FEMALE' | 'UNKNOWN';
 export type PetSize = 'SMALL' | 'MEDIUM' | 'LARGE' | 'EXTRA_LARGE';
+export type MedicalRecordType = 'VACCINE' | 'CHECKUP' | 'SURGERY' | 'TREATMENT' | 'WEIGHT';
 
 export interface PetPhoto {
   id: string;
@@ -14,13 +15,28 @@ export interface MedicalRecord {
   id: string;
   petId: string;
   recordDate: string;
-  type: string;
-  notes?: string;
+  type: MedicalRecordType;
+  title: string;
+  clinicName?: string;
   vetName?: string;
+  notes?: string;
+  weightKg?: number;
+  nextDueDate?: string;
   attachmentPath?: string;
   appointmentId?: string;
   createdAt: string;
-  updatedAt: string;
+  updatedAt?: string;
+}
+
+export interface CreateMedicalRecordPayload {
+  type: MedicalRecordType;
+  title: string;
+  recordDate: string;
+  clinicName?: string;
+  vetName?: string;
+  notes?: string;
+  weightKg?: number;
+  nextDueDate?: string;
 }
 
 export interface PetProfile {
@@ -58,6 +74,14 @@ export interface PetFilterParams {
   search?: string;
   page?: number;
   sizePerPage?: number;
+}
+
+export interface PetCatalogResponse {
+  content: PetProfile[];
+  totalElements: number;
+  totalPages: number;
+  size: number;
+  number: number;
 }
 
 export interface PetCreatePayload {
