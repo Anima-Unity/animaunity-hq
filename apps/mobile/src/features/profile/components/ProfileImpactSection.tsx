@@ -1,51 +1,50 @@
-// features/profile/components/ProfileImpactSection.tsx
+// apps/mobile/src/features/profile/components/ProfileImpactSection.tsx
 import React, { useMemo, useRef } from 'react';
-import { 
-  View, 
-  Text, 
-  StyleSheet, 
-  Pressable, 
+import {
+  View,
+  Text,
+  StyleSheet,
+  Pressable,
   Animated,
-  AccessibilityProps 
+  AccessibilityProps,
 } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
+import { useRouter } from 'expo-router';
+import * as Haptics from 'expo-haptics';
+
 import { THEME } from '@/constants/Theme';
 import { useThemeColor } from '@/hooks/useThemeColor';
-import * as Haptics from 'expo-haptics';
 
 export interface ProfileImpactSectionProps extends AccessibilityProps {
   onPressSeeAll?: () => void;
-  rescueCount?: number | string;
-  rescueTrend?: string;
-  adoptionCount?: number | string;
-  adoptionTrend?: string;
-  donatedCount?: number | string;
-  donatedTrend?: string;
+  myPetsCount?: number;
+  adoptionCount?: number;
+  rescueReportsCount?: number;
 }
 
 export function ProfileImpactSection({
   onPressSeeAll,
-  rescueCount = '24',
-  rescueTrend = '+12%',
-  adoptionCount = '8',
-  adoptionTrend = '+5%',
-  donatedCount = '1.2M',
-  donatedTrend = '+20%',
+  myPetsCount = 0,
+  adoptionCount = 0,
+  rescueReportsCount = 0,
   ...accessibilityProps
 }: ProfileImpactSectionProps) {
-  
-  // ===== MASTER ADAPTIVE DESIGN TOKENS (Light/Dark Mode Aware) =====
-  const textColor         = useThemeColor({}, 'text');
-  const textSecondary     = useThemeColor({}, 'textSecondary');
-  const borderDefault     = useThemeColor({}, 'border');
-  const cardBg            = useThemeColor({}, 'card');
-  const primaryTint       = useThemeColor({}, 'tint');         // Forest Green (#1A4D33)
-  
-  const accentColor       = useThemeColor({}, 'accent');       // Soft Red State
-  const successColor      = useThemeColor({}, 'success');      // Calm Green
-  const infoColor         = useThemeColor({}, 'info');         // Cool Blue
+  const router = useRouter();
 
-  // Premium Micro-interaction Animation Scale Physics
+  // Theme Colors
+  const textColor = useThemeColor({}, 'text');
+  const textSecondary = useThemeColor({}, 'textSecondary');
+  const borderDefault = useThemeColor({}, 'border');
+  const cardBg = useThemeColor({}, 'card');
+  const primaryTint = useThemeColor({}, 'tint');
+
+  const accentColor = useThemeColor({}, 'accent');
+  const successColor = useThemeColor({}, 'success');
+  const infoColor = useThemeColor({}, 'info');
+
+  const subtleBgPrimary = useThemeColor({}, 'subtleBgPrimary');
+
+  // Animation Scale
   const actionBtnScale = useRef(new Animated.Value(1)).current;
 
   const createPressAnimation = (animatedValue: Animated.Value, toValue: number) => {
@@ -57,116 +56,133 @@ export function ProfileImpactSection({
     });
   };
 
-  // Telemetry Matrix Core Data Configuration
-  const stats = useMemo(() => [
-    { 
-      id: 'rescues', 
-      label: 'ACTIVE_RESCUES', 
-      value: rescueCount, 
-      trend: rescueTrend,
-      icon: 'shield-checkmark-outline' as const,
-      color: accentColor, 
-    },
-    { 
-      id: 'adoptions', 
-      label: 'SUCCESSFUL_HOMES', 
-      value: adoptionCount, 
-      trend: adoptionTrend,
-      icon: 'heart-outline' as const,
-      color: successColor, 
-    },
-    { 
-      id: 'donated', 
-      label: 'RESOURCE_CONTRIB', 
-      value: donatedCount, 
-      trend: donatedTrend,
-      icon: 'pie-chart-outline' as const,
-      color: infoColor, 
-    },
-  ], [rescueCount, rescueTrend, adoptionCount, adoptionTrend, donatedCount, donatedTrend, accentColor, successColor, infoColor]);
+  // Telemetry Matrix dari Data Nyata Modul
+  const stats = useMemo(
+    () => [
+      {
+        id: 'pets',
+        label: 'PASPOR HEWAN',
+        value: myPetsCount,
+        sub: 'Terdaftar',
+        icon: 'paw-outline' as const,
+        color: primaryTint,
+        route: '/(tabs)/my-pets',
+      },
+      {
+        id: 'adoptions',
+        label: 'TEMAN ADOPSI',
+        value: adoptionCount,
+        sub: 'Berhasil',
+        icon: 'heart-outline' as const,
+        color: successColor,
+        route: '/(tabs)/my-pets',
+      },
+      {
+        id: 'reports',
+        label: 'LAPORAN RESCUE',
+        value: rescueReportsCount,
+        sub: 'Terkirim',
+        icon: 'shield-checkmark-outline' as const,
+        color: infoColor,
+        route: '/(tabs)/my-reports',
+      },
+    ],
+    [myPetsCount, adoptionCount, rescueReportsCount, primaryTint, successColor, infoColor]
+  );
 
   return (
     <View style={styles.sectionWrap} {...accessibilityProps}>
-      
-      {/* ================= HEADER SECTION (FUTURISTIC HUD ALIGNED) ================= */}
+      {/* ── HEADER ── */}
       <View style={styles.sectionHeader}>
         <View style={styles.titleWrap}>
-          <View style={[styles.pulseCore, { backgroundColor: primaryTint + '15' }]}>
+          <View style={[styles.pulseCore, { backgroundColor: subtleBgPrimary }]}>
             <View style={[styles.pulseDotCore, { backgroundColor: primaryTint }]} />
           </View>
-          <Text style={[styles.sectionTitle, { color: textColor }]}>Impact Telemetry</Text>
+          <Text style={[styles.sectionTitle, { color: textColor }]}>Impact & Telemetry</Text>
         </View>
 
         <Animated.View style={{ transform: [{ scale: actionBtnScale }] }}>
-          <Pressable 
+          <Pressable
             onPressIn={() => createPressAnimation(actionBtnScale, 0.94).start()}
             onPressOut={() => createPressAnimation(actionBtnScale, 1).start()}
             onPress={() => {
               Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
-              if (onPressSeeAll) onPressSeeAll();
+              if (onPressSeeAll) {
+                onPressSeeAll();
+              } else {
+                router.push('/(tabs)/my-pets');
+              }
             }}
             hitSlop={12}
             accessibilityRole="button"
             style={styles.seeAllBtn}
           >
-            <Text style={[styles.sectionLink, { color: primaryTint }]}>View Report</Text>
+            <Text style={[styles.sectionLink, { color: primaryTint }]}>Kelola Modul</Text>
             <Ionicons name="arrow-forward-outline" size={12} color={primaryTint} />
           </Pressable>
         </Animated.View>
       </View>
 
-      {/* ================= TELEMETRY DASHBOARD MATRIX GRID ================= */}
-      <View style={[styles.statsDashboard, { backgroundColor: cardBg, borderColor: borderDefault }]} accessibilityRole="summary">
+      {/* ── BENTO 3-COLUMN METRICS ── */}
+      <View
+        style={[
+          styles.statsDashboard,
+          { backgroundColor: cardBg, borderColor: borderDefault || 'rgba(0,0,0,0.06)' },
+        ]}
+        accessibilityRole="summary"
+      >
         {stats.map((stat, index) => (
-          <View key={stat.id} style={styles.statColumnWrapper}>
+          <Pressable
+            key={stat.id}
+            style={({ pressed }) => [
+              styles.statColumnWrapper,
+              pressed && { opacity: 0.82 },
+            ]}
+            onPress={() => {
+              Haptics.selectionAsync();
+              router.push(stat.route as any);
+            }}
+          >
             <View style={styles.statColumn}>
-              
-              {/* Top Vector Component Indication */}
               <View style={styles.columnTopRow}>
-                <View style={styles.metaLabelGroup}>
-                  <Ionicons name={stat.icon} size={12} color={primaryTint} style={styles.metaIcon} />
-                  <Text style={[styles.statLabel, { color: textSecondary }]} numberOfLines={1}>
-                    {stat.label}
-                  </Text>
-                </View>
-                
-                {/* Clean Vector Trend Indicator */}
-                <View style={styles.trendRow}>
-                  <Ionicons name="caret-up-outline" size={8} color={stat.color} />
-                  <Text style={[styles.trendText, { color: stat.color }]}>{stat.trend}</Text>
-                </View>
+                <Ionicons name={stat.icon} size={13} color={stat.color} />
+                <Text style={[styles.statLabel, { color: textSecondary }]} numberOfLines={1}>
+                  {stat.label}
+                </Text>
               </View>
 
-              {/* Data Value Core Output */}
-              <Text 
-                style={[styles.statValue, { color: textColor }]}
-                numberOfLines={1}
-                adjustsFontSizeToFit
-              >
+              <Text style={[styles.statValue, { color: textColor }]} numberOfLines={1}>
                 {stat.value}
               </Text>
 
-              {/* Decorative Linear Base Line */}
-              <View style={[styles.columnIndicatorLine, { backgroundColor: stat.color + '40' }]}>
-                <View style={[styles.columnIndicatorFill, { backgroundColor: stat.color }]} />
-              </View>
+              <Text style={[styles.statSubText, { color: textSecondary }]}>
+                {stat.sub}
+              </Text>
 
+              {/* Progress Indicator Bar */}
+              <View style={[styles.columnIndicatorLine, { backgroundColor: stat.color + '25' }]}>
+                <View
+                  style={[
+                    styles.columnIndicatorFill,
+                    {
+                      backgroundColor: stat.color,
+                      width: stat.value > 0 ? '100%' : '15%',
+                    },
+                  ]}
+                />
+              </View>
             </View>
 
-            {/* Vertical Segment Matrix Divider */}
             {index < stats.length - 1 && (
-              <View style={[styles.verticalDivider, { backgroundColor: borderDefault + '30' }]} />
+              <View style={[styles.verticalDivider, { backgroundColor: borderDefault || 'rgba(0,0,0,0.06)' }]} />
             )}
-          </View>
+          </Pressable>
         ))}
       </View>
     </View>
   );
 }
 
-// ─────────────────────────────────────────────────────────────────────────────
-// STYLES - HIGH-TECH SOFT MINIMALISM (CLEAN & FUTURISTIC)
-// ─────────────────────────────────────────────────────────────────────────────
 const styles = StyleSheet.create({
   sectionWrap: {
     width: '100%',
@@ -175,7 +191,7 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'center',
-    marginBottom: 14,
+    marginBottom: 12,
     paddingHorizontal: 2,
   },
   titleWrap: {
@@ -184,9 +200,9 @@ const styles = StyleSheet.create({
     gap: 8,
   },
   pulseCore: {
-    width: 16,
-    height: 16,
-    borderRadius: 8,
+    width: 18,
+    height: 18,
+    borderRadius: 9,
     justifyContent: 'center',
     alignItems: 'center',
   },
@@ -197,9 +213,8 @@ const styles = StyleSheet.create({
   },
   sectionTitle: {
     fontFamily: THEME.font.bold,
-    fontSize: 14,
-    letterSpacing: -0.1,
-    textTransform: 'uppercase',
+    fontSize: 14.5,
+    letterSpacing: -0.2,
   },
   seeAllBtn: {
     flexDirection: 'row',
@@ -208,18 +223,20 @@ const styles = StyleSheet.create({
   },
   sectionLink: {
     fontFamily: THEME.font.bold,
-    fontSize: 13,
-    textDecorationLine: 'underline',
+    fontSize: 12,
   },
-
-  // Monolithic Telemetry Dashboard Panel
   statsDashboard: {
     flexDirection: 'row',
     width: '100%',
-    borderWidth: 1,
-    borderRadius: THEME.border.radius - 4,
-    paddingVertical: 14,
+    borderWidth: 1.2,
+    borderRadius: 20,
+    paddingVertical: 12,
     paddingHorizontal: 4,
+    shadowColor: '#000000',
+    shadowOffset: { width: 0, height: 4 },
+    shadowOpacity: 0.03,
+    shadowRadius: 10,
+    elevation: 1,
   },
   statColumnWrapper: {
     flex: 1,
@@ -228,64 +245,43 @@ const styles = StyleSheet.create({
   },
   statColumn: {
     flex: 1,
-    paddingHorizontal: 12,
-    gap: 4,
+    paddingHorizontal: 10,
+    gap: 2,
   },
   columnTopRow: {
     flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'center',
-    width: '100%',
-  },
-  metaLabelGroup: {
-    flexDirection: 'row',
     alignItems: 'center',
     gap: 4,
-    flex: 1,
-  },
-  metaIcon: {
-    opacity: 0.7,
   },
   statLabel: {
     fontFamily: THEME.font.bold,
-    fontSize: 9,
-    letterSpacing: 0.4,
-  },
-  trendRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 1.5,
-  },
-  trendText: {
-    fontFamily: THEME.font.bold,
-    fontSize: 10,
-    letterSpacing: -0.1,
+    fontSize: 8.5,
+    letterSpacing: 0.3,
   },
   statValue: {
     fontFamily: THEME.font.bold,
-    fontSize: 26,
-    letterSpacing: -0.6,
-    marginVertical: 1,
+    fontSize: 24,
+    letterSpacing: -0.8,
+    lineHeight: 28,
   },
-  
-  // Decorative Tech Vector Bars
+  statSubText: {
+    fontFamily: THEME.font.medium,
+    fontSize: 10.5,
+  },
   columnIndicatorLine: {
-    height: 2,
+    height: 3,
     width: '100%',
     borderRadius: 99,
     overflow: 'hidden',
-    marginTop: 2,
+    marginTop: 4,
   },
   columnIndicatorFill: {
     height: '100%',
-    width: '35%',
     borderRadius: 99,
   },
-  
-  // High-Tech Hairline Vertical Splitter
   verticalDivider: {
     width: 1,
-    height: '70%',
+    height: '65%',
     alignSelf: 'center',
   },
 });

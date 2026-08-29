@@ -1,8 +1,10 @@
-// features/profile/components/ProfileActivitySection.tsx
+// apps/mobile/src/features/profile/components/ProfileActivitySection.tsx
 import React from 'react';
 import { View, Text, Pressable, StyleSheet } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
-import BentoCard from '@/components/ui/atoms/BentoCard'; // Menggunakan Clean Card adaptif kita
+import { useRouter } from 'expo-router';
+import * as Haptics from 'expo-haptics';
+
 import { THEME } from '@/constants/Theme';
 import { useThemeColor } from '@/hooks/useThemeColor';
 
@@ -12,155 +14,164 @@ interface ProfileActivitySectionProps {
 }
 
 export function ProfileActivitySection({ mfaEnabled, onMfaPress }: ProfileActivitySectionProps) {
-  // ===== MASTER ADAPTIVE DESIGN TOKENS (Light/Dark Mode Aware) =====
-  const textColor           = useThemeColor({}, 'text');
-  const textSecondary       = useThemeColor({}, 'textSecondary');
-  const cardBg              = useThemeColor({}, 'card');
-  const borderDefault       = useThemeColor({}, 'border');
-  
-  const primaryTint         = useThemeColor({}, 'tint');         // Forest Green (#1A4D33)
-  const successColor        = useThemeColor({}, 'success');      // Calm Green
-  const accentColor         = useThemeColor({}, 'accent');       // Soft Red State
+  const router = useRouter();
 
-  // Background Subtle Pairs
-  const subtleBgSuccess     = useThemeColor({}, 'subtleBgSuccess');
-  const subtleBgPrimary     = useThemeColor({}, 'subtleBgPrimary');
-  const subtleBgSecondary   = useThemeColor({}, 'subtleBgSecondary');
-  const subtleBgAccent      = useThemeColor({}, 'subtleBgAccent');
+  const textColor = useThemeColor({}, 'text');
+  const textSecondary = useThemeColor({}, 'textSecondary');
+  const cardBg = useThemeColor({}, 'card');
+  const borderDefault = useThemeColor({}, 'border');
+
+  const primaryTint = useThemeColor({}, 'tint');
+  const successColor = useThemeColor({}, 'success');
+  const infoColor = useThemeColor({}, 'info');
+  const accentColor = useThemeColor({}, 'accent');
+
+  const subtleBgSuccess = useThemeColor({}, 'subtleBgSuccess');
+  const subtleBgPrimary = useThemeColor({}, 'subtleBgPrimary');
+  const subtleBgInfo = useThemeColor({}, 'subtleBgInfo');
+  const subtleBgAccent = useThemeColor({}, 'subtleBgAccent');
 
   return (
     <View style={styles.sectionWrap}>
-      {/* ================= SECTION HEADER ================= */}
       <View style={styles.sectionHeader}>
         <View style={styles.titleRow}>
-          <Ionicons name="options-outline" size={16} color={primaryTint} style={styles.headerIcon} />
-          <Text style={[styles.sectionTitle, { color: textColor }]}>Activity & Security</Text>
+          <Ionicons name="options-outline" size={16} color={primaryTint} />
+          <Text style={[styles.sectionTitle, { color: textColor }]}>Aktivitas & Keamanan</Text>
         </View>
       </View>
 
-      {/* ================= NAVIGATION MENU LIST GROUP ================= */}
-      <View style={styles.menuGroup}>
-        <BentoCard 
-          bg={cardBg} 
-          borderColor={borderDefault}
-          radius={THEME.border.radius} 
-          noShadow={false} // Soft ambient shadow premium baru
-          style={styles.menuContainer}
+      <View style={[styles.menuContainer, { backgroundColor: cardBg, borderColor: borderDefault || 'rgba(0,0,0,0.06)' }]}>
+        {/* 1. 2FA SECURITY */}
+        <Pressable
+          style={({ pressed }) => [styles.menuItem, pressed && styles.menuItemPressed]}
+          onPress={() => {
+            Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+            onMfaPress();
+          }}
         >
-          {/* MENU ITEM: TWO-FACTOR AUTHENTICATION */}
-          <Pressable 
-            style={({ pressed }) => [styles.menuItem, pressed && styles.menuItemPressed]} 
-            onPress={onMfaPress}
-          >
-            <View style={[styles.menuIconBox, { backgroundColor: mfaEnabled ? subtleBgSuccess : subtleBgPrimary }]}>
-              <Ionicons
-                name={mfaEnabled ? 'shield-checkmark-outline' : 'shield-outline'}
-                size={16}
-                color={mfaEnabled ? successColor : primaryTint}
-              />
-            </View>
-            <View style={styles.menuTextWrap}>
-              <Text style={[styles.menuTitle, { color: textColor }]}>Two-Factor Authentication</Text>
-              <Text style={[styles.menuSub, { color: mfaEnabled ? successColor : textSecondary }]}>
-                {mfaEnabled ? 'Secure • Two-factor authentication active' : 'Tap to enable security layer'}
-              </Text>
-            </View>
-            <Ionicons name="chevron-forward-outline" size={14} color={textSecondary} style={styles.chevronIcon} />
-          </Pressable>
-          
-          <View style={[styles.menuDivider, { backgroundColor: borderDefault }]} />
+          <View style={[styles.menuIconBox, { backgroundColor: mfaEnabled ? subtleBgSuccess : subtleBgPrimary }]}>
+            <Ionicons
+              name={mfaEnabled ? 'shield-checkmark' : 'shield-outline'}
+              size={16}
+              color={mfaEnabled ? successColor : primaryTint}
+            />
+          </View>
+          <View style={styles.menuTextWrap}>
+            <Text style={[styles.menuTitle, { color: textColor }]}>Autentikasi Dua Faktor (2FA)</Text>
+            <Text style={[styles.menuSub, { color: mfaEnabled ? successColor : textSecondary }]}>
+              {mfaEnabled ? 'Aktif • Lapisan keamanan ganda terlindungi' : 'Ketuk untuk mengaktifkan proteksi OTP'}
+            </Text>
+          </View>
+          <Ionicons name="chevron-forward" size={14} color={textSecondary} />
+        </Pressable>
 
-          {/* MENU ITEM: MY APPOINTMENTS */}
-          <Pressable style={({ pressed }) => [styles.menuItem, pressed && styles.menuItemPressed]}>
-            <View style={[styles.menuIconBox, { backgroundColor: subtleBgPrimary }]}>
-              <Ionicons name="calendar-outline" size={16} color={primaryTint} />
-            </View>
-            <View style={styles.menuTextWrap}>
-              <Text style={[styles.menuTitle, { color: textColor }]}>Appointments</Text>
-              <Text style={[styles.menuSub, { color: textSecondary }]}>Upcoming vet and rescue visits</Text>
-            </View>
-            <Ionicons name="chevron-forward-outline" size={14} color={textSecondary} style={styles.chevronIcon} />
-          </Pressable>
-          
-          <View style={[styles.menuDivider, { backgroundColor: borderDefault }]} />
+        <View style={[styles.menuDivider, { backgroundColor: borderDefault || 'rgba(0,0,0,0.05)' }]} />
 
-          {/* MENU ITEM: DONATION HISTORY */}
-          <Pressable style={({ pressed }) => [styles.menuItem, pressed && styles.menuItemPressed]}>
-            <View style={[styles.menuIconBox, { backgroundColor: subtleBgAccent }]}>
-              <Ionicons name="heart-outline" size={16} color={accentColor} />
-            </View>
-            <View style={styles.menuTextWrap}>
-              <Text style={[styles.menuTitle, { color: textColor }]}>Donations</Text>
-              <Text style={[styles.menuSub, { color: textSecondary }]}>View your history and contributions</Text>
-            </View>
-            <Ionicons name="chevron-forward-outline" size={14} color={textSecondary} style={styles.chevronIcon} />
-          </Pressable>
-          
-          <View style={[styles.menuDivider, { backgroundColor: borderDefault }]} />
+        {/* 2. RIWAYAT PASPOR SAYA */}
+        <Pressable
+          style={({ pressed }) => [styles.menuItem, pressed && styles.menuItemPressed]}
+          onPress={() => {
+            Haptics.selectionAsync();
+            router.push('/(tabs)/my-pets');
+          }}
+        >
+          <View style={[styles.menuIconBox, { backgroundColor: subtleBgPrimary }]}>
+            <Ionicons name="finger-print-outline" size={16} color={primaryTint} />
+          </View>
+          <View style={styles.menuTextWrap}>
+            <Text style={[styles.menuTitle, { color: textColor }]}>Paspor & Rekam Medis Anabul</Text>
+            <Text style={[styles.menuSub, { color: textSecondary }]}>Kelola identitas digital dan riwayat vaksin</Text>
+          </View>
+          <Ionicons name="chevron-forward" size={14} color={textSecondary} />
+        </Pressable>
 
-          {/* MENU ITEM: TERMS & PRIVACY */}
-          <Pressable style={({ pressed }) => [styles.menuItem, pressed && styles.menuItemPressed]}>
-            <View style={[styles.menuIconBox, { backgroundColor: subtleBgSecondary }]}>
-              <Ionicons name="document-text-outline" size={16} color={primaryTint} />
-            </View>
-            <View style={styles.menuTextWrap}>
-              <Text style={[styles.menuTitle, { color: textColor }]}>Terms & Privacy</Text>
-              <Text style={[styles.menuSub, { color: textSecondary }]}>View our terms and privacy policy</Text>
-            </View>
-            <Ionicons name="chevron-forward-outline" size={14} color={textSecondary} style={styles.chevronIcon} />
-          </Pressable>
-        </BentoCard>
+        <View style={[styles.menuDivider, { backgroundColor: borderDefault || 'rgba(0,0,0,0.05)' }]} />
+
+        {/* 3. RIWAYAT LAPORAN RESCUE */}
+        <Pressable
+          style={({ pressed }) => [styles.menuItem, pressed && styles.menuItemPressed]}
+          onPress={() => {
+            Haptics.selectionAsync();
+            router.push('/(tabs)/my-reports');
+          }}
+        >
+          <View style={[styles.menuIconBox, { backgroundColor: subtleBgInfo }]}>
+            <Ionicons name="document-text-outline" size={16} color={infoColor} />
+          </View>
+          <View style={styles.menuTextWrap}>
+            <Text style={[styles.menuTitle, { color: textColor }]}>Laporan Penyelamatan Hewan</Text>
+            <Text style={[styles.menuSub, { color: textSecondary }]}>Pantau status laporan darurat dan insiden</Text>
+          </View>
+          <Ionicons name="chevron-forward" size={14} color={textSecondary} />
+        </Pressable>
+
+        <View style={[styles.menuDivider, { backgroundColor: borderDefault || 'rgba(0,0,0,0.05)' }]} />
+
+        {/* 4. ARTIKEL & PANDUAN PERAWATAN */}
+        <Pressable
+          style={({ pressed }) => [styles.menuItem, pressed && styles.menuItemPressed]}
+          onPress={() => {
+            Haptics.selectionAsync();
+            router.push('/articles' as any);
+          }}
+        >
+          <View style={[styles.menuIconBox, { backgroundColor: subtleBgAccent }]}>
+            <Ionicons name="book-outline" size={16} color={accentColor} />
+          </View>
+          <View style={styles.menuTextWrap}>
+            <Text style={[styles.menuTitle, { color: textColor }]}>Edukasi & Pedoman Adopsi</Text>
+            <Text style={[styles.menuSub, { color: textSecondary }]}>Tips perawatan hewan dan ketentuan resmi</Text>
+          </View>
+          <Ionicons name="chevron-forward" size={14} color={textSecondary} />
+        </Pressable>
       </View>
     </View>
   );
 }
 
-// ─────────────────────────────────────────────────────────────────────────────
-// STYLES - RE-DESIGNED FOR PREMIUM SOFT MINIMALISM
-// ─────────────────────────────────────────────────────────────────────────────
 const styles = StyleSheet.create({
   sectionWrap: {
     width: '100%',
   },
   sectionHeader: {
-    marginBottom: 12,
-    marginTop: THEME.spacing.xs,
-    flexDirection: 'row',
+    marginBottom: 10,
     paddingHorizontal: 2,
   },
   titleRow: {
     flexDirection: 'row',
     alignItems: 'center',
-  },
-  headerIcon: {
-    marginRight: 6,
+    gap: 6,
   },
   sectionTitle: {
     fontFamily: THEME.font.bold,
-    fontSize: 16,
-    letterSpacing: -0.3,
-  },
-  menuGroup: {
-    marginBottom: 4,
+    fontSize: 14.5,
+    letterSpacing: -0.2,
   },
   menuContainer: {
-    padding: 6, 
+    borderRadius: 22,
+    borderWidth: 1.2,
+    padding: 6,
+    shadowColor: '#000000',
+    shadowOffset: { width: 0, height: 4 },
+    shadowOpacity: 0.03,
+    shadowRadius: 10,
+    elevation: 1,
   },
   menuItem: {
     flexDirection: 'row',
     alignItems: 'center',
     paddingHorizontal: 12,
-    paddingVertical: 10,    
+    paddingVertical: 11,
     gap: 12,
     borderRadius: 14,
   },
   menuItemPressed: {
-    backgroundColor: 'rgba(156, 163, 175, 0.08)', 
+    backgroundColor: 'rgba(156, 163, 175, 0.08)',
   },
   menuIconBox: {
     width: 34,
     height: 34,
-    borderRadius: 10, 
+    borderRadius: 11,
     justifyContent: 'center',
     alignItems: 'center',
   },
@@ -170,19 +181,15 @@ const styles = StyleSheet.create({
   },
   menuTitle: {
     fontFamily: THEME.font.bold,
-    fontSize: 14,
+    fontSize: 13.5,
     letterSpacing: -0.1,
   },
   menuSub: {
-    fontFamily: THEME.font.regular, // Menyingkirkan tipe font terminal monospaced kaku yang melelahkan mata
-    fontSize: 12,
+    fontFamily: THEME.font.medium,
+    fontSize: 11,
   },
   menuDivider: {
-    height: 1,
-    marginHorizontal: 14,
-    opacity: 0.4,
-  },
-  chevronIcon: {
-    opacity: 0.6, 
+    height: StyleSheet.hairlineWidth,
+    marginHorizontal: 12,
   },
 });
