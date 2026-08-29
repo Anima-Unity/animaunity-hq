@@ -10,6 +10,7 @@ import {
   Platform,
   RefreshControl,
   Pressable,
+  ActivityIndicator,
 } from 'react-native';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useRouter } from 'expo-router';
@@ -46,8 +47,8 @@ export default function MyPetsScreen() {
   const [isCreateModalVisible, setIsCreateModalVisible] = useState(false);
   const [searchQuery, setSearchQuery] = useState('');
 
-  // ── Hook My Pets: Ambil data hewan milik user saat ini ────────
-  const { pets, refreshing, refresh, createPetWithPhotos } = usePets({
+  // ── Hook My Pets: Ambil data hewan & status loading ──────────
+  const { pets, loading, refreshing, refresh, createPetWithPhotos } = usePets({
     isMyPetsOnly: true,
     search: searchQuery.trim().length > 0 ? searchQuery.trim() : undefined,
   });
@@ -261,110 +262,122 @@ export default function MyPetsScreen() {
           cardShadow={cardShadow}
         />
 
-        {/* ── Section: Registered Pets ── */}
-        {(activeTab === 'ALL' || activeTab === 'REGISTERED') && filteredReg.length > 0 && (
-          <View style={styles.sectionContainer}>
-            <View style={styles.sectionHeader}>
-              <View style={styles.sectionTitleRow}>
-                <Ionicons name="paw" size={16} color={themeColors.primaryTint} />
-                <Text style={[styles.sectionTitle, { color: themeColors.text }]}>
-                  Hewan Peliharaan Saya
-                </Text>
+        {/* ── Loading Skeleton / Indicator State ── */}
+        {loading && !refreshing ? (
+          <View style={styles.loadingContainer}>
+            <ActivityIndicator size="large" color={themeColors.primaryTint} />
+            <Text style={[styles.loadingText, { color: themeColors.textSecondary }]}>
+              Menyelaraskan paspor anabul...
+            </Text>
+          </View>
+        ) : (
+          <>
+            {/* ── Section: Registered Pets ── */}
+            {(activeTab === 'ALL' || activeTab === 'REGISTERED') && filteredReg.length > 0 && (
+              <View style={styles.sectionContainer}>
+                <View style={styles.sectionHeader}>
+                  <View style={styles.sectionTitleRow}>
+                    <Ionicons name="paw" size={16} color={themeColors.primaryTint} />
+                    <Text style={[styles.sectionTitle, { color: themeColors.text }]}>
+                      Hewan Peliharaan Saya
+                    </Text>
+                  </View>
+                  <View
+                    style={[
+                      styles.sectionBadge,
+                      { backgroundColor: themeColors.subtleBgPrimary },
+                    ]}
+                  >
+                    <Text style={[styles.sectionBadgeText, { color: themeColors.primaryTint }]}>
+                      {filteredReg.length} Paspor
+                    </Text>
+                  </View>
+                </View>
+
+                {filteredReg.map((pet) => (
+                  <UserPetCard
+                    key={pet.id}
+                    pet={pet}
+                    colors={themeColors}
+                    onPress={() => router.push(`/pet/${pet.id}` as any)}
+                    onQuickLog={() => router.push(`/pet/${pet.id}/medical-log` as any)}
+                    onMorePress={() => handleOptionsPress(pet)}
+                  />
+                ))}
               </View>
-              <View
-                style={[
-                  styles.sectionBadge,
-                  { backgroundColor: themeColors.subtleBgPrimary },
-                ]}
-              >
-                <Text style={[styles.sectionBadgeText, { color: themeColors.primaryTint }]}>
-                  {filteredReg.length} Paspor
-                </Text>
+            )}
+
+            {/* ── Section: Adopted Pets ── */}
+            {(activeTab === 'ALL' || activeTab === 'ADOPTED') && filteredAdo.length > 0 && (
+              <View style={styles.sectionContainer}>
+                <View style={styles.sectionHeader}>
+                  <View style={styles.sectionTitleRow}>
+                    <Ionicons name="heart" size={16} color={themeColors.info} />
+                    <Text style={[styles.sectionTitle, { color: themeColors.text }]}>
+                      Teman Adopsi
+                    </Text>
+                  </View>
+                  <View
+                    style={[
+                      styles.sectionBadge,
+                      { backgroundColor: themeColors.subtleBgInfo },
+                    ]}
+                  >
+                    <Text style={[styles.sectionBadgeText, { color: themeColors.subtleTextInfo }]}>
+                      {filteredAdo.length} Adopsi
+                    </Text>
+                  </View>
+                </View>
+
+                {filteredAdo.map((pet) => (
+                  <AdoptedPetCard
+                    key={pet.id}
+                    pet={{
+                      ...pet,
+                      shelterName: pet.shelterName || 'Shelter Mitra',
+                      adoptionCertId: `#${pet.id.slice(0, 8).toUpperCase()}`,
+                      adoptionDate: new Date(pet.createdAt).toLocaleDateString('id-ID'),
+                      isNeutered: false,
+                      passportActive: true,
+                    }}
+                    colors={themeColors}
+                    onPress={() => router.push(`/pet/${pet.id}` as any)}
+                    onViewCertPress={() => router.push(`/pet/${pet.id}/passport` as any)}
+                  />
+                ))}
               </View>
-            </View>
+            )}
 
-            {filteredReg.map((pet) => (
-              <UserPetCard
-                key={pet.id}
-                pet={pet}
-                colors={themeColors}
-                onPress={() => router.push(`/pet/${pet.id}` as any)}
-                onQuickLog={() => router.push(`/pet/${pet.id}/medical-log` as any)}
-                onMorePress={() => handleOptionsPress(pet)}
-              />
-            ))}
-          </View>
-        )}
-
-        {/* ── Section: Adopted Pets ── */}
-        {(activeTab === 'ALL' || activeTab === 'ADOPTED') && filteredAdo.length > 0 && (
-          <View style={styles.sectionContainer}>
-            <View style={styles.sectionHeader}>
-              <View style={styles.sectionTitleRow}>
-                <Ionicons name="heart" size={16} color={themeColors.info} />
-                <Text style={[styles.sectionTitle, { color: themeColors.text }]}>
-                  Teman Adopsi
-                </Text>
+            {/* ── Fallback Khusus: Tab Adopsi Kosong ── */}
+            {activeTab === 'ADOPTED' && filteredAdo.length === 0 && searchQuery.length === 0 && (
+              <View style={styles.emptyContainer}>
+                <AdoptedEmptyState colors={themeColors} />
               </View>
-              <View
-                style={[
-                  styles.sectionBadge,
-                  { backgroundColor: themeColors.subtleBgInfo },
-                ]}
-              >
-                <Text style={[styles.sectionBadgeText, { color: themeColors.subtleTextInfo }]}>
-                  {filteredAdo.length} Adopsi
-                </Text>
+            )}
+
+            {/* ── Fallback Khusus: Tab Registered Kosong ── */}
+            {activeTab === 'REGISTERED' && filteredReg.length === 0 && searchQuery.length === 0 && (
+              <View style={styles.emptyContainer}>
+                <PetEmptyState type="no-pets" colors={themeColors} />
               </View>
-            </View>
+            )}
 
-            {filteredAdo.map((pet) => (
-              <AdoptedPetCard
-                key={pet.id}
-                pet={{
-                  ...pet,
-                  shelterName: pet.shelterName || 'Shelter Mitra',
-                  adoptionCertId: `#${pet.id.slice(0, 8).toUpperCase()}`,
-                  adoptionDate: new Date(pet.createdAt).toLocaleDateString('id-ID'),
-                  isNeutered: false,
-                  passportActive: true,
-                }}
-                colors={themeColors}
-                onPress={() => router.push(`/pet/${pet.id}` as any)}
-                onViewCertPress={() => router.push(`/pet/${pet.id}/passport` as any)}
-              />
-            ))}
-          </View>
-        )}
+            {/* ── Fallback: Pencarian Tidak Ditemukan ── */}
+            {searchQuery.length > 0 &&
+              filteredReg.length === 0 &&
+              filteredAdo.length === 0 && (
+                <View style={styles.emptyContainer}>
+                  <PetEmptyState type="not-found" colors={themeColors} />
+                </View>
+              )}
 
-        {/* ── Fallback Khusus: Tab Adopsi Kosong ── */}
-        {activeTab === 'ADOPTED' && filteredAdo.length === 0 && searchQuery.length === 0 && (
-          <View style={styles.emptyContainer}>
-            <AdoptedEmptyState colors={themeColors} />
-          </View>
-        )}
-
-        {/* ── Fallback Khusus: Tab Registered Kosong ── */}
-        {activeTab === 'REGISTERED' && filteredReg.length === 0 && searchQuery.length === 0 && (
-          <View style={styles.emptyContainer}>
-            <PetEmptyState type="no-pets" colors={themeColors} />
-          </View>
-        )}
-
-        {/* ── Fallback: Pencarian Tidak Ditemukan ── */}
-        {searchQuery.length > 0 &&
-          filteredReg.length === 0 &&
-          filteredAdo.length === 0 && (
-            <View style={styles.emptyContainer}>
-              <PetEmptyState type="not-found" colors={themeColors} />
-            </View>
-          )}
-
-        {/* ── Fallback: Belum Ada Hewan Sama Sekali di Tab ALL ── */}
-        {activeTab === 'ALL' && totalPetsCount === 0 && searchQuery.length === 0 && (
-          <View style={styles.emptyContainer}>
-            <PetEmptyState type="no-pets" colors={themeColors} />
-          </View>
+            {/* ── Fallback: Belum Ada Hewan Sama Sekali di Tab ALL ── */}
+            {activeTab === 'ALL' && totalPetsCount === 0 && searchQuery.length === 0 && (
+              <View style={styles.emptyContainer}>
+                <PetEmptyState type="no-pets" colors={themeColors} />
+              </View>
+            )}
+          </>
         )}
       </ScrollView>
 
@@ -394,6 +407,16 @@ const styles = StyleSheet.create({
   },
   scrollContent: {
     paddingTop: 4,
+  },
+  loadingContainer: {
+    paddingVertical: 60,
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 12,
+  },
+  loadingText: {
+    fontFamily: THEME.font.medium,
+    fontSize: 13,
   },
   sectionContainer: {
     paddingHorizontal: THEME.container.padding,
@@ -427,6 +450,7 @@ const styles = StyleSheet.create({
   },
   emptyContainer: {
     paddingHorizontal: THEME.container.padding,
+    marginTop: 20,
   },
   modalOverlay: {
     flex: 1,
