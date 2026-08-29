@@ -13,7 +13,10 @@
       "bundleIdentifier": "com.anonymous.AnimaUnity",
       "associatedDomains": [
         "applinks:animaunity.app"
-      ]
+      ],
+      "infoPlist": {
+        "NSLocationWhenInUseUsageDescription": "AnimaUnity memerlukan izin lokasi untuk menampilkan rute dan rekomendasi klinik dokter hewan terdekat di sekitar Anda."
+      }
     },
     "android": {
       "softwareKeyboardLayoutMode": "resize",
@@ -26,6 +29,15 @@
       "edgeToEdgeEnabled": true,
       "predictiveBackGestureEnabled": false,
       "package": "com.anonymous.AnimaUnity",
+      "permissions": [
+        "ACCESS_COARSE_LOCATION",
+        "ACCESS_FINE_LOCATION"
+      ],
+      "config": {
+        "googleMaps": {
+          "apiKey": "AIzaSyCBtoXl2e9zjgfjkgclDOzFGOlgpD-ZhTc"
+        }
+      },
       "intentFilters": [
         {
           "action": "VIEW",
