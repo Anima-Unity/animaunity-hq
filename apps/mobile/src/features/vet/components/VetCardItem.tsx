@@ -14,6 +14,7 @@ interface VetCardItemProps {
   item: ProcessedVetSpot;
   isSelected: boolean;
   onPressCard: () => void;
+  onRouteGoogleMaps: () => void;
   onWhatsApp: () => void;
   onBook: () => void;
 }
@@ -22,6 +23,7 @@ export function VetCardItem({
   item,
   isSelected,
   onPressCard,
+  onRouteGoogleMaps,
   onWhatsApp,
   onBook,
 }: VetCardItemProps) {
@@ -104,14 +106,27 @@ export function VetCardItem({
         </View>
 
         <View style={styles.actionRow}>
+          {/* Tombol Buka Rute Google Maps */}
           <Pressable
-            onPress={onWhatsApp}
-            style={[styles.callBtn, { borderColor: borderDefault }]}
+            onPress={onRouteGoogleMaps}
+            style={[styles.actionIconBtn, { borderColor: borderDefault }]}
+            hitSlop={4}
           >
-            <Ionicons name="logo-whatsapp" size={15} color="#16A34A" />
-            <Text style={[styles.callBtnText, { color: textColor }]}>WhatsApp</Text>
+            <Ionicons name="navigate-outline" size={15} color="#2563EB" />
+            <Text style={[styles.actionBtnText, { color: textColor }]}>Rute</Text>
           </Pressable>
 
+          {/* Tombol WhatsApp */}
+          <Pressable
+            onPress={onWhatsApp}
+            style={[styles.actionIconBtn, { borderColor: borderDefault }]}
+            hitSlop={4}
+          >
+            <Ionicons name="logo-whatsapp" size={15} color="#16A34A" />
+            <Text style={[styles.actionBtnText, { color: textColor }]}>Chat</Text>
+          </Pressable>
+
+          {/* Tombol Buat Janji */}
           <Pressable
             onPress={onBook}
             style={[styles.bookBtn, { backgroundColor: item.color }]}
@@ -185,18 +200,18 @@ const styles = StyleSheet.create({
   tagsRow: { flexDirection: 'row', flexWrap: 'wrap', gap: 5, marginVertical: 2 },
   tagPill: { paddingHorizontal: 7, paddingVertical: 2.5, borderRadius: 5 },
   tagText: { fontFamily: THEME.font.bold, fontSize: 9.5 },
-  actionRow: { flexDirection: 'row', alignItems: 'center', gap: 8, marginTop: 4 },
-  callBtn: {
+  actionRow: { flexDirection: 'row', alignItems: 'center', gap: 6, marginTop: 4 },
+  actionIconBtn: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
     gap: 4,
     paddingVertical: 7,
-    paddingHorizontal: 12,
+    paddingHorizontal: 10,
     borderRadius: 9,
     borderWidth: 1.2,
   },
-  callBtnText: { fontFamily: THEME.font.bold, fontSize: 11 },
+  actionBtnText: { fontFamily: THEME.font.bold, fontSize: 11 },
   bookBtn: {
     flex: 1,
     flexDirection: 'row',

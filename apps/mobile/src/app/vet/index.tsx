@@ -1,5 +1,5 @@
 import React, { useState, useRef, useMemo, useCallback } from 'react';
-import { StyleSheet, View, Text, Pressable, FlatList, Linking } from 'react-native';
+import { StyleSheet, View, Text, Pressable, FlatList, Linking, Platform } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useRouter } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
@@ -101,7 +101,7 @@ export default function VetMapScreen() {
       activeIndexRef.current = index;
       setSelectedSpotId(targetSpot.id);
       Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
-      mapRef.current?.flyToSpot(targetSpot.latitude, targetSpot.longitude, targetSpot.id, targetSpot.color);
+      mapRef.current?.flyToSpot(targetSpot.latitude, targetSpot.longitude, targetSpot.id);
 
       if (shouldScrollList) {
         flatListRef.current?.scrollToOffset({
@@ -126,6 +126,31 @@ export default function VetMapScreen() {
     if (index !== -1) {
       handleSelectSpotByIndex(index, true);
     }
+  };
+
+  // Buka Rute Langsung di Google Maps
+  const handleOpenGoogleMapsRoute = (spot: ProcessedVetSpot) => {
+    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
+    const destination = `${spot.latitude},${spot.longitude}`;
+    const destinationLabel = encodeURIComponent(spot.name);
+    
+    const url = Platform.select({
+      ios: `maps:0,0?q=${destinationLabel}@${destination}`,
+      android: `google.navigation:q=${destination}&mode=d`,
+    }) || `https://www.google.com/maps/dir/?api=1&destination=${destination}`;
+
+    Linking.canOpenURL(url)
+      .then((supported) => {
+        if (supported) {
+          Linking.openURL(url);
+        } else {
+          // Fallback ke browser web Google Maps
+          Linking.openURL(`https://www.google.com/maps/dir/?api=1&destination=${destination}`);
+        }
+      })
+      .catch(() => {
+        Linking.openURL(`https://www.google.com/maps/dir/?api=1&destination=${destination}`);
+      });
   };
 
   const handleWhatsApp = (spot: ProcessedVetSpot) => {
@@ -246,6 +271,7 @@ export default function VetMapScreen() {
                   setSelectedClinicForDetail(item);
                   setModalInitialTab('info');
                 }}
+                onRouteGoogleMaps={() => handleOpenGoogleMapsRoute(item)}
                 onWhatsApp={() => handleWhatsApp(item)}
                 onBook={() => {
                   setSelectedClinicForDetail(item);
