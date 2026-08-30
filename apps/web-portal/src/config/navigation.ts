@@ -1,0 +1,58 @@
+import {
+  CalendarDays,
+  FileText,
+  Clock,
+  UserCheck,
+  Building2,
+  ShieldAlert,
+  type LucideIcon,
+} from 'lucide-react';
+
+export interface NavItem {
+  title: string;
+  href: string;
+  icon: LucideIcon;
+  roles: string[];
+}
+
+export const portalNavItems: NavItem[] = [
+  // Navigasi Dokter / Staf Klinik
+  {
+    title: 'Janji Temu & Antrean',
+    href: '/doctor/appointments',
+    icon: CalendarDays,
+    roles: ['ROLE_DOCTOR', 'ROLE_CLINIC_ADMIN'],
+  },
+  {
+    title: 'Rekam Medis (EHR)',
+    href: '/doctor/medical-records',
+    icon: FileText,
+    roles: ['ROLE_DOCTOR', 'ROLE_CLINIC_ADMIN'],
+  },
+  {
+    title: 'Jadwal Praktik',
+    href: '/doctor/schedules',
+    icon: Clock,
+    roles: ['ROLE_DOCTOR', 'ROLE_CLINIC_ADMIN'],
+  },
+
+  // Navigasi Super Admin Backoffice
+  {
+    title: 'Verifikasi Dokter',
+    href: '/admin/doctors-verify',
+    icon: UserCheck,
+    roles: ['ROLE_SUPER_ADMIN'],
+  },
+  {
+    title: 'Verifikasi Shelter',
+    href: '/admin/shelters-verify',
+    icon: Building2,
+    roles: ['ROLE_SUPER_ADMIN'],
+  },
+  {
+    title: 'Audit Logs & Keamanan',
+    href: '/admin/audit-logs',
+    icon: ShieldAlert,
+    roles: ['ROLE_SUPER_ADMIN'],
+  },
+];

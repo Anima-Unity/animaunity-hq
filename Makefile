@@ -69,6 +69,9 @@ dev-api: ## Jalankan Kotlin Spring Boot dev server
 
 dev-mobile: ## Jalankan React Native Metro
 	cd apps/mobile && npx expo start -c
+	
+dev-web:
+	cd apps/web-portal && pnpm dev --webpack
 
 dev-mobile-tunnel: ## Jalankan React Native Metro via Ngrok Tunnel (Bypass Firewall)
 	cd apps/mobile && npx expo start -c --tunnel
