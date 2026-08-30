@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect, useMemo } from 'react';
 import {
   StyleSheet,
   View,
@@ -10,13 +10,16 @@ import {
   ScrollView,
   Platform,
   Dimensions,
+  ActivityIndicator,
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Ionicons, MaterialCommunityIcons } from '@expo/vector-icons';
+import { useRouter } from 'expo-router';
 import * as Haptics from 'expo-haptics';
 
 import { THEME } from '@/constants/Theme';
 import { useThemeColor } from '@/hooks/useThemeColor';
+import { usePets } from '@/features/animal/hooks/usePets';
 import { ProcessedVetSpot, BookingSubmissionData } from '../types';
 
 const { height: SCREEN_HEIGHT } = Dimensions.get('window');
@@ -39,6 +42,25 @@ const SERVICE_TYPES = [
   { id: 'dental', label: 'Scaling Gigi', icon: 'tooth-outline' },
 ];
 
+// Helper aman ekstraksi URL string foto
+function resolvePetPhotoUrl(pet: any): string | null {
+  if (!pet) return null;
+  
+  if (Array.isArray(pet.photos) && pet.photos.length > 0) {
+    const first = pet.photos[0];
+    if (typeof first === 'string') return first;
+    if (typeof first === 'object' && first !== null) {
+      return first.photoUrl || first.url || first.uri || null;
+    }
+  }
+  
+  if (typeof pet.photoUrl === 'string') return pet.photoUrl;
+  if (typeof pet.photo === 'string') return pet.photo;
+  if (typeof pet.image === 'string') return pet.image;
+
+  return null;
+}
+
 interface VetDetailModalProps {
   clinic: ProcessedVetSpot | null;
   initialTab?: 'info' | 'booking';
@@ -52,10 +74,13 @@ export function VetDetailModal({
   onClose,
   onConfirmBooking,
 }: VetDetailModalProps) {
+  const router = useRouter();
   const insets = useSafeAreaInsets();
-  const [activeTab, setActiveTab] = useState<'info' | 'booking'>(initialTab);
 
-  const [petName, setPetName] = useState('');
+  const { pets, loading: loadingPets, refresh } = usePets({ isMyPetsOnly: true });
+
+  const [activeTab, setActiveTab] = useState<'info' | 'booking'>(initialTab);
+  const [selectedPetId, setSelectedPetId] = useState<string>('');
   const [selectedService, setSelectedService] = useState(SERVICE_TYPES[0].id);
   const [selectedTimeSlot, setSelectedTimeSlot] = useState(TIME_SLOTS[0]);
   const [bookingNotes, setBookingNotes] = useState('');
@@ -65,13 +90,33 @@ export function VetDetailModal({
   const textSecondary = useThemeColor({}, 'textSecondary');
   const borderDefault = useThemeColor({}, 'border');
 
+  useEffect(() => {
+    if (clinic) {
+      refresh();
+    }
+  }, [clinic]);
+
+  useEffect(() => {
+    if (pets && pets.length > 0) {
+      if (!selectedPetId || !pets.some((p) => p.id === selectedPetId)) {
+        setSelectedPetId(pets[0].id);
+      }
+    }
+  }, [pets, selectedPetId]);
+
   if (!clinic) return null;
 
   const handleSubmit = () => {
-    const srv = SERVICE_TYPES.find((s) => s.id === selectedService)?.label || 'Pemeriksaan';
+    const chosenPet = pets?.find((p) => p.id === selectedPetId);
+    const srv = SERVICE_TYPES.find((s) => s.id === selectedService)?.label || 'Pemeriksaan Umum';
+    const photoUrl = resolvePetPhotoUrl(chosenPet);
+
     onConfirmBooking({
       clinic,
-      petName,
+      petId: selectedPetId || 'unregistered',
+      petName: chosenPet?.name || 'Hewan Peliharaan',
+      petBreed: chosenPet?.breed || chosenPet?.species,
+      petPhoto: photoUrl || undefined,
       serviceName: srv,
       timeSlot: selectedTimeSlot,
       notes: bookingNotes,
@@ -87,6 +132,7 @@ export function VetDetailModal({
           </View>
 
           <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={styles.modalScroll}>
+            {/* Header Profil Klinik */}
             <View style={styles.modalHeaderRow}>
               <Image source={{ uri: clinic.imageUrl }} style={styles.modalAvatar} />
               <View style={{ flex: 1, gap: 3 }}>
@@ -116,6 +162,7 @@ export function VetDetailModal({
               </View>
             </View>
 
+            {/* Segmented Tab */}
             <View style={[styles.segmentWrap, { backgroundColor: '#F1F5F9' }]}>
               <Pressable
                 onPress={() => {
@@ -215,17 +262,89 @@ export function VetDetailModal({
               </View>
             ) : (
               <View style={styles.tabContent}>
+                {/* PILIH HEWAN */}
                 <View style={styles.formGroup}>
-                  <Text style={[styles.formLabel, { color: textColor }]}>Nama Hewan Peliharaan *</Text>
-                  <TextInput
-                    style={[styles.formInput, { borderColor: borderDefault, color: textColor }]}
-                    placeholder="Contoh: Mochi (Kucing Persia 2 thn)"
-                    placeholderTextColor={textSecondary}
-                    value={petName}
-                    onChangeText={setPetName}
-                  />
+                  <View style={styles.formGroupHeaderRow}>
+                    <Text style={[styles.formLabel, { color: textColor }]}>Pilih Hewan Peliharaan *</Text>
+                    <Pressable
+                      onPress={() => {
+                        onClose();
+                        router.push('/(tabs)/my-pets');
+                      }}
+                    >
+                      <Text style={[styles.addPetLink, { color: clinic.color }]}>+ Tambah Hewan</Text>
+                    </Pressable>
+                  </View>
+
+                  {loadingPets && (!pets || pets.length === 0) ? (
+                    <ActivityIndicator size="small" color={clinic.color} style={{ marginVertical: 12 }} />
+                  ) : pets && pets.length > 0 ? (
+                    <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.petPickerScroll}>
+                      {pets.map((pet) => {
+                        const isSelected = selectedPetId === pet.id;
+                        const photoUrl = resolvePetPhotoUrl(pet);
+
+                        return (
+                          <Pressable
+                            key={pet.id}
+                            onPress={() => {
+                              Haptics.selectionAsync();
+                              setSelectedPetId(pet.id);
+                            }}
+                            style={[
+                              styles.petSelectCard,
+                              {
+                                backgroundColor: isSelected ? `${clinic.color}15` : cardBg,
+                                borderColor: isSelected ? clinic.color : borderDefault,
+                              },
+                            ]}
+                          >
+                            {photoUrl ? (
+                              <Image source={{ uri: photoUrl }} style={styles.petSelectAvatar} />
+                            ) : (
+                              <View style={[styles.petSelectAvatarFallback, { backgroundColor: `${clinic.color}25` }]}>
+                                <Ionicons name="paw" size={18} color={clinic.color} />
+                              </View>
+                            )}
+
+                            <View style={styles.petSelectInfo}>
+                              <Text style={[styles.petSelectName, { color: textColor }]} numberOfLines={1}>
+                                {pet.name}
+                              </Text>
+                              <Text style={[styles.petSelectBreed, { color: textSecondary }]} numberOfLines={1}>
+                                {pet.breed || pet.species || 'Peliharaan'}
+                              </Text>
+                            </View>
+
+                            {isSelected && (
+                              <View style={[styles.petCheckBadge, { backgroundColor: clinic.color }]}>
+                                <Ionicons name="checkmark" size={12} color="#FFFFFF" />
+                              </View>
+                            )}
+                          </Pressable>
+                        );
+                      })}
+                    </ScrollView>
+                  ) : (
+                    <View style={[styles.noPetWarningBox, { borderColor: borderDefault }]}>
+                      <Ionicons name="paw-outline" size={20} color={textSecondary} />
+                      <Text style={[styles.noPetWarningText, { color: textSecondary }]}>
+                        Belum ada hewan peliharaan terdaftar di akun Anda.
+                      </Text>
+                      <Pressable
+                        onPress={() => {
+                          onClose();
+                          router.push('/(tabs)/my-pets');
+                        }}
+                        style={[styles.createPetBtn, { backgroundColor: clinic.color }]}
+                      >
+                        <Text style={styles.createPetBtnText}>Daftarkan Hewan Sekarang</Text>
+                      </Pressable>
+                    </View>
+                  )}
                 </View>
 
+                {/* PILIH LAYANAN */}
                 <View style={styles.formGroup}>
                   <Text style={[styles.formLabel, { color: textColor }]}>Pilih Layanan</Text>
                   <View style={styles.serviceChipsWrap}>
@@ -263,6 +382,7 @@ export function VetDetailModal({
                   </View>
                 </View>
 
+                {/* PILIH SESI JAM */}
                 <View style={styles.formGroup}>
                   <Text style={[styles.formLabel, { color: textColor }]}>Pilih Sesi Jam</Text>
                   <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.slotsScroll}>
@@ -295,6 +415,7 @@ export function VetDetailModal({
                   </ScrollView>
                 </View>
 
+                {/* CATATAN KELUHAN */}
                 <View style={styles.formGroup}>
                   <Text style={[styles.formLabel, { color: textColor }]}>Catatan Keluhan / Gejala</Text>
                   <TextInput
@@ -308,6 +429,7 @@ export function VetDetailModal({
                   />
                 </View>
 
+                {/* SUBMIT BUTTON */}
                 <Pressable
                   onPress={handleSubmit}
                   style={[styles.primaryActionBtn, { backgroundColor: clinic.color }]}
@@ -381,11 +503,74 @@ const styles = StyleSheet.create({
   },
   primaryActionBtnText: { color: '#FFFFFF', fontFamily: THEME.font.bold, fontSize: 13 },
   formGroup: { gap: 6 },
+  formGroupHeaderRow: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+  },
   formLabel: { fontFamily: THEME.font.bold, fontSize: 12 },
-  formInput: { height: 44, borderRadius: 12, borderWidth: 1.2, paddingHorizontal: 12, fontFamily: THEME.font.medium, fontSize: 12.5 },
-  formInputMulti: { height: 72, borderRadius: 12, borderWidth: 1.2, paddingHorizontal: 12, paddingVertical: 8, fontFamily: THEME.font.medium, fontSize: 12.5, textAlignVertical: 'top' },
+  addPetLink: { fontFamily: THEME.font.bold, fontSize: 11.5 },
+  petPickerScroll: { gap: 10, paddingVertical: 4 },
+  petSelectCard: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    padding: 8,
+    paddingRight: 14,
+    borderRadius: 14,
+    borderWidth: 1.5,
+    gap: 10,
+  },
+  petSelectAvatar: { width: 38, height: 38, borderRadius: 19, backgroundColor: '#E2E8F0' },
+  petSelectAvatarFallback: {
+    width: 38,
+    height: 38,
+    borderRadius: 19,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  petSelectInfo: { gap: 2 },
+  petSelectName: { fontFamily: THEME.font.bold, fontSize: 12.5 },
+  petSelectBreed: { fontFamily: THEME.font.medium, fontSize: 10.5 },
+  petCheckBadge: {
+    width: 18,
+    height: 18,
+    borderRadius: 9,
+    alignItems: 'center',
+    justifyContent: 'center',
+    marginLeft: 4,
+  },
+  noPetWarningBox: {
+    padding: 14,
+    borderRadius: 12,
+    borderWidth: 1,
+    borderStyle: 'dashed',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 6,
+  },
+  noPetWarningText: { fontFamily: THEME.font.medium, fontSize: 11.5, textAlign: 'center' },
+  createPetBtn: { paddingHorizontal: 12, paddingVertical: 6, borderRadius: 8, marginTop: 4 },
+  createPetBtnText: { color: '#FFFFFF', fontFamily: THEME.font.bold, fontSize: 11 },
+  formInputMulti: {
+    height: 72,
+    borderRadius: 12,
+    borderWidth: 1.2,
+    paddingHorizontal: 12,
+    paddingVertical: 8,
+    fontFamily: THEME.font.medium,
+    fontSize: 12.5,
+    textAlignVertical: 'top',
+  },
   serviceChipsWrap: { flexDirection: 'row', flexWrap: 'wrap', gap: 6 },
-  serviceChip: { flexDirection: 'row', alignItems: 'center', gap: 5, paddingHorizontal: 10, paddingVertical: 7, borderRadius: 9, borderWidth: 1.2 },
+  serviceChip: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 5,
+    paddingHorizontal: 10,
+    paddingVertical: 7,
+    borderRadius: 9,
+    borderWidth: 1.2,
+  },
   serviceChipText: { fontFamily: THEME.font.bold, fontSize: 11 },
   slotsScroll: { gap: 8, paddingVertical: 2 },
   timeSlotPill: { paddingHorizontal: 14, paddingVertical: 8, borderRadius: 10, borderWidth: 1.2 },

@@ -35,7 +35,10 @@ export interface UserCoordinates {
 
 export interface BookingSubmissionData {
   clinic: ProcessedVetSpot;
+  petId: string;
   petName: string;
+  petBreed?: string;
+  petPhoto?: string;
   serviceName: string;
   timeSlot: string;
   notes: string;

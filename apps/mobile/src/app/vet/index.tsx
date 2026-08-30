@@ -160,19 +160,21 @@ export default function VetMapScreen() {
     Linking.openURL(`https://wa.me/${spot.whatsapp}?text=${text}`);
   };
 
-  const handleConfirmBooking = ({
+    const handleConfirmBooking = ({
     clinic,
+    petId,
     petName,
+    petBreed,
     serviceName,
     timeSlot,
     notes,
   }: BookingSubmissionData) => {
-    if (!petName.trim()) {
+    if (!petId) {
       Haptics.notificationAsync(Haptics.NotificationFeedbackType.Warning);
       showAlert({
         type: 'warning',
-        title: 'DATA BELUM LENGKAP',
-        message: 'Mohon masukkan nama hewan peliharaan Anda.',
+        title: 'PILIH HEWAN',
+        message: 'Mohon pilih hewan peliharaan Anda sebelum melanjutkan.',
         buttons: [{ text: 'OK', variant: 'primary', onPress: hideAlert }],
       });
       return;
@@ -184,7 +186,7 @@ export default function VetMapScreen() {
     showAlert({
       type: 'success',
       title: 'RESERVASI DIBUAT!',
-      message: `Jadwal untuk ${petName} di ${clinic.name} (${timeSlot}) dengan layanan "${serviceName}" berhasil dicatat.`,
+      message: `Jadwal untuk ${petName} (${petBreed || 'Pasien'}) di ${clinic.name} (${timeSlot}) dengan layanan "${serviceName}" berhasil dicatat.`,
       buttons: [
         {
           text: 'Konfirmasi WhatsApp',
@@ -192,7 +194,7 @@ export default function VetMapScreen() {
           onPress: () => {
             hideAlert();
             const waMessage = encodeURIComponent(
-              `Halo ${clinic.name}, saya telah membuat reservasi via AnimaUnity:\n\n• Pasien: ${petName}\n• Layanan: ${serviceName}\n• Sesi: ${timeSlot}\n• Catatan: ${notes || '-'}`
+              `Halo ${clinic.name}, saya telah membuat reservasi via AnimaUnity:\n\n• Pasien: ${petName} (${petBreed || 'Peliharaan'})\n• Layanan: ${serviceName}\n• Sesi: ${timeSlot}\n• ID Rekam Medis: ${petId}\n• Catatan: ${notes || '-'}`
             );
             Linking.openURL(`https://wa.me/${clinic.whatsapp}?text=${waMessage}`);
           },
@@ -201,6 +203,7 @@ export default function VetMapScreen() {
       ],
     });
   };
+
 
   return (
     <View style={styles.container}>
