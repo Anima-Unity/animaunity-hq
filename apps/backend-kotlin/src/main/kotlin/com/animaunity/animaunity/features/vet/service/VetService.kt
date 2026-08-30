@@ -55,35 +55,7 @@ class VetService(
             val etaMinutes = dist?.let { (it / 30.0 * 60).roundToInt().coerceAtLeast(5) }
             val etaStr = etaMinutes?.let { "$it mins" }
 
-            VetClinicDto(
-                id = clinic.id ?: UUID.randomUUID(),
-                name = clinic.name,
-                tagline = clinic.tagline,
-                address = clinic.address,
-                city = clinic.city,
-                phone = clinic.phone,
-                whatsapp = clinic.whatsapp,
-                doctorInCharge = clinic.doctorInCharge,
-                doctorTitle = clinic.doctorTitle,
-                leadDoctorId = clinic.leadDoctor?.id,
-                leadDoctorSip = clinic.leadDoctorSip,
-                operationalLicenseNumber = clinic.operationalLicenseNumber,
-                permitDocumentUrl = clinic.permitDocumentUrl,
-                rating = clinic.rating,
-                totalReviews = clinic.totalReviews,
-                isOpen = clinic.isOpen,
-                isEmergency24h = clinic.isEmergency24h,
-                isVerified = clinic.isVerified,
-                facilities = clinic.facilities,
-                imageUrl = clinic.imageUrl,
-                latitude = clinic.latitude,
-                longitude = clinic.longitude,
-                color = clinic.color,
-                consultationFee = clinic.consultationFee,
-                operatingHours = clinic.operatingHours,
-                distanceStr = distStr,
-                etaStr = etaStr
-            )
+            clinic.toClinicDto(distStr, etaStr)
         }
     }
 
@@ -152,35 +124,7 @@ class VetService(
             doctor.updatedBy = currentUser.email
             doctorProfileRepository.save(doctor)
 
-            Result.success(
-                VetClinicDto(
-                    id = saved.id ?: UUID.randomUUID(),
-                    name = saved.name,
-                    tagline = saved.tagline,
-                    address = saved.address,
-                    city = saved.city,
-                    phone = saved.phone,
-                    whatsapp = saved.whatsapp,
-                    doctorInCharge = saved.doctorInCharge,
-                    doctorTitle = saved.doctorTitle,
-                    leadDoctorId = saved.leadDoctor?.id,
-                    leadDoctorSip = saved.leadDoctorSip,
-                    operationalLicenseNumber = saved.operationalLicenseNumber,
-                    permitDocumentUrl = saved.permitDocumentUrl,
-                    rating = saved.rating,
-                    totalReviews = saved.totalReviews,
-                    isOpen = saved.isOpen,
-                    isEmergency24h = saved.isEmergency24h,
-                    isVerified = saved.isVerified,
-                    facilities = saved.facilities,
-                    imageUrl = saved.imageUrl,
-                    latitude = saved.latitude,
-                    longitude = saved.longitude,
-                    color = saved.color,
-                    consultationFee = saved.consultationFee,
-                    operatingHours = saved.operatingHours
-                )
-            )
+            Result.success(saved.toClinicDto())
         } catch (e: Exception) {
             Result.failure(e)
         }
@@ -191,37 +135,10 @@ class VetService(
             ?: return Result.failure(IllegalArgumentException("Klinik tidak ditemukan"))
 
         clinic.isVerified = verified
+        clinic.updatedBy = "SYSTEM_ADMIN"
         val saved = vetClinicRepository.save(clinic)
 
-        return Result.success(
-            VetClinicDto(
-                id = saved.id!!,
-                name = saved.name,
-                tagline = saved.tagline,
-                address = saved.address,
-                city = saved.city,
-                phone = saved.phone,
-                whatsapp = saved.whatsapp,
-                doctorInCharge = saved.doctorInCharge,
-                doctorTitle = saved.doctorTitle,
-                leadDoctorId = saved.leadDoctor?.id,
-                leadDoctorSip = saved.leadDoctorSip,
-                operationalLicenseNumber = saved.operationalLicenseNumber,
-                permitDocumentUrl = saved.permitDocumentUrl,
-                rating = saved.rating,
-                totalReviews = saved.totalReviews,
-                isOpen = saved.isOpen,
-                isEmergency24h = saved.isEmergency24h,
-                isVerified = saved.isVerified,
-                facilities = saved.facilities,
-                imageUrl = saved.imageUrl,
-                latitude = saved.latitude,
-                longitude = saved.longitude,
-                color = saved.color,
-                consultationFee = saved.consultationFee,
-                operatingHours = saved.operatingHours
-            )
-        )
+        return Result.success(saved.toClinicDto())
     }
 
     @Transactional(readOnly = true)
@@ -279,7 +196,7 @@ class VetService(
             return Result.failure(IllegalArgumentException("Dokter tidak terdaftar di klinik ini."))
         }
 
-        // Proteksi: Lead Doctor tidak dapat dilepas secara langsung tanpa pergantian penanggung jawab
+        // Proteksi: Lead Doctor tidak dapat dilepas secara langsung tanpa serah terima jabatan
         if (doctor.isLeadDoctor || clinic.leadDoctor?.id == doctorId) {
             return Result.failure(IllegalArgumentException("Dokter Penanggung Jawab (Lead Doctor) tidak dapat dihapus dari klinik. Lakukan pergantian penanggung jawab terlebih dahulu."))
         }
@@ -288,6 +205,58 @@ class VetService(
         doctor.updatedBy = currentUser.email
         doctorProfileRepository.save(doctor)
         return Result.success(Unit)
+    }
+
+    fun handoverLeadDoctor(currentUser: User, clinicId: UUID, dto: HandoverLeadDoctorDto): Result<VetClinicDto> {
+        val clinic = vetClinicRepository.findById(clinicId).orElse(null)
+            ?: return Result.failure(IllegalArgumentException("Klinik tidak ditemukan."))
+
+        val isOwner = clinic.user?.id == currentUser.id || clinic.createdBy == currentUser.email
+        val isAdmin = currentUser.role.equals("ADMIN", ignoreCase = true) || currentUser.role.equals("SUPERADMIN", ignoreCase = true)
+        if (!isOwner && !isAdmin) {
+            return Result.failure(IllegalAccessException("Hanya pemilik klinik atau admin yang dapat mengganti dokter penanggung jawab."))
+        }
+
+        val newLeadDoctor = doctorProfileRepository.findById(dto.newLeadDoctorId).orElse(null)
+            ?: return Result.failure(IllegalArgumentException("Dokter pengganti tidak ditemukan."))
+
+        if (!newLeadDoctor.status.equals("APPROVED", ignoreCase = true)) {
+            return Result.failure(IllegalArgumentException("Dokter pengganti belum terverifikasi (Status: ${newLeadDoctor.status})."))
+        }
+
+        if (newLeadDoctor.clinic?.id != clinicId) {
+            return Result.failure(IllegalArgumentException("Dokter pengganti harus sudah terdaftar di klinik ini terlebih dahulu."))
+        }
+
+        if (clinic.leadDoctor?.id == dto.newLeadDoctorId) {
+            return Result.failure(IllegalArgumentException("Dokter ini sudah menjadi Dokter Penanggung Jawab di klinik ini."))
+        }
+
+        // 1. Demote Lead Doctor lama jika ada
+        val oldLeadDoctor = clinic.leadDoctor
+        if (oldLeadDoctor != null) {
+            oldLeadDoctor.isLeadDoctor = false
+            oldLeadDoctor.updatedBy = currentUser.email
+            doctorProfileRepository.save(oldLeadDoctor)
+        }
+
+        // 2. Promote dokter rekanan menjadi Lead Doctor baru
+        newLeadDoctor.isLeadDoctor = true
+        newLeadDoctor.updatedBy = currentUser.email
+        val savedNewLead = doctorProfileRepository.save(newLeadDoctor)
+
+        val doctorName = savedNewLead.fullName ?: savedNewLead.user?.name ?: "drh. Penanggung Jawab"
+        val doctorTitle = savedNewLead.title ?: "Dokter Hewan Penanggung Jawab"
+
+        // 3. Update field denormalisasi pada entitas klinik
+        clinic.leadDoctor = savedNewLead
+        clinic.leadDoctorSip = savedNewLead.licenseNumber
+        clinic.doctorInCharge = doctorName
+        clinic.doctorTitle = doctorTitle
+        clinic.updatedBy = currentUser.email
+        val savedClinic = vetClinicRepository.save(clinic)
+
+        return Result.success(savedClinic.toClinicDto())
     }
 
     fun registerDoctor(currentUser: User, dto: DoctorProfileRegisterDto): Result<DoctorProfileResponseDto> {
@@ -359,6 +328,36 @@ class VetService(
         val c = 2 * atan2(sqrt(a), sqrt(1 - a))
         return (r * c * 10.0).roundToInt() / 10.0
     }
+
+    private fun VetClinic.toClinicDto(distanceStr: String? = null, etaStr: String? = null) = VetClinicDto(
+        id = this.id ?: UUID.randomUUID(),
+        name = this.name,
+        tagline = this.tagline,
+        address = this.address,
+        city = this.city,
+        phone = this.phone,
+        whatsapp = this.whatsapp,
+        doctorInCharge = this.doctorInCharge,
+        doctorTitle = this.doctorTitle,
+        leadDoctorId = this.leadDoctor?.id,
+        leadDoctorSip = this.leadDoctorSip,
+        operationalLicenseNumber = this.operationalLicenseNumber,
+        permitDocumentUrl = this.permitDocumentUrl,
+        rating = this.rating,
+        totalReviews = this.totalReviews,
+        isOpen = this.isOpen,
+        isEmergency24h = this.isEmergency24h,
+        isVerified = this.isVerified,
+        facilities = this.facilities,
+        imageUrl = this.imageUrl,
+        latitude = this.latitude,
+        longitude = this.longitude,
+        color = this.color,
+        consultationFee = this.consultationFee,
+        operatingHours = this.operatingHours,
+        distanceStr = distanceStr,
+        etaStr = etaStr
+    )
 
     private fun DoctorProfile.toDto() = DoctorProfileResponseDto(
         id = this.id!!,

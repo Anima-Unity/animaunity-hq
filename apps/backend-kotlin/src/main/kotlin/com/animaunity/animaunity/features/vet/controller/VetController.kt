@@ -3,6 +3,7 @@ package com.animaunity.animaunity.features.vet.controller
 import com.animaunity.animaunity.dto.ErrorResponse
 import com.animaunity.animaunity.features.vet.dto.CreateVetClinicDto
 import com.animaunity.animaunity.features.vet.dto.DoctorProfileRegisterDto
+import com.animaunity.animaunity.features.vet.dto.HandoverLeadDoctorDto
 import com.animaunity.animaunity.features.vet.service.VetService
 import com.animaunity.animaunity.model.User
 import com.animaunity.animaunity.repository.UserRepository
@@ -100,6 +101,22 @@ class VetController(
         return result.fold(
             onSuccess = { ResponseEntity.noContent().build() },
             onFailure = { ResponseEntity.unprocessableEntity().body(ErrorResponse(it.message ?: "Gagal menghapus dokter dari klinik")) }
+        )
+    }
+
+    @PatchMapping("/clinics/{clinicId}/lead-doctor")
+    @Operation(summary = "Serah terima / pergantian Dokter Penanggung Jawab (Lead Doctor) klinik", security = [SecurityRequirement(name = "bearerAuth")])
+    fun handoverLeadDoctor(
+        @PathVariable clinicId: UUID,
+        @Valid @RequestBody dto: HandoverLeadDoctorDto
+    ): ResponseEntity<Any> {
+        val user = resolveCurrentUser()
+            ?: return ResponseEntity.status(HttpStatus.UNAUTHORIZED).body(ErrorResponse("Sesi Anda tidak valid"))
+
+        val result = vetService.handoverLeadDoctor(user, clinicId, dto)
+        return result.fold(
+            onSuccess = { ResponseEntity.ok(it) },
+            onFailure = { ResponseEntity.unprocessableEntity().body(ErrorResponse(it.message ?: "Gagal melakukan serah terima penanggung jawab")) }
         )
     }
 

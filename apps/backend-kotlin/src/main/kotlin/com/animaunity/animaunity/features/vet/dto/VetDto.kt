@@ -141,3 +141,11 @@ data class DoctorProfileRegisterDto(
     val consultationFee: String? = null,
     val schedules: List<DoctorScheduleDto> = emptyList()
 )
+
+@Schema(description = "Payload serah terima / pergantian Dokter Penanggung Jawab (Lead Doctor) klinik")
+data class HandoverLeadDoctorDto(
+    @field:NotNull(message = "ID Dokter penanggung jawab baru wajib diisi")
+    @Schema(description = "UUID Dokter yang sudah terdaftar di klinik ini untuk diangkat menjadi Lead Doctor")
+    val newLeadDoctorId: UUID
+)
+
