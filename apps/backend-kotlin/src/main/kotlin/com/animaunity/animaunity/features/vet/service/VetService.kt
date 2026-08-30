@@ -262,6 +262,34 @@ class VetService(
         return Result.success(saved.toDto())
     }
 
+    fun removeDoctorFromClinic(currentUser: User, clinicId: UUID, doctorId: UUID): Result<Unit> {
+        val clinic = vetClinicRepository.findById(clinicId).orElse(null)
+            ?: return Result.failure(IllegalArgumentException("Klinik tidak ditemukan."))
+
+        val isOwner = clinic.user?.id == currentUser.id || clinic.createdBy == currentUser.email
+        val isAdmin = currentUser.role.equals("ADMIN", ignoreCase = true) || currentUser.role.equals("SUPERADMIN", ignoreCase = true)
+        if (!isOwner && !isAdmin) {
+            return Result.failure(IllegalAccessException("Hanya pemilik klinik atau admin yang dapat menghapus dokter."))
+        }
+
+        val doctor = doctorProfileRepository.findById(doctorId).orElse(null)
+            ?: return Result.failure(IllegalArgumentException("Dokter tidak ditemukan."))
+
+        if (doctor.clinic?.id != clinicId) {
+            return Result.failure(IllegalArgumentException("Dokter tidak terdaftar di klinik ini."))
+        }
+
+        // Proteksi: Lead Doctor tidak dapat dilepas secara langsung tanpa pergantian penanggung jawab
+        if (doctor.isLeadDoctor || clinic.leadDoctor?.id == doctorId) {
+            return Result.failure(IllegalArgumentException("Dokter Penanggung Jawab (Lead Doctor) tidak dapat dihapus dari klinik. Lakukan pergantian penanggung jawab terlebih dahulu."))
+        }
+
+        doctor.clinic = null
+        doctor.updatedBy = currentUser.email
+        doctorProfileRepository.save(doctor)
+        return Result.success(Unit)
+    }
+
     fun registerDoctor(currentUser: User, dto: DoctorProfileRegisterDto): Result<DoctorProfileResponseDto> {
         return try {
             val existingForUser = doctorProfileRepository.findByUserId(currentUser.id!!)
@@ -274,8 +302,6 @@ class VetService(
                 return Result.failure(IllegalArgumentException("Nomor SIP ${dto.licenseNumber} sudah terdaftar di sistem."))
             }
 
-            // Dokter yang baru mendaftar tidak langsung terafiliasi klinik (clinic = null)
-            // Afiliasi klinik dilakukan setelah verifikasi SIP via addDoctorToClinic atau saat registrasi klinik baru
             val doctor = DoctorProfile(
                 user = currentUser,
                 clinic = null,

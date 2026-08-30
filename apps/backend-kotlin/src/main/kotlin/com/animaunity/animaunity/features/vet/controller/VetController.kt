@@ -87,6 +87,22 @@ class VetController(
         )
     }
 
+    @DeleteMapping("/clinics/{clinicId}/doctors/{doctorId}")
+    @Operation(summary = "Melepaskan dokter rekanan dari fasyankes klinik", security = [SecurityRequirement(name = "bearerAuth")])
+    fun removeDoctorFromClinic(
+        @PathVariable clinicId: UUID,
+        @PathVariable doctorId: UUID
+    ): ResponseEntity<Any> {
+        val user = resolveCurrentUser()
+            ?: return ResponseEntity.status(HttpStatus.UNAUTHORIZED).body(ErrorResponse("Sesi Anda tidak valid"))
+
+        val result = vetService.removeDoctorFromClinic(user, clinicId, doctorId)
+        return result.fold(
+            onSuccess = { ResponseEntity.noContent().build() },
+            onFailure = { ResponseEntity.unprocessableEntity().body(ErrorResponse(it.message ?: "Gagal menghapus dokter dari klinik")) }
+        )
+    }
+
     @PostMapping("/doctors/register")
     @Operation(summary = "Pendaftaran profil dokter hewan (Raw JSON)", security = [SecurityRequirement(name = "bearerAuth")])
     fun registerDoctor(@Valid @RequestBody dto: DoctorProfileRegisterDto): ResponseEntity<Any> {
