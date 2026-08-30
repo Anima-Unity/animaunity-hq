@@ -1,29 +1,29 @@
-export type VetSpecialization = 
-  | 'ALL'
-  | 'Surgeon'
-  | 'Feline'
-  | 'Canine'
-  | 'Exotic'
-  | 'General';
-
-export interface DoctorProfile {
+export interface VetClinicEntity {
   id: string;
   name: string;
-  licenseNumber: string;
-  specialization: string;
-  category: VetSpecialization;
-  clinicName: string;
-  practiceAddress: string;
+  tagline: string;
+  address: string;
+  city: string;
+  phone: string;
+  whatsapp: string;
+  doctorInCharge: string;
+  doctorTitle: string;
+  rating: number;
+  totalReviews: number;
+  isOpen: boolean;
+  isEmergency24h: boolean;
+  facilities: string[];
+  imageUrl: string;
   latitude: number;
   longitude: number;
-  rating: number;
-  reviewsCount: number;
-  experienceYears: number;
-  distanceKm?: number;
-  nextAvailable: string;
-  isVerified: boolean;
-  isOpenNow: boolean;
-  phone?: string;
+  color: string;
+  consultationFee: string;
+  operatingHours: string;
+}
+
+export interface ProcessedVetSpot extends VetClinicEntity {
+  distanceStr: string;
+  etaStr: string;
 }
 
 export interface UserCoordinates {
@@ -31,4 +31,12 @@ export interface UserCoordinates {
   longitude: number;
   city?: string;
   district?: string;
+}
+
+export interface BookingSubmissionData {
+  clinic: ProcessedVetSpot;
+  petName: string;
+  serviceName: string;
+  timeSlot: string;
+  notes: string;
 }
