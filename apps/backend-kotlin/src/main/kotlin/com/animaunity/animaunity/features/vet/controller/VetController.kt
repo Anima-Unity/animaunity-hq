@@ -1,0 +1,127 @@
+package com.animaunity.animaunity.features.vet.controller
+
+import com.animaunity.animaunity.dto.ErrorResponse
+import com.animaunity.animaunity.features.vet.dto.CreateVetClinicDto
+import com.animaunity.animaunity.features.vet.dto.DoctorProfileRegisterDto
+import com.animaunity.animaunity.features.vet.service.VetService
+import com.animaunity.animaunity.model.User
+import com.animaunity.animaunity.repository.UserRepository
+import io.swagger.v3.oas.annotations.Operation
+import io.swagger.v3.oas.annotations.security.SecurityRequirement
+import io.swagger.v3.oas.annotations.tags.Tag
+import jakarta.validation.Valid
+import org.springframework.http.HttpStatus
+import org.springframework.http.MediaType
+import org.springframework.http.ResponseEntity
+import org.springframework.security.access.prepost.PreAuthorize
+import org.springframework.security.core.context.SecurityContextHolder
+import org.springframework.web.bind.annotation.*
+import org.springframework.web.multipart.MultipartFile
+import java.util.UUID
+
+@Tag(name = "🩺 Vet Clinic & Doctor Directory", description = "Direktori klinik terverifikasi, verifikasi dokter SIP, dan audit fasyankes")
+@RestController
+@RequestMapping("/api/v1/vets")
+class VetController(
+    private val vetService: VetService,
+    private val userRepository: UserRepository
+) {
+
+    @GetMapping
+    @Operation(summary = "Pencarian direktori klinik hewan terverifikasi dan kalkulasi lokasi terdekat")
+    fun getClinics(
+        @RequestParam(required = false) lat: Double?,
+        @RequestParam(required = false) lon: Double?,
+        @RequestParam(required = false) search: String?,
+        @RequestParam(required = false) city: String?
+    ): ResponseEntity<Any> {
+        return ResponseEntity.ok(vetService.getClinics(lat, lon, search, city))
+    }
+
+    @PostMapping
+    @Operation(summary = "Mendaftarkan profil klinik hewan baru (Memerlukan Lead Doctor ID atau SIP)", security = [SecurityRequirement(name = "bearerAuth")])
+    fun createClinic(@Valid @RequestBody dto: CreateVetClinicDto): ResponseEntity<Any> {
+        val user = resolveCurrentUser()
+            ?: return ResponseEntity.status(HttpStatus.UNAUTHORIZED).body(ErrorResponse("Sesi Anda tidak valid"))
+
+        val result = vetService.createClinic(user, dto)
+        return result.fold(
+            onSuccess = { ResponseEntity.status(HttpStatus.CREATED).body(it) },
+            onFailure = { ResponseEntity.unprocessableEntity().body(ErrorResponse(it.message ?: "Gagal registrasi klinik")) }
+        )
+    }
+
+    @PatchMapping("/clinics/{clinicId}/verify")
+    @PreAuthorize("hasAnyRole('ADMIN', 'SUPERADMIN')")
+    @Operation(summary = "Audit & Verifikasi fasyankes klinik hewan oleh Admin", security = [SecurityRequirement(name = "bearerAuth")])
+    fun verifyClinic(
+        @PathVariable clinicId: UUID,
+        @RequestParam verified: Boolean
+    ): ResponseEntity<Any> {
+        val result = vetService.verifyClinic(clinicId, verified)
+        return result.fold(
+            onSuccess = { ResponseEntity.ok(it) },
+            onFailure = { ResponseEntity.badRequest().body(ErrorResponse(it.message ?: "Gagal memperbarui status verifikasi klinik")) }
+        )
+    }
+
+    @GetMapping("/clinics/{clinicId}/doctors")
+    @Operation(summary = "Melihat daftar dokter hewan terverifikasi di klinik tertentu")
+    fun getDoctorsByClinic(@PathVariable clinicId: UUID): ResponseEntity<Any> {
+        return ResponseEntity.ok(vetService.getDoctorsByClinic(clinicId))
+    }
+
+    @PostMapping("/clinics/{clinicId}/doctors")
+    @Operation(summary = "Menambahkan dokter terverifikasi ke dalam klinik (Maksimal 2 dokter per klinik)", security = [SecurityRequirement(name = "bearerAuth")])
+    fun addDoctorToClinic(
+        @PathVariable clinicId: UUID,
+        @RequestParam doctorId: UUID
+    ): ResponseEntity<Any> {
+        val user = resolveCurrentUser()
+            ?: return ResponseEntity.status(HttpStatus.UNAUTHORIZED).body(ErrorResponse("Sesi Anda tidak valid"))
+
+        val result = vetService.addDoctorToClinic(user, clinicId, doctorId)
+        return result.fold(
+            onSuccess = { ResponseEntity.ok(it) },
+            onFailure = { ResponseEntity.unprocessableEntity().body(ErrorResponse(it.message ?: "Gagal menambahkan dokter ke klinik")) }
+        )
+    }
+
+    @PostMapping("/doctors/register")
+    @Operation(summary = "Pendaftaran profil dokter hewan (Raw JSON)", security = [SecurityRequirement(name = "bearerAuth")])
+    fun registerDoctor(@Valid @RequestBody dto: DoctorProfileRegisterDto): ResponseEntity<Any> {
+        val user = resolveCurrentUser()
+            ?: return ResponseEntity.status(HttpStatus.UNAUTHORIZED).body(ErrorResponse("Sesi Anda tidak valid"))
+
+        val result = vetService.registerDoctor(user, dto)
+        return result.fold(
+            onSuccess = { ResponseEntity.status(HttpStatus.CREATED).body(it) },
+            onFailure = { ResponseEntity.unprocessableEntity().body(ErrorResponse(it.message ?: "Gagal registrasi dokter")) }
+        )
+    }
+
+    @PostMapping("/doctors/sip-document", consumes = [MediaType.MULTIPART_FORM_DATA_VALUE])
+    @Operation(summary = "Upload berkas fisik dokumen SIP dokter yang terdaftar (PDF/Gambar)", security = [SecurityRequirement(name = "bearerAuth")])
+    fun uploadSipDocument(
+        @RequestParam("file") file: MultipartFile
+    ): ResponseEntity<Any> {
+        val user = resolveCurrentUser()
+            ?: return ResponseEntity.status(HttpStatus.UNAUTHORIZED).body(ErrorResponse("Sesi Anda tidak valid"))
+
+        val result = vetService.uploadSipDocument(user, file)
+        return result.fold(
+            onSuccess = { ResponseEntity.ok(it) },
+            onFailure = { ResponseEntity.unprocessableEntity().body(ErrorResponse(it.message ?: "Gagal upload SIP")) }
+        )
+    }
+
+    private fun resolveCurrentUser(): User? {
+        val authentication = SecurityContextHolder.getContext().authentication ?: return null
+        val userIdStr = authentication.principal as? String ?: return null
+        return try {
+            userRepository.findById(UUID.fromString(userIdStr)).orElse(null)
+        } catch (_: Exception) {
+            null
+        }
+    }
+}

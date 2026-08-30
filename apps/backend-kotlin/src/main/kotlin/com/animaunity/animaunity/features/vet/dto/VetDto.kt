@@ -1,0 +1,143 @@
+package com.animaunity.animaunity.features.vet.dto
+
+import io.swagger.v3.oas.annotations.media.Schema
+import jakarta.validation.constraints.NotBlank
+import jakarta.validation.constraints.NotNull
+import java.math.BigDecimal
+import java.time.OffsetDateTime
+import java.util.UUID
+
+@Schema(description = "Representasi entitas klinik dokter hewan selaras dengan UI Mobile")
+data class VetClinicDto(
+    val id: UUID,
+    val name: String,
+    val tagline: String?,
+    val address: String,
+    val city: String,
+    val phone: String,
+    val whatsapp: String?,
+    val doctorInCharge: String,
+    val doctorTitle: String,
+    val leadDoctorId: UUID?,
+    val leadDoctorSip: String?,
+    val operationalLicenseNumber: String?,
+    val permitDocumentUrl: String?,
+    val rating: BigDecimal,
+    val totalReviews: Int,
+    val isOpen: Boolean,
+    val isEmergency24h: Boolean,
+    val isVerified: Boolean,
+    val facilities: List<String>,
+    val imageUrl: String?,
+    val latitude: BigDecimal,
+    val longitude: BigDecimal,
+    val color: String,
+    val consultationFee: String?,
+    val operatingHours: String?,
+    val distanceStr: String? = null,
+    val etaStr: String? = null
+)
+
+@Schema(description = "Payload pembuatan data klinik dokter hewan dengan validasi SIP / Dokter Penanggung Jawab")
+data class CreateVetClinicDto(
+    @field:NotBlank(message = "Nama klinik wajib diisi")
+    val name: String,
+    val tagline: String? = null,
+    @field:NotBlank(message = "Alamat klinik wajib diisi")
+    val address: String,
+    @field:NotBlank(message = "Kota klinik wajib diisi")
+    val city: String,
+    @field:NotBlank(message = "Nomor telepon wajib diisi")
+    val phone: String,
+    val whatsapp: String? = null,
+
+    @Schema(description = "ID Dokter jika profil sudah terdaftar di sistem")
+    val leadDoctorId: UUID? = null,
+
+    @Schema(description = "Nomor SIP Dokter Penanggung Jawab (wajib diisi jika leadDoctorId tidak dikirim)")
+    val leadDoctorSip: String? = null,
+
+    @Schema(description = "Nomor Izin Operasional Fasyankes Hewan")
+    val operationalLicenseNumber: String? = null,
+    val permitDocumentUrl: String? = null,
+
+    val isEmergency24h: Boolean? = false,
+    val facilities: List<String>? = emptyList(),
+    val imageUrl: String? = null,
+    @field:NotNull(message = "Latitude wajib diisi")
+    val latitude: BigDecimal,
+    @field:NotNull(message = "Longitude wajib diisi")
+    val longitude: BigDecimal,
+    val color: String? = "#059669",
+    val consultationFee: String? = null,
+    val operatingHours: String? = null
+)
+
+@Schema(description = "Payload booking reservasi janji temu klinik")
+data class BookingSubmissionDto(
+    @field:NotNull(message = "ID Klinik wajib diisi")
+    val clinicId: UUID,
+    @field:NotNull(message = "ID Hewan wajib diisi")
+    val petId: UUID,
+    @field:NotBlank(message = "Nama layanan wajib diisi")
+    val serviceName: String,
+    @field:NotBlank(message = "Slot waktu wajib diisi")
+    val timeSlot: String,
+    val notes: String?
+)
+
+@Schema(description = "Response detail booking janji temu klinik")
+data class AppointmentResponseDto(
+    val id: UUID,
+    val clinicId: UUID,
+    val clinicName: String,
+    val petId: UUID,
+    val petName: String,
+    val serviceName: String,
+    val timeSlot: String,
+    val notes: String?,
+    val status: String,
+    val createdAt: OffsetDateTime
+)
+
+@Schema(description = "Jadwal operasional mingguan dokter")
+data class DoctorScheduleDto(
+    val id: UUID? = null,
+    val dayOfWeek: String,
+    val startTime: String,
+    val endTime: String
+)
+
+@Schema(description = "Detail profil lengkap dokter hewan")
+data class DoctorProfileResponseDto(
+    val id: UUID,
+    val userId: UUID,
+    val clinicId: UUID?,
+    val clinicName: String?,
+    val fullName: String,
+    val title: String?,
+    val licenseNumber: String,
+    val specialization: String?,
+    val bio: String?,
+    val photoUrl: String?,
+    val consultationFee: String?,
+    val isLeadDoctor: Boolean,
+    val status: String,
+    val sipDocumentUrl: String?,
+    val rejectionReason: String? = null,
+    val schedules: List<DoctorScheduleDto> = emptyList()
+)
+
+@Schema(description = "Payload pendaftaran profil dokter hewan baru (Raw JSON)")
+data class DoctorProfileRegisterDto(
+    val clinicId: UUID? = null,
+    @field:NotBlank(message = "Nama lengkap wajib diisi")
+    val fullName: String,
+    val title: String? = null,
+    @field:NotBlank(message = "Nomor SIP (Surat Izin Praktik) wajib diisi")
+    val licenseNumber: String,
+    val specialization: String? = null,
+    val bio: String? = null,
+    val consultationFee: String? = null,
+    val schedules: List<DoctorScheduleDto> = emptyList()
+)
