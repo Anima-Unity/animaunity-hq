@@ -18,7 +18,7 @@ import org.springframework.web.bind.annotation.*
 import org.springframework.web.multipart.MultipartFile
 import java.util.UUID
 
-@Tag(name = "🩺 Vet Clinic & Doctor Directory", description = "Direktori klinik terverifikasi, verifikasi dokter SIP, jadwal praktik, dan reservasi janji temu")
+@Tag(name = "🩺 Vet Clinic & Doctor Directory", description = "Direktori klinik terverifikasi, verifikasi dokter SIP, jadwal praktik, reservasi janji temu, dan ulasan rating")
 @RestController
 @RequestMapping("/api/v1/vets")
 class VetController(
@@ -219,6 +219,25 @@ class VetController(
             onSuccess = { ResponseEntity.ok(it) },
             onFailure = { ResponseEntity.unprocessableEntity().body(ErrorResponse(it.message ?: "Gagal memperbarui status janji temu")) }
         )
+    }
+
+    @PostMapping("/reviews")
+    @Operation(summary = "Memberikan ulasan dan rating pada fasyankes setelah janji temu selesai (COMPLETED)", security = [SecurityRequirement(name = "bearerAuth")])
+    fun createReview(@Valid @RequestBody dto: CreateVetReviewDto): ResponseEntity<Any> {
+        val user = resolveCurrentUser()
+            ?: return ResponseEntity.status(HttpStatus.UNAUTHORIZED).body(ErrorResponse("Sesi Anda tidak valid"))
+
+        val result = vetService.createReview(user, dto)
+        return result.fold(
+            onSuccess = { ResponseEntity.status(HttpStatus.CREATED).body(it) },
+            onFailure = { ResponseEntity.unprocessableEntity().body(ErrorResponse(it.message ?: "Gagal mengirimkan ulasan")) }
+        )
+    }
+
+    @GetMapping("/clinics/{clinicId}/reviews")
+    @Operation(summary = "Melihat seluruh daftar ulasan dan rating dari suatu fasyankes klinik")
+    fun getClinicReviews(@PathVariable clinicId: UUID): ResponseEntity<Any> {
+        return ResponseEntity.ok(vetService.getClinicReviews(clinicId))
     }
 
     @PostMapping("/doctors/register")

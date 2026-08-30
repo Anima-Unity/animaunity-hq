@@ -6,15 +6,19 @@ import com.animaunity.animaunity.features.vet.model.Appointment
 import com.animaunity.animaunity.features.vet.model.DoctorProfile
 import com.animaunity.animaunity.features.vet.model.DoctorSchedule
 import com.animaunity.animaunity.features.vet.model.VetClinic
+import com.animaunity.animaunity.features.vet.model.VetReview
 import com.animaunity.animaunity.features.vet.repository.AppointmentRepository
 import com.animaunity.animaunity.features.vet.repository.DoctorProfileRepository
 import com.animaunity.animaunity.features.vet.repository.DoctorScheduleRepository
 import com.animaunity.animaunity.features.vet.repository.VetClinicRepository
+import com.animaunity.animaunity.features.vet.repository.VetReviewRepository
 import com.animaunity.animaunity.model.User
 import com.animaunity.animaunity.service.StorageService
 import org.springframework.stereotype.Service
 import org.springframework.transaction.annotation.Transactional
 import org.springframework.web.multipart.MultipartFile
+import java.math.BigDecimal
+import java.math.RoundingMode
 import java.time.LocalTime
 import java.time.format.DateTimeParseException
 import java.util.UUID
@@ -28,6 +32,7 @@ class VetService(
     private val doctorScheduleRepository: DoctorScheduleRepository,
     private val appointmentRepository: AppointmentRepository,
     private val petRepository: PetRepository,
+    private val vetReviewRepository: VetReviewRepository,
     private val storageService: StorageService
 ) {
 
@@ -429,7 +434,8 @@ class VetService(
 
     @Transactional(readOnly = true)
     fun getUserAppointments(currentUser: User): List<AppointmentResponseDto> {
-        return appointmentRepository.findByUserIdOrderByAppointmentDateDescStartTimeDesc(currentUser.id!!).map { it.toDto() }
+        val currentUserId = currentUser.id ?: return emptyList()
+        return appointmentRepository.findByUserIdOrderByAppointmentDateDescStartTimeDesc(currentUserId).map { it.toDto() }
     }
 
     @Transactional(readOnly = true)
@@ -479,9 +485,59 @@ class VetService(
         return Result.success(updated.toDto())
     }
 
+    fun createReview(currentUser: User, dto: CreateVetReviewDto): Result<VetReviewResponseDto> {
+        val appointment = appointmentRepository.findById(dto.appointmentId).orElse(null)
+            ?: return Result.failure(IllegalArgumentException("Data janji temu tidak ditemukan."))
+
+        if (appointment.user?.id != currentUser.id) {
+            return Result.failure(IllegalAccessException("Anda hanya dapat memberikan ulasan untuk janji temu milik Anda sendiri."))
+        }
+
+        if (!appointment.status.equals("COMPLETED", ignoreCase = true)) {
+            return Result.failure(IllegalArgumentException("Ulasan hanya dapat diberikan jika status janji temu telah selesai (COMPLETED)."))
+        }
+
+        if (vetReviewRepository.existsByAppointmentId(dto.appointmentId)) {
+            return Result.failure(IllegalArgumentException("Anda sudah memberikan ulasan untuk janji temu ini."))
+        }
+
+        val clinic = appointment.doctorProfile?.clinic
+            ?: return Result.failure(IllegalArgumentException("Fasyankes klinik untuk janji temu ini tidak ditemukan."))
+
+        val review = VetReview(
+            clinic = clinic,
+            doctorProfile = appointment.doctorProfile,
+            user = currentUser,
+            appointment = appointment,
+            rating = dto.rating,
+            comment = dto.comment?.trim(),
+            createdBy = currentUser.email,
+            updatedBy = currentUser.email
+        )
+
+        val savedReview = vetReviewRepository.save(review)
+
+        // Kalkulasi ulang agregat rating dan total ulasan pada klinik
+        val avgRating = vetReviewRepository.calculateAverageRatingByClinicId(clinic.id ?: UUID.randomUUID()) ?: dto.rating.toDouble()
+        val totalReviewsCount = vetReviewRepository.countByClinicId(clinic.id ?: UUID.randomUUID())
+
+        clinic.rating = BigDecimal.valueOf(avgRating).setScale(2, RoundingMode.HALF_UP)
+        clinic.totalReviews = totalReviewsCount.toInt()
+        clinic.updatedBy = currentUser.email
+        vetClinicRepository.save(clinic)
+
+        return Result.success(savedReview.toDto())
+    }
+
+    @Transactional(readOnly = true)
+    fun getClinicReviews(clinicId: UUID): List<VetReviewResponseDto> {
+        return vetReviewRepository.findByClinicIdOrderByCreatedAtDesc(clinicId).map { it.toDto() }
+    }
+
     fun registerDoctor(currentUser: User, dto: DoctorProfileRegisterDto): Result<DoctorProfileResponseDto> {
         return try {
-            val existingForUser = doctorProfileRepository.findByUserId(currentUser.id!!)
+            val userId = currentUser.id ?: return Result.failure(IllegalArgumentException("ID Pengguna tidak valid."))
+            val existingForUser = doctorProfileRepository.findByUserId(userId)
             if (existingForUser.isPresent) {
                 return Result.failure(IllegalArgumentException("Akun Anda sudah terdaftar sebagai dokter hewan."))
             }
@@ -528,10 +584,11 @@ class VetService(
     }
 
     fun uploadSipDocument(currentUser: User, file: MultipartFile): Result<DoctorProfileResponseDto> {
-        val doctor = doctorProfileRepository.findByUserId(currentUser.id!!).orElse(null)
+        val userId = currentUser.id ?: return Result.failure(IllegalArgumentException("ID Pengguna tidak valid."))
+        val doctor = doctorProfileRepository.findByUserId(userId).orElse(null)
             ?: return Result.failure(IllegalArgumentException("Profil dokter tidak ditemukan. Silakan lakukan registrasi profil terlebih dahulu."))
 
-        val uploadResult = storageService.uploadDocumentFile(file, "vet-sips", currentUser.id.toString())
+        val uploadResult = storageService.uploadDocumentFile(file, "vet-sips", userId.toString())
         val documentUrl = uploadResult.getOrElse { return Result.failure(it) }
 
         doctor.sipDocumentUrl = documentUrl
@@ -579,24 +636,28 @@ class VetService(
         etaStr = etaStr
     )
 
-    private fun DoctorProfile.toDto() = DoctorProfileResponseDto(
-        id = this.id!!,
-        userId = this.user?.id!!,
-        clinicId = this.clinic?.id,
-        clinicName = this.clinic?.name,
-        fullName = this.fullName ?: this.user?.name ?: "drh. Praktisi",
-        title = this.title,
-        licenseNumber = this.licenseNumber,
-        sipDocumentUrl = this.sipDocumentUrl,
-        specialization = this.specialization,
-        bio = this.bio,
-        photoUrl = this.photoUrl,
-        consultationFee = this.consultationFee,
-        isLeadDoctor = this.isLeadDoctor,
-        status = this.status,
-        rejectionReason = this.rejectionReason,
-        schedules = this.schedules.map { it.toDto() }
-    )
+    private fun DoctorProfile.toDto(): DoctorProfileResponseDto {
+        val profileId = this.id ?: UUID.randomUUID()
+        val docUserId = this.user?.id ?: UUID.randomUUID()
+        return DoctorProfileResponseDto(
+            id = profileId,
+            userId = docUserId,
+            clinicId = this.clinic?.id,
+            clinicName = this.clinic?.name,
+            fullName = this.fullName ?: this.user?.name ?: "drh. Praktisi",
+            title = this.title,
+            licenseNumber = this.licenseNumber,
+            sipDocumentUrl = this.sipDocumentUrl,
+            specialization = this.specialization,
+            bio = this.bio,
+            photoUrl = this.photoUrl,
+            consultationFee = this.consultationFee,
+            isLeadDoctor = this.isLeadDoctor,
+            status = this.status,
+            rejectionReason = this.rejectionReason,
+            schedules = this.schedules.map { it.toDto() }
+        )
+    }
 
     private fun DoctorSchedule.toDto() = DoctorScheduleDto(
         id = this.id,
@@ -605,19 +666,44 @@ class VetService(
         endTime = this.endTime.toString()
     )
 
-    private fun Appointment.toDto() = AppointmentResponseDto(
-        id = this.id!!,
-        doctorProfileId = this.doctorProfile?.id!!,
-        doctorName = this.doctorProfile?.fullName ?: "drh. Praktisi",
-        clinicId = this.doctorProfile?.clinic?.id,
-        clinicName = this.doctorProfile?.clinic?.name,
-        petId = this.pet?.id!!,
-        petName = this.pet?.name ?: "Pasien Hewan",
-        appointmentDate = this.appointmentDate,
-        startTime = this.startTime.toString(),
-        endTime = this.endTime.toString(),
-        notes = this.notes,
-        status = this.status,
-        createdAt = this.createdAt
-    )
+    private fun Appointment.toDto(): AppointmentResponseDto {
+        val apptId = this.id ?: UUID.randomUUID()
+        val docId = this.doctorProfile?.id ?: UUID.randomUUID()
+        val petEntityId = this.pet?.id ?: UUID.randomUUID()
+        return AppointmentResponseDto(
+            id = apptId,
+            doctorProfileId = docId,
+            doctorName = this.doctorProfile?.fullName ?: "drh. Praktisi",
+            clinicId = this.doctorProfile?.clinic?.id,
+            clinicName = this.doctorProfile?.clinic?.name,
+            petId = petEntityId,
+            petName = this.pet?.name ?: "Pasien Hewan",
+            appointmentDate = this.appointmentDate,
+            startTime = this.startTime.toString(),
+            endTime = this.endTime.toString(),
+            notes = this.notes,
+            status = this.status,
+            createdAt = this.createdAt
+        )
+    }
+
+    private fun VetReview.toDto(): VetReviewResponseDto {
+        val reviewId = this.id ?: UUID.randomUUID()
+        val clinicEntityId = this.clinic?.id ?: UUID.randomUUID()
+        val reviewUserId = this.user?.id ?: UUID.randomUUID()
+        val apptEntityId = this.appointment?.id ?: UUID.randomUUID()
+        return VetReviewResponseDto(
+            id = reviewId,
+            clinicId = clinicEntityId,
+            clinicName = this.clinic?.name ?: "Klinik Hewan",
+            doctorProfileId = this.doctorProfile?.id,
+            doctorName = this.doctorProfile?.fullName,
+            userId = reviewUserId,
+            reviewerName = this.user?.name ?: "Pet Owner",
+            appointmentId = apptEntityId,
+            rating = this.rating,
+            comment = this.comment,
+            createdAt = this.createdAt
+        )
+    }
 }

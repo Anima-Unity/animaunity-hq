@@ -2,6 +2,8 @@ package com.animaunity.animaunity.features.vet.dto
 
 import io.swagger.v3.oas.annotations.media.Schema
 import jakarta.validation.Valid
+import jakarta.validation.constraints.Max
+import jakarta.validation.constraints.Min
 import jakarta.validation.constraints.NotBlank
 import jakarta.validation.constraints.NotNull
 import java.math.BigDecimal
@@ -180,4 +182,35 @@ data class VerifyDoctorDto(
 
     @Schema(description = "Alasan penolakan jika status REJECTED")
     val rejectionReason: String? = null
+)
+
+@Schema(description = "Payload pembuatan ulasan dan rating fasyankes klinik / dokter hewan")
+data class CreateVetReviewDto(
+    @field:NotNull(message = "ID Appointment wajib diisi")
+    @Schema(description = "UUID janji temu yang sudah berstatus COMPLETED")
+    val appointmentId: UUID,
+
+    @field:NotNull(message = "Rating wajib diisi")
+    @field:Min(value = 1, message = "Rating minimal bernilai 1")
+    @field:Max(value = 5, message = "Rating maksimal bernilai 5")
+    @Schema(description = "Nilai rating bintang antara 1 sampai 5", example = "5")
+    val rating: Int,
+
+    @Schema(description = "Komentar atau ulasan pelayanan fasyankes dan dokter")
+    val comment: String? = null
+)
+
+@Schema(description = "Response detail ulasan fasyankes klinik / dokter hewan")
+data class VetReviewResponseDto(
+    val id: UUID,
+    val clinicId: UUID,
+    val clinicName: String,
+    val doctorProfileId: UUID?,
+    val doctorName: String?,
+    val userId: UUID,
+    val reviewerName: String,
+    val appointmentId: UUID,
+    val rating: Int,
+    val comment: String?,
+    val createdAt: OffsetDateTime
 )
