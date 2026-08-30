@@ -1,9 +1,7 @@
 package com.animaunity.animaunity.features.vet.controller
 
 import com.animaunity.animaunity.dto.ErrorResponse
-import com.animaunity.animaunity.features.vet.dto.CreateVetClinicDto
-import com.animaunity.animaunity.features.vet.dto.DoctorProfileRegisterDto
-import com.animaunity.animaunity.features.vet.dto.HandoverLeadDoctorDto
+import com.animaunity.animaunity.features.vet.dto.*
 import com.animaunity.animaunity.features.vet.service.VetService
 import com.animaunity.animaunity.model.User
 import com.animaunity.animaunity.repository.UserRepository
@@ -117,6 +115,32 @@ class VetController(
         return result.fold(
             onSuccess = { ResponseEntity.ok(it) },
             onFailure = { ResponseEntity.unprocessableEntity().body(ErrorResponse(it.message ?: "Gagal melakukan serah terima penanggung jawab")) }
+        )
+    }
+
+    @GetMapping("/doctors/{doctorId}/schedules")
+    @Operation(summary = "Melihat jadwal praktik mingguan seorang dokter hewan")
+    fun getDoctorSchedules(@PathVariable doctorId: UUID): ResponseEntity<Any> {
+        val result = vetService.getDoctorSchedules(doctorId)
+        return result.fold(
+            onSuccess = { ResponseEntity.ok(it) },
+            onFailure = { ResponseEntity.badRequest().body(ErrorResponse(it.message ?: "Gagal mengambil jadwal dokter")) }
+        )
+    }
+
+    @PutMapping("/doctors/{doctorId}/schedules")
+    @Operation(summary = "Memperbarui seluruh jadwal praktik mingguan dokter (Bulk Sync)", security = [SecurityRequirement(name = "bearerAuth")])
+    fun updateDoctorSchedules(
+        @PathVariable doctorId: UUID,
+        @Valid @RequestBody dto: UpdateDoctorSchedulesDto
+    ): ResponseEntity<Any> {
+        val user = resolveCurrentUser()
+            ?: return ResponseEntity.status(HttpStatus.UNAUTHORIZED).body(ErrorResponse("Sesi Anda tidak valid"))
+
+        val result = vetService.updateDoctorSchedules(user, doctorId, dto.schedules)
+        return result.fold(
+            onSuccess = { ResponseEntity.ok(it) },
+            onFailure = { ResponseEntity.unprocessableEntity().body(ErrorResponse(it.message ?: "Gagal memperbarui jadwal dokter")) }
         )
     }
 

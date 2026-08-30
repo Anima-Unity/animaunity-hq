@@ -14,6 +14,7 @@ import org.springframework.stereotype.Service
 import org.springframework.transaction.annotation.Transactional
 import org.springframework.web.multipart.MultipartFile
 import java.time.LocalTime
+import java.time.format.DateTimeParseException
 import java.util.UUID
 import kotlin.math.*
 
@@ -259,6 +260,74 @@ class VetService(
         return Result.success(savedClinic.toClinicDto())
     }
 
+    @Transactional(readOnly = true)
+    fun getDoctorSchedules(doctorId: UUID): Result<List<DoctorScheduleDto>> {
+        if (!doctorProfileRepository.existsById(doctorId)) {
+            return Result.failure(IllegalArgumentException("Dokter tidak ditemukan."))
+        }
+
+        val schedules = doctorScheduleRepository.findByDoctorProfileId(doctorId)
+        return Result.success(schedules.map { it.toDto() })
+    }
+
+
+    fun updateDoctorSchedules(currentUser: User, doctorId: UUID, schedulesDto: List<DoctorScheduleDto>): Result<List<DoctorScheduleDto>> {
+        val doctor = doctorProfileRepository.findById(doctorId).orElse(null)
+            ?: return Result.failure(IllegalArgumentException("Dokter tidak ditemukan."))
+
+        val isSelf = doctor.user?.id == currentUser.id
+        val isClinicOwner = doctor.clinic?.let { it.user?.id == currentUser.id || it.createdBy == currentUser.email } ?: false
+        val isAdmin = currentUser.role.equals("ADMIN", ignoreCase = true) || currentUser.role.equals("SUPERADMIN", ignoreCase = true)
+
+        if (!isSelf && !isClinicOwner && !isAdmin) {
+            return Result.failure(IllegalAccessException("Anda tidak memiliki izin untuk mengubah jadwal praktik dokter ini."))
+        }
+
+        val validDays = setOf("MONDAY", "TUESDAY", "WEDNESDAY", "THURSDAY", "FRIDAY", "SATURDAY", "SUNDAY")
+        val parsedEntities = mutableListOf<DoctorSchedule>()
+
+        for (item in schedulesDto) {
+            val dayUpper = item.dayOfWeek.trim().uppercase()
+            if (dayUpper !in validDays) {
+                return Result.failure(IllegalArgumentException("Hari praktik '$dayUpper' tidak valid. Gunakan nama hari bahasa Inggris (e.g. MONDAY..SUNDAY)."))
+            }
+
+            val start: LocalTime
+            val end: LocalTime
+            try {
+                start = LocalTime.parse(item.startTime.trim())
+                end = LocalTime.parse(item.endTime.trim())
+            } catch (e: DateTimeParseException) {
+                return Result.failure(IllegalArgumentException("Format jam '${item.startTime}' atau '${item.endTime}' tidak valid. Gunakan format HH:mm."))
+            }
+
+            if (!end.isAfter(start)) {
+                return Result.failure(IllegalArgumentException("Jam selesai ($end) harus lebih lambat dari jam mulai ($start) untuk hari $dayUpper."))
+            }
+
+            parsedEntities.add(
+                DoctorSchedule(
+                    user = doctor.user ?: currentUser,
+                    doctorProfile = doctor,
+                    dayOfWeek = dayUpper,
+                    startTime = start,
+                    endTime = end
+                )
+            )
+        }
+
+        // Hapus jadwal lama dokter dan simpan jadwal baru secara atomic
+        doctorScheduleRepository.deleteByDoctorProfileId(doctorId)
+        val savedSchedules = doctorScheduleRepository.saveAll(parsedEntities)
+
+        doctor.schedules.clear()
+        doctor.schedules.addAll(savedSchedules)
+        doctor.updatedBy = currentUser.email
+        doctorProfileRepository.save(doctor)
+
+        return Result.success(savedSchedules.map { it.toDto() })
+    }
+
     fun registerDoctor(currentUser: User, dto: DoctorProfileRegisterDto): Result<DoctorProfileResponseDto> {
         return try {
             val existingForUser = doctorProfileRepository.findByUserId(currentUser.id!!)
@@ -375,13 +444,13 @@ class VetService(
         isLeadDoctor = this.isLeadDoctor,
         status = this.status,
         rejectionReason = this.rejectionReason,
-        schedules = this.schedules.map {
-            DoctorScheduleDto(
-                id = it.id,
-                dayOfWeek = it.dayOfWeek,
-                startTime = it.startTime.toString(),
-                endTime = it.endTime.toString()
-            )
-        }
+        schedules = this.schedules.map { it.toDto() }
+    )
+
+    private fun DoctorSchedule.toDto() = DoctorScheduleDto(
+        id = this.id,
+        dayOfWeek = this.dayOfWeek,
+        startTime = this.startTime.toString(),
+        endTime = this.endTime.toString()
     )
 }

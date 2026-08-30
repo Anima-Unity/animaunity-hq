@@ -1,6 +1,7 @@
 package com.animaunity.animaunity.features.vet.dto
 
 import io.swagger.v3.oas.annotations.media.Schema
+import jakarta.validation.Valid
 import jakarta.validation.constraints.NotBlank
 import jakarta.validation.constraints.NotNull
 import java.math.BigDecimal
@@ -103,9 +104,19 @@ data class AppointmentResponseDto(
 @Schema(description = "Jadwal operasional mingguan dokter")
 data class DoctorScheduleDto(
     val id: UUID? = null,
+    @field:NotBlank(message = "Hari operasional wajib diisi")
     val dayOfWeek: String,
+    @field:NotBlank(message = "Jam mulai wajib diisi (HH:mm)")
     val startTime: String,
+    @field:NotBlank(message = "Jam selesai wajib diisi (HH:mm)")
     val endTime: String
+)
+
+@Schema(description = "Payload pembaruan seluruh jadwal operasional praktik dokter")
+data class UpdateDoctorSchedulesDto(
+    @field:NotNull(message = "Daftar jadwal wajib disertakan")
+    @field:Valid
+    val schedules: List<DoctorScheduleDto> = emptyList()
 )
 
 @Schema(description = "Detail profil lengkap dokter hewan")
@@ -148,4 +159,3 @@ data class HandoverLeadDoctorDto(
     @Schema(description = "UUID Dokter yang sudah terdaftar di klinik ini untuk diangkat menjadi Lead Doctor")
     val newLeadDoctorId: UUID
 )
-
