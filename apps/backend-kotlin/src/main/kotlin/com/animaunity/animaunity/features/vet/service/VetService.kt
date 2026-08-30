@@ -1,5 +1,6 @@
 package com.animaunity.animaunity.features.vet.service
 
+import com.animaunity.animaunity.features.notification.service.NotificationService
 import com.animaunity.animaunity.features.pet.dto.MedicalRecordResponseDto
 import com.animaunity.animaunity.features.pet.model.PetMedicalRecord
 import com.animaunity.animaunity.features.pet.repository.PetMedicalRecordRepository
@@ -37,6 +38,7 @@ class VetService(
     private val petRepository: PetRepository,
     private val vetReviewRepository: VetReviewRepository,
     private val petMedicalRecordRepository: PetMedicalRecordRepository,
+    private val notificationService: NotificationService,
     private val storageService: StorageService
 ) {
 
@@ -137,6 +139,19 @@ class VetService(
             doctor.updatedBy = currentUser.email
             doctorProfileRepository.save(doctor)
 
+            // Event Notifikasi: Pengangkatan Lead Doctor saat registrasi klinik
+            doctor.user?.let { doctorAccount ->
+                if (doctorAccount.id != currentUser.id) {
+                    notificationService.sendNotification(
+                        recipient = doctorAccount,
+                        actor = currentUser,
+                        type = "LEAD_DOCTOR_ASSIGNED",
+                        message = "Anda telah ditunjuk sebagai Dokter Penanggung Jawab di ${saved.name}.",
+                        clinic = saved
+                    )
+                }
+            }
+
             Result.success(saved.toClinicDto())
         } catch (e: Exception) {
             Result.failure(e)
@@ -150,6 +165,22 @@ class VetService(
         clinic.isVerified = verified
         clinic.updatedBy = "SYSTEM_ADMIN"
         val saved = vetClinicRepository.save(clinic)
+
+        // Event Notifikasi: Verifikasi Fasyankes Klinik ke Owner
+        clinic.user?.let { clinicOwner ->
+            val notifMsg = if (verified) {
+                "Selamat! Profil fasyankes '${clinic.name}' telah diverifikasi oleh Admin dan kini tampil aktif di direktori."
+            } else {
+                "Status verifikasi fasyankes '${clinic.name}' dinonaktifkan oleh Admin."
+            }
+            notificationService.sendNotification(
+                recipient = clinicOwner,
+                actor = clinicOwner, // System action
+                type = "CLINIC_VERIFIED",
+                message = notifMsg,
+                clinic = saved
+            )
+        }
 
         return Result.success(saved.toClinicDto())
     }
@@ -187,6 +218,22 @@ class VetService(
         doctor.updatedBy = currentUser.email
         val updated = doctorProfileRepository.save(doctor)
 
+        // Event Notifikasi: Verifikasi SIP Dokter
+        doctor.user?.let { doctorAccount ->
+            val notifMsg = if (targetStatus == "APPROVED") {
+                "Selamat! Dokumen SIP Anda telah disetujui. Akun dokter Anda kini aktif dan terverifikasi."
+            } else {
+                "Mohon maaf, pengajuan verifikasi SIP Anda ditolak. Alasan: ${dto.rejectionReason}"
+            }
+            notificationService.sendNotification(
+                recipient = doctorAccount,
+                actor = currentUser,
+                type = "DOCTOR_SIP_VERIFIED",
+                message = notifMsg,
+                clinic = doctor.clinic
+            )
+        }
+
         return Result.success(updated.toDto())
     }
 
@@ -216,7 +263,6 @@ class VetService(
             return Result.failure(IllegalArgumentException("Dokter sudah terdaftar di klinik ini."))
         }
 
-        // Batas maksimal kuota dokter per klinik (maksimal 2 dokter)
         val activeDoctorsCount = doctorProfileRepository.countByClinicId(clinicId)
         if (activeDoctorsCount >= 2L) {
             return Result.failure(IllegalArgumentException("Klinik ini sudah mencapai batas kuota maksimal (2 dokter)."))
@@ -245,7 +291,6 @@ class VetService(
             return Result.failure(IllegalArgumentException("Dokter tidak terdaftar di klinik ini."))
         }
 
-        // Proteksi: Lead Doctor tidak dapat dilepas secara langsung tanpa serah terima jabatan
         if (doctor.isLeadDoctor || clinic.leadDoctor?.id == doctorId) {
             return Result.failure(IllegalArgumentException("Dokter Penanggung Jawab (Lead Doctor) tidak dapat dihapus dari klinik. Lakukan pergantian penanggung jawab terlebih dahulu."))
         }
@@ -281,7 +326,6 @@ class VetService(
             return Result.failure(IllegalArgumentException("Dokter ini sudah menjadi Dokter Penanggung Jawab di klinik ini."))
         }
 
-        // 1. Demote Lead Doctor lama jika ada
         val oldLeadDoctor = clinic.leadDoctor
         if (oldLeadDoctor != null) {
             oldLeadDoctor.isLeadDoctor = false
@@ -289,7 +333,6 @@ class VetService(
             doctorProfileRepository.save(oldLeadDoctor)
         }
 
-        // 2. Promote dokter rekanan menjadi Lead Doctor baru
         newLeadDoctor.isLeadDoctor = true
         newLeadDoctor.updatedBy = currentUser.email
         val savedNewLead = doctorProfileRepository.save(newLeadDoctor)
@@ -297,13 +340,23 @@ class VetService(
         val doctorName = savedNewLead.fullName ?: savedNewLead.user?.name ?: "drh. Penanggung Jawab"
         val doctorTitle = savedNewLead.title ?: "Dokter Hewan Penanggung Jawab"
 
-        // 3. Update field denormalisasi pada entitas klinik
         clinic.leadDoctor = savedNewLead
         clinic.leadDoctorSip = savedNewLead.licenseNumber
         clinic.doctorInCharge = doctorName
         clinic.doctorTitle = doctorTitle
         clinic.updatedBy = currentUser.email
         val savedClinic = vetClinicRepository.save(clinic)
+
+        // Event Notifikasi: Serah terima jabatan Lead Doctor baru
+        savedNewLead.user?.let { doctorAccount ->
+            notificationService.sendNotification(
+                recipient = doctorAccount,
+                actor = currentUser,
+                type = "LEAD_DOCTOR_ASSIGNED",
+                message = "Anda telah diangkat sebagai Dokter Penanggung Jawab baru di ${savedClinic.name}.",
+                clinic = savedClinic
+            )
+        }
 
         return Result.success(savedClinic.toClinicDto())
     }
@@ -433,6 +486,19 @@ class VetService(
         )
 
         val saved = appointmentRepository.save(appointment)
+
+        // Event Notifikasi: Janji temu baru diteruskan ke akun dokter
+        doctor.user?.let { doctorAccount ->
+            notificationService.sendNotification(
+                recipient = doctorAccount,
+                actor = currentUser,
+                type = "APPOINTMENT_CREATED",
+                message = "Janji temu baru dari ${currentUser.name} untuk ${pet.name} pada ${saved.appointmentDate} (${saved.startTime} - ${saved.endTime})",
+                appointment = saved,
+                clinic = doctor.clinic
+            )
+        }
+
         return Result.success(saved.toDto())
     }
 
@@ -486,6 +552,33 @@ class VetService(
         appointment.updatedBy = currentUser.email
         val updated = appointmentRepository.save(appointment)
 
+        // Event Notifikasi: Cabangkan penerima notifikasi sesuai pelaku aksi
+        if (isOwner) {
+            // Pet Owner membatalkan janji temu -> Notifikasi masuk ke Dokter Hewan
+            appointment.doctorProfile?.user?.let { doctorAccount ->
+                notificationService.sendNotification(
+                    recipient = doctorAccount,
+                    actor = currentUser,
+                    type = "APPOINTMENT_CANCELLED",
+                    message = "Janji temu untuk ${appointment.pet?.name ?: "pasien"} pada ${appointment.appointmentDate} telah dibatalkan oleh pemilik.",
+                    appointment = updated,
+                    clinic = appointment.doctorProfile?.clinic
+                )
+            }
+        } else {
+            // Dokter / Admin mengubah status -> Notifikasi masuk ke Pet Owner
+            appointment.user?.let { petOwner ->
+                notificationService.sendNotification(
+                    recipient = petOwner,
+                    actor = currentUser,
+                    type = "APPOINTMENT_STATUS_UPDATED",
+                    message = "Status janji temu Anda untuk ${appointment.pet?.name ?: "hewan peliharaan Anda"} telah diperbarui menjadi $statusUpper",
+                    appointment = updated,
+                    clinic = appointment.doctorProfile?.clinic
+                )
+            }
+        }
+
         return Result.success(updated.toDto())
     }
 
@@ -521,7 +614,6 @@ class VetService(
 
         val savedReview = vetReviewRepository.save(review)
 
-        // Kalkulasi ulang agregat rating dan total ulasan pada klinik
         val avgRating = vetReviewRepository.calculateAverageRatingByClinicId(clinic.id ?: UUID.randomUUID()) ?: dto.rating.toDouble()
         val totalReviewsCount = vetReviewRepository.countByClinicId(clinic.id ?: UUID.randomUUID())
 
@@ -529,6 +621,33 @@ class VetService(
         clinic.totalReviews = totalReviewsCount.toInt()
         clinic.updatedBy = currentUser.email
         vetClinicRepository.save(clinic)
+
+        // Event Notifikasi 1: Ulasan baru ke Dokter Hewan
+        val doctorUserAccount = appointment.doctorProfile?.user
+        doctorUserAccount?.let { doctorAccount ->
+            notificationService.sendNotification(
+                recipient = doctorAccount,
+                actor = currentUser,
+                type = "VET_REVIEW_RECEIVED",
+                message = "${currentUser.name} memberikan ulasan rating bintang ${dto.rating} untuk sesi konsultasi ${appointment.pet?.name ?: "pasien"}.",
+                appointment = appointment,
+                clinic = clinic
+            )
+        }
+
+        // Event Notifikasi 2: Ulasan baru ke Pemilik Fasyankes (jika berbeda dari akun dokter)
+        clinic.user?.let { clinicOwner ->
+            if (clinicOwner.id != doctorUserAccount?.id) {
+                notificationService.sendNotification(
+                    recipient = clinicOwner,
+                    actor = currentUser,
+                    type = "VET_REVIEW_RECEIVED",
+                    message = "Fasyankes '${clinic.name}' menerima ulasan baru bintang ${dto.rating} dari ${currentUser.name}.",
+                    appointment = appointment,
+                    clinic = clinic
+                )
+            }
+        }
 
         return Result.success(savedReview.toDto())
     }
@@ -584,6 +703,19 @@ class VetService(
             appointment.status = "COMPLETED"
             appointment.updatedBy = currentUser.email
             appointmentRepository.save(appointment)
+        }
+
+        // Event Notifikasi: Penerbitan Rekam Medis ke Pet Owner
+        appointment.user?.let { petOwner ->
+            notificationService.sendNotification(
+                recipient = petOwner,
+                actor = currentUser,
+                type = "MEDICAL_RECORD_ISSUED",
+                message = "Dokter ${doctor.fullName ?: "hewan"} telah menerbitkan rekam medis untuk ${pet.name} (${saved.title})",
+                appointment = appointment,
+                clinic = doctor.clinic,
+                medicalRecord = saved
+            )
         }
 
         return Result.success(
