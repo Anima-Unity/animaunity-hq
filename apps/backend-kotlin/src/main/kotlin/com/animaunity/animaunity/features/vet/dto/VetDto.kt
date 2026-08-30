@@ -5,6 +5,7 @@ import jakarta.validation.Valid
 import jakarta.validation.constraints.NotBlank
 import jakarta.validation.constraints.NotNull
 import java.math.BigDecimal
+import java.time.LocalDate
 import java.time.OffsetDateTime
 import java.util.UUID
 
@@ -74,31 +75,42 @@ data class CreateVetClinicDto(
     val operatingHours: String? = null
 )
 
-@Schema(description = "Payload booking reservasi janji temu klinik")
+@Schema(description = "Payload booking reservasi janji temu konsultasi dokter hewan")
 data class BookingSubmissionDto(
-    @field:NotNull(message = "ID Klinik wajib diisi")
-    val clinicId: UUID,
+    @field:NotNull(message = "ID Dokter wajib diisi")
+    val doctorProfileId: UUID,
     @field:NotNull(message = "ID Hewan wajib diisi")
     val petId: UUID,
-    @field:NotBlank(message = "Nama layanan wajib diisi")
-    val serviceName: String,
-    @field:NotBlank(message = "Slot waktu wajib diisi")
-    val timeSlot: String,
-    val notes: String?
+    @field:NotNull(message = "Tanggal reservasi wajib diisi")
+    val appointmentDate: LocalDate,
+    @field:NotBlank(message = "Jam mulai wajib diisi (HH:mm)")
+    val startTime: String,
+    @field:NotBlank(message = "Jam selesai wajib diisi (HH:mm)")
+    val endTime: String,
+    val notes: String? = null
 )
 
 @Schema(description = "Response detail booking janji temu klinik")
 data class AppointmentResponseDto(
     val id: UUID,
-    val clinicId: UUID,
-    val clinicName: String,
+    val doctorProfileId: UUID,
+    val doctorName: String,
+    val clinicId: UUID?,
+    val clinicName: String?,
     val petId: UUID,
     val petName: String,
-    val serviceName: String,
-    val timeSlot: String,
+    val appointmentDate: LocalDate,
+    val startTime: String,
+    val endTime: String,
     val notes: String?,
     val status: String,
     val createdAt: OffsetDateTime
+)
+
+@Schema(description = "Payload pembaruan status janji temu oleh Pet Owner atau Dokter")
+data class UpdateAppointmentStatusDto(
+    @field:NotBlank(message = "Status baru wajib diisi (CONFIRMED, CANCELLED, COMPLETED)")
+    val status: String
 )
 
 @Schema(description = "Jadwal operasional mingguan dokter")

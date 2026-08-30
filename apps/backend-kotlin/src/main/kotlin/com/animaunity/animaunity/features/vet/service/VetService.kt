@@ -2,9 +2,11 @@ package com.animaunity.animaunity.features.vet.service
 
 import com.animaunity.animaunity.features.pet.repository.PetRepository
 import com.animaunity.animaunity.features.vet.dto.*
+import com.animaunity.animaunity.features.vet.model.Appointment
 import com.animaunity.animaunity.features.vet.model.DoctorProfile
 import com.animaunity.animaunity.features.vet.model.DoctorSchedule
 import com.animaunity.animaunity.features.vet.model.VetClinic
+import com.animaunity.animaunity.features.vet.repository.AppointmentRepository
 import com.animaunity.animaunity.features.vet.repository.DoctorProfileRepository
 import com.animaunity.animaunity.features.vet.repository.DoctorScheduleRepository
 import com.animaunity.animaunity.features.vet.repository.VetClinicRepository
@@ -24,6 +26,7 @@ class VetService(
     private val vetClinicRepository: VetClinicRepository,
     private val doctorProfileRepository: DoctorProfileRepository,
     private val doctorScheduleRepository: DoctorScheduleRepository,
+    private val appointmentRepository: AppointmentRepository,
     private val petRepository: PetRepository,
     private val storageService: StorageService
 ) {
@@ -270,7 +273,6 @@ class VetService(
         return Result.success(schedules.map { it.toDto() })
     }
 
-
     fun updateDoctorSchedules(currentUser: User, doctorId: UUID, schedulesDto: List<DoctorScheduleDto>): Result<List<DoctorScheduleDto>> {
         val doctor = doctorProfileRepository.findById(doctorId).orElse(null)
             ?: return Result.failure(IllegalArgumentException("Dokter tidak ditemukan."))
@@ -316,7 +318,6 @@ class VetService(
             )
         }
 
-        // Hapus jadwal lama dokter dan simpan jadwal baru secara atomic
         doctorScheduleRepository.deleteByDoctorProfileId(doctorId)
         val savedSchedules = doctorScheduleRepository.saveAll(parsedEntities)
 
@@ -326,6 +327,120 @@ class VetService(
         doctorProfileRepository.save(doctor)
 
         return Result.success(savedSchedules.map { it.toDto() })
+    }
+
+    fun createAppointment(currentUser: User, dto: BookingSubmissionDto): Result<AppointmentResponseDto> {
+        val pet = petRepository.findById(dto.petId).orElse(null)
+            ?: return Result.failure(IllegalArgumentException("Hewan peliharaan tidak ditemukan."))
+
+        if (pet.user?.id != currentUser.id) {
+            return Result.failure(IllegalAccessException("Anda hanya dapat membuat reservasi untuk hewan peliharaan milik Anda sendiri."))
+        }
+
+        val doctor = doctorProfileRepository.findById(dto.doctorProfileId).orElse(null)
+            ?: return Result.failure(IllegalArgumentException("Dokter tidak ditemukan."))
+
+        if (!doctor.status.equals("APPROVED", ignoreCase = true)) {
+            return Result.failure(IllegalArgumentException("Dokter ini belum terverifikasi untuk menerima reservasi janji temu."))
+        }
+
+        val startTime: LocalTime
+        val endTime: LocalTime
+        try {
+            startTime = LocalTime.parse(dto.startTime.trim())
+            endTime = LocalTime.parse(dto.endTime.trim())
+        } catch (e: DateTimeParseException) {
+            return Result.failure(IllegalArgumentException("Format jam '${dto.startTime}' atau '${dto.endTime}' tidak valid. Gunakan format HH:mm."))
+        }
+
+        if (!endTime.isAfter(startTime)) {
+            return Result.failure(IllegalArgumentException("Jam selesai ($endTime) harus lebih lambat dari jam mulai ($startTime)."))
+        }
+
+        val dayOfWeek = dto.appointmentDate.dayOfWeek.name
+        val schedules = doctorScheduleRepository.findByDoctorProfileId(dto.doctorProfileId)
+        val matchingSchedule = schedules.firstOrNull { it.dayOfWeek.equals(dayOfWeek, ignoreCase = true) }
+
+        if (matchingSchedule == null) {
+            return Result.failure(IllegalArgumentException("Dokter '${doctor.fullName}' tidak memiliki jadwal praktik pada hari $dayOfWeek."))
+        }
+
+        if (startTime.isBefore(matchingSchedule.startTime) || endTime.isAfter(matchingSchedule.endTime)) {
+            return Result.failure(IllegalArgumentException("Waktu reservasi berada di luar jam operasional praktik dokter (${matchingSchedule.startTime} - ${matchingSchedule.endTime})."))
+        }
+
+        val overlaps = appointmentRepository.findOverlappingAppointments(dto.doctorProfileId, dto.appointmentDate, startTime, endTime)
+        if (overlaps.isNotEmpty()) {
+            return Result.failure(IllegalArgumentException("Dokter sudah memiliki jadwal janji temu lain pada rentang jam tersebut. Silakan pilih waktu lain."))
+        }
+
+        val appointment = Appointment(
+            user = currentUser,
+            pet = pet,
+            doctorProfile = doctor,
+            appointmentDate = dto.appointmentDate,
+            startTime = startTime,
+            endTime = endTime,
+            notes = dto.notes?.trim(),
+            status = "PENDING",
+            createdBy = currentUser.email,
+            updatedBy = currentUser.email
+        )
+
+        val saved = appointmentRepository.save(appointment)
+        return Result.success(saved.toDto())
+    }
+
+    @Transactional(readOnly = true)
+    fun getUserAppointments(currentUser: User): List<AppointmentResponseDto> {
+        return appointmentRepository.findByUserIdOrderByAppointmentDateDescStartTimeDesc(currentUser.id!!).map { it.toDto() }
+    }
+
+    @Transactional(readOnly = true)
+    fun getDoctorAppointments(currentUser: User, doctorId: UUID): Result<List<AppointmentResponseDto>> {
+        val doctor = doctorProfileRepository.findById(doctorId).orElse(null)
+            ?: return Result.failure(IllegalArgumentException("Dokter tidak ditemukan."))
+
+        val isSelf = doctor.user?.id == currentUser.id
+        val isClinicOwner = doctor.clinic?.let { it.user?.id == currentUser.id || it.createdBy == currentUser.email } ?: false
+        val isAdmin = currentUser.role.equals("ADMIN", ignoreCase = true) || currentUser.role.equals("SUPERADMIN", ignoreCase = true)
+
+        if (!isSelf && !isClinicOwner && !isAdmin) {
+            return Result.failure(IllegalAccessException("Anda tidak memiliki izin untuk melihat janji temu dokter ini."))
+        }
+
+        val appointments = appointmentRepository.findByDoctorProfileIdOrderByAppointmentDateDescStartTimeDesc(doctorId)
+        return Result.success(appointments.map { it.toDto() })
+    }
+
+    fun updateAppointmentStatus(currentUser: User, appointmentId: UUID, newStatusStr: String): Result<AppointmentResponseDto> {
+        val appointment = appointmentRepository.findById(appointmentId).orElse(null)
+            ?: return Result.failure(IllegalArgumentException("Janji temu tidak ditemukan."))
+
+        val validStatuses = setOf("PENDING", "CONFIRMED", "CANCELLED", "COMPLETED")
+        val statusUpper = newStatusStr.trim().uppercase()
+        if (statusUpper !in validStatuses) {
+            return Result.failure(IllegalArgumentException("Status '$statusUpper' tidak valid. Gunakan PENDING, CONFIRMED, CANCELLED, atau COMPLETED."))
+        }
+
+        val isOwner = appointment.user?.id == currentUser.id
+        val isDoctor = appointment.doctorProfile?.user?.id == currentUser.id
+        val isClinicOwner = appointment.doctorProfile?.clinic?.let { it.user?.id == currentUser.id || it.createdBy == currentUser.email } ?: false
+        val isAdmin = currentUser.role.equals("ADMIN", ignoreCase = true) || currentUser.role.equals("SUPERADMIN", ignoreCase = true)
+
+        if (isOwner && !isDoctor && !isClinicOwner && !isAdmin) {
+            if (statusUpper != "CANCELLED") {
+                return Result.failure(IllegalAccessException("Pemilik hewan hanya diizinkan untuk membatalkan (CANCELLED) janji temu."))
+            }
+        } else if (!isDoctor && !isClinicOwner && !isAdmin) {
+            return Result.failure(IllegalAccessException("Anda tidak memiliki izin untuk mengubah status janji temu ini."))
+        }
+
+        appointment.status = statusUpper
+        appointment.updatedBy = currentUser.email
+        val updated = appointmentRepository.save(appointment)
+
+        return Result.success(updated.toDto())
     }
 
     fun registerDoctor(currentUser: User, dto: DoctorProfileRegisterDto): Result<DoctorProfileResponseDto> {
@@ -452,5 +567,21 @@ class VetService(
         dayOfWeek = this.dayOfWeek,
         startTime = this.startTime.toString(),
         endTime = this.endTime.toString()
+    )
+
+    private fun Appointment.toDto() = AppointmentResponseDto(
+        id = this.id!!,
+        doctorProfileId = this.doctorProfile?.id!!,
+        doctorName = this.doctorProfile?.fullName ?: "drh. Praktisi",
+        clinicId = this.doctorProfile?.clinic?.id,
+        clinicName = this.doctorProfile?.clinic?.name,
+        petId = this.pet?.id!!,
+        petName = this.pet?.name ?: "Pasien Hewan",
+        appointmentDate = this.appointmentDate,
+        startTime = this.startTime.toString(),
+        endTime = this.endTime.toString(),
+        notes = this.notes,
+        status = this.status,
+        createdAt = this.createdAt
     )
 }

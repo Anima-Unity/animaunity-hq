@@ -18,7 +18,7 @@ import org.springframework.web.bind.annotation.*
 import org.springframework.web.multipart.MultipartFile
 import java.util.UUID
 
-@Tag(name = "🩺 Vet Clinic & Doctor Directory", description = "Direktori klinik terverifikasi, verifikasi dokter SIP, dan audit fasyankes")
+@Tag(name = "🩺 Vet Clinic & Doctor Directory", description = "Direktori klinik terverifikasi, verifikasi dokter SIP, jadwal praktik, dan reservasi janji temu")
 @RestController
 @RequestMapping("/api/v1/vets")
 class VetController(
@@ -141,6 +141,57 @@ class VetController(
         return result.fold(
             onSuccess = { ResponseEntity.ok(it) },
             onFailure = { ResponseEntity.unprocessableEntity().body(ErrorResponse(it.message ?: "Gagal memperbarui jadwal dokter")) }
+        )
+    }
+
+    @PostMapping("/appointments")
+    @Operation(summary = "Membuat reservasi janji temu konsultasi dokter hewan", security = [SecurityRequirement(name = "bearerAuth")])
+    fun createAppointment(@Valid @RequestBody dto: BookingSubmissionDto): ResponseEntity<Any> {
+        val user = resolveCurrentUser()
+            ?: return ResponseEntity.status(HttpStatus.UNAUTHORIZED).body(ErrorResponse("Sesi Anda tidak valid"))
+
+        val result = vetService.createAppointment(user, dto)
+        return result.fold(
+            onSuccess = { ResponseEntity.status(HttpStatus.CREATED).body(it) },
+            onFailure = { ResponseEntity.unprocessableEntity().body(ErrorResponse(it.message ?: "Gagal membuat reservasi janji temu")) }
+        )
+    }
+
+    @GetMapping("/appointments/me")
+    @Operation(summary = "Melihat riwayat dan daftar janji temu milik Pet Owner yang sedang login", security = [SecurityRequirement(name = "bearerAuth")])
+    fun getMyAppointments(): ResponseEntity<Any> {
+        val user = resolveCurrentUser()
+            ?: return ResponseEntity.status(HttpStatus.UNAUTHORIZED).body(ErrorResponse("Sesi Anda tidak valid"))
+
+        return ResponseEntity.ok(vetService.getUserAppointments(user))
+    }
+
+    @GetMapping("/doctors/{doctorId}/appointments")
+    @Operation(summary = "Melihat daftar janji temu pasien pada dokter tertentu (Dokter/Klinik/Admin)", security = [SecurityRequirement(name = "bearerAuth")])
+    fun getDoctorAppointments(@PathVariable doctorId: UUID): ResponseEntity<Any> {
+        val user = resolveCurrentUser()
+            ?: return ResponseEntity.status(HttpStatus.UNAUTHORIZED).body(ErrorResponse("Sesi Anda tidak valid"))
+
+        val result = vetService.getDoctorAppointments(user, doctorId)
+        return result.fold(
+            onSuccess = { ResponseEntity.ok(it) },
+            onFailure = { ResponseEntity.badRequest().body(ErrorResponse(it.message ?: "Gagal mengambil daftar janji temu")) }
+        )
+    }
+
+    @PatchMapping("/appointments/{appointmentId}/status")
+    @Operation(summary = "Memperbarui status janji temu (CONFIRMED, CANCELLED, COMPLETED)", security = [SecurityRequirement(name = "bearerAuth")])
+    fun updateAppointmentStatus(
+        @PathVariable appointmentId: UUID,
+        @Valid @RequestBody dto: UpdateAppointmentStatusDto
+    ): ResponseEntity<Any> {
+        val user = resolveCurrentUser()
+            ?: return ResponseEntity.status(HttpStatus.UNAUTHORIZED).body(ErrorResponse("Sesi Anda tidak valid"))
+
+        val result = vetService.updateAppointmentStatus(user, appointmentId, dto.status)
+        return result.fold(
+            onSuccess = { ResponseEntity.ok(it) },
+            onFailure = { ResponseEntity.unprocessableEntity().body(ErrorResponse(it.message ?: "Gagal memperbarui status janji temu")) }
         )
     }
 
