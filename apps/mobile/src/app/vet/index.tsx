@@ -252,6 +252,7 @@ function generateMapHTML(
     const userLoc = ${JSON.stringify(userLoc)};
     let activeId = '${activeId}';
     const markers = {};
+    let routeLayer = null;
 
     const initialCenter = spots.length > 0 ? [spots[0].latitude, spots[0].longitude] : [userLoc.latitude, userLoc.longitude];
     const map = L.map('map', { zoomControl: false, attributionControl: false }).setView(initialCenter, 14);
@@ -291,7 +292,47 @@ function generateMapHTML(
       markers[spot.id] = marker;
     });
 
-    window.flyToSpot = function(lat, lng, id) {
+    // Fungsi Fetch & Gambar Polyline Navigasi OSRM
+    async function drawRouteTo(destLat, destLng, color) {
+      if (routeLayer) {
+        map.removeLayer(routeLayer);
+      }
+
+      try {
+        const url = 'https://router.project-osrm.org/route/v1/driving/' + 
+                    userLoc.longitude + ',' + userLoc.latitude + ';' + 
+                    destLng + ',' + destLat + 
+                    '?overview=full&geometries=geojson';
+        
+        const response = await fetch(url);
+        const data = await response.json();
+
+        if (data.routes && data.routes.length > 0) {
+          const coordinates = data.routes[0].geometry.coordinates.map(coord => [coord[1], coord[0]]);
+          
+          routeLayer = L.polyline(coordinates, {
+            color: color || '#2563EB',
+            weight: 5,
+            opacity: 0.85,
+            dashArray: '8, 8',
+            lineCap: 'round',
+            lineJoin: 'round'
+          }).addTo(map);
+
+          map.fitBounds(routeLayer.getBounds(), {
+            padding: [70, 70],
+            maxZoom: 16,
+            animate: true,
+            duration: 0.8
+          });
+        }
+      } catch (err) {
+        // Fallback jika routing OSRM lambat
+        map.flyTo([destLat, destLng], 15.5, { animate: true, duration: 0.65 });
+      }
+    }
+
+    window.flyToSpot = function(lat, lng, id, color) {
       activeId = id;
       Object.keys(markers).forEach(k => {
         const el = document.getElementById('wrap-' + k);
@@ -299,12 +340,18 @@ function generateMapHTML(
           if (k === id) { el.classList.add('active'); } else { el.classList.remove('active'); }
         }
       });
-      map.flyTo([lat, lng], 15.5, { animate: true, duration: 0.65 });
+      drawRouteTo(lat, lng, color);
     };
 
     window.centerToUser = function() {
       map.flyTo([userLoc.latitude, userLoc.longitude], 15.5, { animate: true, duration: 0.65 });
     };
+
+    // Auto-draw rute untuk item default
+    if (spots.length > 0) {
+      const defaultSpot = spots.find(s => s.id === activeId) || spots[0];
+      drawRouteTo(defaultSpot.latitude, defaultSpot.longitude, defaultSpot.color);
+    }
   </script>
 </body>
 </html>
@@ -343,7 +390,6 @@ export default function VetMapScreen() {
   const textColor = useThemeColor({}, 'text');
   const textSecondary = useThemeColor({}, 'textSecondary');
   const borderDefault = useThemeColor({}, 'border');
-  const primaryTint = useThemeColor({}, 'tint');
 
   const userLocation = useMemo(() => {
     return {
@@ -369,7 +415,6 @@ export default function VetMapScreen() {
     });
   }, [userLocation]);
 
-  // Saring data berdasarkan Search Query & Kategori Filter Chips
   const filteredSpots = useMemo(() => {
     return processedSpots.filter((s) => {
       const matchesSearch =
@@ -412,7 +457,7 @@ export default function VetMapScreen() {
 
   const triggerMapFocus = useCallback((spot: VetClinicEntity) => {
     webViewRef.current?.injectJavaScript(
-      `window.flyToSpot(${spot.latitude}, ${spot.longitude}, '${spot.id}'); true;`
+      `window.flyToSpot(${spot.latitude}, ${spot.longitude}, '${spot.id}', '${spot.color}'); true;`
     );
   }, []);
 
@@ -518,7 +563,7 @@ export default function VetMapScreen() {
 
   return (
     <View style={styles.container}>
-      {/* ── 1. LEAFLET OSM MAP CANVAS ── */}
+      {/* ── 1. LEAFLET OSM MAP CANVAS & OSRM ROUTE ── */}
       <WebView
         ref={webViewRef}
         style={styles.map}
@@ -573,7 +618,6 @@ export default function VetMapScreen() {
             )}
           </View>
 
-          {/* Horizontal Quick Filter Chips */}
           <ScrollView
             horizontal
             showsHorizontalScrollIndicator={false}
@@ -1139,7 +1183,7 @@ const styles = StyleSheet.create({
   },
   spotCardActive: { borderWidth: 2.2 },
   cardImageContainer: { width: '100%', height: 104, position: 'relative' },
-  cardImage: { width: '100%', height: '100%', backgroundColor: '#E2E8F0' },
+  cardImage: { width: '100%', height: 100, backgroundColor: '#E2E8F0' },
   statusBadge: {
     position: 'absolute',
     top: 10,
