@@ -18,7 +18,7 @@ import org.springframework.web.bind.annotation.*
 import org.springframework.web.multipart.MultipartFile
 import java.util.UUID
 
-@Tag(name = "🩺 Vet Clinic & Doctor Directory", description = "Direktori klinik terverifikasi, verifikasi dokter SIP, jadwal praktik, reservasi janji temu, dan ulasan rating")
+@Tag(name = "🩺 Vet Clinic & Doctor Directory", description = "Direktori klinik terverifikasi, verifikasi dokter SIP, jadwal praktik, reservasi janji temu, ulasan rating, dan penerbitan rekam medis")
 @RestController
 @RequestMapping("/api/v1/vets")
 class VetController(
@@ -238,6 +238,22 @@ class VetController(
     @Operation(summary = "Melihat seluruh daftar ulasan dan rating dari suatu fasyankes klinik")
     fun getClinicReviews(@PathVariable clinicId: UUID): ResponseEntity<Any> {
         return ResponseEntity.ok(vetService.getClinicReviews(clinicId))
+    }
+
+    @PostMapping("/appointments/{appointmentId}/medical-records")
+    @Operation(summary = "Menerbitkan rekam medis resmi dari sesi konsultasi janji temu oleh dokter hewan", security = [SecurityRequirement(name = "bearerAuth")])
+    fun createMedicalRecordFromAppointment(
+        @PathVariable appointmentId: UUID,
+        @Valid @RequestBody dto: DoctorCreateMedicalRecordDto
+    ): ResponseEntity<Any> {
+        val user = resolveCurrentUser()
+            ?: return ResponseEntity.status(HttpStatus.UNAUTHORIZED).body(ErrorResponse("Sesi Anda tidak valid"))
+
+        val result = vetService.createMedicalRecordFromAppointment(user, appointmentId, dto)
+        return result.fold(
+            onSuccess = { ResponseEntity.status(HttpStatus.CREATED).body(it) },
+            onFailure = { ResponseEntity.unprocessableEntity().body(ErrorResponse(it.message ?: "Gagal membuat rekam medis")) }
+        )
     }
 
     @PostMapping("/doctors/register")

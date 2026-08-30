@@ -1,9 +1,12 @@
 package com.animaunity.animaunity.features.pet.model
 
+import com.animaunity.animaunity.features.vet.model.Appointment
+import com.animaunity.animaunity.features.vet.model.DoctorProfile
+import com.animaunity.animaunity.features.vet.model.VetClinic
 import com.animaunity.animaunity.model.User
 import jakarta.persistence.*
 import org.hibernate.annotations.SQLDelete
-import org.hibernate.annotations.Where
+import org.hibernate.annotations.SQLRestriction
 import java.math.BigDecimal
 import java.time.LocalDate
 import java.time.OffsetDateTime
@@ -13,7 +16,7 @@ import java.util.UUID
 @Entity
 @Table(name = "pet_medical_records")
 @SQLDelete(sql = "UPDATE pet_medical_records SET deleted_at = NOW() AT TIME ZONE 'UTC' WHERE id = ?")
-@Where(clause = "deleted_at IS NULL")
+@SQLRestriction("deleted_at IS NULL")
 data class PetMedicalRecord(
     @Id
     @GeneratedValue(strategy = GenerationType.UUID)
@@ -27,11 +30,29 @@ data class PetMedicalRecord(
     @JoinColumn(name = "user_id", nullable = false)
     var user: User,
 
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "appointment_id")
+    var appointment: Appointment? = null,
+
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "doctor_profile_id")
+    var doctorProfile: DoctorProfile? = null,
+
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "clinic_id")
+    var clinic: VetClinic? = null,
+
     @Column(nullable = false)
     var type: String = "VACCINE",
 
     @Column(nullable = false)
     var title: String = "",
+
+    @Column(columnDefinition = "TEXT")
+    var diagnosis: String? = null,
+
+    @Column(columnDefinition = "TEXT")
+    var prescription: String? = null,
 
     @Column(name = "clinic_name")
     var clinicName: String? = null,

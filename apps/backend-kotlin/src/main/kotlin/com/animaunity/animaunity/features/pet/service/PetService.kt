@@ -272,13 +272,18 @@ class PetService(
         )
     }
 
-    private fun PetMedicalRecord.toDto() = MedicalRecordResponseDto(
-        id = this.id!!,
-        petId = this.pet.id!!,
+        private fun PetMedicalRecord.toDto() = MedicalRecordResponseDto(
+        id = this.id ?: UUID.randomUUID(),
+        petId = this.pet.id ?: UUID.randomUUID(),
+        appointmentId = this.appointment?.id,
+        doctorProfileId = this.doctorProfile?.id,
+        clinicId = this.clinic?.id,
         type = this.type,
         title = this.title,
-        clinicName = this.clinicName,
-        vetName = this.vetName,
+        diagnosis = this.diagnosis,
+        prescription = this.prescription,
+        clinicName = this.clinicName ?: this.clinic?.name,
+        vetName = this.vetName ?: this.doctorProfile?.fullName,
         recordDate = this.recordDate,
         nextDueDate = this.nextDueDate,
         weightKg = this.weightKg,
@@ -286,4 +291,7 @@ class PetService(
         attachmentPath = this.attachmentPath,
         createdAt = this.createdAt
     )
+
+    
+    
 }

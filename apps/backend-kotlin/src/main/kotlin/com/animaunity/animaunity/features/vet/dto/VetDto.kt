@@ -214,3 +214,31 @@ data class VetReviewResponseDto(
     val comment: String?,
     val createdAt: OffsetDateTime
 )
+
+@Schema(description = "Payload pembuatan rekam medis klinis oleh dokter pasca konsultasi janji temu")
+data class DoctorCreateMedicalRecordDto(
+    @field:NotBlank(message = "Tipe tindakan medis wajib diisi (VACCINE, CHECKUP, SURGERY, TREATMENT, WEIGHT)")
+    val type: String,
+
+    @field:NotBlank(message = "Judul tindakan rekam medis wajib diisi")
+    val title: String,
+
+    @field:Schema(description = "Diagnosa medis hasil pemeriksaan", example = "Flu kucing ringan (Feline Upper Respiratory Tract Infection)")
+    val diagnosis: String? = null,
+
+    @field:Schema(description = "Resep obat atau instruksi perawatan", example = "Amoxicillin drops 0.5ml 2x sehari selama 5 hari")
+    val prescription: String? = null,
+
+    @field:Schema(description = "Berat badan pasien saat diperiksa (kg)", example = "3.85")
+    val weightKg: BigDecimal? = null,
+
+    @field:Schema(description = "Tanggal jadwal kontrol atau vaksin berikutnya (YYYY-MM-DD)", example = "2026-09-15")
+    val nextDueDate: LocalDate? = null,
+
+    @field:Schema(description = "Catatan tambahan dokter")
+    val notes: String? = null,
+
+    @field:Schema(description = "Otomatis ubah status janji temu menjadi COMPLETED jika belum selesai", example = "true")
+    val autoSetCompleted: Boolean = true
+)
+

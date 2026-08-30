@@ -1,5 +1,8 @@
 package com.animaunity.animaunity.features.vet.service
 
+import com.animaunity.animaunity.features.pet.dto.MedicalRecordResponseDto
+import com.animaunity.animaunity.features.pet.model.PetMedicalRecord
+import com.animaunity.animaunity.features.pet.repository.PetMedicalRecordRepository
 import com.animaunity.animaunity.features.pet.repository.PetRepository
 import com.animaunity.animaunity.features.vet.dto.*
 import com.animaunity.animaunity.features.vet.model.Appointment
@@ -33,6 +36,7 @@ class VetService(
     private val appointmentRepository: AppointmentRepository,
     private val petRepository: PetRepository,
     private val vetReviewRepository: VetReviewRepository,
+    private val petMedicalRecordRepository: PetMedicalRecordRepository,
     private val storageService: StorageService
 ) {
 
@@ -532,6 +536,77 @@ class VetService(
     @Transactional(readOnly = true)
     fun getClinicReviews(clinicId: UUID): List<VetReviewResponseDto> {
         return vetReviewRepository.findByClinicIdOrderByCreatedAtDesc(clinicId).map { it.toDto() }
+    }
+
+    fun createMedicalRecordFromAppointment(
+        currentUser: User,
+        appointmentId: UUID,
+        dto: DoctorCreateMedicalRecordDto
+    ): Result<MedicalRecordResponseDto> {
+        val appointment = appointmentRepository.findById(appointmentId).orElse(null)
+            ?: return Result.failure(IllegalArgumentException("Janji temu tidak ditemukan."))
+
+        val doctor = appointment.doctorProfile
+            ?: return Result.failure(IllegalArgumentException("Dokter untuk janji temu ini tidak ditemukan."))
+
+        val isDoctor = doctor.user?.id == currentUser.id
+        val isClinicOwner = doctor.clinic?.let { it.user?.id == currentUser.id || it.createdBy == currentUser.email } ?: false
+        val isAdmin = currentUser.role.equals("ADMIN", ignoreCase = true) || currentUser.role.equals("SUPERADMIN", ignoreCase = true)
+
+        if (!isDoctor && !isClinicOwner && !isAdmin) {
+            return Result.failure(IllegalAccessException("Hanya dokter yang bertugas atau pemilik klinik yang berhak membuat rekam medis untuk janji temu ini."))
+        }
+
+        val pet = appointment.pet
+            ?: return Result.failure(IllegalArgumentException("Data hewan peliharaan tidak ditemukan."))
+
+        val record = PetMedicalRecord(
+            pet = pet,
+            user = appointment.user ?: currentUser,
+            appointment = appointment,
+            doctorProfile = doctor,
+            clinic = doctor.clinic,
+            type = dto.type.trim().uppercase(),
+            title = dto.title.trim(),
+            diagnosis = dto.diagnosis?.trim(),
+            prescription = dto.prescription?.trim(),
+            clinicName = doctor.clinic?.name,
+            vetName = doctor.fullName ?: currentUser.name,
+            recordDate = appointment.appointmentDate,
+            nextDueDate = dto.nextDueDate,
+            weightKg = dto.weightKg,
+            notes = dto.notes?.trim()
+        )
+
+        val saved = petMedicalRecordRepository.save(record)
+
+        if (dto.autoSetCompleted && !appointment.status.equals("COMPLETED", ignoreCase = true)) {
+            appointment.status = "COMPLETED"
+            appointment.updatedBy = currentUser.email
+            appointmentRepository.save(appointment)
+        }
+
+        return Result.success(
+            MedicalRecordResponseDto(
+                id = saved.id ?: UUID.randomUUID(),
+                petId = pet.id ?: UUID.randomUUID(),
+                appointmentId = appointment.id,
+                doctorProfileId = doctor.id,
+                clinicId = doctor.clinic?.id,
+                type = saved.type,
+                title = saved.title,
+                diagnosis = saved.diagnosis,
+                prescription = saved.prescription,
+                clinicName = saved.clinicName,
+                vetName = saved.vetName,
+                recordDate = saved.recordDate,
+                nextDueDate = saved.nextDueDate,
+                weightKg = saved.weightKg,
+                notes = saved.notes,
+                attachmentPath = saved.attachmentPath,
+                createdAt = saved.createdAt
+            )
+        )
     }
 
     fun registerDoctor(currentUser: User, dto: DoctorProfileRegisterDto): Result<DoctorProfileResponseDto> {

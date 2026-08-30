@@ -15,19 +15,14 @@ data class PetCreateDto(
 
     @field:Schema(description = "Spesies hewan (Cat, Dog, Rabbit, dll)", example = "Dog", nullable = true)
     val species: String? = null,
-
     @field:Schema(description = "Ras atau jenis hewan", example = "Golden Retriever", nullable = true)
     val breed: String? = null,
-
     @field:Schema(description = "Warna bulu / kulit hewan", example = "Golden Brown", nullable = true)
     val color: String? = null,
-
     @field:Schema(description = "Tanggal lahir estimasi (YYYY-MM-DD)", example = "2024-01-15", nullable = true)
     val dateOfBirth: LocalDate? = null,
-
     @field:Schema(description = "Estimasi umur hewan dalam satuan bulan", example = "14", nullable = true)
     val ageMonths: Int? = null,
-
     @field:Schema(description = "Jenis kelamin (MALE, FEMALE)", example = "MALE", nullable = true)
     val gender: String? = null,
 
@@ -162,6 +157,12 @@ data class CreateMedicalRecordDto(
     @field:Schema(description = "Tanggal tindakan rekam medis (YYYY-MM-DD)", example = "2026-08-29")
     val recordDate: LocalDate = LocalDate.now(),
 
+    @field:Schema(description = "Diagnosis medis dokter", example = "Gastritis ringan", nullable = true)
+    val diagnosis: String? = null,
+
+    @field:Schema(description = "Resep obat atau instruksi perawatan", example = "Antibiotik 2x sehari pasca makan", nullable = true)
+    val prescription: String? = null,
+
     @field:Schema(description = "Nama klinik atau RS hewan", example = "Klinik Satwa Sejahtera", nullable = true)
     val clinicName: String? = null,
 
@@ -175,15 +176,23 @@ data class CreateMedicalRecordDto(
     val weightKg: BigDecimal? = null,
 
     @field:Schema(description = "Tanggal jadwal vaksin atau kontrol ulang berikutnya (YYYY-MM-DD)", example = "2027-08-29", nullable = true)
-    val nextDueDate: LocalDate? = null
+    val nextDueDate: LocalDate? = null,
+
+    @field:Schema(description = "ID Janji Temu konsultasi (jika diterbitkan oleh dokter lewat appointment)", nullable = true)
+    val appointmentId: UUID? = null
 )
 
 @Schema(description = "Response item rekam medis hewan")
 data class MedicalRecordResponseDto(
     val id: UUID,
     val petId: UUID,
+    val appointmentId: UUID? = null,
+    val doctorProfileId: UUID? = null,
+    val clinicId: UUID? = null,
     val type: String,
     val title: String,
+    val diagnosis: String? = null,
+    val prescription: String? = null,
     val clinicName: String?,
     val vetName: String?,
     val recordDate: LocalDate,
