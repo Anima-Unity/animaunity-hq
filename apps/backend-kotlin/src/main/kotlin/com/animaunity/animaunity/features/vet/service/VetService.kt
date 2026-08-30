@@ -146,6 +146,42 @@ class VetService(
     }
 
     @Transactional(readOnly = true)
+    fun getAllDoctors(status: String?): List<DoctorProfileResponseDto> {
+        val doctors = if (!status.isNullOrBlank()) {
+            doctorProfileRepository.findByStatus(status.trim().uppercase())
+        } else {
+            doctorProfileRepository.findAll()
+        }
+        return doctors.map { it.toDto() }
+    }
+
+    fun verifyDoctor(currentUser: User, doctorId: UUID, dto: VerifyDoctorDto): Result<DoctorProfileResponseDto> {
+        val isAdmin = currentUser.role.equals("ADMIN", ignoreCase = true) || currentUser.role.equals("SUPERADMIN", ignoreCase = true)
+        if (!isAdmin) {
+            return Result.failure(IllegalAccessException("Hanya admin yang memiliki izin untuk memverifikasi dokter."))
+        }
+
+        val doctor = doctorProfileRepository.findById(doctorId).orElse(null)
+            ?: return Result.failure(IllegalArgumentException("Dokter tidak ditemukan."))
+
+        val targetStatus = dto.status.trim().uppercase()
+        if (targetStatus !in setOf("APPROVED", "REJECTED")) {
+            return Result.failure(IllegalArgumentException("Status verifikasi tidak valid. Gunakan APPROVED atau REJECTED."))
+        }
+
+        if (targetStatus == "REJECTED" && dto.rejectionReason.isNullOrBlank()) {
+            return Result.failure(IllegalArgumentException("Alasan penolakan (rejectionReason) wajib diisi ketika menolak SIP dokter."))
+        }
+
+        doctor.status = targetStatus
+        doctor.rejectionReason = if (targetStatus == "REJECTED") dto.rejectionReason?.trim() else null
+        doctor.updatedBy = currentUser.email
+        val updated = doctorProfileRepository.save(doctor)
+
+        return Result.success(updated.toDto())
+    }
+
+    @Transactional(readOnly = true)
     fun getDoctorsByClinic(clinicId: UUID): List<DoctorProfileResponseDto> {
         return doctorProfileRepository.findByClinicIdAndStatus(clinicId, "APPROVED").map { it.toDto() }
     }

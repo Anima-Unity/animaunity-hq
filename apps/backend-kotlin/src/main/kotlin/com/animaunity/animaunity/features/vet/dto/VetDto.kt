@@ -171,3 +171,13 @@ data class HandoverLeadDoctorDto(
     @Schema(description = "UUID Dokter yang sudah terdaftar di klinik ini untuk diangkat menjadi Lead Doctor")
     val newLeadDoctorId: UUID
 )
+
+@Schema(description = "Payload verifikasi / audit status SIP dokter oleh Admin")
+data class VerifyDoctorDto(
+    @field:NotBlank(message = "Status verifikasi wajib diisi (APPROVED atau REJECTED)")
+    @Schema(description = "Status audit: APPROVED atau REJECTED")
+    val status: String,
+
+    @Schema(description = "Alasan penolakan jika status REJECTED")
+    val rejectionReason: String? = null
+)

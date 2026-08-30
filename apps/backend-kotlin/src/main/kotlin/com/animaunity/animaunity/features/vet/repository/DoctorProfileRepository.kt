@@ -13,6 +13,7 @@ interface DoctorProfileRepository : JpaRepository<DoctorProfile, UUID> {
     fun findByUserId(userId: UUID): Optional<DoctorProfile>
     fun findByClinicIdAndStatus(clinicId: UUID, status: String): List<DoctorProfile>
     fun findByLicenseNumber(licenseNumber: String): Optional<DoctorProfile>
+    fun findByStatus(status: String): List<DoctorProfile>
 
     @Query("SELECT COUNT(d) FROM DoctorProfile d WHERE d.clinic.id = :clinicId")
     fun countByClinicId(@Param("clinicId") clinicId: UUID): Long

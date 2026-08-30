@@ -64,6 +64,32 @@ class VetController(
         )
     }
 
+    @GetMapping("/admin/doctors")
+    @PreAuthorize("hasAnyRole('ADMIN', 'SUPERADMIN')")
+    @Operation(summary = "Mengambil semua dokter hewan dengan filter status untuk audit admin", security = [SecurityRequirement(name = "bearerAuth")])
+    fun getAllDoctorsForAdmin(
+        @RequestParam(required = false) status: String?
+    ): ResponseEntity<Any> {
+        return ResponseEntity.ok(vetService.getAllDoctors(status))
+    }
+
+    @PatchMapping("/admin/doctors/{doctorId}/verify")
+    @PreAuthorize("hasAnyRole('ADMIN', 'SUPERADMIN')")
+    @Operation(summary = "Audit & Verifikasi / Penolakan SIP dokter hewan oleh Admin", security = [SecurityRequirement(name = "bearerAuth")])
+    fun verifyDoctor(
+        @PathVariable doctorId: UUID,
+        @Valid @RequestBody dto: VerifyDoctorDto
+    ): ResponseEntity<Any> {
+        val user = resolveCurrentUser()
+            ?: return ResponseEntity.status(HttpStatus.UNAUTHORIZED).body(ErrorResponse("Sesi Anda tidak valid"))
+
+        val result = vetService.verifyDoctor(user, doctorId, dto)
+        return result.fold(
+            onSuccess = { ResponseEntity.ok(it) },
+            onFailure = { ResponseEntity.unprocessableEntity().body(ErrorResponse(it.message ?: "Gagal memverifikasi dokter")) }
+        )
+    }
+
     @GetMapping("/clinics/{clinicId}/doctors")
     @Operation(summary = "Melihat daftar dokter hewan terverifikasi di klinik tertentu")
     fun getDoctorsByClinic(@PathVariable clinicId: UUID): ResponseEntity<Any> {
