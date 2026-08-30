@@ -143,6 +143,15 @@ const INITIAL_VET_REPOSITORIES: VetClinicEntity[] = [
   },
 ];
 
+const FILTER_CATEGORIES = [
+  { id: 'all', label: 'Semua', icon: 'apps-outline' },
+  { id: 'emergency', label: 'IGD 24 Jam', icon: 'flash' },
+  { id: 'open_now', label: 'Buka Sekarang', icon: 'time-outline' },
+  { id: 'cat_specialist', label: 'Spesialis Kucing', icon: 'paw' },
+  { id: 'surgery_lab', label: 'Bedah & Lab', icon: 'medkit-outline' },
+  { id: 'exotic', label: 'Satwa Eksotis', icon: 'leaf-outline' },
+];
+
 const TIME_SLOTS = [
   '09:00 WIB',
   '10:30 WIB',
@@ -311,6 +320,7 @@ export default function VetMapScreen() {
   const { coords, locationName, refetchLocation } = useVetLocation();
 
   const [searchQuery, setSearchQuery] = useState('');
+  const [selectedCategory, setSelectedCategory] = useState('all');
   const [selectedSpotId, setSelectedSpotId] = useState<string>(INITIAL_VET_REPOSITORIES[0].id);
 
   // Modal Detail & Booking States
@@ -333,6 +343,7 @@ export default function VetMapScreen() {
   const textColor = useThemeColor({}, 'text');
   const textSecondary = useThemeColor({}, 'textSecondary');
   const borderDefault = useThemeColor({}, 'border');
+  const primaryTint = useThemeColor({}, 'tint');
 
   const userLocation = useMemo(() => {
     return {
@@ -358,15 +369,41 @@ export default function VetMapScreen() {
     });
   }, [userLocation]);
 
+  // Saring data berdasarkan Search Query & Kategori Filter Chips
   const filteredSpots = useMemo(() => {
-    return processedSpots.filter(
-      (s) =>
+    return processedSpots.filter((s) => {
+      const matchesSearch =
         s.name.toLowerCase().includes(searchQuery.toLowerCase()) ||
         s.address.toLowerCase().includes(searchQuery.toLowerCase()) ||
         s.tagline.toLowerCase().includes(searchQuery.toLowerCase()) ||
-        s.facilities.some((f) => f.toLowerCase().includes(searchQuery.toLowerCase()))
-    );
-  }, [processedSpots, searchQuery]);
+        s.facilities.some((f) => f.toLowerCase().includes(searchQuery.toLowerCase()));
+
+      if (!matchesSearch) return false;
+
+      switch (selectedCategory) {
+        case 'emergency':
+          return s.isEmergency24h;
+        case 'open_now':
+          return s.isOpen;
+        case 'cat_specialist':
+          return (
+            s.name.toLowerCase().includes('galaxy') ||
+            s.facilities.some((f) => f.toLowerCase().includes('cat'))
+          );
+        case 'surgery_lab':
+          return s.facilities.some(
+            (f) => f.toLowerCase().includes('bedah') || f.toLowerCase().includes('lab')
+          );
+        case 'exotic':
+          return (
+            s.name.toLowerCase().includes('exotic') ||
+            s.facilities.some((f) => f.toLowerCase().includes('reptil'))
+          );
+        default:
+          return true;
+      }
+    });
+  }, [processedSpots, searchQuery, selectedCategory]);
 
   const mapHtml = useMemo(
     () => generateMapHTML(filteredSpots, userLocation, selectedSpotId),
@@ -494,7 +531,7 @@ export default function VetMapScreen() {
         showsVerticalScrollIndicator={false}
       />
 
-      {/* ── 2. TOP FLOATING HEADER ── */}
+      {/* ── 2. TOP FLOATING HEADER & QUICK FILTER CHIPS ── */}
       <SafeAreaView edges={['top']} style={styles.topOverlay} pointerEvents="box-none">
         <View style={styles.searchHeaderWrapper}>
           <View style={styles.titleRow}>
@@ -535,6 +572,44 @@ export default function VetMapScreen() {
               <Ionicons name="search" size={18} color={textSecondary} />
             )}
           </View>
+
+          {/* Horizontal Quick Filter Chips */}
+          <ScrollView
+            horizontal
+            showsHorizontalScrollIndicator={false}
+            contentContainerStyle={styles.filterChipsRow}
+          >
+            {FILTER_CATEGORIES.map((cat) => {
+              const isSelected = selectedCategory === cat.id;
+              return (
+                <Pressable
+                  key={cat.id}
+                  onPress={() => {
+                    Haptics.selectionAsync();
+                    setSelectedCategory(cat.id);
+                  }}
+                  style={[
+                    styles.filterChip,
+                    { backgroundColor: isSelected ? '#059669' : cardBg, borderColor: isSelected ? '#059669' : borderDefault },
+                  ]}
+                >
+                  <Ionicons
+                    name={cat.icon as any}
+                    size={13}
+                    color={isSelected ? '#FFFFFF' : textSecondary}
+                  />
+                  <Text
+                    style={[
+                      styles.filterChipText,
+                      { color: isSelected ? '#FFFFFF' : textColor },
+                    ]}
+                  >
+                    {cat.label}
+                  </Text>
+                </Pressable>
+              );
+            })}
+          </ScrollView>
         </View>
 
         <Pressable
@@ -552,123 +627,141 @@ export default function VetMapScreen() {
 
       {/* ── 3. BOTTOM CAROUSEL ── */}
       <View style={[styles.bottomCarouselWrap, { paddingBottom: insets.bottom + 14 }]}>
-        <FlatList
-          ref={flatListRef}
-          data={filteredSpots}
-          keyExtractor={(item) => item.id}
-          horizontal
-          showsHorizontalScrollIndicator={false}
-          snapToInterval={SNAP_OFFSET}
-          snapToAlignment="start"
-          decelerationRate="fast"
-          onMomentumScrollEnd={handleMomentumScrollEnd}
-          contentContainerStyle={styles.carouselContent}
-          getItemLayout={(_, index) => ({
-            length: SNAP_OFFSET,
-            offset: SNAP_OFFSET * index,
-            index,
-          })}
-          renderItem={({ item, index }) => {
-            const isSelected = item.id === selectedSpotId;
+        {filteredSpots.length === 0 ? (
+          <View style={[styles.emptyBox, { backgroundColor: cardBg, borderColor: borderDefault }]}>
+            <Ionicons name="search-outline" size={24} color={textSecondary} />
+            <Text style={[styles.emptyText, { color: textColor }]}>
+              Tidak ada klinik dengan kriteria filter tersebut.
+            </Text>
+            <Pressable
+              onPress={() => {
+                setSelectedCategory('all');
+                setSearchQuery('');
+              }}
+              style={styles.resetFilterBtn}
+            >
+              <Text style={styles.resetFilterText}>Reset Filter</Text>
+            </Pressable>
+          </View>
+        ) : (
+          <FlatList
+            ref={flatListRef}
+            data={filteredSpots}
+            keyExtractor={(item) => item.id}
+            horizontal
+            showsHorizontalScrollIndicator={false}
+            snapToInterval={SNAP_OFFSET}
+            snapToAlignment="start"
+            decelerationRate="fast"
+            onMomentumScrollEnd={handleMomentumScrollEnd}
+            contentContainerStyle={styles.carouselContent}
+            getItemLayout={(_, index) => ({
+              length: SNAP_OFFSET,
+              offset: SNAP_OFFSET * index,
+              index,
+            })}
+            renderItem={({ item, index }) => {
+              const isSelected = item.id === selectedSpotId;
 
-            return (
-              <Pressable
-                onPress={() => {
-                  handleSelectSpotByIndex(index, true);
-                  openClinicDetail(item, 'info');
-                }}
-                style={[
-                  styles.spotCard,
-                  { backgroundColor: cardBg, borderColor: isSelected ? item.color : borderDefault },
-                  isSelected && styles.spotCardActive,
-                ]}
-              >
-                <View style={styles.cardImageContainer}>
-                  <Image source={{ uri: item.imageUrl }} style={styles.cardImage} />
+              return (
+                <Pressable
+                  onPress={() => {
+                    handleSelectSpotByIndex(index, true);
+                    openClinicDetail(item, 'info');
+                  }}
+                  style={[
+                    styles.spotCard,
+                    { backgroundColor: cardBg, borderColor: isSelected ? item.color : borderDefault },
+                    isSelected && styles.spotCardActive,
+                  ]}
+                >
+                  <View style={styles.cardImageContainer}>
+                    <Image source={{ uri: item.imageUrl }} style={styles.cardImage} />
 
-                  <View
-                    style={[
-                      styles.statusBadge,
-                      { backgroundColor: item.isOpen ? '#059669' : '#DC2626' },
-                    ]}
-                  >
-                    <Text style={styles.statusBadgeText}>
-                      {item.isOpen ? 'Buka Hari Ini' : 'Tutup'}
-                    </Text>
-                  </View>
-
-                  {item.isEmergency24h && (
-                    <View style={styles.emergencyBadge}>
-                      <MaterialCommunityIcons name="ambulance" size={12} color="#FFFFFF" />
-                      <Text style={styles.emergencyText}>IGD 24 Jam</Text>
-                    </View>
-                  )}
-
-                  <View style={styles.etaPill}>
-                    <Ionicons name="car" size={11} color="#FFFFFF" />
-                    <Text style={styles.etaPillText}>
-                      {item.distanceStr} • {item.etaStr}
-                    </Text>
-                  </View>
-                </View>
-
-                <View style={styles.cardInfo}>
-                  <View style={styles.cardTitleRow}>
-                    <Text style={[styles.spotName, { color: textColor }]} numberOfLines={1}>
-                      {item.name}
-                    </Text>
-                    <View style={styles.ratingBox}>
-                      <Ionicons name="star" size={13} color="#EAB308" />
-                      <Text style={[styles.ratingText, { color: textColor }]}>
-                        {item.rating.toFixed(1)}
-                      </Text>
-                      <Text style={[styles.reviewsCount, { color: textSecondary }]}>
-                        ({item.totalReviews})
+                    <View
+                      style={[
+                        styles.statusBadge,
+                        { backgroundColor: item.isOpen ? '#059669' : '#DC2626' },
+                      ]}
+                    >
+                      <Text style={styles.statusBadgeText}>
+                        {item.isOpen ? 'Buka Hari Ini' : 'Tutup'}
                       </Text>
                     </View>
-                  </View>
 
-                  <Text style={[styles.doctorText, { color: item.color }]} numberOfLines={1}>
-                    👨‍⚕️ {item.doctorInCharge}
-                  </Text>
-
-                  <Text style={[styles.addressText, { color: textSecondary }]} numberOfLines={1}>
-                    📍 {item.address}
-                  </Text>
-
-                  <View style={styles.tagsRow}>
-                    {item.facilities.slice(0, 3).map((facility, fIdx) => (
-                      <View
-                        key={fIdx}
-                        style={[styles.tagPill, { backgroundColor: `${item.color}15` }]}
-                      >
-                        <Text style={[styles.tagText, { color: item.color }]}>{facility}</Text>
+                    {item.isEmergency24h && (
+                      <View style={styles.emergencyBadge}>
+                        <MaterialCommunityIcons name="ambulance" size={12} color="#FFFFFF" />
+                        <Text style={styles.emergencyText}>IGD 24 Jam</Text>
                       </View>
-                    ))}
+                    )}
+
+                    <View style={styles.etaPill}>
+                      <Ionicons name="car" size={11} color="#FFFFFF" />
+                      <Text style={styles.etaPillText}>
+                        {item.distanceStr} • {item.etaStr}
+                      </Text>
+                    </View>
                   </View>
 
-                  <View style={styles.actionRow}>
-                    <Pressable
-                      onPress={() => handleWhatsApp(item)}
-                      style={[styles.callBtn, { borderColor: borderDefault }]}
-                    >
-                      <Ionicons name="logo-whatsapp" size={15} color="#16A34A" />
-                      <Text style={[styles.callBtnText, { color: textColor }]}>WhatsApp</Text>
-                    </Pressable>
+                  <View style={styles.cardInfo}>
+                    <View style={styles.cardTitleRow}>
+                      <Text style={[styles.spotName, { color: textColor }]} numberOfLines={1}>
+                        {item.name}
+                      </Text>
+                      <View style={styles.ratingBox}>
+                        <Ionicons name="star" size={13} color="#EAB308" />
+                        <Text style={[styles.ratingText, { color: textColor }]}>
+                          {item.rating.toFixed(1)}
+                        </Text>
+                        <Text style={[styles.reviewsCount, { color: textSecondary }]}>
+                          ({item.totalReviews})
+                        </Text>
+                      </View>
+                    </View>
 
-                    <Pressable
-                      onPress={() => openClinicDetail(item, 'booking')}
-                      style={[styles.bookBtn, { backgroundColor: item.color }]}
-                    >
-                      <Text style={styles.bookBtnText}>Buat Janji</Text>
-                      <Ionicons name="calendar-outline" size={13} color="#FFFFFF" />
-                    </Pressable>
+                    <Text style={[styles.doctorText, { color: item.color }]} numberOfLines={1}>
+                      👨‍⚕️ {item.doctorInCharge}
+                    </Text>
+
+                    <Text style={[styles.addressText, { color: textSecondary }]} numberOfLines={1}>
+                      📍 {item.address}
+                    </Text>
+
+                    <View style={styles.tagsRow}>
+                      {item.facilities.slice(0, 3).map((facility, fIdx) => (
+                        <View
+                          key={fIdx}
+                          style={[styles.tagPill, { backgroundColor: `${item.color}15` }]}
+                        >
+                          <Text style={[styles.tagText, { color: item.color }]}>{facility}</Text>
+                        </View>
+                      ))}
+                    </View>
+
+                    <View style={styles.actionRow}>
+                      <Pressable
+                        onPress={() => handleWhatsApp(item)}
+                        style={[styles.callBtn, { borderColor: borderDefault }]}
+                      >
+                        <Ionicons name="logo-whatsapp" size={15} color="#16A34A" />
+                        <Text style={[styles.callBtnText, { color: textColor }]}>WhatsApp</Text>
+                      </Pressable>
+
+                      <Pressable
+                        onPress={() => openClinicDetail(item, 'booking')}
+                        style={[styles.bookBtn, { backgroundColor: item.color }]}
+                      >
+                        <Text style={styles.bookBtnText}>Buat Janji</Text>
+                        <Ionicons name="calendar-outline" size={13} color="#FFFFFF" />
+                      </Pressable>
+                    </View>
                   </View>
-                </View>
-              </Pressable>
-            );
-          }}
-        />
+                </Pressable>
+              );
+            }}
+          />
+        )}
       </View>
 
       {/* ── 4. MODAL DETAIL KLINIK & RESERVASI JADWAL ── */}
@@ -680,14 +773,12 @@ export default function VetMapScreen() {
       >
         <View style={styles.modalBackdrop}>
           <View style={[styles.modalSheet, { backgroundColor: cardBg, paddingBottom: insets.bottom + 12 }]}>
-            {/* Handle Drag Bar */}
             <View style={styles.modalHandleWrap}>
               <View style={[styles.modalHandleBar, { backgroundColor: borderDefault }]} />
             </View>
 
             {selectedClinicForDetail && (
               <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={styles.modalScroll}>
-                {/* Header Klinik Modal */}
                 <View style={styles.modalHeaderRow}>
                   <Image
                     source={{ uri: selectedClinicForDetail.imageUrl }}
@@ -724,7 +815,6 @@ export default function VetMapScreen() {
                   </View>
                 </View>
 
-                {/* Segmented Control Tabs */}
                 <View style={[styles.segmentWrap, { backgroundColor: '#F1F5F9' }]}>
                   <Pressable
                     onPress={() => {
@@ -767,7 +857,6 @@ export default function VetMapScreen() {
                   </Pressable>
                 </View>
 
-                {/* TAB 1: INFORMASI KLINIK & DOKTER */}
                 {detailTab === 'info' ? (
                   <View style={styles.tabContent}>
                     <View style={[styles.infoCard, { borderColor: borderDefault }]}>
@@ -824,9 +913,7 @@ export default function VetMapScreen() {
                     </Pressable>
                   </View>
                 ) : (
-                  /* TAB 2: FORM RESERVASI JADWAL */
                   <View style={styles.tabContent}>
-                    {/* Input Nama Pet */}
                     <View style={styles.formGroup}>
                       <Text style={[styles.formLabel, { color: textColor }]}>Nama Hewan Peliharaan *</Text>
                       <TextInput
@@ -838,7 +925,6 @@ export default function VetMapScreen() {
                       />
                     </View>
 
-                    {/* Pilihan Jenis Layanan */}
                     <View style={styles.formGroup}>
                       <Text style={[styles.formLabel, { color: textColor }]}>Pilih Layanan</Text>
                       <View style={styles.serviceChipsWrap}>
@@ -876,7 +962,6 @@ export default function VetMapScreen() {
                       </View>
                     </View>
 
-                    {/* Sesi Jam Kunjungan */}
                     <View style={styles.formGroup}>
                       <Text style={[styles.formLabel, { color: textColor }]}>Pilih Sesi Jam (Hari Ini / Besok)</Text>
                       <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.slotsScroll}>
@@ -909,7 +994,6 @@ export default function VetMapScreen() {
                       </ScrollView>
                     </View>
 
-                    {/* Keluhan Tambahan */}
                     <View style={styles.formGroup}>
                       <Text style={[styles.formLabel, { color: textColor }]}>Catatan Keluhan / Gejala</Text>
                       <TextInput
@@ -923,7 +1007,6 @@ export default function VetMapScreen() {
                       />
                     </View>
 
-                    {/* Tombol Submit Booking */}
                     <Pressable
                       onPress={handleConfirmBooking}
                       style={[styles.primaryActionBtn, { backgroundColor: selectedClinicForDetail.color }]}
@@ -970,7 +1053,7 @@ const styles = StyleSheet.create({
   searchBar: {
     flexDirection: 'row',
     alignItems: 'center',
-    height: 46,
+    height: 44,
     borderRadius: 14,
     borderWidth: 1.2,
     paddingHorizontal: 14,
@@ -981,6 +1064,27 @@ const styles = StyleSheet.create({
     }),
   },
   searchInput: { flex: 1, fontFamily: THEME.font.medium, fontSize: 13 },
+  filterChipsRow: {
+    gap: 8,
+    paddingVertical: 2,
+  },
+  filterChip: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 5,
+    paddingHorizontal: 12,
+    paddingVertical: 6,
+    borderRadius: 10,
+    borderWidth: 1,
+    ...Platform.select({
+      ios: { shadowColor: '#000', shadowOffset: { width: 0, height: 2 }, shadowOpacity: 0.05, shadowRadius: 3 },
+      android: { elevation: 2 },
+    }),
+  },
+  filterChipText: {
+    fontFamily: THEME.font.bold,
+    fontSize: 11,
+  },
   myLocationFab: {
     position: 'absolute',
     right: 16,
@@ -998,6 +1102,31 @@ const styles = StyleSheet.create({
   },
   bottomCarouselWrap: { position: 'absolute', bottom: 0, left: 0, right: 0, zIndex: 20 },
   carouselContent: { paddingHorizontal: 16, gap: CARD_SPACING },
+  emptyBox: {
+    marginHorizontal: 16,
+    padding: 20,
+    borderRadius: 16,
+    borderWidth: 1,
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 8,
+  },
+  emptyText: {
+    fontFamily: THEME.font.medium,
+    fontSize: 12,
+    textAlign: 'center',
+  },
+  resetFilterBtn: {
+    paddingHorizontal: 14,
+    paddingVertical: 6,
+    backgroundColor: '#059669',
+    borderRadius: 8,
+  },
+  resetFilterText: {
+    color: '#FFFFFF',
+    fontFamily: THEME.font.bold,
+    fontSize: 11,
+  },
   spotCard: {
     width: CARD_WIDTH,
     borderRadius: 20,
