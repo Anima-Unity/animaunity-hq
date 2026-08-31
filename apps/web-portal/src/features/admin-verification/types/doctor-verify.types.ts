@@ -1,22 +1,38 @@
-export type VerificationStatus = 'PENDING' | 'VERIFIED' | 'REJECTED';
+export type VerificationStatus = 'PENDING' | 'APPROVED' | 'REJECTED';
+
+export interface DoctorScheduleItem {
+  id?: string;
+  dayOfWeek: string;
+  startTime: string;
+  endTime: string;
+}
 
 export interface DoctorVerificationItem {
   id: string; // doctorProfileId
   userId: string;
-  fullName: string;
-  email: string;
-  phone?: string;
-  sipNumber: string;
-  sipDocumentUrl?: string;
-  specialization?: string;
+  clinicId?: string;
   clinicName?: string;
-  isVerified: boolean;
+  fullName: string;
+  title?: string;
+  licenseNumber: string; // Nomor SIP
+  specialization?: string;
+  bio?: string;
+  photoUrl?: string;
+  consultationFee?: string;
+  isLeadDoctor: boolean;
   status: VerificationStatus;
-  createdAt: string;
+  sipDocumentUrl?: string;
+  rejectionReason?: string;
+  schedules?: DoctorScheduleItem[];
 }
 
 export interface VerifyDoctorPayload {
   doctorId: string;
-  status: 'VERIFIED' | 'REJECTED';
+  status: 'APPROVED' | 'REJECTED';
   rejectionReason?: string;
+}
+
+export interface VerifyClinicPayload {
+  clinicId: string;
+  verified: boolean;
 }
