@@ -1,5 +1,5 @@
 import React, { useState, useRef, useMemo, useCallback } from 'react';
-import { StyleSheet, View, Text, Pressable, FlatList, Linking, Platform } from 'react-native';
+import { StyleSheet, View, Text, Pressable, FlatList, Linking, Platform, ActivityIndicator } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useRouter } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
@@ -7,8 +7,8 @@ import * as Haptics from 'expo-haptics';
 
 import { useThemeColor } from '@/hooks/useThemeColor';
 import { useAlertStore } from '@/store/useAlertStore';
-import { useVetLocation, calculateDistanceKm } from '@/features/vet/hooks/useVetLocation';
-import { MOCK_VET_REPOSITORIES } from '@/features/vet/data/mockVets';
+import { useVetLocation } from '@/features/vet/hooks/useVetLocation';
+import { useVets } from '@/features/vet/hooks/useVets';
 import { ProcessedVetSpot, BookingSubmissionData } from '@/features/vet/types';
 
 import { VetMapLeaflet, VetMapRef } from '@/features/vet/components/VetMapLeaflet';
@@ -23,10 +23,11 @@ export default function VetMapScreen() {
   const hideAlert = useAlertStore((state) => state.hideAlert);
 
   const { coords, locationName, refetchLocation } = useVetLocation();
+  const { clinics: processedSpots, isLoading, refetch, submitBooking } = useVets(coords);
 
   const [searchQuery, setSearchQuery] = useState('');
   const [selectedCategory, setSelectedCategory] = useState('all');
-  const [selectedSpotId, setSelectedSpotId] = useState<string>(MOCK_VET_REPOSITORIES[0].id);
+  const [selectedSpotId, setSelectedSpotId] = useState<string | null>(null);
 
   // Modal Detail States
   const [selectedClinicForDetail, setSelectedClinicForDetail] = useState<ProcessedVetSpot | null>(null);
@@ -49,29 +50,14 @@ export default function VetMapScreen() {
     };
   }, [coords, locationName]);
 
-  const processedSpots: ProcessedVetSpot[] = useMemo(() => {
-    return MOCK_VET_REPOSITORIES.map((spot) => {
-      const dist = calculateDistanceKm(
-        userLocation.latitude,
-        userLocation.longitude,
-        spot.latitude,
-        spot.longitude
-      );
-      return {
-        ...spot,
-        distanceStr: `${dist} km`,
-        etaStr: `${Math.max(3, Math.round(dist * 3.5))} mnt`,
-      };
-    });
-  }, [userLocation]);
-
   const filteredSpots = useMemo(() => {
     return processedSpots.filter((s) => {
+      const query = searchQuery.toLowerCase();
       const matchesSearch =
-        s.name.toLowerCase().includes(searchQuery.toLowerCase()) ||
-        s.address.toLowerCase().includes(searchQuery.toLowerCase()) ||
-        s.tagline.toLowerCase().includes(searchQuery.toLowerCase()) ||
-        s.facilities.some((f) => f.toLowerCase().includes(searchQuery.toLowerCase()));
+        s.name.toLowerCase().includes(query) ||
+        s.address.toLowerCase().includes(query) ||
+        (s.tagline && s.tagline.toLowerCase().includes(query)) ||
+        (s.facilities && s.facilities.some((f) => f.toLowerCase().includes(query)));
 
       if (!matchesSearch) return false;
 
@@ -81,11 +67,11 @@ export default function VetMapScreen() {
         case 'open_now':
           return s.isOpen;
         case 'cat_specialist':
-          return s.facilities.some((f) => f.toLowerCase().includes('cat'));
+          return s.facilities && s.facilities.some((f) => f.toLowerCase().includes('cat'));
         case 'surgery_lab':
-          return s.facilities.some((f) => f.toLowerCase().includes('bedah') || f.toLowerCase().includes('lab'));
+          return s.facilities && s.facilities.some((f) => f.toLowerCase().includes('bedah') || f.toLowerCase().includes('lab'));
         case 'exotic':
-          return s.name.toLowerCase().includes('exotic') || s.facilities.some((f) => f.toLowerCase().includes('reptil'));
+          return s.name.toLowerCase().includes('exotic') || (s.facilities && s.facilities.some((f) => f.toLowerCase().includes('reptil')));
         default:
           return true;
       }
@@ -128,12 +114,11 @@ export default function VetMapScreen() {
     }
   };
 
-  // Buka Rute Langsung di Google Maps
   const handleOpenGoogleMapsRoute = (spot: ProcessedVetSpot) => {
     Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
     const destination = `${spot.latitude},${spot.longitude}`;
     const destinationLabel = encodeURIComponent(spot.name);
-    
+
     const url = Platform.select({
       ios: `maps:0,0?q=${destinationLabel}@${destination}`,
       android: `google.navigation:q=${destination}&mode=d`,
@@ -144,7 +129,6 @@ export default function VetMapScreen() {
         if (supported) {
           Linking.openURL(url);
         } else {
-          // Fallback ke browser web Google Maps
           Linking.openURL(`https://www.google.com/maps/dir/?api=1&destination=${destination}`);
         }
       })
@@ -154,22 +138,15 @@ export default function VetMapScreen() {
   };
 
   const handleWhatsApp = (spot: ProcessedVetSpot) => {
+    if (!spot.whatsapp) return;
     const text = encodeURIComponent(
       `Halo ${spot.name}, saya ingin konsultasi mengenai jadwal dokter hewan via aplikasi AnimaUnity.`
     );
     Linking.openURL(`https://wa.me/${spot.whatsapp}?text=${text}`);
   };
 
-    const handleConfirmBooking = ({
-    clinic,
-    petId,
-    petName,
-    petBreed,
-    serviceName,
-    timeSlot,
-    notes,
-  }: BookingSubmissionData) => {
-    if (!petId) {
+  const handleConfirmBooking = async (data: BookingSubmissionData) => {
+    if (!data.petId) {
       Haptics.notificationAsync(Haptics.NotificationFeedbackType.Warning);
       showAlert({
         type: 'warning',
@@ -180,43 +157,76 @@ export default function VetMapScreen() {
       return;
     }
 
-    setSelectedClinicForDetail(null);
-    Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
+    const [startRaw, endRaw] = data.timeSlot.split('-').map((s) => s.trim());
+    const startTime = startRaw || '09:00';
+    const endTime = endRaw || '10:00';
+    const doctorProfileId = data.doctorProfileId || data.clinic.leadDoctorId;
 
-    showAlert({
-      type: 'success',
-      title: 'RESERVASI DIBUAT!',
-      message: `Jadwal untuk ${petName} (${petBreed || 'Pasien'}) di ${clinic.name} (${timeSlot}) dengan layanan "${serviceName}" berhasil dicatat.`,
-      buttons: [
-        {
-          text: 'Konfirmasi WhatsApp',
-          variant: 'primary',
-          onPress: () => {
-            hideAlert();
-            const waMessage = encodeURIComponent(
-              `Halo ${clinic.name}, saya telah membuat reservasi via AnimaUnity:\n\n• Pasien: ${petName} (${petBreed || 'Peliharaan'})\n• Layanan: ${serviceName}\n• Sesi: ${timeSlot}\n• ID Rekam Medis: ${petId}\n• Catatan: ${notes || '-'}`
-            );
-            Linking.openURL(`https://wa.me/${clinic.whatsapp}?text=${waMessage}`);
+    if (!doctorProfileId) {
+      showAlert({
+        type: 'warning',
+        title: 'DOKTER TIDAK TERSEDIA',
+        message: 'Klinik ini belum memiliki dokter yang terhubung untuk reservasi online.',
+        buttons: [{ text: 'OK', variant: 'primary', onPress: hideAlert }],
+      });
+      return;
+    }
+
+    try {
+      await submitBooking({
+        doctorProfileId,
+        petId: data.petId,
+        appointmentDate: data.appointmentDate || new Date().toISOString().split('T')[0],
+        startTime,
+        endTime,
+        notes: data.notes || `Layanan: ${data.serviceName}`,
+      });
+
+      setSelectedClinicForDetail(null);
+      Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
+
+      showAlert({
+        type: 'success',
+        title: 'RESERVASI BERHASIL!',
+        message: `Janji temu untuk ${data.petName} di ${data.clinic.name} berhasil dijadwalkan pada sistem.`,
+        buttons: [
+          {
+            text: 'Buka WhatsApp Klinik',
+            variant: 'primary',
+            onPress: () => {
+              hideAlert();
+              if (data.clinic.whatsapp) {
+                const waMsg = encodeURIComponent(
+                  `Halo ${data.clinic.name}, saya telah membuat janji temu via AnimaUnity:\n\n• Pasien: ${data.petName} (${data.petBreed || 'Peliharaan'})\n• Sesi: ${data.timeSlot}\n• Layanan: ${data.serviceName}\n• Catatan: ${data.notes || '-'}`
+                );
+                Linking.openURL(`https://wa.me/${data.clinic.whatsapp}?text=${waMsg}`);
+              }
+            },
           },
-        },
-        { text: 'Selesai', variant: 'cancel', onPress: hideAlert },
-      ],
-    });
+          { text: 'Selesai', variant: 'cancel', onPress: hideAlert },
+        ],
+      });
+    } catch (err: any) {
+      Haptics.notificationAsync(Haptics.NotificationFeedbackType.Error);
+      showAlert({
+        type: 'error',
+        title: 'GAGAL RESERVASI',
+        message: err?.response?.data?.message || err.message || 'Terjadi kesalahan saat memproses janji temu.',
+        buttons: [{ text: 'Coba Lagi', variant: 'primary', onPress: hideAlert }],
+      });
+    }
   };
-
 
   return (
     <View style={styles.container}>
-      {/* ── 1. MAP CANVAS COMPONENT ── */}
       <VetMapLeaflet
         ref={mapRef}
         spots={filteredSpots}
         userLocation={userLocation}
-        activeId={selectedSpotId}
+        activeId={selectedSpotId || (filteredSpots[0]?.id ?? '')}
         onMarkerClick={handleMarkerClick}
       />
 
-      {/* ── 2. HEADER & SEARCH COMPONENT ── */}
       <VetHeaderSearch
         locationLabel={userLocation.label}
         searchQuery={searchQuery}
@@ -226,13 +236,18 @@ export default function VetMapScreen() {
         onBack={() => router.back()}
         onRecenterGPS={() => {
           refetchLocation();
+          refetch(searchQuery);
           mapRef.current?.centerToUser();
         }}
       />
 
-      {/* ── 3. BOTTOM CAROUSEL ── */}
       <View style={[styles.bottomCarouselWrap, { paddingBottom: insets.bottom + 14 }]}>
-        {filteredSpots.length === 0 ? (
+        {isLoading ? (
+          <View style={[styles.emptyBox, { backgroundColor: cardBg, borderColor: borderDefault }]}>
+            <ActivityIndicator size="small" color="#059669" />
+            <Text style={[styles.emptyText, { color: textColor }]}>Memuat direktori klinik terdekat...</Text>
+          </View>
+        ) : filteredSpots.length === 0 ? (
           <View style={[styles.emptyBox, { backgroundColor: cardBg, borderColor: borderDefault }]}>
             <Ionicons name="search-outline" size={24} color={textSecondary} />
             <Text style={[styles.emptyText, { color: textColor }]}>
@@ -242,6 +257,7 @@ export default function VetMapScreen() {
               onPress={() => {
                 setSelectedCategory('all');
                 setSearchQuery('');
+                refetch();
               }}
               style={styles.resetFilterBtn}
             >
@@ -286,7 +302,6 @@ export default function VetMapScreen() {
         )}
       </View>
 
-      {/* ── 4. DETAIL & BOOKING MODAL COMPONENT ── */}
       <VetDetailModal
         clinic={selectedClinicForDetail}
         initialTab={modalInitialTab}
