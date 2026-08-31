@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useMemo } from 'react';
+import React, { useState, useEffect } from 'react';
 import {
   StyleSheet,
   View,
@@ -25,13 +25,13 @@ import { ProcessedVetSpot, BookingSubmissionData } from '../types';
 const { height: SCREEN_HEIGHT } = Dimensions.get('window');
 
 const TIME_SLOTS = [
-  '09:00 WIB',
-  '10:30 WIB',
-  '13:00 WIB',
-  '15:00 WIB',
-  '16:30 WIB',
-  '19:00 WIB',
-  '20:30 WIB',
+  { label: '09:00 - 10:00 WIB', start: '09:00', end: '10:00' },
+  { label: '10:30 - 11:30 WIB', start: '10:30', end: '11:30' },
+  { label: '13:00 - 14:00 WIB', start: '13:00', end: '14:00' },
+  { label: '15:00 - 16:00 WIB', start: '15:00', end: '16:00' },
+  { label: '16:30 - 17:30 WIB', start: '16:30', end: '17:30' },
+  { label: '19:00 - 20:00 WIB', start: '19:00', end: '20:00' },
+  { label: '20:30 - 21:30 WIB', start: '20:30', end: '21:30' },
 ];
 
 const SERVICE_TYPES = [
@@ -42,10 +42,10 @@ const SERVICE_TYPES = [
   { id: 'dental', label: 'Scaling Gigi', icon: 'tooth-outline' },
 ];
 
-// Helper aman ekstraksi URL string foto
+// Helper ekstraksi URL string foto secara aman
 function resolvePetPhotoUrl(pet: any): string | null {
   if (!pet) return null;
-  
+
   if (Array.isArray(pet.photos) && pet.photos.length > 0) {
     const first = pet.photos[0];
     if (typeof first === 'string') return first;
@@ -53,7 +53,7 @@ function resolvePetPhotoUrl(pet: any): string | null {
       return first.photoUrl || first.url || first.uri || null;
     }
   }
-  
+
   if (typeof pet.photoUrl === 'string') return pet.photoUrl;
   if (typeof pet.photo === 'string') return pet.photo;
   if (typeof pet.image === 'string') return pet.image;
@@ -110,15 +110,18 @@ export function VetDetailModal({
     const chosenPet = pets?.find((p) => p.id === selectedPetId);
     const srv = SERVICE_TYPES.find((s) => s.id === selectedService)?.label || 'Pemeriksaan Umum';
     const photoUrl = resolvePetPhotoUrl(chosenPet);
+    const todayStr = new Date().toISOString().split('T')[0];
 
     onConfirmBooking({
       clinic,
+      doctorProfileId: clinic.leadDoctorId,
       petId: selectedPetId || 'unregistered',
       petName: chosenPet?.name || 'Hewan Peliharaan',
       petBreed: chosenPet?.breed || chosenPet?.species,
       petPhoto: photoUrl || undefined,
       serviceName: srv,
-      timeSlot: selectedTimeSlot,
+      appointmentDate: todayStr,
+      timeSlot: `${selectedTimeSlot.start} - ${selectedTimeSlot.end}`,
       notes: bookingNotes,
     });
   };
@@ -134,7 +137,13 @@ export function VetDetailModal({
           <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={styles.modalScroll}>
             {/* Header Profil Klinik */}
             <View style={styles.modalHeaderRow}>
-              <Image source={{ uri: clinic.imageUrl }} style={styles.modalAvatar} />
+              {clinic.imageUrl ? (
+                <Image source={{ uri: clinic.imageUrl }} style={styles.modalAvatar} />
+              ) : (
+                <View style={[styles.modalAvatar, { backgroundColor: `${clinic.color}20`, alignItems: 'center', justifyContent: 'center' }]}>
+                  <Ionicons name="business" size={28} color={clinic.color} />
+                </View>
+              )}
               <View style={{ flex: 1, gap: 3 }}>
                 <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
                   <Text style={[styles.modalTitle, { color: textColor }]} numberOfLines={1}>
@@ -144,18 +153,20 @@ export function VetDetailModal({
                     <Ionicons name="close" size={20} color={textSecondary} />
                   </Pressable>
                 </View>
-                <Text style={[styles.modalTagline, { color: textSecondary }]} numberOfLines={1}>
-                  {clinic.tagline}
-                </Text>
+                {clinic.tagline ? (
+                  <Text style={[styles.modalTagline, { color: textSecondary }]} numberOfLines={1}>
+                    {clinic.tagline}
+                  </Text>
+                ) : null}
                 <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, marginTop: 2 }}>
                   <View style={[styles.modalBadge, { backgroundColor: `${clinic.color}15` }]}>
                     <Text style={[styles.modalBadgeText, { color: clinic.color }]}>
-                      ⭐ {clinic.rating.toFixed(1)} ({clinic.totalReviews} ulasan)
+                      ⭐ {clinic.rating?.toFixed(1) ?? '5.0'} ({clinic.totalReviews ?? 0} ulasan)
                     </Text>
                   </View>
                   <View style={[styles.modalBadge, { backgroundColor: '#F1F5F9' }]}>
                     <Text style={[styles.modalBadgeText, { color: '#475569' }]}>
-                      📍 {clinic.distanceStr}
+                      📍 {clinic.distanceStr || 'Terdekat'}
                     </Text>
                   </View>
                 </View>
@@ -224,7 +235,7 @@ export function VetDetailModal({
                     <View style={styles.feeBox}>
                       <Text style={styles.feeLabel}>Biaya Konsultasi</Text>
                       <Text style={[styles.feeValue, { color: clinic.color }]}>
-                        {clinic.consultationFee}
+                        {clinic.consultationFee || 'Rp100.000'}
                       </Text>
                     </View>
                   </View>
@@ -233,12 +244,16 @@ export function VetDetailModal({
                 <View style={[styles.infoCard, { borderColor: borderDefault }]}>
                   <Text style={[styles.sectionHeading, { color: textColor }]}>Fasilitas & Layanan</Text>
                   <View style={styles.facilitiesGrid}>
-                    {clinic.facilities.map((fac, idx) => (
-                      <View key={idx} style={[styles.facilityCard, { backgroundColor: `${clinic.color}10` }]}>
-                        <Ionicons name="checkmark-circle" size={15} color={clinic.color} />
-                        <Text style={[styles.facilityText, { color: textColor }]}>{fac}</Text>
-                      </View>
-                    ))}
+                    {clinic.facilities && clinic.facilities.length > 0 ? (
+                      clinic.facilities.map((fac, idx) => (
+                        <View key={idx} style={[styles.facilityCard, { backgroundColor: `${clinic.color}10` }]}>
+                          <Ionicons name="checkmark-circle" size={15} color={clinic.color} />
+                          <Text style={[styles.facilityText, { color: textColor }]}>{fac}</Text>
+                        </View>
+                      ))
+                    ) : (
+                      <Text style={[styles.facilityText, { color: textSecondary }]}>Fasilitas standar fasyankes hewan</Text>
+                    )}
                   </View>
                 </View>
 
@@ -248,7 +263,7 @@ export function VetDetailModal({
                     {clinic.address}, {clinic.city}
                   </Text>
                   <Text style={[styles.hoursFull, { color: textColor }]}>
-                    🕒 {clinic.operatingHours}
+                    🕒 {clinic.operatingHours || '08:00 - 20:00 WIB'}
                   </Text>
                 </View>
 
@@ -382,12 +397,12 @@ export function VetDetailModal({
                   </View>
                 </View>
 
-                {/* PILIH SESI JAM */}
+                {/* PILIH SESI JAM (Rentang HH:mm - HH:mm) */}
                 <View style={styles.formGroup}>
-                  <Text style={[styles.formLabel, { color: textColor }]}>Pilih Sesi Jam</Text>
+                  <Text style={[styles.formLabel, { color: textColor }]}>Pilih Sesi Jam Konsultasi</Text>
                   <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.slotsScroll}>
                     {TIME_SLOTS.map((slot, idx) => {
-                      const isSelected = selectedTimeSlot === slot;
+                      const isSelected = selectedTimeSlot.start === slot.start;
                       return (
                         <Pressable
                           key={idx}
@@ -407,7 +422,7 @@ export function VetDetailModal({
                               { color: isSelected ? '#FFFFFF' : textColor },
                             ]}
                           >
-                            {slot}
+                            {slot.label}
                           </Text>
                         </Pressable>
                       );
