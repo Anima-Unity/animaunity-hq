@@ -1,9 +1,11 @@
 import { api } from '@/services/api/client';
-import type { 
-  VetClinicEntity, 
-  DoctorProfileEntity, 
-  BookingSubmissionPayload, 
-  AppointmentResponse 
+import type {
+  VetClinicEntity,
+  DoctorProfileEntity,
+  BookingSubmissionPayload,
+  AppointmentResponse,
+  VetReviewEntity,
+  CreateVetReviewPayload,
 } from '../types';
 
 export const vetApi = {
@@ -42,5 +44,21 @@ export const vetApi = {
   async getMyAppointments(): Promise<AppointmentResponse[]> {
     const response = await api.get<AppointmentResponse[]>('/vets/appointments/me');
     return response.data;
-  }
+  },
+
+  /**
+   * Mengambil daftar ulasan suatu klinik
+   */
+  async getClinicReviews(clinicId: string): Promise<VetReviewEntity[]> {
+    const response = await api.get<VetReviewEntity[]>(`/vets/clinics/${clinicId}/reviews`);
+    return response.data;
+  },
+
+  /**
+   * Memberikan ulasan pasca konsultasi selesai
+   */
+  async createReview(payload: CreateVetReviewPayload): Promise<VetReviewEntity> {
+    const response = await api.post<VetReviewEntity>('/vets/reviews', payload);
+    return response.data;
+  },
 };

@@ -102,3 +102,23 @@ export interface AppointmentResponse {
   status: 'PENDING' | 'CONFIRMED' | 'CANCELLED' | 'COMPLETED';
   createdAt: string;
 }
+
+export interface VetReviewEntity {
+  id: string;
+  clinicId: string;
+  clinicName?: string;
+  doctorProfileId?: string;
+  doctorName?: string;
+  userId: string;
+  reviewerName: string;
+  appointmentId: string;
+  rating: number;
+  comment?: string;
+  createdAt: string;
+}
+
+export interface CreateVetReviewPayload {
+  appointmentId: string;
+  rating: number;
+  comment?: string;
+}

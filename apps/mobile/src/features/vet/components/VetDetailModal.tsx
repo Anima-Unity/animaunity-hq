@@ -20,7 +20,8 @@ import * as Haptics from 'expo-haptics';
 import { THEME } from '@/constants/Theme';
 import { useThemeColor } from '@/hooks/useThemeColor';
 import { usePets } from '@/features/animal/hooks/usePets';
-import { ProcessedVetSpot, BookingSubmissionData } from '../types';
+import { vetApi } from '../services/vetApi';
+import { ProcessedVetSpot, BookingSubmissionData, VetReviewEntity } from '../types';
 
 const { height: SCREEN_HEIGHT } = Dimensions.get('window');
 
@@ -42,10 +43,8 @@ const SERVICE_TYPES = [
   { id: 'dental', label: 'Scaling Gigi', icon: 'tooth-outline' },
 ];
 
-// Helper ekstraksi URL string foto secara aman
 function resolvePetPhotoUrl(pet: any): string | null {
   if (!pet) return null;
-
   if (Array.isArray(pet.photos) && pet.photos.length > 0) {
     const first = pet.photos[0];
     if (typeof first === 'string') return first;
@@ -53,17 +52,15 @@ function resolvePetPhotoUrl(pet: any): string | null {
       return first.photoUrl || first.url || first.uri || null;
     }
   }
-
   if (typeof pet.photoUrl === 'string') return pet.photoUrl;
   if (typeof pet.photo === 'string') return pet.photo;
   if (typeof pet.image === 'string') return pet.image;
-
   return null;
 }
 
 interface VetDetailModalProps {
   clinic: ProcessedVetSpot | null;
-  initialTab?: 'info' | 'booking';
+  initialTab?: 'info' | 'booking' | 'reviews';
   onClose: () => void;
   onConfirmBooking: (data: BookingSubmissionData) => void;
 }
@@ -79,11 +76,14 @@ export function VetDetailModal({
 
   const { pets, loading: loadingPets, refresh } = usePets({ isMyPetsOnly: true });
 
-  const [activeTab, setActiveTab] = useState<'info' | 'booking'>(initialTab);
+  const [activeTab, setActiveTab] = useState<'info' | 'booking' | 'reviews'>(initialTab);
   const [selectedPetId, setSelectedPetId] = useState<string>('');
   const [selectedService, setSelectedService] = useState(SERVICE_TYPES[0].id);
   const [selectedTimeSlot, setSelectedTimeSlot] = useState(TIME_SLOTS[0]);
   const [bookingNotes, setBookingNotes] = useState('');
+
+  const [reviews, setReviews] = useState<VetReviewEntity[]>([]);
+  const [loadingReviews, setLoadingReviews] = useState(false);
 
   const cardBg = useThemeColor({}, 'card');
   const textColor = useThemeColor({}, 'text');
@@ -93,6 +93,13 @@ export function VetDetailModal({
   useEffect(() => {
     if (clinic) {
       refresh();
+      // Ambil ulasan riil klinik dari backend
+      setLoadingReviews(true);
+      vetApi
+        .getClinicReviews(clinic.id)
+        .then((res) => setReviews(res))
+        .catch(() => setReviews([]))
+        .finally(() => setLoadingReviews(false));
     }
   }, [clinic]);
 
@@ -173,7 +180,7 @@ export function VetDetailModal({
               </View>
             </View>
 
-            {/* Segmented Tab */}
+            {/* Segmented Tab (Info, Booking, Ulasan) */}
             <View style={[styles.segmentWrap, { backgroundColor: '#F1F5F9' }]}>
               <Pressable
                 onPress={() => {
@@ -191,7 +198,7 @@ export function VetDetailModal({
                     { color: activeTab === 'info' ? textColor : textSecondary },
                   ]}
                 >
-                  Informasi & Dokter
+                  Informasi
                 </Text>
               </Pressable>
 
@@ -211,12 +218,32 @@ export function VetDetailModal({
                     { color: activeTab === 'booking' ? textColor : textSecondary },
                   ]}
                 >
-                  Form Reservasi
+                  Reservasi
+                </Text>
+              </Pressable>
+
+              <Pressable
+                onPress={() => {
+                  Haptics.selectionAsync();
+                  setActiveTab('reviews');
+                }}
+                style={[
+                  styles.segmentBtn,
+                  activeTab === 'reviews' && { backgroundColor: cardBg, ...styles.segmentBtnActive },
+                ]}
+              >
+                <Text
+                  style={[
+                    styles.segmentText,
+                    { color: activeTab === 'reviews' ? textColor : textSecondary },
+                  ]}
+                >
+                  Ulasan ({reviews.length})
                 </Text>
               </Pressable>
             </View>
 
-            {activeTab === 'info' ? (
+            {activeTab === 'info' && (
               <View style={styles.tabContent}>
                 <View style={[styles.infoCard, { borderColor: borderDefault }]}>
                   <Text style={[styles.sectionHeading, { color: textColor }]}>Dokter Bertugas</Text>
@@ -275,7 +302,9 @@ export function VetDetailModal({
                   <Ionicons name="arrow-forward" size={16} color="#FFFFFF" />
                 </Pressable>
               </View>
-            ) : (
+            )}
+
+            {activeTab === 'booking' && (
               <View style={styles.tabContent}>
                 {/* PILIH HEWAN */}
                 <View style={styles.formGroup}>
@@ -397,7 +426,7 @@ export function VetDetailModal({
                   </View>
                 </View>
 
-                {/* PILIH SESI JAM (Rentang HH:mm - HH:mm) */}
+                {/* PILIH SESI JAM */}
                 <View style={styles.formGroup}>
                   <Text style={[styles.formLabel, { color: textColor }]}>Pilih Sesi Jam Konsultasi</Text>
                   <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.slotsScroll}>
@@ -452,6 +481,61 @@ export function VetDetailModal({
                   <Text style={styles.primaryActionBtnText}>Konfirmasi Reservasi Sekarang</Text>
                   <Ionicons name="checkmark-done" size={18} color="#FFFFFF" />
                 </Pressable>
+              </View>
+            )}
+
+            {/* TAB ULASAN KOMUNITAS */}
+            {activeTab === 'reviews' && (
+              <View style={styles.tabContent}>
+                {loadingReviews ? (
+                  <ActivityIndicator size="small" color={clinic.color} style={{ marginVertical: 20 }} />
+                ) : reviews.length > 0 ? (
+                  <View style={{ gap: 10 }}>
+                    {reviews.map((rev) => (
+                      <View key={rev.id} style={[styles.reviewCard, { borderColor: borderDefault }]}>
+                        <View style={styles.reviewCardHeader}>
+                          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+                            <View style={[styles.reviewAvatar, { backgroundColor: `${clinic.color}20` }]}>
+                              <Text style={[styles.reviewAvatarText, { color: clinic.color }]}>
+                                {rev.reviewerName.charAt(0).toUpperCase()}
+                              </Text>
+                            </View>
+                            <View>
+                              <Text style={[styles.reviewerName, { color: textColor }]}>{rev.reviewerName}</Text>
+                              <Text style={[styles.reviewDate, { color: textSecondary }]}>
+                                {new Date(rev.createdAt).toLocaleDateString('id-ID', {
+                                  day: 'numeric',
+                                  month: 'short',
+                                  year: 'numeric',
+                                })}
+                              </Text>
+                            </View>
+                          </View>
+                          <View style={styles.reviewStarsWrap}>
+                            {Array.from({ length: 5 }).map((_, i) => (
+                              <Ionicons
+                                key={i}
+                                name={i < rev.rating ? 'star' : 'star-outline'}
+                                size={13}
+                                color="#EAB308"
+                              />
+                            ))}
+                          </View>
+                        </View>
+                        {rev.comment ? (
+                          <Text style={[styles.reviewComment, { color: textColor }]}>{rev.comment}</Text>
+                        ) : null}
+                      </View>
+                    ))}
+                  </View>
+                ) : (
+                  <View style={[styles.emptyReviewBox, { borderColor: borderDefault }]}>
+                    <Ionicons name="chatbubbles-outline" size={28} color={textSecondary} />
+                    <Text style={[styles.emptyReviewText, { color: textSecondary }]}>
+                      Belum ada ulasan untuk klinik ini.
+                    </Text>
+                  </View>
+                )}
               </View>
             )}
           </ScrollView>
@@ -590,4 +674,56 @@ const styles = StyleSheet.create({
   slotsScroll: { gap: 8, paddingVertical: 2 },
   timeSlotPill: { paddingHorizontal: 14, paddingVertical: 8, borderRadius: 10, borderWidth: 1.2 },
   timeSlotText: { fontFamily: THEME.font.bold, fontSize: 11.5 },
+  reviewCard: {
+    padding: 12,
+    borderRadius: 12,
+    borderWidth: 1,
+    gap: 8,
+  },
+  reviewCardHeader: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+  },
+  reviewAvatar: {
+    width: 32,
+    height: 32,
+    borderRadius: 16,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  reviewAvatarText: {
+    fontFamily: THEME.font.bold,
+    fontSize: 13,
+  },
+  reviewerName: {
+    fontFamily: THEME.font.bold,
+    fontSize: 12,
+  },
+  reviewDate: {
+    fontFamily: THEME.font.medium,
+    fontSize: 10,
+  },
+  reviewStarsWrap: {
+    flexDirection: 'row',
+    gap: 2,
+  },
+  reviewComment: {
+    fontFamily: THEME.font.medium,
+    fontSize: 11.5,
+    lineHeight: 16,
+  },
+  emptyReviewBox: {
+    padding: 24,
+    borderRadius: 12,
+    borderWidth: 1,
+    borderStyle: 'dashed',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 8,
+  },
+  emptyReviewText: {
+    fontFamily: THEME.font.medium,
+    fontSize: 12,
+  },
 });
