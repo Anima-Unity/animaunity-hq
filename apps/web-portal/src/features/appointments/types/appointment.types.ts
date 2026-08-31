@@ -10,6 +10,10 @@ export interface AppointmentItem {
   clinicName?: string;
   petId: string;
   petName: string;
+  petSpecies?: string;
+  petBreed?: string;
+  ownerName?: string;
+  ownerPhone?: string;
   appointmentDate: string; // ISO format (YYYY-MM-DD)
   startTime: string; // HH:mm
   endTime: string; // HH:mm

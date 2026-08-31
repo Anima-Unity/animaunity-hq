@@ -78,7 +78,7 @@ export default function DoctorAppointmentsPage() {
       {/* Filter Control */}
       <div className="flex items-center gap-3">
         <Filter className="w-4 h-4 text-muted-foreground" />
-        <Select value={statusFilter} onValueChange={setStatusFilter}>
+        <Select value={statusFilter} onValueChange={(val) => setStatusFilter(val ?? "ALL")}>
           <SelectTrigger className="w-48 text-sm">
             <SelectValue placeholder="Status Antrean" />
           </SelectTrigger>

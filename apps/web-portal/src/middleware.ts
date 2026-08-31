@@ -1,5 +1,5 @@
 import { NextResponse } from 'next/server';
-import type { NextRequest } from 'next/request';
+import type { NextRequest } from 'next/server';
 
 interface JwtPayload {
   sub?: string;
@@ -76,7 +76,7 @@ export function middleware(request: NextRequest) {
 
     const roles = extractRoles(payload);
     const isSuperAdmin = roles.some((r) =>
-      ['ROLE_SUPER_ADMIN', 'SUPER_ADMIN', 'ROLE_ADMIN', 'ADMIN'].includes(r)
+      ['ROLE_SUPER_ADMIN', 'SUPER_ADMIN', 'ROLE_SUPERADMIN', 'SUPERADMIN', 'ROLE_ADMIN', 'ADMIN'].includes(r)
     );
     const isDoctorOrClinic = roles.some((r) =>
       ['ROLE_DOCTOR', 'DOCTOR', 'ROLE_CLINIC_ADMIN', 'CLINIC_ADMIN'].includes(r)
@@ -105,7 +105,7 @@ export function middleware(request: NextRequest) {
     if (payload && (!payload.exp || payload.exp * 1000 >= Date.now())) {
       const roles = extractRoles(payload);
       const isSuperAdmin = roles.some((r) =>
-        ['ROLE_SUPER_ADMIN', 'SUPER_ADMIN', 'ROLE_ADMIN', 'ADMIN'].includes(r)
+        ['ROLE_SUPER_ADMIN', 'SUPER_ADMIN', 'ROLE_SUPERADMIN', 'SUPERADMIN', 'ROLE_ADMIN', 'ADMIN'].includes(r)
       );
       const isDoctorOrClinic = roles.some((r) =>
         ['ROLE_DOCTOR', 'DOCTOR', 'ROLE_CLINIC_ADMIN', 'CLINIC_ADMIN'].includes(r)
