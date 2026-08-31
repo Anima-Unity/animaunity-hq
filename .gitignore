@@ -50,3 +50,4 @@ docker-compose.override.yml
 
 # Gradle wrapper
 gradle/wrapper/gradle-wrapper.jar
+anima_unity_backup_final.sql
