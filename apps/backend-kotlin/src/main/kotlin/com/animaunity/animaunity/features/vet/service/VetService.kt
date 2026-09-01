@@ -17,6 +17,7 @@ import com.animaunity.animaunity.features.vet.repository.DoctorScheduleRepositor
 import com.animaunity.animaunity.features.vet.repository.VetClinicRepository
 import com.animaunity.animaunity.features.vet.repository.VetReviewRepository
 import com.animaunity.animaunity.model.User
+import com.animaunity.animaunity.service.AuditService
 import com.animaunity.animaunity.service.StorageService
 import org.springframework.stereotype.Service
 import org.springframework.transaction.annotation.Transactional
@@ -39,7 +40,8 @@ class VetService(
     private val vetReviewRepository: VetReviewRepository,
     private val petMedicalRecordRepository: PetMedicalRecordRepository,
     private val notificationService: NotificationService,
-    private val storageService: StorageService
+    private val storageService: StorageService,
+    private val auditService: AuditService
 ) {
 
     @Transactional(readOnly = true)
@@ -90,12 +92,10 @@ class VetService(
                 }
             }
 
-            // Validasi 1: Dokter penanggung jawab wajib berstatus APPROVED
             if (!doctor.status.equals("APPROVED", ignoreCase = true)) {
                 return Result.failure(IllegalArgumentException("Dokter penanggung jawab '${doctor.fullName}' belum terverifikasi (Status: ${doctor.status}). Dokumen SIP wajib disetujui admin terlebih dahulu."))
             }
 
-            // Validasi 2: Dokter tidak boleh sudah memimpin atau terafiliasi di fasyankes lain
             if (doctor.clinic != null) {
                 return Result.failure(IllegalArgumentException("Dokter '${doctor.fullName}' sudah terdaftar sebagai dokter di klinik lain. Satu dokter penanggung jawab hanya dapat memimpin 1 fasyankes aktif."))
             }
@@ -139,7 +139,14 @@ class VetService(
             doctor.updatedBy = currentUser.email
             doctorProfileRepository.save(doctor)
 
-            // Event Notifikasi: Pengangkatan Lead Doctor saat registrasi klinik
+            auditService.log(
+                action = "CLINIC_REGISTERED",
+                userId = currentUser.id,
+                entityType = "VetClinic",
+                entityId = saved.id.toString(),
+                details = "Fasyankes klinik '${saved.name}' berhasil didaftarkan."
+            )
+
             doctor.user?.let { doctorAccount ->
                 if (doctorAccount.id != currentUser.id) {
                     notificationService.sendNotification(
@@ -167,7 +174,13 @@ class VetService(
         clinic.updatedBy = "SYSTEM_ADMIN"
         val saved = vetClinicRepository.save(clinic)
 
-        // Event Notifikasi: Verifikasi Fasyankes Klinik ke Owner
+        auditService.log(
+            action = if (verified) "CLINIC_VERIFIED" else "CLINIC_UNVERIFIED",
+            entityType = "VetClinic",
+            entityId = saved.id.toString(),
+            details = "Status verifikasi fasyankes '${saved.name}' diubah menjadi: $verified oleh admin."
+        )
+
         clinic.user?.let { clinicOwner ->
             val notifMsg = if (verified) {
                 "Selamat! Profil fasyankes '${clinic.name}' telah diverifikasi oleh Admin dan kini tampil aktif di direktori."
@@ -176,7 +189,7 @@ class VetService(
             }
             notificationService.sendNotification(
                 recipient = clinicOwner,
-                actor = clinicOwner, // System action
+                actor = clinicOwner,
                 type = "CLINIC_VERIFIED",
                 message = notifMsg,
                 clinic = saved
@@ -232,7 +245,14 @@ class VetService(
         doctor.updatedBy = currentUser.email
         val updated = doctorProfileRepository.save(doctor)
 
-        // Event Notifikasi: Verifikasi SIP Dokter
+        auditService.log(
+            action = if (targetStatus == "APPROVED") "DOCTOR_SIP_VERIFIED" else "DOCTOR_SIP_REJECTED",
+            userId = currentUser.id,
+            entityType = "DoctorProfile",
+            entityId = updated.id.toString(),
+            details = "Audit SIP dokter '${updated.fullName}': status=$targetStatus, alasan=${dto.rejectionReason ?: '-'}"
+        )
+
         doctor.user?.let { doctorAccount ->
             val notifMsg = if (targetStatus == "APPROVED") {
                 "Selamat! Dokumen SIP Anda telah disetujui. Akun dokter Anda kini aktif dan terverifikasi."
@@ -361,7 +381,6 @@ class VetService(
         clinic.updatedBy = currentUser.email
         val savedClinic = vetClinicRepository.save(clinic)
 
-        // Event Notifikasi: Serah terima jabatan Lead Doctor baru
         savedNewLead.user?.let { doctorAccount ->
             notificationService.sendNotification(
                 recipient = doctorAccount,
@@ -501,7 +520,6 @@ class VetService(
 
         val saved = appointmentRepository.save(appointment)
 
-        // Event Notifikasi: Janji temu baru diteruskan ke akun dokter
         doctor.user?.let { doctorAccount ->
             notificationService.sendNotification(
                 recipient = doctorAccount,
@@ -566,9 +584,7 @@ class VetService(
         appointment.updatedBy = currentUser.email
         val updated = appointmentRepository.save(appointment)
 
-        // Event Notifikasi: Cabangkan penerima notifikasi sesuai pelaku aksi
         if (isOwner) {
-            // Pet Owner membatalkan janji temu -> Notifikasi masuk ke Dokter Hewan
             appointment.doctorProfile?.user?.let { doctorAccount ->
                 notificationService.sendNotification(
                     recipient = doctorAccount,
@@ -580,7 +596,6 @@ class VetService(
                 )
             }
         } else {
-            // Dokter / Admin mengubah status -> Notifikasi masuk ke Pet Owner
             appointment.user?.let { petOwner ->
                 notificationService.sendNotification(
                     recipient = petOwner,
@@ -636,7 +651,6 @@ class VetService(
         clinic.updatedBy = currentUser.email
         vetClinicRepository.save(clinic)
 
-        // Event Notifikasi 1: Ulasan baru ke Dokter Hewan
         val doctorUserAccount = appointment.doctorProfile?.user
         doctorUserAccount?.let { doctorAccount ->
             notificationService.sendNotification(
@@ -649,7 +663,6 @@ class VetService(
             )
         }
 
-        // Event Notifikasi 2: Ulasan baru ke Pemilik Fasyankes (jika berbeda dari akun dokter)
         clinic.user?.let { clinicOwner ->
             if (clinicOwner.id != doctorUserAccount?.id) {
                 notificationService.sendNotification(
@@ -719,7 +732,6 @@ class VetService(
             appointmentRepository.save(appointment)
         }
 
-        // Event Notifikasi: Penerbitan Rekam Medis ke Pet Owner
         appointment.user?.let { petOwner ->
             notificationService.sendNotification(
                 recipient = petOwner,

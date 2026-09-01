@@ -21,38 +21,44 @@ export const portalNavItems: NavItem[] = [
     title: 'Janji Temu & Antrean',
     href: '/doctor/appointments',
     icon: CalendarDays,
-    roles: ['ROLE_DOCTOR', 'ROLE_CLINIC_ADMIN'],
+    roles: ['DOCTOR', 'ROLE_DOCTOR', 'CLINIC_ADMIN', 'ROLE_CLINIC_ADMIN'],
   },
   {
     title: 'Rekam Medis (EHR)',
     href: '/doctor/medical-records',
     icon: FileText,
-    roles: ['ROLE_DOCTOR', 'ROLE_CLINIC_ADMIN'],
+    roles: ['DOCTOR', 'ROLE_DOCTOR', 'CLINIC_ADMIN', 'ROLE_CLINIC_ADMIN'],
   },
   {
     title: 'Jadwal Praktik',
     href: '/doctor/schedules',
     icon: Clock,
-    roles: ['ROLE_DOCTOR', 'ROLE_CLINIC_ADMIN'],
+    roles: ['DOCTOR', 'ROLE_DOCTOR', 'CLINIC_ADMIN', 'ROLE_CLINIC_ADMIN'],
   },
 
-  // Navigasi Super Admin Backoffice
+  // Navigasi Admin Backoffice
   {
     title: 'Verifikasi Dokter',
     href: '/admin/doctors-verify',
     icon: UserCheck,
-    roles: ['ROLE_SUPER_ADMIN'],
+    roles: ['SUPERADMIN', 'ROLE_SUPERADMIN', 'ROLE_SUPER_ADMIN', 'ADMIN', 'ROLE_ADMIN'],
+  },
+  {
+    title: 'Verifikasi Fasyankes',
+    href: '/admin/clinics-verify',
+    icon: Building2,
+    roles: ['SUPERADMIN', 'ROLE_SUPERADMIN', 'ROLE_SUPER_ADMIN', 'ADMIN', 'ROLE_ADMIN'],
   },
   {
     title: 'Verifikasi Shelter',
     href: '/admin/shelters-verify',
     icon: Building2,
-    roles: ['ROLE_SUPER_ADMIN'],
+    roles: ['SUPERADMIN', 'ROLE_SUPERADMIN', 'ROLE_SUPER_ADMIN', 'ADMIN', 'ROLE_ADMIN'],
   },
   {
     title: 'Audit Logs & Keamanan',
     href: '/admin/audit-logs',
     icon: ShieldAlert,
-    roles: ['ROLE_SUPER_ADMIN'],
+    roles: ['SUPERADMIN', 'ROLE_SUPERADMIN', 'ROLE_SUPER_ADMIN', 'ADMIN', 'ROLE_ADMIN'],
   },
 ];

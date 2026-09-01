@@ -113,7 +113,7 @@ class SecurityConfig(
                 // ==========================================
                 // ⚙️ ADMIN CONTROL PLANE ENGINE
                 // ==========================================
-                val adminRoles = arrayOf("ADMIN", "ROLE_ADMIN", "admin")
+                val adminRoles = arrayOf("ADMIN", "ROLE_ADMIN", "admin", "SUPERADMIN", "ROLE_SUPERADMIN", "superadmin")
                 auth.requestMatchers("/api/v1/admin/audit/**").hasAnyAuthority(*adminRoles)
                 auth.requestMatchers("/api/v1/admin/**").hasAnyAuthority(*adminRoles)
                 auth.requestMatchers("/api/v1/admin/users", "/api/v1/admin/users/**").hasAnyAuthority(*adminRoles)

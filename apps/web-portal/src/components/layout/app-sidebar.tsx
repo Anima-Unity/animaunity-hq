@@ -8,6 +8,7 @@ import {
   Clock,
   ShieldCheck,
   Building2,
+  ShieldAlert,
   LogOut,
   Stethoscope,
   X,
@@ -39,6 +40,7 @@ export function AppSidebar({ userRole = 'ROLE_DOCTOR', userEmail, onCloseMobile 
     { name: 'Verifikasi Dokter', href: '/admin/doctors-verify', icon: ShieldCheck },
     { name: 'Verifikasi Klinik', href: '/admin/clinics-verify', icon: Building2 },
     { name: 'Verifikasi Shelter', href: '/admin/shelters-verify', icon: Building2 },
+    { name: 'Audit Logs & Keamanan', href: '/admin/audit-logs', icon: ShieldAlert },
   ];
 
   const navItems = isSuperAdmin ? adminNav : doctorNav;
