@@ -158,6 +158,7 @@ class VetService(
         }
     }
 
+    @Transactional
     fun verifyClinic(clinicId: UUID, verified: Boolean): Result<VetClinicDto> {
         val clinic = vetClinicRepository.findById(clinicId).orElse(null)
             ?: return Result.failure(IllegalArgumentException("Klinik tidak ditemukan"))
@@ -186,6 +187,19 @@ class VetService(
     }
 
     @Transactional(readOnly = true)
+    fun getAllClinicsForAdmin(status: String? = null): List<VetClinicDto> {
+        val clinics = if (!status.isNullOrBlank()) {
+            when (status.trim().uppercase()) {
+                "VERIFIED" -> vetClinicRepository.findByIsVerifiedTrue()
+                "PENDING", "UNVERIFIED" -> vetClinicRepository.findAll().filter { !it.isVerified }
+                else -> vetClinicRepository.findAll()
+            }
+        } else {
+            vetClinicRepository.findAll()
+        }
+        return clinics.map { it.toClinicDto() }
+    }
+
     fun getAllDoctors(status: String?): List<DoctorProfileResponseDto> {
         val doctors = if (!status.isNullOrBlank()) {
             doctorProfileRepository.findByStatus(status.trim().uppercase())
