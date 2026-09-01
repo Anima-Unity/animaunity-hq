@@ -28,9 +28,11 @@ export function DoctorReviewModal({ doctor, isOpen, onClose }: DoctorReviewModal
 
   if (!doctor) return null;
 
+  const isApproved = doctor.status === 'APPROVED';
+
   const handleApprove = () => {
     verifyMutation.mutate(
-      { doctorId: doctor.id, status: 'VERIFIED' },
+      { doctorId: doctor.id, status: 'APPROVED' },
       {
         onSuccess: () => {
           onClose();
@@ -57,15 +59,24 @@ export function DoctorReviewModal({ doctor, isOpen, onClose }: DoctorReviewModal
     );
   };
 
+  const getBadgeVariant = (status: string) => {
+    switch (status) {
+      case 'APPROVED':
+        return <Badge className="bg-emerald-600 hover:bg-emerald-700">Terverifikasi</Badge>;
+      case 'REJECTED':
+        return <Badge variant="destructive">Ditolak</Badge>;
+      default:
+        return <Badge variant="secondary">Menunggu Review</Badge>;
+    }
+  };
+
   return (
     <Dialog open={isOpen} onOpenChange={onClose}>
       <DialogContent className="max-w-2xl">
         <DialogHeader>
           <div className="flex items-center justify-between">
             <DialogTitle className="text-xl font-bold">Review Dokumen Legal Dokter</DialogTitle>
-            <Badge variant={doctor.isVerified ? 'default' : 'secondary'}>
-              {doctor.isVerified ? 'Terverifikasi' : 'Menunggu Review'}
-            </Badge>
+            {getBadgeVariant(doctor.status)}
           </div>
           <DialogDescription>
             Periksa keabsahan Surat Izin Praktik (SIP) dan kesesuaian data dokter hewan.
@@ -80,11 +91,11 @@ export function DoctorReviewModal({ doctor, isOpen, onClose }: DoctorReviewModal
             </div>
             <div>
               <p className="text-xs text-muted-foreground">Nomor SIP</p>
-              <p className="font-mono font-medium text-foreground mt-0.5">{doctor.sipNumber}</p>
+              <p className="font-mono font-medium text-foreground mt-0.5">{doctor.licenseNumber}</p>
             </div>
             <div>
-              <p className="text-xs text-muted-foreground">Email</p>
-              <p className="text-foreground mt-0.5">{doctor.email}</p>
+              <p className="text-xs text-muted-foreground">Spesialisasi</p>
+              <p className="text-foreground mt-0.5">{doctor.specialization || 'Dokter Hewan Umum'}</p>
             </div>
             <div>
               <p className="text-xs text-muted-foreground">Klinik / Praktik</p>
@@ -104,11 +115,14 @@ export function DoctorReviewModal({ doctor, isOpen, onClose }: DoctorReviewModal
               </div>
             </div>
             {doctor.sipDocumentUrl ? (
-              <Button variant="outline" size="sm" asChild>
-                <a href={doctor.sipDocumentUrl} target="_blank" rel="noopener noreferrer" className="gap-1.5">
-                  Buka File <ExternalLink className="w-3.5 h-3.5" />
-                </a>
-              </Button>
+              <a
+                href={doctor.sipDocumentUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium border rounded-md hover:bg-accent transition-colors"
+              >
+                Buka File <ExternalLink className="w-3.5 h-3.5" />
+              </a>
             ) : (
               <span className="text-xs text-muted-foreground italic">Dokumen belum diunggah</span>
             )}
@@ -118,7 +132,7 @@ export function DoctorReviewModal({ doctor, isOpen, onClose }: DoctorReviewModal
           {showRejectInput && (
             <div className="space-y-2 p-3 border rounded-lg bg-destructive/5 border-destructive/20">
               <label className="text-xs font-semibold text-destructive">
-                Alasan Penolakan (akan dikirim ke email dokter):
+                Alasan Penolakan (akan dikirim ke dokter):
               </label>
               <textarea
                 value={rejectionReason}
@@ -137,7 +151,7 @@ export function DoctorReviewModal({ doctor, isOpen, onClose }: DoctorReviewModal
               <Button
                 variant="destructive"
                 onClick={() => setShowRejectInput(true)}
-                disabled={verifyMutation.isPending || doctor.isVerified}
+                disabled={verifyMutation.isPending || isApproved}
               >
                 <XCircle className="w-4 h-4 mr-1.5" />
                 Tolak
@@ -145,7 +159,7 @@ export function DoctorReviewModal({ doctor, isOpen, onClose }: DoctorReviewModal
               <Button
                 variant="default"
                 onClick={handleApprove}
-                disabled={verifyMutation.isPending || doctor.isVerified}
+                disabled={verifyMutation.isPending || isApproved}
               >
                 {verifyMutation.isPending ? (
                   <Loader2 className="w-4 h-4 mr-1.5 animate-spin" />

@@ -128,7 +128,7 @@ export default function LoginPage() {
       const roles = extractAllRoles(resData, payload);
 
       const isSuperAdmin = roles.some((r) =>
-        ['ROLE_SUPER_ADMIN', 'SUPER_ADMIN', 'ROLE_ADMIN', 'ADMIN'].includes(r)
+        ['ROLE_SUPER_ADMIN', 'SUPER_ADMIN', 'ROLE_SUPERADMIN', 'SUPERADMIN', 'ROLE_ADMIN', 'ADMIN'].includes(r)
       );
       const isDoctorOrClinic = roles.some((r) =>
         ['ROLE_DOCTOR', 'DOCTOR', 'ROLE_CLINIC_ADMIN', 'CLINIC_ADMIN'].includes(r)

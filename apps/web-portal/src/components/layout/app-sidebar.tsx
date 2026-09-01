@@ -25,7 +25,9 @@ interface AppSidebarProps {
 export function AppSidebar({ userRole = 'ROLE_DOCTOR', userEmail, onCloseMobile }: AppSidebarProps) {
   const pathname = usePathname();
 
-  const isSuperAdmin = ['ROLE_SUPER_ADMIN', 'SUPER_ADMIN', 'ADMIN'].includes(userRole.toUpperCase());
+  const isSuperAdmin = ['ROLE_SUPER_ADMIN', 'SUPER_ADMIN', 'ROLE_SUPERADMIN', 'SUPERADMIN', 'ROLE_ADMIN', 'ADMIN'].includes(
+    userRole.toUpperCase()
+  );
 
   const doctorNav = [
     { name: 'Janji Temu', href: '/doctor/appointments', icon: CalendarDays },
@@ -35,6 +37,7 @@ export function AppSidebar({ userRole = 'ROLE_DOCTOR', userEmail, onCloseMobile 
 
   const adminNav = [
     { name: 'Verifikasi Dokter', href: '/admin/doctors-verify', icon: ShieldCheck },
+    { name: 'Verifikasi Klinik', href: '/admin/clinics-verify', icon: Building2 },
     { name: 'Verifikasi Shelter', href: '/admin/shelters-verify', icon: Building2 },
   ];
 
@@ -59,7 +62,6 @@ export function AppSidebar({ userRole = 'ROLE_DOCTOR', userEmail, onCloseMobile 
               <p className="text-[11px] text-muted-foreground">Management Portal</p>
             </div>
           </div>
-          {/* Tombol Tutup Khusus Mobile Drawer */}
           {onCloseMobile && (
             <Button
               variant="ghost"

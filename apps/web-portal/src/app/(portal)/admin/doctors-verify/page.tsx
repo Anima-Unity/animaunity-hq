@@ -35,16 +35,31 @@ export default function AdminDoctorsVerifyPage() {
   // Filter pencarian nama / nomor SIP
   const filteredDoctors = doctors.filter((doc) => {
     const query = searchQuery.toLowerCase();
+    const fullName = doc.fullName?.toLowerCase() || '';
+    const licenseNumber = doc.licenseNumber?.toLowerCase() || '';
+    const specialization = doc.specialization?.toLowerCase() || '';
     return (
-      doc.fullName.toLowerCase().includes(query) ||
-      doc.sipNumber.toLowerCase().includes(query) ||
-      doc.email.toLowerCase().includes(query)
+      fullName.includes(query) ||
+      licenseNumber.includes(query) ||
+      specialization.includes(query)
     );
   });
 
   const handleOpenReview = (doctor: DoctorVerificationItem) => {
     setSelectedDoctor(doctor);
     setIsModalOpen(true);
+  };
+
+  const renderStatusBadge = (status: string) => {
+    switch (status) {
+      case 'APPROVED':
+        return <Badge className="bg-emerald-600 hover:bg-emerald-700">Terverifikasi</Badge>;
+      case 'REJECTED':
+        return <Badge variant="destructive">Ditolak</Badge>;
+      case 'PENDING':
+      default:
+        return <Badge variant="secondary">Menunggu Review</Badge>;
+    }
   };
 
   return (
@@ -60,7 +75,7 @@ export default function AdminDoctorsVerifyPage() {
         <div className="flex items-center gap-2">
           <Badge variant="outline" className="px-3 py-1 gap-1.5 text-xs">
             <ShieldCheck className="w-3.5 h-3.5 text-primary" />
-            Total Pending: {doctors.filter((d) => !d.isVerified).length}
+            Total Pending: {doctors.filter((d) => d.status === 'PENDING').length}
           </Badge>
         </div>
       </div>
@@ -70,7 +85,7 @@ export default function AdminDoctorsVerifyPage() {
         <div className="relative w-full sm:w-80">
           <Search className="absolute left-3 top-2.5 h-4 w-4 text-muted-foreground" />
           <Input
-            placeholder="Cari nama dokter, SIP, atau email..."
+            placeholder="Cari nama dokter, SIP, atau spesialisasi..."
             className="pl-9 text-sm"
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
@@ -79,14 +94,14 @@ export default function AdminDoctorsVerifyPage() {
 
         <div className="flex items-center gap-2 w-full sm:w-auto">
           <Filter className="w-4 h-4 text-muted-foreground" />
-          <Select value={statusFilter} onValueChange={setStatusFilter}>
+          <Select value={statusFilter} onValueChange={(val) => setStatusFilter(val ?? "ALL")}>
             <SelectTrigger className="w-full sm:w-44 text-sm">
               <SelectValue placeholder="Status Filter" />
             </SelectTrigger>
             <SelectContent>
               <SelectItem value="ALL">Semua Status</SelectItem>
               <SelectItem value="PENDING">Menunggu Review</SelectItem>
-              <SelectItem value="VERIFIED">Terverifikasi</SelectItem>
+              <SelectItem value="APPROVED">Terverifikasi</SelectItem>
               <SelectItem value="REJECTED">Ditolak</SelectItem>
             </SelectContent>
           </Select>
@@ -124,17 +139,13 @@ export default function AdminDoctorsVerifyPage() {
                   <TableCell>
                     <div>
                       <p className="font-medium text-sm">{doc.fullName}</p>
-                      <p className="text-xs text-muted-foreground">{doc.email}</p>
+                      <p className="text-xs text-muted-foreground">{doc.specialization || 'Dokter Hewan Umum'}</p>
                     </div>
                   </TableCell>
-                  <TableCell className="font-mono text-xs">{doc.sipNumber}</TableCell>
+                  <TableCell className="font-mono text-xs">{doc.licenseNumber}</TableCell>
                   <TableCell className="text-sm">{doc.clinicName || 'Praktik Mandiri'}</TableCell>
                   <TableCell>
-                    {doc.isVerified ? (
-                      <Badge variant="default">Verified</Badge>
-                    ) : (
-                      <Badge variant="secondary">Pending Review</Badge>
-                    )}
+                    {renderStatusBadge(doc.status)}
                   </TableCell>
                   <TableCell className="text-right">
                     <Button
