@@ -196,6 +196,13 @@ class OpenApiConfig {
         paths = arrayOf("/health", "/actuator/**")
     )
 
+    @Bean
+    fun vetApi(): GroupedOpenApi = createGroupedOpenApi(
+        groupName = "10-vet-services",
+        displayName = "🩺 Vet & Medical Services",
+        paths = arrayOf("$API_BASE/vets/**")
+    )
+
     //endregion
 
     //region 5. Global Constants & Templates
