@@ -816,6 +816,14 @@ class VetService(
         }
     }
 
+    @Transactional(readOnly = true)
+    fun getMyDoctorProfile(currentUser: User): Result<DoctorProfileResponseDto> {
+        val userId = currentUser.id ?: return Result.failure(IllegalArgumentException("ID Pengguna tidak valid."))
+        val doctor = doctorProfileRepository.findByUserId(userId).orElse(null)
+            ?: return Result.failure(IllegalArgumentException("Profil dokter tidak ditemukan."))
+        return Result.success(doctor.toDto())
+    }
+
     fun uploadSipDocument(currentUser: User, file: MultipartFile): Result<DoctorProfileResponseDto> {
         val userId = currentUser.id ?: return Result.failure(IllegalArgumentException("ID Pengguna tidak valid."))
         val doctor = doctorProfileRepository.findByUserId(userId).orElse(null)

@@ -265,6 +265,19 @@ class VetController(
         )
     }
 
+    @GetMapping("/doctors/me")
+    @Operation(summary = "Ambil profil dokter yang sedang login", security = [SecurityRequirement(name = "bearerAuth")])
+    fun getMyDoctorProfile(): ResponseEntity<Any> {
+        val user = resolveCurrentUser()
+            ?: return ResponseEntity.status(HttpStatus.UNAUTHORIZED).body(ErrorResponse("Sesi Anda tidak valid"))
+
+        val result = vetService.getMyDoctorProfile(user)
+        return result.fold(
+            onSuccess = { ResponseEntity.ok(it) },
+            onFailure = { ResponseEntity.status(HttpStatus.NOT_FOUND).body(ErrorResponse(it.message ?: "Profil dokter tidak ditemukan")) }
+        )
+    }
+
     @PostMapping("/doctors/register")
     @Operation(summary = "Pendaftaran profil dokter hewan (Raw JSON)", security = [SecurityRequirement(name = "bearerAuth")])
     fun registerDoctor(@Valid @RequestBody dto: DoctorProfileRegisterDto): ResponseEntity<Any> {
