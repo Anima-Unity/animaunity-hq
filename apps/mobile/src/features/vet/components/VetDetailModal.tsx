@@ -20,6 +20,7 @@ import * as Haptics from 'expo-haptics';
 import { THEME } from '@/constants/Theme';
 import { useThemeColor } from '@/hooks/useThemeColor';
 import { usePets } from '@/features/animal/hooks/usePets';
+import { useAuthStore } from '@/store/useAuthStore';
 import { vetApi } from '../services/vetApi';
 import { ProcessedVetSpot, BookingSubmissionData, VetReviewEntity, AppointmentResponse } from '../types';
 
@@ -73,6 +74,7 @@ export function VetDetailModal({
 }: VetDetailModalProps) {
   const router = useRouter();
   const insets = useSafeAreaInsets();
+  const user = useAuthStore((s) => s.user);
 
   const { pets, loading: loadingPets, refresh } = usePets({ isMyPetsOnly: true });
 
@@ -104,6 +106,17 @@ export function VetDetailModal({
         vetApi.getMyAppointments().catch(() => [])
       ]).then(([clinicReviews, myAppts]) => {
         setReviews(clinicReviews);
+        
+        // Aturan ketat: Jika user sudah pernah review klinik ini, blokir total form ulasan
+        const userHasReviewed = clinicReviews.some(
+          (r: VetReviewEntity) => (user?.id && r.userId === user.id) || (user?.fullName && r.reviewerName === user.fullName)
+        );
+
+        if (userHasReviewed) {
+          setEligibleAppointment(null);
+          return;
+        }
+
         const reviewedAppointmentIds = new Set(clinicReviews.map((r: VetReviewEntity) => r.appointmentId));
         const found = (myAppts as AppointmentResponse[]).find(
           (a) => a.status === 'COMPLETED' && (!a.clinicId || a.clinicId === clinic.id) && !reviewedAppointmentIds.has(a.id)
