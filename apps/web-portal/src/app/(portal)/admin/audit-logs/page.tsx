@@ -158,7 +158,7 @@ export default function AuditLogsPage() {
                     <TableCell className="text-xs text-gray-500 whitespace-nowrap">
                       <div className="flex items-center gap-1">
                         <Clock className="w-3 h-3" />
-                        {new Date(log.created_at).toLocaleString("id-ID", {
+                        {new Date(log.created_at ?? "").toLocaleString("id-ID", {
                           dateStyle: "medium",
                           timeStyle: "short",
                         })}
