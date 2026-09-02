@@ -139,6 +139,7 @@ data class DoctorProfileResponseDto(
     val userId: UUID,
     val clinicId: UUID?,
     val clinicName: String?,
+    val isClinicVerified: Boolean = false,
     val fullName: String,
     val title: String?,
     val licenseNumber: String,

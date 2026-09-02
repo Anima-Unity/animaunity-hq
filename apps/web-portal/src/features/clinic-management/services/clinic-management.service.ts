@@ -94,7 +94,19 @@ export function useCreateClinicMutation() {
   const queryClient = useQueryClient();
   return useMutation({
     mutationFn: async (payload: CreateClinicPayload) => {
-      const res = await apiClient.post('/vets', payload);
+      const formatted = {
+        name: payload.name,
+        address: payload.address,
+        city: payload.city,
+        phone: payload.phoneNumber,
+        latitude: payload.latitude ?? -6.2088,
+        longitude: payload.longitude ?? 106.8456,
+        leadDoctorId: payload.leadDoctorId,
+        facilities: payload.facilities
+          ? payload.facilities.split(',').map((s) => s.trim()).filter(Boolean)
+          : [],
+      };
+      const res = await apiClient.post('/vets', formatted);
       return res.data;
     },
     onSuccess: () => {

@@ -23,6 +23,16 @@ const DAYS_OF_WEEK = [
   { key: 'SUNDAY', label: 'Minggu' },
 ] as const;
 
+const DEFAULT_SCHEDULES: Record<string, { startTime: string; endTime: string; isActive: boolean }> = {
+  MONDAY: { startTime: '09:00', endTime: '17:00', isActive: false },
+  TUESDAY: { startTime: '09:00', endTime: '17:00', isActive: false },
+  WEDNESDAY: { startTime: '09:00', endTime: '17:00', isActive: false },
+  THURSDAY: { startTime: '09:00', endTime: '17:00', isActive: false },
+  FRIDAY: { startTime: '09:00', endTime: '17:00', isActive: false },
+  SATURDAY: { startTime: '09:00', endTime: '14:00', isActive: false },
+  SUNDAY: { startTime: '09:00', endTime: '14:00', isActive: false },
+};
+
 export default function DoctorSchedulesPage() {
   const { data: doctorProfile, isLoading: isProfileLoading } = useMyDoctorProfileQuery();
   const doctorId = doctorProfile?.id;
@@ -30,28 +40,26 @@ export default function DoctorSchedulesPage() {
   const { data: existingSchedules = [], isLoading: isSchedulesLoading } = useDoctorSchedulesQuery(doctorId);
   const updateMutation = useUpdateDoctorSchedulesMutation(doctorId);
 
-  const [schedules, setSchedules] = useState<Record<string, { startTime: string; endTime: string; isActive: boolean }>>({
-    MONDAY: { startTime: '09:00', endTime: '17:00', isActive: true },
-    TUESDAY: { startTime: '09:00', endTime: '17:00', isActive: true },
-    WEDNESDAY: { startTime: '09:00', endTime: '17:00', isActive: true },
-    THURSDAY: { startTime: '09:00', endTime: '17:00', isActive: true },
-    FRIDAY: { startTime: '09:00', endTime: '17:00', isActive: true },
-    SATURDAY: { startTime: '09:00', endTime: '14:00', isActive: false },
-    SUNDAY: { startTime: '09:00', endTime: '14:00', isActive: false },
-  });
-
+  const [schedules, setSchedules] = useState(DEFAULT_SCHEDULES);
   const [statusFeedback, setStatusFeedback] = useState<{ type: 'success' | 'error'; message: string } | null>(null);
 
   useEffect(() => {
-    if (existingSchedules.length > 0) {
+    if (existingSchedules && existingSchedules.length > 0) {
       setSchedules((prev) => {
         const next = { ...prev };
-        existingSchedules.forEach((item) => {
-          if (next[item.dayOfWeek]) {
-            next[item.dayOfWeek] = {
-              startTime: item.startTime.substring(0, 5),
-              endTime: item.endTime.substring(0, 5),
-              isActive: item.isActive ?? true,
+        // Reset dulu semua hari ke non-aktif
+        Object.keys(next).forEach((k) => {
+          next[k] = { ...next[k], isActive: false };
+        });
+
+        // Setel hari yang benar-benar ada di database menjadi aktif
+        existingSchedules.forEach((item: any) => {
+          const dayKey = item.dayOfWeek?.toUpperCase();
+          if (next[dayKey]) {
+            next[dayKey] = {
+              startTime: (item.startTime || '09:00').substring(0, 5),
+              endTime: (item.endTime || '17:00').substring(0, 5),
+              isActive: true,
             };
           }
         });
@@ -81,22 +89,31 @@ export default function DoctorSchedulesPage() {
   };
 
   const handleSubmit = () => {
-    setStatusFeedback(null);
-    const payload: DoctorSchedulePayload[] = Object.entries(schedules).map(([dayOfWeek, cfg]) => ({
-      dayOfWeek,
-      startTime: cfg.startTime,
-      endTime: cfg.endTime,
-      isActive: cfg.isActive,
-    }));
+    if (!doctorId) {
+      setStatusFeedback({ type: 'error', message: 'Profil dokter belum siap atau ID tidak ditemukan.' });
+      return;
+    }
 
-    updateMutation.mutate(payload, {
+    setStatusFeedback(null);
+
+    // Hanya kirim jadwal untuk hari yang statusnya aktif ke backend
+    const activePayload: DoctorSchedulePayload[] = Object.entries(schedules)
+      .filter(([_, cfg]) => cfg.isActive)
+      .map(([dayOfWeek, cfg]) => ({
+        dayOfWeek,
+        startTime: cfg.startTime,
+        endTime: cfg.endTime,
+      }));
+
+    updateMutation.mutate(activePayload, {
       onSuccess: () => {
         setStatusFeedback({ type: 'success', message: 'Jadwal operasional praktik berhasil diperbarui.' });
       },
       onError: (err: any) => {
+        const backendMessage = err?.response?.data?.message || err?.message || 'Gagal memperbarui jadwal operasional.';
         setStatusFeedback({
           type: 'error',
-          message: err?.response?.data?.message || 'Gagal memperbarui jadwal operasional.',
+          message: backendMessage,
         });
       },
     });
@@ -120,7 +137,7 @@ export default function DoctorSchedulesPage() {
             Atur ketersediaan jam praktik mingguan untuk janji temu pasien dan telemedisin.
           </p>
         </div>
-        <Button onClick={handleSubmit} disabled={updateMutation.isPending} className="gap-2">
+        <Button onClick={handleSubmit} disabled={updateMutation.isPending || !doctorId} className="gap-2">
           {updateMutation.isPending ? <Loader2 className="w-4 h-4 animate-spin" /> : <Save className="w-4 h-4" />}
           Simpan Perubahan
         </Button>

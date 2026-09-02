@@ -885,6 +885,7 @@ class VetService(
             userId = docUserId,
             clinicId = this.clinic?.id,
             clinicName = this.clinic?.name,
+            isClinicVerified = this.clinic?.isVerified ?: false,
             fullName = this.fullName ?: this.user?.name ?: "drh. Praktisi",
             title = this.title,
             licenseNumber = this.licenseNumber,

@@ -180,13 +180,7 @@ export default function LoginPage() {
           </div>
         )}
 
-        <form
-          onSubmit={(e) => {
-            e.preventDefault();
-            handleSubmit(onSubmit)(e);
-          }}
-          className="space-y-4"
-        >
+        <form onSubmit={handleSubmit(onSubmit, (err) => console.error('Form validation errors:', err))} className="space-y-4">
           <div className="space-y-2">
             <label className="text-xs font-semibold text-muted-foreground" htmlFor="email">
               Email

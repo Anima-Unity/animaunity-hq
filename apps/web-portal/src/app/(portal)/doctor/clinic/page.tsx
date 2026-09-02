@@ -77,7 +77,9 @@ export default function DoctorClinicPage() {
   const handleCreateClinic = (e: React.FormEvent) => {
     e.preventDefault();
     setFeedback(null);
-    createClinicMutation.mutate(clinicForm, {
+    createClinicMutation.mutate(
+      { ...clinicForm, leadDoctorId: doctorProfile?.id },
+      {
       onSuccess: () => {
         setFeedback({ type: 'success', message: 'Klinik berhasil didaftarkan dan sedang menunggu verifikasi admin.' });
         refetchProfile();
@@ -295,10 +297,17 @@ export default function DoctorClinicPage() {
                     Lead Doctor
                   </Badge>
                 )}
-                <Badge variant="outline" className="text-xs">
-                  <ShieldCheck className="w-3 h-3 mr-1 text-emerald-600" />
-                  Status: {doctorProfile?.status}
-                </Badge>
+                {(doctorProfile?.clinicVerified || doctorProfile?.isClinicVerified) ? (
+                  <Badge variant="outline" className="text-xs text-emerald-700 border-emerald-300 bg-emerald-50">
+                    <ShieldCheck className="w-3 h-3 mr-1 text-emerald-600" />
+                    Fasyankes: Terverifikasi
+                  </Badge>
+                ) : (
+                  <Badge variant="outline" className="text-xs text-amber-600 border-amber-300 bg-amber-50">
+                    <ShieldCheck className="w-3 h-3 mr-1 text-amber-600" />
+                    Fasyankes: Menunggu Verifikasi Admin
+                  </Badge>
+                )}
               </div>
             </CardHeader>
           </Card>

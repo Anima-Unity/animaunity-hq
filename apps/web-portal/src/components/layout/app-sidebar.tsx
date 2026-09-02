@@ -57,12 +57,18 @@ export function AppSidebar({ userRole = 'ROLE_DOCTOR', userEmail, onCloseMobile 
       <div className="space-y-6">
         <div className="flex items-center justify-between">
           <div className="flex items-center gap-2.5">
-            <div className="flex h-9 w-9 items-center justify-center rounded-lg bg-primary text-primary-foreground shadow-sm">
-              <Stethoscope className="h-5 w-5" />
+            <div className={`flex h-9 w-9 items-center justify-center rounded-lg text-white shadow-sm ${
+              isSuperAdmin ? 'bg-indigo-600' : 'bg-emerald-600'
+            }`}>
+              {isSuperAdmin ? <ShieldAlert className="h-5 w-5" /> : <Stethoscope className="h-5 w-5" />}
             </div>
             <div>
-              <p className="font-bold text-base leading-tight">AnimaUnity</p>
-              <p className="text-[11px] text-muted-foreground">Management Portal</p>
+              <p className="font-bold text-base leading-tight">
+                {isSuperAdmin ? 'Admin Backoffice' : 'Doctor Workspace'}
+              </p>
+              <p className="text-[11px] text-muted-foreground">
+                {isSuperAdmin ? 'Audit & Moderasi' : 'Layanan Medis & Fasyankes'}
+              </p>
             </div>
           </div>
           {onCloseMobile && (
@@ -79,8 +85,15 @@ export function AppSidebar({ userRole = 'ROLE_DOCTOR', userEmail, onCloseMobile 
 
         <div className="flex items-center justify-between border-y border-border/50 py-2.5 px-1">
           <span className="text-xs text-muted-foreground font-medium">Hak Akses:</span>
-          <Badge variant="secondary" className="text-[10px] px-2 py-0.5">
-            {isSuperAdmin ? 'Super Admin' : 'Veterinary Portal'}
+          <Badge
+            className={`text-[10px] px-2 py-0.5 font-semibold ${
+              isSuperAdmin
+                ? 'bg-indigo-100 text-indigo-800 hover:bg-indigo-100 border-indigo-200'
+                : 'bg-emerald-100 text-emerald-800 hover:bg-emerald-100 border-emerald-200'
+            }`}
+            variant="outline"
+          >
+            {isSuperAdmin ? 'SISTEM AUDITOR' : 'DOKTER HEWAN'}
           </Badge>
         </div>
 
