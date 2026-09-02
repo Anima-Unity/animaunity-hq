@@ -15,6 +15,7 @@ import org.springframework.http.ResponseEntity
 import org.springframework.security.access.prepost.PreAuthorize
 import org.springframework.security.core.context.SecurityContextHolder
 import org.springframework.web.bind.annotation.*
+import org.springframework.security.core.annotation.AuthenticationPrincipal
 import org.springframework.web.multipart.MultipartFile
 import java.util.UUID
 
@@ -315,4 +316,19 @@ class VetController(
             null
         }
     }
+
+    @GetMapping("/medical-records")
+    @Operation(summary = "Mengambil seluruh daftar rekam medis yang diterbitkan oleh dokter yang login", security = [SecurityRequirement(name = "bearerAuth")])
+    fun getMyIssuedMedicalRecords(): ResponseEntity<Any> {
+        val user = resolveCurrentUser()
+            ?: return ResponseEntity.status(HttpStatus.UNAUTHORIZED).body(ErrorResponse("Sesi Anda tidak valid"))
+
+        val result = vetService.getDoctorMedicalRecords(user)
+        return if (result.isSuccess) {
+            ResponseEntity.ok(result.getOrNull())
+        } else {
+            ResponseEntity.status(HttpStatus.BAD_REQUEST).body(mapOf("error" to result.exceptionOrNull()?.message))
+        }
+    }
+
 }

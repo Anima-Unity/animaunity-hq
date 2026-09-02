@@ -200,5 +200,10 @@ data class MedicalRecordResponseDto(
     val weightKg: BigDecimal?,
     val notes: String?,
     val attachmentPath: String?,
-    val createdAt: OffsetDateTime
+    val createdAt: OffsetDateTime,
+    val petName: String? = null,
+    val petSpecies: String? = null,
+    val petBreed: String? = null,
+    val ownerName: String? = null,
+    val ownerPhone: String? = null
 )

@@ -950,4 +950,48 @@ class VetService(
             createdAt = this.createdAt
         )
     }
+
+    @Transactional(readOnly = true)
+    fun getDoctorMedicalRecords(currentUser: User): Result<List<MedicalRecordResponseDto>> {
+        return try {
+            val doctor = doctorProfileRepository.findByUserId(currentUser.id ?: return Result.failure(IllegalArgumentException("ID dokter tidak valid")))
+                .orElse(null) ?: return Result.failure(IllegalArgumentException("Profil dokter hewan tidak ditemukan."))
+
+            val doctorId = doctor.id ?: return Result.failure(IllegalArgumentException("ID dokter tidak valid"))
+            val records = petMedicalRecordRepository.findAllByDoctorProfileIdWithPetAndUser(doctorId)
+
+            val dtos = records.map { r ->
+                val pet = r.pet
+                val owner = pet.user
+                MedicalRecordResponseDto(
+                    id = r.id ?: UUID.randomUUID(),
+                    petId = pet.id ?: UUID.randomUUID(),
+                    appointmentId = r.appointment?.id,
+                    doctorProfileId = doctor.id,
+                    clinicId = r.clinic?.id,
+                    type = r.type,
+                    title = r.title,
+                    diagnosis = r.diagnosis,
+                    prescription = r.prescription,
+                    clinicName = r.clinicName ?: doctor.clinic?.name,
+                    vetName = r.vetName ?: doctor.fullName,
+                    recordDate = r.recordDate,
+                    nextDueDate = r.nextDueDate,
+                    weightKg = r.weightKg,
+                    notes = r.notes,
+                    attachmentPath = r.attachmentPath,
+                    createdAt = r.createdAt,
+                    petName = pet.name,
+                    petSpecies = pet.species,
+                    petBreed = pet.breed,
+                    ownerName = owner?.name,
+                    ownerPhone = owner?.phone
+                )
+            }
+            Result.success(dtos)
+        } catch (e: Exception) {
+            Result.failure(e)
+        }
+    }
+
 }

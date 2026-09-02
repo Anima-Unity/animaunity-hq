@@ -27,7 +27,7 @@ export default function AdminDashboardPage() {
           <CardContent>
             <div className="text-2xl font-bold text-slate-900">Audit Klinik</div>
             <p className="text-xs text-muted-foreground mt-1">Tinjau izin dan status persetujuan fasyankes</p>
-            <Button asChild variant="link" className="p-0 h-auto text-xs text-indigo-600 mt-3">
+            <Button variant="link" className="p-0 h-auto text-xs text-indigo-600 mt-3">
               <Link href="/admin/clinics-verify" className="flex items-center gap-1">
                 Tinjau Pengajuan <ArrowRight className="h-3 w-3" />
               </Link>
@@ -43,7 +43,7 @@ export default function AdminDashboardPage() {
           <CardContent>
             <div className="text-2xl font-bold text-slate-900">Audit SIP</div>
             <p className="text-xs text-muted-foreground mt-1">Cek legalitas nomor izin praktik dokter</p>
-            <Button asChild variant="link" className="p-0 h-auto text-xs text-slate-700 mt-3">
+            <Button variant="link" className="p-0 h-auto text-xs text-slate-700 mt-3">
               <Link href="/admin/doctors-verify" className="flex items-center gap-1">
                 Buka Antrean SIP <ArrowRight className="h-3 w-3" />
               </Link>
@@ -59,7 +59,7 @@ export default function AdminDashboardPage() {
           <CardContent>
             <div className="text-2xl font-bold text-slate-900">Sistem Audit</div>
             <p className="text-xs text-muted-foreground mt-1">Rekam jejak tindakan admin dan perizinan</p>
-            <Button asChild variant="link" className="p-0 h-auto text-xs text-slate-700 mt-3">
+            <Button variant="link" className="p-0 h-auto text-xs text-slate-700 mt-3">
               <Link href="/admin/audit-logs" className="flex items-center gap-1">
                 Lihat Log Aktivitas <ArrowRight className="h-3 w-3" />
               </Link>

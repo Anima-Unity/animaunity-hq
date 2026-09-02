@@ -27,7 +27,7 @@ export default function DoctorDashboardPage() {
           <CardContent>
             <div className="text-2xl font-bold text-slate-900">-</div>
             <p className="text-xs text-muted-foreground mt-1">Antrean konsultasi aktif</p>
-            <Button asChild variant="link" className="p-0 h-auto text-xs text-emerald-600 mt-3">
+            <Button variant="link" className="p-0 h-auto text-xs text-emerald-600 mt-3">
               <Link href="/doctor/appointments" className="flex items-center gap-1">
                 Buka Antrean <ArrowRight className="h-3 w-3" />
               </Link>
@@ -43,7 +43,7 @@ export default function DoctorDashboardPage() {
           <CardContent>
             <div className="text-2xl font-bold text-slate-900">Operasional</div>
             <p className="text-xs text-muted-foreground mt-1">Status ketersediaan slot waktu</p>
-            <Button asChild variant="link" className="p-0 h-auto text-xs text-slate-700 mt-3">
+            <Button variant="link" className="p-0 h-auto text-xs text-slate-700 mt-3">
               <Link href="/doctor/schedules" className="flex items-center gap-1">
                 Atur Slot Waktu <ArrowRight className="h-3 w-3" />
               </Link>
@@ -59,7 +59,7 @@ export default function DoctorDashboardPage() {
           <CardContent>
             <div className="text-2xl font-bold text-slate-900">Maks. 2 Dokter</div>
             <p className="text-xs text-muted-foreground mt-1">Manajemen klinik dan dokter rekanan</p>
-            <Button asChild variant="link" className="p-0 h-auto text-xs text-slate-700 mt-3">
+            <Button variant="link" className="p-0 h-auto text-xs text-slate-700 mt-3">
               <Link href="/doctor/clinic" className="flex items-center gap-1">
                 Kelola Klinik <ArrowRight className="h-3 w-3" />
               </Link>

@@ -99,8 +99,11 @@ class SecurityConfig(
                 auth.requestMatchers(HttpMethod.DELETE, "/api/v1/pets/**").authenticated()
                 auth.requestMatchers("/api/v1/adoption-agreements/**", "/api/v1/adoption-requests/**").authenticated()
 
+                // 🩺 Modul Vet: Protected Doctor Endpoints
+                auth.requestMatchers("/api/v1/vets/medical-records").authenticated()
+
                 // 🩺 Modul Vet: Public Directory Read vs Authenticated Mutations
-                auth.requestMatchers(HttpMethod.GET, "/api/v1/vets", "/api/v1/vets/**").permitAll()
+                auth.requestMatchers(HttpMethod.GET, "/api/v1/vets", "/api/v1/vets/*").permitAll()
                 auth.requestMatchers("/api/v1/vets/**").authenticated()
 
                 // 💬 Modul Community: Public Read
