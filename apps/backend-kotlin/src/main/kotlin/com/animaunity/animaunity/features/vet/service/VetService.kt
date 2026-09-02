@@ -16,6 +16,7 @@ import com.animaunity.animaunity.features.vet.repository.DoctorProfileRepository
 import com.animaunity.animaunity.features.vet.repository.DoctorScheduleRepository
 import com.animaunity.animaunity.features.vet.repository.VetClinicRepository
 import com.animaunity.animaunity.features.vet.repository.VetReviewRepository
+import com.animaunity.animaunity.repository.UserRepository
 import com.animaunity.animaunity.model.User
 import com.animaunity.animaunity.service.AuditService
 import com.animaunity.animaunity.service.StorageService
@@ -41,7 +42,8 @@ class VetService(
     private val petMedicalRecordRepository: PetMedicalRecordRepository,
     private val notificationService: NotificationService,
     private val storageService: StorageService,
-    private val auditService: AuditService
+    private val auditService: AuditService,
+    private val userRepository: UserRepository
 ) {
 
     @Transactional(readOnly = true)
@@ -254,6 +256,10 @@ class VetService(
         )
 
         doctor.user?.let { doctorAccount ->
+            if (targetStatus == "APPROVED") {
+                doctorAccount.role = "doctor"
+                userRepository.save(doctorAccount)
+            }
             val notifMsg = if (targetStatus == "APPROVED") {
                 "Selamat! Dokumen SIP Anda telah disetujui. Akun dokter Anda kini aktif dan terverifikasi."
             } else {

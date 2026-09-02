@@ -1,6 +1,8 @@
 'use client';
 
 import { useState } from 'react';
+import Link from 'next/link';
+import { useSearchParams } from 'next/navigation';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import Cookies from 'js-cookie';
@@ -74,6 +76,8 @@ function extractAllRoles(resData: any, tokenPayload: JwtPayload | null): string[
 }
 
 export default function LoginPage() {
+  const searchParams = useSearchParams();
+  const isRegistered = searchParams.get('registered') === 'true';
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const [isRedirecting, setIsRedirecting] = useState(false);
 
@@ -139,9 +143,8 @@ export default function LoginPage() {
       } else if (isDoctorOrClinic) {
         window.location.replace('/doctor/appointments');
       } else {
-        setIsRedirecting(false);
-        Cookies.remove('access_token', { path: '/' });
-        setErrorMessage('Akun ini tidak memiliki hak akses ke portal dokter atau admin.');
+        // Akun terdaftar sebagai role user: arahkan langsung ke formulir pengajuan profil SIP
+        window.location.replace('/doctor/onboarding');
       }
     } catch (err: unknown) {
       setIsRedirecting(false);
@@ -172,7 +175,13 @@ export default function LoginPage() {
         </CardDescription>
       </CardHeader>
 
-      <CardContent>
+              <CardContent>
+          {isRegistered && (
+            <div className="mb-4 flex items-center gap-2 rounded-lg border border-emerald-500/50 bg-emerald-500/10 p-3 text-emerald-600 dark:text-emerald-400 text-xs">
+              <Stethoscope className="h-4 w-4 shrink-0" />
+              <span>Akun Anda berhasil didaftarkan. Silakan masuk.</span>
+            </div>
+          )}
         {errorMessage && (
           <div className="mb-4 flex items-center gap-3 rounded-lg border border-destructive/30 bg-destructive/10 p-3 text-sm text-destructive">
             <AlertCircle className="h-4 w-4 shrink-0" />

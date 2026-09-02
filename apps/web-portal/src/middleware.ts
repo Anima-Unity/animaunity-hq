@@ -87,15 +87,24 @@ export function middleware(request: NextRequest) {
       if (isDoctorOrClinic) {
         return NextResponse.redirect(new URL('/doctor/appointments', request.url));
       }
+      return NextResponse.redirect(new URL('/doctor/onboarding', request.url));
       return NextResponse.redirect(new URL('/login', request.url));
     }
 
     // Otorisasi Rute Dokter / Klinik
-    if (pathname.startsWith('/doctor') && !isDoctorOrClinic) {
-      if (isSuperAdmin) {
-        return NextResponse.redirect(new URL('/admin/doctors-verify', request.url));
+    if (pathname.startsWith('/doctor')) {
+      // Khusus onboarding: boleh diakses siapa saja yang terautentikasi
+      if (pathname.startsWith('/doctor/onboarding')) {
+        return NextResponse.next();
       }
-      return NextResponse.redirect(new URL('/login', request.url));
+
+      if (!isDoctorOrClinic) {
+        if (isSuperAdmin) {
+          return NextResponse.redirect(new URL('/admin/doctors-verify', request.url));
+        }
+        // Akun belum dielevasi diarahkan ke onboarding
+        return NextResponse.redirect(new URL('/doctor/onboarding', request.url));
+      }
     }
   }
 
@@ -117,6 +126,7 @@ export function middleware(request: NextRequest) {
       if (isDoctorOrClinic) {
         return NextResponse.redirect(new URL('/doctor/appointments', request.url));
       }
+      return NextResponse.redirect(new URL('/doctor/onboarding', request.url));
     }
   }
 
