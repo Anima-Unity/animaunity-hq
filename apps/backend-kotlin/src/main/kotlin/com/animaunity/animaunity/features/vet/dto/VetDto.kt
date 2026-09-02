@@ -101,6 +101,8 @@ data class AppointmentResponseDto(
     val clinicName: String?,
     val petId: UUID,
     val petName: String,
+    val ownerName: String? = null,
+    val ownerPhone: String? = null,
     val appointmentDate: LocalDate,
     val startTime: String,
     val endTime: String,

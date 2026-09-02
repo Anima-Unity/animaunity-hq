@@ -1,4 +1,5 @@
 'use client';
+import { useMyDoctorProfileQuery } from '@/features/clinic-management/services/clinic-management.service';
 
 import { useState } from 'react';
 import { 
@@ -13,9 +14,21 @@ import {
 } from 'lucide-react';
 import { 
   useDoctorAppointments, 
-  useUpdateAppointmentStatusMutation 
+  useUpdateAppointmentStatusMutation,
+  useCreateMedicalRecordMutation 
 } from '@/features/appointments/services/appointment.service';
 import type { AppointmentStatus } from '@/features/appointments/types/appointment.types';
+import {
+  Dialog,
+  DialogContent,
+  DialogHeader,
+  DialogTitle,
+  DialogDescription,
+  DialogFooter,
+} from '@/components/ui/dialog';
+import { Input } from '@/components/ui/input';
+import { Label } from '@/components/ui/label';
+import { Textarea } from '@/components/ui/textarea';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import {
@@ -36,8 +49,56 @@ import {
 
 export default function DoctorAppointmentsPage() {
   const [statusFilter, setStatusFilter] = useState<string>('ALL');
-  const { data: appointments = [], isLoading } = useDoctorAppointments(statusFilter);
+  const { data: doctorProfile } = useMyDoctorProfileQuery();
+  const { data: rawAppointments = [], isLoading } = useDoctorAppointments(doctorProfile?.id);
+
+  const appointments = rawAppointments.filter((item) => {
+    if (statusFilter === 'ALL') return true;
+    return item.status === statusFilter;
+  });
   const updateStatusMutation = useUpdateAppointmentStatusMutation();
+  const createMedicalRecordMutation = useCreateMedicalRecordMutation();
+
+  const [selectedAppointment, setSelectedAppointment] = useState<any | null>(null);
+  const [recordForm, setRecordForm] = useState({
+    type: 'CHECKUP',
+    title: 'Pemeriksaan Klinis Rutin',
+    diagnosis: '',
+    prescription: '',
+    weightKg: '',
+    notes: '',
+  });
+
+  const handleOpenCompleteModal = (item: any) => {
+    setSelectedAppointment(item);
+    setRecordForm({
+      type: 'CHECKUP',
+      title: 'Konsultasi ' + (item.petName || 'Pasien'),
+      diagnosis: '',
+      prescription: '',
+      weightKg: '',
+      notes: item.notes || '',
+    });
+  };
+
+  const handleSaveMedicalRecord = async () => {
+    if (!selectedAppointment) return;
+    try {
+      await createMedicalRecordMutation.mutateAsync({
+        appointmentId: selectedAppointment.id,
+        type: recordForm.type as any,
+        title: recordForm.title,
+        diagnosis: recordForm.diagnosis,
+        prescription: recordForm.prescription,
+        weightKg: recordForm.weightKg ? parseFloat(recordForm.weightKg) : undefined,
+        notes: recordForm.notes,
+        autoSetCompleted: true,
+      });
+      setSelectedAppointment(null);
+    } catch (err) {
+      console.error('Gagal menerbitkan rekam medis:', err);
+    }
+  };
 
   const handleStatusChange = (appointmentId: string, status: AppointmentStatus) => {
     updateStatusMutation.mutate({ appointmentId, status });
@@ -93,8 +154,8 @@ export default function DoctorAppointmentsPage() {
       </div>
 
       {/* Table Antrean */}
-      <div className="rounded-lg border bg-card">
-        <Table>
+      <div className="rounded-lg border bg-card overflow-x-auto w-full">
+        <Table className="min-w-[760px]">
           <TableHeader>
             <TableRow>
               <TableHead>Pasien / Hewan</TableHead>
@@ -188,7 +249,7 @@ export default function DoctorAppointmentsPage() {
                           variant="outline"
                           className="h-8 gap-1 text-xs text-emerald-600 border-emerald-600/30 hover:bg-emerald-50"
                           disabled={updateStatusMutation.isPending}
-                          onClick={() => handleStatusChange(item.id, 'COMPLETED')}
+                          onClick={() => handleOpenCompleteModal(item)}
                         >
                           <CheckCheck className="w-3.5 h-3.5" />
                           Selesaikan
@@ -206,6 +267,87 @@ export default function DoctorAppointmentsPage() {
           </TableBody>
         </Table>
       </div>
+      {/* Dialog Rekam Medis & Penyelesaian Sesi */}
+      <Dialog open={!!selectedAppointment} onOpenChange={(open) => !open && setSelectedAppointment(null)}>
+        <DialogContent className="max-w-md max-h-[90vh] overflow-y-auto">
+          <DialogHeader>
+            <DialogTitle>Rekam Medis & Selesaikan Sesi</DialogTitle>
+            <DialogDescription>
+              Terbitkan rekam medis untuk <b>{selectedAppointment?.petName}</b> milik <b>{selectedAppointment?.ownerName}</b>.
+            </DialogDescription>
+          </DialogHeader>
+
+          <div className="space-y-3 py-2 text-sm">
+            <div>
+              <Label>Tipe Tindakan</Label>
+              <select
+                value={recordForm.type}
+                onChange={(e) => setRecordForm({ ...recordForm, type: e.target.value })}
+                className="w-full h-9 rounded-md border border-input bg-background px-3 py-1 text-sm shadow-sm focus:outline-none"
+              >
+                <option value="CHECKUP">Pemeriksaan Umum (Checkup)</option>
+                <option value="TREATMENT">Tindakan / Pengobatan (Treatment)</option>
+                <option value="VACCINE">Vaksinasi</option>
+                <option value="SURGERY">Operasi / Bedah</option>
+                <option value="WEIGHT">Penimbangan / Diet</option>
+              </select>
+            </div>
+
+            <div>
+              <Label>Judul Pemeriksaan</Label>
+              <Input
+                value={recordForm.title}
+                onChange={(e) => setRecordForm({ ...recordForm, title: e.target.value })}
+                placeholder="Contoh: Pemeriksaan Flu & Batuk"
+              />
+            </div>
+
+            <div>
+              <Label>Berat Badan Saat Ini (kg)</Label>
+              <Input
+                type="number"
+                step="0.01"
+                value={recordForm.weightKg}
+                onChange={(e) => setRecordForm({ ...recordForm, weightKg: e.target.value })}
+                placeholder="Contoh: 4.2"
+              />
+            </div>
+
+            <div>
+              <Label>Diagnosa Klinis</Label>
+              <Textarea
+                rows={2}
+                value={recordForm.diagnosis}
+                onChange={(e) => setRecordForm({ ...recordForm, diagnosis: e.target.value })}
+                placeholder="Contoh: Infeksi saluran napas atas, demam ringan..."
+              />
+            </div>
+
+            <div>
+              <Label>Resep / Anjuran Dokter</Label>
+              <Textarea
+                rows={2}
+                value={recordForm.prescription}
+                onChange={(e) => setRecordForm({ ...recordForm, prescription: e.target.value })}
+                placeholder="Contoh: Obat antibiotik 2x sehari setelah makan..."
+              />
+            </div>
+          </div>
+
+          <DialogFooter className="gap-2 sm:gap-0">
+            <Button variant="outline" onClick={() => setSelectedAppointment(null)}>
+              Batal
+            </Button>
+            <Button
+              className="bg-emerald-600 hover:bg-emerald-700 text-white"
+              onClick={handleSaveMedicalRecord}
+              disabled={createMedicalRecordMutation.isPending || !recordForm.title}
+            >
+              {createMedicalRecordMutation.isPending ? 'Menerbitkan...' : 'Terbitkan & Selesaikan'}
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
     </div>
   );
 }

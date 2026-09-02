@@ -44,13 +44,13 @@ export default function PortalLayout({
   return (
     <div className="flex min-h-screen bg-background text-foreground">
       {/* 1. Sidebar Desktop (Hidden di Mobile, Visible di md+) */}
-      <aside className="hidden md:flex md:w-64 md:flex-col md:fixed md:inset-y-0 z-30 shadow-sm">
+      <aside className="hidden lg:flex lg:w-64 lg:flex-col lg:fixed lg:inset-y-0 z-30 shadow-sm">
         <AppSidebar userRole={userRole} userEmail={userEmail} />
       </aside>
 
       {/* 2. Mobile Drawer / Sidebar Overlay */}
       {isMobileOpen && (
-        <div className="fixed inset-0 z-50 md:hidden flex">
+        <div className="fixed inset-0 z-50 lg:hidden flex">
           {/* Backdrop Blur */}
           <div
             className="fixed inset-0 bg-black/60 backdrop-blur-xs transition-opacity"
@@ -68,9 +68,9 @@ export default function PortalLayout({
       )}
 
       {/* 3. Main Content Wrapper */}
-      <div className="flex flex-1 flex-col md:pl-64 min-w-0">
+      <div className="flex flex-1 flex-col lg:pl-64 min-w-0">
         {/* Mobile Header Bar (Hanya muncul di Mobile) */}
-        <header className="sticky top-0 z-20 flex h-14 items-center justify-between border-b bg-card/95 px-4 backdrop-blur-sm md:hidden">
+        <header className="sticky top-0 z-20 flex h-14 items-center justify-between border-b bg-card/95 px-4 backdrop-blur-sm lg:hidden">
           <div className="flex items-center gap-2">
             <Button
               variant="outline"

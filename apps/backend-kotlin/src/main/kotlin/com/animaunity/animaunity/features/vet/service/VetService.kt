@@ -920,6 +920,8 @@ class VetService(
             clinicName = this.doctorProfile?.clinic?.name,
             petId = petEntityId,
             petName = this.pet?.name ?: "Pasien Hewan",
+            ownerName = this.pet?.user?.name ?: "Pemilik Hewan",
+            ownerPhone = this.pet?.user?.phone,
             appointmentDate = this.appointmentDate,
             startTime = this.startTime.toString(),
             endTime = this.endTime.toString(),
