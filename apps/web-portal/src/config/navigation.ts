@@ -36,6 +36,12 @@ export const portalNavItems: NavItem[] = [
     roles: ['DOCTOR', 'ROLE_DOCTOR', 'CLINIC_ADMIN', 'ROLE_CLINIC_ADMIN'],
   },
 
+  {
+    title: 'Fasyankes & Rekanan',
+    href: '/doctor/clinic',
+    icon: Building2,
+    roles: ['DOCTOR', 'ROLE_DOCTOR', 'CLINIC_ADMIN', 'ROLE_CLINIC_ADMIN'],
+  },
   // Navigasi Admin Backoffice
   {
     title: 'Verifikasi Dokter',

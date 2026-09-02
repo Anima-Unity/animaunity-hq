@@ -34,6 +34,7 @@ export function AppSidebar({ userRole = 'ROLE_DOCTOR', userEmail, onCloseMobile 
     { name: 'Janji Temu', href: '/doctor/appointments', icon: CalendarDays },
     { name: 'Jadwal Praktik', href: '/doctor/schedules', icon: Clock },
     { name: 'Rekam Medis', href: '/doctor/medical-records', icon: FileText },
+    { name: 'Fasyankes & Rekanan', href: '/doctor/clinic', icon: Building2 },
   ];
 
   const adminNav = [
