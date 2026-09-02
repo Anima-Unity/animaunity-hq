@@ -21,7 +21,7 @@ import { THEME } from '@/constants/Theme';
 import { useThemeColor } from '@/hooks/useThemeColor';
 import { usePets } from '@/features/animal/hooks/usePets';
 import { vetApi } from '../services/vetApi';
-import { ProcessedVetSpot, BookingSubmissionData, VetReviewEntity } from '../types';
+import { ProcessedVetSpot, BookingSubmissionData, VetReviewEntity, AppointmentResponse } from '../types';
 
 const { height: SCREEN_HEIGHT } = Dimensions.get('window');
 
@@ -84,6 +84,10 @@ export function VetDetailModal({
 
   const [reviews, setReviews] = useState<VetReviewEntity[]>([]);
   const [loadingReviews, setLoadingReviews] = useState(false);
+  const [eligibleAppointment, setEligibleAppointment] = useState<AppointmentResponse | null>(null);
+  const [newRating, setNewRating] = useState(5);
+  const [newComment, setNewComment] = useState('');
+  const [submittingReview, setSubmittingReview] = useState(false);
 
   const cardBg = useThemeColor({}, 'card');
   const textColor = useThemeColor({}, 'text');
@@ -95,11 +99,17 @@ export function VetDetailModal({
       refresh();
       // Ambil ulasan riil klinik dari backend
       setLoadingReviews(true);
-      vetApi
-        .getClinicReviews(clinic.id)
-        .then((res) => setReviews(res))
-        .catch(() => setReviews([]))
-        .finally(() => setLoadingReviews(false));
+      Promise.all([
+        vetApi.getClinicReviews(clinic.id).catch(() => []),
+        vetApi.getMyAppointments().catch(() => [])
+      ]).then(([clinicReviews, myAppts]) => {
+        setReviews(clinicReviews);
+        const reviewedAppointmentIds = new Set(clinicReviews.map((r: VetReviewEntity) => r.appointmentId));
+        const found = (myAppts as AppointmentResponse[]).find(
+          (a) => a.status === 'COMPLETED' && (!a.clinicId || a.clinicId === clinic.id) && !reviewedAppointmentIds.has(a.id)
+        );
+        setEligibleAppointment(found || null);
+      }).finally(() => setLoadingReviews(false));
     }
   }, [clinic]);
 
@@ -112,6 +122,27 @@ export function VetDetailModal({
   }, [pets, selectedPetId]);
 
   if (!clinic) return null;
+
+  const handleReviewSubmit = async () => {
+    if (!eligibleAppointment || !clinic) return;
+    setSubmittingReview(true);
+    try {
+      await vetApi.createReview({
+        appointmentId: eligibleAppointment.id,
+        rating: newRating,
+        comment: newComment.trim() || undefined,
+      });
+      Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
+      setEligibleAppointment(null);
+      setNewComment('');
+      const updated = await vetApi.getClinicReviews(clinic.id);
+      setReviews(updated);
+    } catch (e: any) {
+      Haptics.notificationAsync(Haptics.NotificationFeedbackType.Error);
+    } finally {
+      setSubmittingReview(false);
+    }
+  };
 
   const handleSubmit = () => {
     const chosenPet = pets?.find((p) => p.id === selectedPetId);
@@ -487,6 +518,51 @@ export function VetDetailModal({
             {/* TAB ULASAN KOMUNITAS */}
             {activeTab === 'reviews' && (
               <View style={styles.tabContent}>
+                {eligibleAppointment && (
+                  <View style={[styles.reviewFormBox, { borderColor: clinic.color, backgroundColor: cardBg }]}>
+                    <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, marginBottom: 6 }}>
+                      <Ionicons name="sparkles" size={16} color={clinic.color} />
+                      <Text style={[styles.reviewFormTitle, { color: textColor }]}>Beri Ulasan Kunjungan</Text>
+                    </View>
+                    <Text style={[styles.reviewFormSubtitle, { color: textSecondary }]}>
+                      Sesi pemeriksaan untuk {eligibleAppointment.petName} telah selesai.
+                    </Text>
+
+                    <View style={{ flexDirection: 'row', gap: 8, marginVertical: 10 }}>
+                      {[1, 2, 3, 4, 5].map((star) => (
+                        <Pressable key={star} onPress={() => { Haptics.selectionAsync(); setNewRating(star); }}>
+                          <Ionicons
+                            name={star <= newRating ? 'star' : 'star-outline'}
+                            size={28}
+                            color="#EAB308"
+                          />
+                        </Pressable>
+                      ))}
+                    </View>
+
+                    <TextInput
+                      value={newComment}
+                      onChangeText={setNewComment}
+                      placeholder="Ceritakan pengalaman pemeriksaan hewan Anda..."
+                      placeholderTextColor={textSecondary}
+                      multiline
+                      numberOfLines={3}
+                      style={[styles.reviewInput, { borderColor: borderDefault, color: textColor }]}
+                    />
+
+                    <Pressable
+                      onPress={handleReviewSubmit}
+                      disabled={submittingReview}
+                      style={[styles.submitReviewBtn, { backgroundColor: clinic.color }]}
+                    >
+                      {submittingReview ? (
+                        <ActivityIndicator size="small" color="#fff" />
+                      ) : (
+                        <Text style={styles.submitReviewText}>Kirim Ulasan</Text>
+                      )}
+                    </Pressable>
+                  </View>
+                )}
                 {loadingReviews ? (
                   <ActivityIndicator size="small" color={clinic.color} style={{ marginVertical: 20 }} />
                 ) : reviews.length > 0 ? (
@@ -674,6 +750,41 @@ const styles = StyleSheet.create({
   slotsScroll: { gap: 8, paddingVertical: 2 },
   timeSlotPill: { paddingHorizontal: 14, paddingVertical: 8, borderRadius: 10, borderWidth: 1.2 },
   timeSlotText: { fontFamily: THEME.font.bold, fontSize: 11.5 },
+  reviewFormBox: {
+    padding: 14,
+    borderRadius: 12,
+    borderWidth: 1.5,
+    marginBottom: 14,
+  },
+  reviewFormTitle: {
+    fontFamily: THEME.font.bold,
+    fontSize: 13,
+  },
+  reviewFormSubtitle: {
+    fontFamily: THEME.font.medium,
+    fontSize: 11,
+  },
+  reviewInput: {
+    borderWidth: 1,
+    borderRadius: 8,
+    padding: 10,
+    fontSize: 12,
+    fontFamily: THEME.font.medium,
+    minHeight: 65,
+    textAlignVertical: 'top',
+    marginBottom: 10,
+  },
+  submitReviewBtn: {
+    paddingVertical: 10,
+    borderRadius: 8,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  submitReviewText: {
+    color: '#FFFFFF',
+    fontFamily: THEME.font.bold,
+    fontSize: 12,
+  },
   reviewCard: {
     padding: 12,
     borderRadius: 12,

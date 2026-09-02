@@ -382,7 +382,7 @@ export default function DoctorClinicPage() {
                       doctors.map((doc) => (
                         <TableRow key={doc.id}>
                           <TableCell className="font-medium text-xs">
-                            {doc.title ? `${doc.title} ` : ''}
+                            {doc.title && !doc.fullName.toLowerCase().includes((doc.title || '').toLowerCase().replace('.', '')) ? `${doc.title} ` : ''}
                             {doc.fullName}
                           </TableCell>
                           <TableCell className="text-xs text-muted-foreground">{doc.licenseNumber}</TableCell>

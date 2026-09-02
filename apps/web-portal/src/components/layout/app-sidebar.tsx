@@ -3,6 +3,7 @@
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import {
+  Star,
   CalendarDays,
   FileText,
   Clock,
@@ -35,6 +36,7 @@ export function AppSidebar({ userRole = 'ROLE_DOCTOR', userEmail, onCloseMobile 
     { name: 'Jadwal Praktik', href: '/doctor/schedules', icon: Clock },
     { name: 'Rekam Medis', href: '/doctor/medical-records', icon: FileText },
     { name: 'Fasyankes & Rekanan', href: '/doctor/clinic', icon: Building2 },
+    { name: 'Ulasan & Rating', href: '/doctor/reviews', icon: Star },
   ];
 
   const adminNav = [
