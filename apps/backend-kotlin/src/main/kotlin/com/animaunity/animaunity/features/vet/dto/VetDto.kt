@@ -215,7 +215,16 @@ data class VetReviewResponseDto(
     val appointmentId: UUID,
     val rating: Int,
     val comment: String?,
+    val doctorReply: String? = null,
+    val doctorRepliedAt: OffsetDateTime? = null,
     val createdAt: OffsetDateTime
+)
+
+@Schema(description = "Payload balasan dokter atau fasyankes terhadap ulasan pasien")
+data class ReplyVetReviewDto(
+    @field:NotBlank(message = "Balasan ulasan tidak boleh kosong")
+    @Schema(description = "Tanggapan resmi fasyankes / dokter hewan", example = "Terima kasih atas kepercayaannya.")
+    val reply: String
 )
 
 @Schema(description = "Payload pembuatan rekam medis klinis oleh dokter pasca konsultasi janji temu")

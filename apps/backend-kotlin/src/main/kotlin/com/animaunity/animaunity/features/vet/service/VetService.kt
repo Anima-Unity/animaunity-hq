@@ -20,6 +20,8 @@ import com.animaunity.animaunity.repository.UserRepository
 import com.animaunity.animaunity.model.User
 import com.animaunity.animaunity.service.AuditService
 import com.animaunity.animaunity.service.StorageService
+import java.time.OffsetDateTime
+import java.time.ZoneOffset
 import org.springframework.stereotype.Service
 import org.springframework.transaction.annotation.Transactional
 import org.springframework.web.multipart.MultipartFile
@@ -685,6 +687,30 @@ class VetService(
         return Result.success(savedReview.toDto())
     }
 
+    @Transactional
+    fun replyReview(currentUser: User, reviewId: UUID, dto: ReplyVetReviewDto): Result<VetReviewResponseDto> {
+        val review = vetReviewRepository.findById(reviewId).orElse(null)
+            ?: return Result.failure(IllegalArgumentException("Ulasan tidak ditemukan"))
+
+        val doctor = doctorProfileRepository.findByUserId(currentUser.id ?: UUID.randomUUID()).orElse(null)
+        val clinic = review.clinic
+
+        val isAffiliatedDoctor = doctor != null && (doctor.clinic?.id == clinic?.id || review.doctorProfile?.id == doctor.id)
+        val isAdmin = currentUser.role.equals("ADMIN", ignoreCase = true) || currentUser.role.equals("CLINIC_ADMIN", ignoreCase = true)
+
+        if (!isAffiliatedDoctor && !isAdmin) {
+            return Result.failure(IllegalStateException("Anda tidak berwenang membalas ulasan klinik ini"))
+        }
+
+        review.doctorReply = dto.reply.trim()
+        review.doctorRepliedAt = OffsetDateTime.now(ZoneOffset.UTC)
+        review.updatedAt = OffsetDateTime.now(ZoneOffset.UTC)
+        review.updatedBy = currentUser.email
+
+        val saved = vetReviewRepository.save(review)
+        return Result.success(saved.toDto())
+    }
+
     @Transactional(readOnly = true)
     fun getClinicReviews(clinicId: UUID): List<VetReviewResponseDto> {
         return vetReviewRepository.findByClinicIdOrderByCreatedAtDesc(clinicId).map { it.toDto() }
@@ -953,6 +979,8 @@ class VetService(
             appointmentId = apptEntityId,
             rating = this.rating,
             comment = this.comment,
+            doctorReply = this.doctorReply,
+            doctorRepliedAt = this.doctorRepliedAt,
             createdAt = this.createdAt
         )
     }

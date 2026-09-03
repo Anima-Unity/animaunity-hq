@@ -614,6 +614,34 @@ export function VetDetailModal({
                         {rev.comment ? (
                           <Text style={[styles.reviewComment, { color: textColor }]}>{rev.comment}</Text>
                         ) : null}
+                        {rev.doctorReply ? (
+                          <View style={{
+                            marginTop: 8,
+                            padding: 10,
+                            borderRadius: 8,
+                            backgroundColor: `${clinic.color}15`,
+                            borderLeftWidth: 3,
+                            borderLeftColor: clinic.color,
+                          }}>
+                            <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 2 }}>
+                              <Text style={{ fontSize: 11, fontWeight: '700', color: clinic.color }}>
+                                Tanggapan Fasyankes
+                              </Text>
+                              {rev.doctorRepliedAt ? (
+                                <Text style={{ fontSize: 10, color: textSecondary }}>
+                                  {new Date(rev.doctorRepliedAt).toLocaleDateString('id-ID', {
+                                    day: 'numeric',
+                                    month: 'short',
+                                    year: 'numeric',
+                                  })}
+                                </Text>
+                              ) : null}
+                            </View>
+                            <Text style={{ fontSize: 12, color: textColor, lineHeight: 16 }}>
+                              {rev.doctorReply}
+                            </Text>
+                          </View>
+                        ) : null}
                       </View>
                     ))}
                   </View>

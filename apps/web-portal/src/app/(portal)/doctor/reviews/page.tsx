@@ -1,19 +1,24 @@
 'use client';
 
-import { Star, MessageSquare, AlertCircle, RefreshCw, ThumbsUp } from 'lucide-react';
-import { useQuery } from '@tanstack/react-query';
+import { useState } from 'react';
+import { Star, MessageSquare, AlertCircle, RefreshCw, ThumbsUp, CornerDownRight, Send, CheckCircle2 } from 'lucide-react';
+import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
+import { Textarea } from '@/components/ui/textarea';
 import { useMyDoctorProfileQuery } from '@/features/clinic-management/services/clinic-management.service';
 import { reviewService, VetReviewItem } from '@/features/reviews/services/review.service';
 
 export default function DoctorReviewsPage() {
+  const queryClient = useQueryClient();
   const { data: profile, isLoading: profileLoading } = useMyDoctorProfileQuery();
-  
-  // DTO flat mapping dari DoctorProfileResponseDto
+
   const clinicId = profile?.clinicId || profile?.clinic?.id;
   const clinicName = profile?.clinicName || profile?.clinic?.name;
+
+  const [activeReplyId, setActiveReplyId] = useState<string | null>(null);
+  const [replyText, setReplyText] = useState('');
 
   const {
     data: reviews = [],
@@ -27,6 +32,16 @@ export default function DoctorReviewsPage() {
     enabled: !!clinicId,
   });
 
+  const replyMutation = useMutation({
+    mutationFn: ({ reviewId, reply }: { reviewId: string; reply: string }) =>
+      reviewService.replyReview(reviewId, { reply }),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['clinic-reviews', clinicId] });
+      setActiveReplyId(null);
+      setReplyText('');
+    },
+  });
+
   const loading = profileLoading || reviewsLoading;
 
   const averageRating = reviews.length
@@ -37,13 +52,23 @@ export default function DoctorReviewsPage() {
     return name.trim().toLowerCase().startsWith('drh') ? name : `drh. ${name}`;
   };
 
+  const handleStartReply = (item: VetReviewItem) => {
+    setActiveReplyId(item.id);
+    setReplyText(item.doctorReply || '');
+  };
+
+  const handleSendReply = (reviewId: string) => {
+    if (!replyText.trim()) return;
+    replyMutation.mutate({ reviewId, reply: replyText.trim() });
+  };
+
   return (
     <div className="space-y-6">
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
         <div>
           <h1 className="text-2xl font-bold tracking-tight text-foreground">Ulasan & Rating Fasyankes</h1>
           <p className="text-sm text-muted-foreground">
-            Ulasan dan penilaian dari pemilik hewan peliharaan {clinicName ? `di ${clinicName}` : ''}
+            Kelola ulasan pasien dan tanggapi secara resmi {clinicName ? `di ${clinicName}` : ''}
           </p>
         </div>
         <Button
@@ -139,8 +164,8 @@ export default function DoctorReviewsPage() {
               <div className="grid gap-4">
                 {reviews.map((item) => (
                   <Card key={item.id} className="border-border/60">
-                    <CardContent className="pt-6">
-                      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 mb-2">
+                    <CardContent className="pt-6 space-y-3">
+                      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
                         <div className="flex items-center gap-2">
                           <span className="font-semibold text-foreground">{item.reviewerName}</span>
                           {item.doctorName && (
@@ -171,9 +196,75 @@ export default function DoctorReviewsPage() {
                           </span>
                         </div>
                       </div>
-                      <p className="text-sm text-muted-foreground mt-2">
+
+                      <p className="text-sm text-muted-foreground">
                         {item.comment || <span className="italic">Tidak menyertakan komentar teks.</span>}
                       </p>
+
+                      {item.doctorReply && activeReplyId !== item.id && (
+                        <div className="mt-3 rounded-lg bg-muted/60 p-3 text-sm border-l-4 border-primary">
+                          <div className="flex items-center justify-between mb-1">
+                            <span className="font-semibold text-xs text-primary flex items-center gap-1.5">
+                              <CheckCircle2 className="h-3.5 w-3.5" /> Tanggapan Klinik
+                            </span>
+                            {item.doctorRepliedAt && (
+                              <span className="text-[11px] text-muted-foreground">
+                                {new Date(item.doctorRepliedAt).toLocaleDateString('id-ID', {
+                                  day: 'numeric',
+                                  month: 'short',
+                                  year: 'numeric',
+                                })}
+                              </span>
+                            )}
+                          </div>
+                          <p className="text-muted-foreground text-xs">{item.doctorReply}</p>
+                        </div>
+                      )}
+
+                      <div className="pt-2 border-t border-border/40 flex flex-col gap-2">
+                        {activeReplyId === item.id ? (
+                          <div className="space-y-2 mt-2">
+                            <Textarea
+                              placeholder="Tulis tanggapan resmi dari pihak dokter/klinik..."
+                              value={replyText}
+                              onChange={(e) => setReplyText(e.target.value)}
+                              rows={3}
+                              className="text-sm"
+                            />
+                            <div className="flex items-center justify-end gap-2">
+                              <Button
+                                variant="ghost"
+                                size="sm"
+                                onClick={() => setActiveReplyId(null)}
+                                disabled={replyMutation.isPending}
+                              >
+                                Batal
+                              </Button>
+                              <Button
+                                size="sm"
+                                onClick={() => handleSendReply(item.id)}
+                                disabled={replyMutation.isPending || !replyText.trim()}
+                                className="gap-1.5"
+                              >
+                                <Send className="h-3.5 w-3.5" />
+                                {replyMutation.isPending ? 'Mengirim...' : 'Kirim Balasan'}
+                              </Button>
+                            </div>
+                          </div>
+                        ) : (
+                          <div className="flex justify-end">
+                            <Button
+                              variant="outline"
+                              size="sm"
+                              className="text-xs h-8 gap-1.5"
+                              onClick={() => handleStartReply(item)}
+                            >
+                              <CornerDownRight className="h-3.5 w-3.5" />
+                              {item.doctorReply ? 'Edit Balasan' : 'Balas Ulasan'}
+                            </Button>
+                          </div>
+                        )}
+                      </div>
                     </CardContent>
                   </Card>
                 ))}

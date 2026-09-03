@@ -250,6 +250,22 @@ class VetController(
         return ResponseEntity.ok(vetService.getClinicReviews(clinicId))
     }
 
+    @PostMapping("/reviews/{reviewId}/reply")
+    @Operation(summary = "Memberikan balasan dokter/fasyankes atas ulasan pasien", security = [SecurityRequirement(name = "bearerAuth")])
+    fun replyReview(
+        @PathVariable reviewId: UUID,
+        @Valid @RequestBody dto: ReplyVetReviewDto
+    ): ResponseEntity<Any> {
+        val user = resolveCurrentUser()
+            ?: return ResponseEntity.status(HttpStatus.UNAUTHORIZED).body(ErrorResponse("Sesi Anda tidak valid"))
+
+        val result = vetService.replyReview(user, reviewId, dto)
+        return result.fold(
+            onSuccess = { ResponseEntity.ok(it) },
+            onFailure = { ResponseEntity.status(HttpStatus.BAD_REQUEST).body(ErrorResponse(it.message ?: "Gagal membalas ulasan")) }
+        )
+    }
+
     @PostMapping("/appointments/{appointmentId}/medical-records")
     @Operation(summary = "Menerbitkan rekam medis resmi dari sesi konsultasi janji temu oleh dokter hewan", security = [SecurityRequirement(name = "bearerAuth")])
     fun createMedicalRecordFromAppointment(

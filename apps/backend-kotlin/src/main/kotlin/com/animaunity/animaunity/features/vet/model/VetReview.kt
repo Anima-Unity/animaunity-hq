@@ -39,6 +39,12 @@ data class VetReview(
     @Column(columnDefinition = "TEXT")
     var comment: String? = null,
 
+    @Column(name = "doctor_reply", columnDefinition = "TEXT")
+    var doctorReply: String? = null,
+
+    @Column(name = "doctor_replied_at")
+    var doctorRepliedAt: OffsetDateTime? = null,
+
     @Version
     @Column(nullable = false)
     var version: Long = 0L,
