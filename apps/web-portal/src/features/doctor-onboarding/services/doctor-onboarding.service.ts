@@ -1,5 +1,31 @@
-import { useMutation } from '@tanstack/react-query';
+import { useMutation, useQuery } from '@tanstack/react-query';
 import { apiClient } from '@/lib/api-client';
+
+export interface DoctorScheduleDto {
+  dayOfWeek: string;
+  startTime: string;
+  endTime: string;
+}
+
+export interface DoctorProfileResponseDto {
+  id: string;
+  userId: string;
+  clinicId?: string | null;
+  clinicName?: string | null;
+  isClinicVerified: boolean;
+  fullName: string;
+  title?: string | null;
+  licenseNumber: string;
+  specialization?: string | null;
+  bio?: string | null;
+  photoUrl?: string | null;
+  consultationFee?: string | null;
+  isLeadDoctor: boolean;
+  status: string; // PENDING, VERIFIED, REJECTED
+  sipDocumentUrl?: string | null;
+  rejectionReason?: string | null;
+  schedules?: DoctorScheduleDto[];
+}
 
 export interface DoctorRegisterPayload {
   clinicId?: string;
@@ -14,6 +40,24 @@ export interface DoctorRegisterPayload {
     startTime: string;
     endTime: string;
   }[];
+}
+
+export function useCurrentDoctorProfileQuery() {
+  return useQuery<DoctorProfileResponseDto | null>({
+    queryKey: ['myDoctorProfile'],
+    queryFn: async () => {
+      try {
+        const response = await apiClient.get('/vets/doctors/me');
+        return response.data;
+      } catch (err: any) {
+        if (err?.response?.status === 404) {
+          return null;
+        }
+        throw err;
+      }
+    },
+    retry: false,
+  });
 }
 
 export function useRegisterDoctorMutation() {

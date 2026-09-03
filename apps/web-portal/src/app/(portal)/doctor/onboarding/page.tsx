@@ -1,8 +1,9 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useState, useEffect } from "react";
 import { useRouter } from "next/navigation";
 import {
+  useCurrentDoctorProfileQuery,
   useRegisterDoctorMutation,
   useUploadSipMutation,
   DoctorRegisterPayload,
@@ -12,15 +13,17 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
-import { 
-  FileText, 
-  Upload, 
-  CheckCircle2, 
-  AlertCircle, 
-  Loader2, 
-  Stethoscope, 
+import {
+  FileText,
+  Upload,
+  CheckCircle2,
+  AlertCircle,
+  Loader2,
+  Stethoscope,
   CalendarCheck,
-  Building2
+  Building2,
+  Clock,
+  XCircle,
 } from "lucide-react";
 
 const DAYS = [
@@ -35,9 +38,11 @@ const DAYS = [
 
 export default function DoctorOnboardingPage() {
   const router = useRouter();
+  const { data: profile, isLoading, refetch } = useCurrentDoctorProfileQuery();
   const registerMutation = useRegisterDoctorMutation();
   const uploadSipMutation = useUploadSipMutation();
 
+  const [mounted, setMounted] = useState(false);
   const [step, setStep] = useState<1 | 2 | 3>(1);
   const [formData, setFormData] = useState<DoctorRegisterPayload>({
     fullName: "",
@@ -57,6 +62,30 @@ export default function DoctorOnboardingPage() {
 
   const [sipFile, setSipFile] = useState<File | null>(null);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
+
+  useEffect(() => {
+    setMounted(true);
+  }, []);
+
+  useEffect(() => {
+    setMounted(true);
+  }, []);
+
+  // Sync state dengan status profil yang sudah ada di database
+  useEffect(() => {
+    if (!profile) return;
+
+    if (profile.status === "VERIFIED") {
+      router.replace("/doctor/clinic");
+    } else if (profile.status === "PENDING") {
+      // Jika dokumen SIP belum terunggah, arahkan ke step 2. Jika sudah, ke step 3 (menunggu audit)
+      if (!profile.sipDocumentUrl) {
+        setStep(2);
+      } else {
+        setStep(3);
+      }
+    }
+  }, [profile, router]);
 
   const handleTextChange = (
     e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>
@@ -96,6 +125,7 @@ export default function DoctorOnboardingPage() {
 
     try {
       await registerMutation.mutateAsync(formData);
+      await refetch();
       setStep(2);
     } catch (err: any) {
       const msg =
@@ -117,6 +147,7 @@ export default function DoctorOnboardingPage() {
 
     try {
       await uploadSipMutation.mutateAsync(sipFile);
+      await refetch();
       setStep(3);
     } catch (err: any) {
       const msg =
@@ -126,6 +157,15 @@ export default function DoctorOnboardingPage() {
       setErrorMessage(msg);
     }
   };
+
+  if (!mounted || isLoading) {
+    return (
+      <div className="flex h-[50vh] flex-col items-center justify-center space-y-3">
+        <Loader2 className="h-8 w-8 animate-spin text-primary" />
+        <p className="text-sm text-muted-foreground">Memeriksa status pengajuan akun dokter...</p>
+      </div>
+    );
+  }
 
   return (
     <div className="container max-w-3xl py-10 space-y-6">
@@ -165,6 +205,16 @@ export default function DoctorOnboardingPage() {
           <div>
             <p className="font-semibold">Terjadi Kesalahan</p>
             <p>{errorMessage}</p>
+          </div>
+        </div>
+      )}
+
+      {profile?.status === "REJECTED" && (
+        <div className="flex items-center gap-3 rounded-lg border border-destructive/50 bg-destructive/10 p-4 text-destructive text-sm">
+          <XCircle className="h-5 w-5 shrink-0" />
+          <div>
+            <p className="font-semibold">Pengajuan Ditolak</p>
+            <p>{profile.rejectionReason || "Berkas SIP tidak sesuai atau tidak valid. Silakan ajukan ulang data yang benar."}</p>
           </div>
         </div>
       )}
@@ -331,16 +381,19 @@ export default function DoctorOnboardingPage() {
               </div>
 
               <div className="flex justify-between items-center pt-2">
-                <Button
-                  type="button"
-                  variant="outline"
-                  onClick={() => setStep(1)}
-                  disabled={uploadSipMutation.isPending}
-                >
-                  Kembali
-                </Button>
+                {!profile && (
+                  <Button
+                    type="button"
+                    variant="outline"
+                    onClick={() => setStep(1)}
+                    disabled={uploadSipMutation.isPending}
+                  >
+                    Kembali
+                  </Button>
+                )}
                 <Button
                   type="submit"
+                  className={profile ? "w-full" : ""}
                   disabled={!sipFile || uploadSipMutation.isPending}
                 >
                   {uploadSipMutation.isPending && (
@@ -355,26 +408,35 @@ export default function DoctorOnboardingPage() {
       )}
 
       {step === 3 && (
-        <Card className="border-emerald-200 bg-emerald-50/20 dark:bg-emerald-950/10">
+        <Card className="border-amber-200 bg-amber-50/30 dark:bg-amber-950/10">
           <CardContent className="pt-8 pb-8 text-center space-y-4">
-            <div className="mx-auto h-14 w-14 rounded-full bg-emerald-100 dark:bg-emerald-900/40 text-emerald-600 dark:text-emerald-400 flex items-center justify-center">
-              <CheckCircle2 className="h-8 w-8" />
+            <div className="mx-auto h-14 w-14 rounded-full bg-amber-100 dark:bg-amber-900/40 text-amber-600 dark:text-amber-400 flex items-center justify-center">
+              <Clock className="h-8 w-8" />
             </div>
             <div className="space-y-2">
               <h2 className="text-xl font-bold text-slate-900 dark:text-slate-100">
-                Pengajuan Berhasil Dikirim
+                Pengajuan Sedang Dalam Peninjauan
               </h2>
               <p className="text-sm text-muted-foreground max-w-md mx-auto">
-                Profil dan dokumen SIP Anda berhasil disimpan dengan status <strong>PENDING</strong>. Tim Administrator akan memverifikasi berkas Anda melalui Backoffice Portal.
+                Profil praktisi atas nama <strong>{profile?.fullName || formData.fullName}</strong> (SIP: {profile?.licenseNumber || formData.licenseNumber}) telah terdaftar dengan status <strong>MENUNGGU AUDIT</strong>.
+              </p>
+              <p className="text-xs text-slate-500 max-w-sm mx-auto">
+                Tim Administrator sedang memvalidasi data Anda. Anda tidak perlu mengirimkan formulir ulang.
               </p>
             </div>
             <div className="pt-4 flex justify-center gap-3">
               <Button
                 variant="outline"
+                onClick={() => refetch()}
+              >
+                Periksa Status Terbaru
+              </Button>
+              <Button
+                variant="default"
                 onClick={() => router.push("/doctor/clinic")}
               >
                 <Building2 className="mr-2 h-4 w-4" />
-                Lihat Status Profil
+                Lihat Info Fasyankes
               </Button>
             </div>
           </CardContent>
