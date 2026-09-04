@@ -45,6 +45,7 @@ export interface VetClinicEntity {
   isVerified?: boolean;
   facilities: string[];
   imageUrl?: string;
+  bannerUrl?: string;
   latitude: number;
   longitude: number;
   color: string;
@@ -114,6 +115,8 @@ export interface VetReviewEntity {
   appointmentId: string;
   rating: number;
   comment?: string;
+  doctorReply?: string | null;
+  doctorRepliedAt?: string | null;
   createdAt: string;
 }
 

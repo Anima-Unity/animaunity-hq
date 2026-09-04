@@ -42,7 +42,13 @@ export function VetCardItem({
       ]}
     >
       <View style={styles.cardImageContainer}>
-        <Image source={{ uri: item.imageUrl }} style={styles.cardImage} />
+        {item.bannerUrl || item.imageUrl ? (
+          <Image source={{ uri: item.bannerUrl || item.imageUrl }} style={styles.cardImage} />
+        ) : (
+          <View style={[styles.cardImage, { backgroundColor: '#F1F5F9', alignItems: 'center', justifyContent: 'center' }]}>
+            <MaterialCommunityIcons name="hospital-building" size={40} color="#94A3B8" />
+          </View>
+        )}
 
         <View
           style={[

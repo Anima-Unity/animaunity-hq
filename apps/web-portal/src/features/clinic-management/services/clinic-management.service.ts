@@ -102,6 +102,9 @@ export function useCreateClinicMutation() {
         latitude: payload.latitude ?? -6.2088,
         longitude: payload.longitude ?? 106.8456,
         leadDoctorId: payload.leadDoctorId,
+        imageUrl: payload.imageUrl || null,
+        bannerUrl: payload.bannerUrl || null,
+        operatingHours: payload.operatingHours || '08:00 - 20:00 WIB',
         facilities: payload.facilities
           ? payload.facilities.split(',').map((s) => s.trim()).filter(Boolean)
           : [],
@@ -122,6 +125,70 @@ export function useMyDoctorProfileQuery() {
     queryFn: async () => {
       const res = await apiClient.get('/vets/doctors/me');
       return res.data;
+    },
+  });
+}
+
+export function useClinicDetailQuery(clinicId: string | undefined) {
+  return useQuery({
+    queryKey: ['clinic-detail', clinicId],
+    queryFn: async () => {
+      if (!clinicId) return null;
+      const res = await apiClient.get(`/vets`);
+      const all: any[] = res.data;
+      return all.find((c) => c.id === clinicId) || null;
+    },
+    enabled: !!clinicId,
+  });
+}
+
+export function useUpdateClinicMutation(clinicId: string | undefined) {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: async (payload: any) => {
+      const res = await apiClient.put(`/vets/clinics/${clinicId}`, payload);
+      return res.data;
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['clinic-detail', clinicId] });
+      queryClient.invalidateQueries({ queryKey: ['clinics'] });
+      queryClient.invalidateQueries({ queryKey: ['myDoctorProfile'] });
+    },
+  });
+}
+
+export function useUploadClinicLogoMutation(clinicId: string | undefined) {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: async (file: File) => {
+      const formData = new FormData();
+      formData.append('file', file);
+      const res = await apiClient.post(`/vets/clinics/${clinicId}/image`, formData, {
+        headers: { 'Content-Type': 'multipart/form-data' },
+      });
+      return res.data;
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['clinic-detail', clinicId] });
+      queryClient.invalidateQueries({ queryKey: ['clinics'] });
+    },
+  });
+}
+
+export function useUploadClinicBannerMutation(clinicId: string | undefined) {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: async (file: File) => {
+      const formData = new FormData();
+      formData.append('file', file);
+      const res = await apiClient.post(`/vets/clinics/${clinicId}/banner`, formData, {
+        headers: { 'Content-Type': 'multipart/form-data' },
+      });
+      return res.data;
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['clinic-detail', clinicId] });
+      queryClient.invalidateQueries({ queryKey: ['clinics'] });
     },
   });
 }

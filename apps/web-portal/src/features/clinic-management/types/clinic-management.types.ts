@@ -34,7 +34,46 @@ export interface CreateClinicPayload {
   email?: string;
   description?: string;
   facilities?: string;
+  imageUrl?: string;
+  bannerUrl?: string;
+  operatingHours?: string;
   leadDoctorId?: string;
+}
+
+export interface UpdateClinicPayload {
+  name?: string;
+  address?: string;
+  city?: string;
+  phone?: string;
+  facilities?: string[];
+  imageUrl?: string;
+  bannerUrl?: string;
+  operatingHours?: string;
+  latitude?: number;
+  longitude?: number;
+}
+
+export interface VetClinicDetail {
+  id: string;
+  name: string;
+  tagline?: string;
+  address: string;
+  city: string;
+  phone: string;
+  whatsapp?: string;
+  doctorInCharge: string;
+  doctorTitle: string;
+  rating: number;
+  totalReviews: number;
+  isOpen: boolean;
+  isEmergency24h: boolean;
+  isVerified: boolean;
+  facilities: string[];
+  imageUrl?: string;
+  bannerUrl?: string;
+  operatingHours?: string;
+  latitude: number;
+  longitude: number;
 }
 
 export interface HandoverLeadDoctorPayload {

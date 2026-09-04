@@ -81,6 +81,9 @@ data class VetClinic(
     @Column(name = "image_url", length = 2048)
     var imageUrl: String? = null,
 
+    @Column(name = "banner_url", length = 2048)
+    var bannerUrl: String? = null,
+
     @Column(nullable = false, precision = 10, scale = 7)
     var latitude: BigDecimal = BigDecimal.ZERO,
 

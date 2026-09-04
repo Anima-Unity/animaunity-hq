@@ -33,6 +33,7 @@ data class VetClinicDto(
     val isVerified: Boolean,
     val facilities: List<String>,
     val imageUrl: String?,
+    val bannerUrl: String? = null,
     val latitude: BigDecimal,
     val longitude: BigDecimal,
     val color: String,
@@ -68,11 +69,32 @@ data class CreateVetClinicDto(
     val isEmergency24h: Boolean? = false,
     val facilities: List<String>? = emptyList(),
     val imageUrl: String? = null,
+    val bannerUrl: String? = null,
     @field:NotNull(message = "Latitude wajib diisi")
     val latitude: BigDecimal,
     @field:NotNull(message = "Longitude wajib diisi")
     val longitude: BigDecimal,
     val color: String? = "#059669",
+    val consultationFee: String? = null,
+    val operatingHours: String? = null
+)
+
+@Schema(description = "Payload update / edit data klinik dokter hewan")
+data class UpdateVetClinicDto(
+    val name: String? = null,
+    val tagline: String? = null,
+    val address: String? = null,
+    val city: String? = null,
+    val phone: String? = null,
+    val whatsapp: String? = null,
+    val operationalLicenseNumber: String? = null,
+    val isEmergency24h: Boolean? = null,
+    val facilities: List<String>? = null,
+    val imageUrl: String? = null,
+    val bannerUrl: String? = null,
+    val latitude: BigDecimal? = null,
+    val longitude: BigDecimal? = null,
+    val color: String? = null,
     val consultationFee: String? = null,
     val operatingHours: String? = null
 )

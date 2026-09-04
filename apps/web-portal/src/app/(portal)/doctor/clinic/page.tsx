@@ -1,6 +1,6 @@
-'use client';
+"use client";
 
-import { useState } from 'react';
+import React, { useState, useEffect, useRef } from "react";
 import {
   Building2,
   Users,
@@ -12,11 +12,19 @@ import {
   CheckCircle2,
   Loader2,
   ArrowRightLeft,
-} from 'lucide-react';
-import { Button } from '@/components/ui/button';
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
-import { Badge } from '@/components/ui/badge';
-import { Input } from '@/components/ui/input';
+  Camera,
+  UploadCloud,
+  Edit3,
+  Clock,
+  MapPin,
+  Phone,
+  Image as ImageIcon,
+} from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { Badge } from "@/components/ui/badge";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
 import {
   Dialog,
   DialogContent,
@@ -24,7 +32,7 @@ import {
   DialogFooter,
   DialogHeader,
   DialogTitle,
-} from '@/components/ui/dialog';
+} from "@/components/ui/dialog";
 import {
   Table,
   TableBody,
@@ -32,7 +40,7 @@ import {
   TableHead,
   TableHeader,
   TableRow,
-} from '@/components/ui/table';
+} from "@/components/ui/table";
 import {
   useMyDoctorProfileQuery,
   useClinicDoctorsQuery,
@@ -40,90 +48,199 @@ import {
   useAddDoctorToClinicMutation,
   useRemoveDoctorFromClinicMutation,
   useHandoverLeadDoctorMutation,
-} from '@/features/clinic-management/services/clinic-management.service';
-import type { CreateClinicPayload } from '@/features/clinic-management/types/clinic-management.types';
+  useClinicDetailQuery,
+  useUpdateClinicMutation,
+  useUploadClinicLogoMutation,
+  useUploadClinicBannerMutation,
+} from "@/features/clinic-management/services/clinic-management.service";
+import type { CreateClinicPayload } from "@/features/clinic-management/types/clinic-management.types";
 
 export default function DoctorClinicPage() {
+  const [mounted, setMounted] = useState(false);
   const { data: doctorProfile, isLoading: isProfileLoading, refetch: refetchProfile } = useMyDoctorProfileQuery();
   const clinicId = doctorProfile?.clinicId;
 
-  const { data: doctors = [], isLoading: isDoctorsLoading, refetch: refetchDoctors } = useClinicDoctorsQuery(clinicId);
+  const { data: clinicDetail, isLoading: isDetailLoading, refetch: refetchDetail } = useClinicDetailQuery(clinicId || undefined);
+  const { data: doctors = [], isLoading: isDoctorsLoading, refetch: refetchDoctors } = useClinicDoctorsQuery(clinicId || undefined);
 
   const createClinicMutation = useCreateClinicMutation();
-  const addDoctorMutation = useAddDoctorToClinicMutation(clinicId);
-  const removeDoctorMutation = useRemoveDoctorFromClinicMutation(clinicId);
-  const handoverMutation = useHandoverLeadDoctorMutation(clinicId);
+  const updateClinicMutation = useUpdateClinicMutation(clinicId || undefined);
+  const uploadLogoMutation = useUploadClinicLogoMutation(clinicId || undefined);
+  const uploadBannerMutation = useUploadClinicBannerMutation(clinicId || undefined);
+  const addDoctorMutation = useAddDoctorToClinicMutation(clinicId || undefined);
+  const removeDoctorMutation = useRemoveDoctorFromClinicMutation(clinicId || undefined);
+  const handoverMutation = useHandoverLeadDoctorMutation(clinicId || undefined);
+
+  // File Input References
+  const logoInputRef = useRef<HTMLInputElement>(null);
+  const bannerInputRef = useRef<HTMLInputElement>(null);
+
+  // Modal Edit Clinic
+  const [isEditOpen, setIsEditOpen] = useState(false);
+  const [editForm, setEditForm] = useState({
+    name: "",
+    address: "",
+    city: "",
+    phone: "",
+    operatingHours: "",
+    facilities: "",
+  });
 
   // Form State Registrasi Klinik
   const [clinicForm, setClinicForm] = useState<CreateClinicPayload>({
-    name: '',
-    address: '',
-    city: '',
-    phoneNumber: '',
-    email: '',
-    description: '',
-    facilities: '',
+    name: "",
+    address: "",
+    city: "",
+    phoneNumber: "",
+    email: "",
+    description: "",
+    facilities: "",
+    operatingHours: "08:00 - 20:00 WIB",
   });
 
-  // Modal State
+  // Modal State Dokter Rekanan & Lead
   const [isAddDoctorOpen, setIsAddDoctorOpen] = useState(false);
-  const [targetDoctorId, setTargetDoctorId] = useState('');
-
+  const [targetDoctorId, setTargetDoctorId] = useState("");
   const [isHandoverOpen, setIsHandoverOpen] = useState(false);
-  const [selectedNewLeadId, setSelectedNewLeadId] = useState('');
+  const [selectedNewLeadId, setSelectedNewLeadId] = useState("");
+  const [feedback, setFeedback] = useState<{ type: "success" | "error"; message: string } | null>(null);
 
-  const [feedback, setFeedback] = useState<{ type: 'success' | 'error'; message: string } | null>(null);
+  useEffect(() => {
+    setMounted(true);
+  }, []);
+
+  useEffect(() => {
+    if (clinicDetail) {
+      setEditForm({
+        name: clinicDetail.name || "",
+        address: clinicDetail.address || "",
+        city: clinicDetail.city || "",
+        phone: clinicDetail.phone || "",
+        operatingHours: clinicDetail.operatingHours || "08:00 - 20:00 WIB",
+        facilities: Array.isArray(clinicDetail.facilities) ? clinicDetail.facilities.join(", ") : "",
+      });
+    }
+  }, [clinicDetail]);
 
   const handleCreateClinic = (e: React.FormEvent) => {
     e.preventDefault();
     setFeedback(null);
     createClinicMutation.mutate(
-      { ...clinicForm, leadDoctorId: doctorProfile?.id },
       {
+        ...clinicForm,
+        leadDoctorId: doctorProfile?.id,
+      },
+      {
+        onSuccess: () => {
+          setFeedback({ type: "success", message: "Fasyankes berhasil didaftarkan!" });
+          refetchProfile();
+        },
+        onError: (err: any) => {
+          setFeedback({
+            type: "error",
+            message: err?.response?.data?.message || err?.message || "Gagal mendaftarkan klinik.",
+          });
+        },
+      }
+    );
+  };
+
+  const handleUpdateClinic = (e: React.FormEvent) => {
+    e.preventDefault();
+    setFeedback(null);
+    updateClinicMutation.mutate(
+      {
+        name: editForm.name,
+        address: editForm.address,
+        city: editForm.city,
+        phone: editForm.phone,
+        operatingHours: editForm.operatingHours,
+        facilities: editForm.facilities ? editForm.facilities.split(",").map((s) => s.trim()).filter(Boolean) : [],
+      },
+      {
+        onSuccess: () => {
+          setIsEditOpen(false);
+          setFeedback({ type: "success", message: "Profil fasyankes berhasil diperbarui!" });
+          refetchDetail();
+        },
+        onError: (err: any) => {
+          setFeedback({
+            type: "error",
+            message: err?.response?.data?.message || err?.message || "Gagal memperbarui profil klinik.",
+          });
+        },
+      }
+    );
+  };
+
+  const handleLogoUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    setFeedback(null);
+    uploadLogoMutation.mutate(file, {
       onSuccess: () => {
-        setFeedback({ type: 'success', message: 'Klinik berhasil didaftarkan dan sedang menunggu verifikasi admin.' });
-        refetchProfile();
+        setFeedback({ type: "success", message: "Logo klinik berhasil diupload!" });
+        refetchDetail();
       },
       onError: (err: any) => {
         setFeedback({
-          type: 'error',
-          message: err?.response?.data?.message || 'Gagal mendaftarkan fasyankes.',
+          type: "error",
+          message: err?.response?.data?.message || err?.message || "Gagal upload logo.",
         });
       },
     });
   };
 
-  const handleAddDoctor = () => {
+  const handleBannerUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    setFeedback(null);
+    uploadBannerMutation.mutate(file, {
+      onSuccess: () => {
+        setFeedback({ type: "success", message: "Banner cover fasyankes berhasil diupload!" });
+        refetchDetail();
+      },
+      onError: (err: any) => {
+        setFeedback({
+          type: "error",
+          message: err?.response?.data?.message || err?.message || "Gagal upload banner.",
+        });
+      },
+    });
+  };
+
+  const handleAddDoctor = (e: React.FormEvent) => {
+    e.preventDefault();
     if (!targetDoctorId.trim()) return;
     setFeedback(null);
     addDoctorMutation.mutate(targetDoctorId.trim(), {
       onSuccess: () => {
-        setFeedback({ type: 'success', message: 'Dokter rekanan berhasil ditambahkan ke klinik.' });
         setIsAddDoctorOpen(false);
-        setTargetDoctorId('');
+        setTargetDoctorId("");
+        setFeedback({ type: "success", message: "Dokter rekanan berhasil ditambahkan!" });
         refetchDoctors();
       },
       onError: (err: any) => {
         setFeedback({
-          type: 'error',
-          message: err?.response?.data?.message || 'Gagal menambahkan dokter. Batas maksimal klinik adalah 2 dokter.',
+          type: "error",
+          message: err?.response?.data?.message || err?.message || "Gagal menambahkan dokter.",
         });
       },
     });
   };
 
   const handleRemoveDoctor = (docId: string) => {
-    if (!confirm('Apakah Anda yakin ingin melepas dokter rekanan ini dari klinik?')) return;
+    if (!confirm("Apakah Anda yakin ingin menghapus dokter ini dari daftar praktik klinik?")) return;
     setFeedback(null);
     removeDoctorMutation.mutate(docId, {
       onSuccess: () => {
-        setFeedback({ type: 'success', message: 'Dokter rekanan berhasil dilepas dari klinik.' });
+        setFeedback({ type: "success", message: "Dokter rekanan telah dihapus dari klinik." });
         refetchDoctors();
       },
       onError: (err: any) => {
         setFeedback({
-          type: 'error',
-          message: err?.response?.data?.message || 'Gagal melepas dokter.',
+          type: "error",
+          message: err?.response?.data?.message || err?.message || "Gagal menghapus dokter.",
         });
       },
     });
@@ -136,373 +253,526 @@ export default function DoctorClinicPage() {
       { newLeadDoctorId: selectedNewLeadId },
       {
         onSuccess: () => {
-          setFeedback({ type: 'success', message: 'Serah terima jabatan Lead Doctor berhasil dilakukan.' });
           setIsHandoverOpen(false);
-          setSelectedNewLeadId('');
+          setFeedback({ type: "success", message: "Kepemimpinan klinik berhasil dialihkan!" });
           refetchProfile();
           refetchDoctors();
         },
         onError: (err: any) => {
           setFeedback({
-            type: 'error',
-            message: err?.response?.data?.message || 'Gagal melakukan serah terima jabatan.',
+            type: "error",
+            message: err?.response?.data?.message || err?.message || "Gagal mengalihkan peran Lead Doctor.",
           });
         },
       }
     );
   };
 
-  if (isProfileLoading) {
+  if (!mounted || isProfileLoading || isDetailLoading) {
     return (
-      <div className="flex items-center justify-center p-12 text-muted-foreground text-sm">
-        <Loader2 className="w-5 h-5 animate-spin mr-2" />
-        Memuat profil fasyankes...
+      <div className="flex h-[50vh] flex-col items-center justify-center space-y-3">
+        <Loader2 className="h-8 w-8 animate-spin text-primary" />
+        <p className="text-sm text-muted-foreground">Memuat informasi fasyankes...</p>
       </div>
     );
   }
 
   return (
-    <div className="space-y-6">
-      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
-        <div>
-          <h1 className="text-2xl font-bold tracking-tight">Manajemen Fasyankes & Dokter</h1>
-          <p className="text-sm text-muted-foreground mt-1">
-            Kelola data fasilitas pelayanan kesehatan hewan, dokter rekanan, dan kepemimpinan medis.
-          </p>
-        </div>
-      </div>
+    <div className="container max-w-5xl py-6 px-4 space-y-6">
+      {/* Hidden File Inputs */}
+      <input
+        type="file"
+        ref={logoInputRef}
+        className="hidden"
+        accept="image/png,image/jpeg,image/webp"
+        onChange={handleLogoUpload}
+      />
+      <input
+        type="file"
+        ref={bannerInputRef}
+        className="hidden"
+        accept="image/png,image/jpeg,image/webp"
+        onChange={handleBannerUpload}
+      />
 
       {feedback && (
         <div
-          className={`flex items-center gap-2 p-3 rounded-lg border text-sm ${
-            feedback.type === 'success'
-              ? 'bg-emerald-50 text-emerald-800 border-emerald-200'
-              : 'bg-red-50 text-red-800 border-red-200'
+          className={`flex items-center gap-3 rounded-lg border p-4 text-sm ${
+            feedback.type === "success"
+              ? "border-emerald-500/50 bg-emerald-50 text-emerald-800 dark:bg-emerald-950/20 dark:text-emerald-300"
+              : "border-destructive/50 bg-destructive/10 text-destructive"
           }`}
         >
-          {feedback.type === 'success' ? (
-            <CheckCircle2 className="w-4 h-4 shrink-0" />
-          ) : (
-            <AlertCircle className="w-4 h-4 shrink-0" />
-          )}
+          {feedback.type === "success" ? <CheckCircle2 className="h-5 w-5 shrink-0" /> : <AlertCircle className="h-5 w-5 shrink-0" />}
           <span>{feedback.message}</span>
         </div>
       )}
 
-      {/* Kondisi 1: Belum Terafiliasi Fasyankes */}
+      {/* JIKA BELUM MEMILIKI KLINIK: TAMPILKAN FORM REGISTRASI */}
       {!clinicId ? (
-        <Card className="max-w-2xl">
+        <Card>
           <CardHeader>
-            <CardTitle className="text-base flex items-center gap-2">
-              <Building2 className="w-4 h-4 text-primary" />
-              Pendaftaran Fasyankes / Klinik Baru
-            </CardTitle>
+            <div className="flex items-center space-x-2">
+              <Building2 className="h-6 w-6 text-primary" />
+              <CardTitle className="text-xl">Daftarkan Fasyankes Baru</CardTitle>
+            </div>
             <CardDescription>
-              Anda belum terhubung ke fasyankes manapun. Daftarkan klinik Anda untuk menjadi Lead Doctor.
+              Daftarkan fasyankes fisik Anda agar pemilik hewan dapat melakukan reservasi dan menemukan lokasi klinik di peta mobile.
             </CardDescription>
           </CardHeader>
           <CardContent>
-            <form onSubmit={handleCreateClinic} className="space-y-4 text-sm">
-              <div className="space-y-1.5">
-                <label className="font-medium text-xs">Nama Klinik / Fasyankes *</label>
-                <Input
-                  required
-                  placeholder="Contoh: Anima Vet Clinic Jakarta"
-                  value={clinicForm.name}
-                  onChange={(e) => setClinicForm({ ...clinicForm, name: e.target.value })}
-                />
-              </div>
-
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                <div className="space-y-1.5">
-                  <label className="font-medium text-xs">Kota / Wilayah *</label>
+            <form onSubmit={handleCreateClinic} className="space-y-4">
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                <div className="space-y-2">
+                  <Label htmlFor="clinic-name">Nama Klinik / Fasyankes *</Label>
                   <Input
+                    id="clinic-name"
+                    required
+                    placeholder="Contoh: Anima Vet Clinic Jakarta"
+                    value={clinicForm.name}
+                    onChange={(e) => setClinicForm({ ...clinicForm, name: e.target.value })}
+                  />
+                </div>
+                <div className="space-y-2">
+                  <Label htmlFor="clinic-city">Kota / Wilayah *</Label>
+                  <Input
+                    id="clinic-city"
                     required
                     placeholder="Contoh: Jakarta Selatan"
                     value={clinicForm.city}
                     onChange={(e) => setClinicForm({ ...clinicForm, city: e.target.value })}
                   />
                 </div>
-                <div className="space-y-1.5">
-                  <label className="font-medium text-xs">Nomor Telepon Operasional *</label>
+              </div>
+
+              <div className="space-y-2">
+                <Label htmlFor="clinic-address">Alamat Lengkap *</Label>
+                <Input
+                  id="clinic-address"
+                  required
+                  placeholder="Jl. Fatmawati Raya No. 12, Cilandak Barat"
+                  value={clinicForm.address}
+                  onChange={(e) => setClinicForm({ ...clinicForm, address: e.target.value })}
+                />
+              </div>
+
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                <div className="space-y-2">
+                  <Label htmlFor="clinic-phone">Nomor Telepon / WhatsApp *</Label>
                   <Input
+                    id="clinic-phone"
                     required
                     placeholder="081234567890"
                     value={clinicForm.phoneNumber}
                     onChange={(e) => setClinicForm({ ...clinicForm, phoneNumber: e.target.value })}
                   />
                 </div>
+                <div className="space-y-2">
+                  <Label htmlFor="clinic-hours">Jam Operasional</Label>
+                  <Input
+                    id="clinic-hours"
+                    placeholder="08:00 - 20:00 WIB"
+                    value={clinicForm.operatingHours}
+                    onChange={(e) => setClinicForm({ ...clinicForm, operatingHours: e.target.value })}
+                  />
+                </div>
               </div>
 
-              <div className="space-y-1.5">
-                <label className="font-medium text-xs">Alamat Lengkap *</label>
+              <div className="space-y-2">
+                <Label htmlFor="clinic-facilities">Fasilitas (pisahkan dengan koma)</Label>
                 <Input
-                  required
-                  placeholder="Jl. Fatmawati Raya No. 12, Cilandak"
-                  value={clinicForm.address}
-                  onChange={(e) => setClinicForm({ ...clinicForm, address: e.target.value })}
-                />
-              </div>
-
-              <div className="space-y-1.5">
-                <label className="font-medium text-xs">Email Korespondensi</label>
-                <Input
-                  type="email"
-                  placeholder="kontak@animavet.id"
-                  value={clinicForm.email}
-                  onChange={(e) => setClinicForm({ ...clinicForm, email: e.target.value })}
-                />
-              </div>
-
-              <div className="space-y-1.5">
-                <label className="font-medium text-xs">Fasilitas Medis (pisahkan dengan koma)</label>
-                <Input
+                  id="clinic-facilities"
                   placeholder="Rawat Inap, USG, Bedah Minor, Laboratorium Darah"
                   value={clinicForm.facilities}
                   onChange={(e) => setClinicForm({ ...clinicForm, facilities: e.target.value })}
                 />
               </div>
 
-              <Button type="submit" disabled={createClinicMutation.isPending} className="w-full mt-2">
-                {createClinicMutation.isPending ? (
-                  <>
-                    <Loader2 className="w-4 h-4 animate-spin mr-2" />
-                    Mendaftarkan...
-                  </>
-                ) : (
-                  'Daftarkan Fasyankes'
-                )}
-              </Button>
+              <div className="pt-4 flex justify-end">
+                <Button type="submit" disabled={createClinicMutation.isPending}>
+                  {createClinicMutation.isPending && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
+                  Daftarkan Fasyankes
+                </Button>
+              </div>
             </form>
           </CardContent>
         </Card>
       ) : (
-        /* Kondisi 2: Sudah Punya Fasyankes */
+        /* JIKA SUDAH MEMILIKI KLINIK: TAMPILKAN HEADER & KONTROL LENGKAP */
         <div className="space-y-6">
+          {/* ACTION BAR ATAS: SELALU TAMPIL DAN JELAS DI MOBILE MAUPUN DESKTOP */}
+          <div className="flex flex-wrap items-center justify-between gap-3 bg-card border rounded-xl p-4 shadow-sm">
+            <div className="flex items-center gap-2">
+              <Building2 className="h-5 w-5 text-emerald-600" />
+              <span className="font-semibold text-slate-900 dark:text-slate-100">
+                Kelola Profil Fasyankes
+              </span>
+            </div>
+            <div className="flex flex-wrap items-center gap-2">
+              <Button
+                size="sm"
+                variant="outline"
+                disabled={uploadBannerMutation.isPending}
+                onClick={() => bannerInputRef.current?.click()}
+                className="text-xs font-medium"
+              >
+                {uploadBannerMutation.isPending ? (
+                  <Loader2 className="mr-1.5 h-3.5 w-3.5 animate-spin" />
+                ) : (
+                  <Camera className="mr-1.5 h-3.5 w-3.5 text-emerald-600" />
+                )}
+                Upload Banner
+              </Button>
+
+              <Button
+                size="sm"
+                variant="outline"
+                disabled={uploadLogoMutation.isPending}
+                onClick={() => logoInputRef.current?.click()}
+                className="text-xs font-medium"
+              >
+                {uploadLogoMutation.isPending ? (
+                  <Loader2 className="mr-1.5 h-3.5 w-3.5 animate-spin" />
+                ) : (
+                  <ImageIcon className="mr-1.5 h-3.5 w-3.5 text-emerald-600" />
+                )}
+                Upload Logo
+              </Button>
+
+              <Button
+                size="sm"
+                onClick={() => setIsEditOpen(true)}
+                className="bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-medium"
+              >
+                <Edit3 className="mr-1.5 h-3.5 w-3.5" />
+                Edit Detail
+              </Button>
+            </div>
+          </div>
+
+          {/* BANNER COVER & DETAIL KLINIK */}
+          <div className="overflow-hidden rounded-2xl border bg-card shadow-sm">
+            <div className="relative h-44 sm:h-52 w-full bg-slate-900 overflow-hidden">
+              {clinicDetail?.bannerUrl ? (
+                <img
+                  src={clinicDetail.bannerUrl}
+                  alt="Banner Klinik"
+                  className="h-full w-full object-cover"
+                />
+              ) : (
+                <div className="flex h-full w-full flex-col items-center justify-center bg-gradient-to-r from-emerald-950 to-slate-900 text-slate-300 p-4 text-center">
+                  <UploadCloud className="h-10 w-10 stroke-1 mb-2 text-emerald-400" />
+                  <p className="text-xs font-medium text-slate-200">Belum ada cover banner fasyankes</p>
+                  <p className="text-[11px] text-slate-400 mt-1">Klik tombol &quot;Upload Banner&quot; di atas untuk memilih foto sampul landscape</p>
+                </div>
+              )}
+            </div>
+
+            <div className="p-5 sm:p-6 space-y-4">
+              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                <div className="flex items-center gap-4">
+                  <div
+                    onClick={() => logoInputRef.current?.click()}
+                    className="relative h-20 w-20 rounded-2xl border-2 border-emerald-500/30 bg-slate-50 dark:bg-slate-800 overflow-hidden shadow shrink-0 flex items-center justify-center cursor-pointer group"
+                    title="Klik untuk ganti logo"
+                  >
+                    {clinicDetail?.imageUrl ? (
+                      <img
+                        src={clinicDetail.imageUrl}
+                        alt="Logo Klinik"
+                        className="h-full w-full object-cover"
+                      />
+                    ) : (
+                      <Building2 className="h-10 w-10 text-emerald-600" />
+                    )}
+                    <div className="absolute inset-0 bg-black/40 flex flex-col items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity text-white">
+                      <Camera className="h-4 w-4" />
+                      <span className="text-[9px]">Ubah</span>
+                    </div>
+                  </div>
+
+                  <div className="space-y-1">
+                    <div className="flex flex-wrap items-center gap-2">
+                      <h2 className="text-xl sm:text-2xl font-bold text-slate-900 dark:text-slate-100">
+                        {clinicDetail?.name || doctorProfile.clinicName || "Klinik Dokter Hewan"}
+                      </h2>
+                      <Badge variant={clinicDetail?.isVerified ? "default" : "secondary"}>
+                        {clinicDetail?.isVerified ? "Terverifikasi" : "Menunggu Verifikasi"}
+                      </Badge>
+                    </div>
+                    <div className="flex flex-wrap items-center gap-3 text-xs text-muted-foreground pt-1">
+                      <span className="flex items-center gap-1">
+                        <MapPin className="h-3.5 w-3.5 text-emerald-600" />
+                        {clinicDetail?.address || "Alamat belum diatur"}
+                      </span>
+                      <span className="flex items-center gap-1">
+                        <Clock className="h-3.5 w-3.5 text-emerald-600" />
+                        {clinicDetail?.operatingHours || "08:00 - 20:00 WIB"}
+                      </span>
+                      <span className="flex items-center gap-1">
+                        <Phone className="h-3.5 w-3.5 text-emerald-600" />
+                        {clinicDetail?.phone || "-"}
+                      </span>
+                    </div>
+                  </div>
+                </div>
+
+                {doctorProfile.isLeadDoctor && (
+                  <Badge className="bg-amber-600 text-white self-start sm:self-center">
+                    <Crown className="mr-1 h-3.5 w-3.5" />
+                    Penanggung Jawab Fasyankes
+                  </Badge>
+                )}
+              </div>
+
+              {clinicDetail?.facilities && clinicDetail.facilities.length > 0 && (
+                <div className="pt-2 border-t flex flex-wrap items-center gap-1.5">
+                  <span className="text-xs font-medium text-muted-foreground mr-1">Fasilitas:</span>
+                  {clinicDetail.facilities.map((f: string, idx: number) => (
+                    <Badge key={idx} variant="outline" className="text-[11px] font-normal">
+                      {f}
+                    </Badge>
+                  ))}
+                </div>
+              )}
+            </div>
+          </div>
+
+          {/* DAFTAR DOKTER PRAKTIK */}
           <Card>
             <CardHeader className="flex flex-row items-center justify-between pb-3">
               <div>
-                <CardTitle className="text-lg flex items-center gap-2">
-                  <Building2 className="w-5 h-5 text-primary" />
-                  {doctorProfile?.clinicName || 'Fasilitas Layanan Kesehatan'}
-                </CardTitle>
-                <CardDescription className="mt-1">
-                  Klinik terdaftar dalam ekosistem AnimaUnity.
-                </CardDescription>
-              </div>
-              <div className="flex items-center gap-2">
-                {doctorProfile?.isLeadDoctor && (
-                  <Badge className="bg-amber-600 hover:bg-amber-700 gap-1 text-xs">
-                    <Crown className="w-3 h-3" />
-                    Lead Doctor
-                  </Badge>
-                )}
-                {(doctorProfile?.clinicVerified || doctorProfile?.isClinicVerified) ? (
-                  <Badge variant="outline" className="text-xs text-emerald-700 border-emerald-300 bg-emerald-50">
-                    <ShieldCheck className="w-3 h-3 mr-1 text-emerald-600" />
-                    Fasyankes: Terverifikasi
-                  </Badge>
-                ) : (
-                  <Badge variant="outline" className="text-xs text-amber-600 border-amber-300 bg-amber-50">
-                    <ShieldCheck className="w-3 h-3 mr-1 text-amber-600" />
-                    Fasyankes: Menunggu Verifikasi Admin
-                  </Badge>
-                )}
-              </div>
-            </CardHeader>
-          </Card>
-
-          {/* Tabel Kuota Dokter Rekanan */}
-          <Card>
-            <CardHeader className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
-              <div>
-                <CardTitle className="text-base flex items-center gap-2">
-                  <Users className="w-4 h-4 text-primary" />
-                  Dokter Praktik di Fasyankes ({doctors.length}/2)
-                </CardTitle>
-                <CardDescription>
-                  Satu fasyankes menampung maksimal 2 orang dokter (1 Penanggung Jawab / Lead dan 1 Rekanan).
-                </CardDescription>
-              </div>
-
-              {doctorProfile?.isLeadDoctor && (
-                <div className="flex items-center gap-2">
-                  {doctors.length < 2 && (
-                    <Button
-                      size="sm"
-                      variant="outline"
-                      className="gap-1.5 text-xs"
-                      onClick={() => setIsAddDoctorOpen(true)}
-                    >
-                      <UserPlus className="w-3.5 h-3.5" />
-                      Tambah Dokter
-                    </Button>
-                  )}
-                  {doctors.length > 1 && (
-                    <Button
-                      size="sm"
-                      variant="outline"
-                      className="gap-1.5 text-xs"
-                      onClick={() => setIsHandoverOpen(true)}
-                    >
-                      <ArrowRightLeft className="w-3.5 h-3.5" />
-                      Handover Lead Doctor
-                    </Button>
-                  )}
+                <div className="flex items-center space-x-2">
+                  <Users className="h-5 w-5 text-primary" />
+                  <CardTitle className="text-lg">Dokter Rekanan Praktik</CardTitle>
                 </div>
-              )}
+                <CardDescription className="text-xs">
+                  Daftar dokter hewan berlisensi SIP yang melayani konsultasi di fasyankes ini.
+                </CardDescription>
+              </div>
+              <div className="flex gap-2">
+                <Button size="sm" variant="outline" onClick={() => setIsHandoverOpen(true)}>
+                  <ArrowRightLeft className="mr-1.5 h-3.5 w-3.5" />
+                  Alihkan Lead
+                </Button>
+                <Button size="sm" onClick={() => setIsAddDoctorOpen(true)}>
+                  <UserPlus className="mr-1.5 h-3.5 w-3.5" />
+                  Tambah Dokter
+                </Button>
+              </div>
             </CardHeader>
             <CardContent>
-              <div className="rounded-md border">
-                <Table>
-                  <TableHeader>
-                    <TableRow>
-                      <TableHead>Nama Dokter</TableHead>
-                      <TableHead>Nomor SIP</TableHead>
-                      <TableHead>Spesialisasi</TableHead>
-                      <TableHead>Jabatan</TableHead>
-                      <TableHead>Status</TableHead>
-                      {doctorProfile?.isLeadDoctor && <TableHead className="text-right">Aksi</TableHead>}
-                    </TableRow>
-                  </TableHeader>
-                  <TableBody>
-                    {isDoctorsLoading ? (
+              {isDoctorsLoading ? (
+                <div className="py-6 text-center text-sm text-muted-foreground">Memuat daftar dokter...</div>
+              ) : doctors.length === 0 ? (
+                <div className="py-8 text-center text-sm text-muted-foreground">
+                  Belum ada dokter rekanan terdaftar. Klik &quot;Tambah Dokter&quot; untuk mengundang dokter dengan Doctor ID mereka.
+                </div>
+              ) : (
+                <div className="overflow-x-auto">
+                  <Table>
+                    <TableHeader>
                       <TableRow>
-                        <TableCell colSpan={6} className="text-center py-6 text-muted-foreground text-xs">
-                          Memuat data dokter...
-                        </TableCell>
+                        <TableHead>Nama Dokter</TableHead>
+                        <TableHead>Nomor SIP</TableHead>
+                        <TableHead>Spesialisasi</TableHead>
+                        <TableHead>Peran</TableHead>
+                        <TableHead className="text-right">Aksi</TableHead>
                       </TableRow>
-                    ) : doctors.length === 0 ? (
-                      <TableRow>
-                        <TableCell colSpan={6} className="text-center py-6 text-muted-foreground text-xs">
-                          Belum ada dokter terdaftar di fasyankes ini.
-                        </TableCell>
-                      </TableRow>
-                    ) : (
-                      doctors.map((doc) => (
+                    </TableHeader>
+                    <TableBody>
+                      {doctors.map((doc) => (
                         <TableRow key={doc.id}>
-                          <TableCell className="font-medium text-xs">
-                            {doc.title && !doc.fullName.toLowerCase().includes((doc.title || '').toLowerCase().replace('.', '')) ? `${doc.title} ` : ''}
+                          <TableCell className="font-medium whitespace-nowrap">
+                            {doc.title ? `${doc.title} ` : ""}
                             {doc.fullName}
                           </TableCell>
-                          <TableCell className="text-xs text-muted-foreground">{doc.licenseNumber}</TableCell>
-                          <TableCell className="text-xs">{doc.specialization || '-'}</TableCell>
-                          <TableCell>
+                          <TableCell className="whitespace-nowrap">{doc.licenseNumber}</TableCell>
+                          <TableCell className="whitespace-nowrap">{doc.specialization || "-"}</TableCell>
+                          <TableCell className="whitespace-nowrap">
                             {doc.isLeadDoctor ? (
-                              <Badge className="bg-amber-600 hover:bg-amber-700 text-[10px] gap-1">
-                                <Crown className="w-2.5 h-2.5" />
-                                Penanggung Jawab
-                              </Badge>
+                              <Badge className="bg-amber-600 text-white">Lead Doctor</Badge>
                             ) : (
-                              <Badge variant="secondary" className="text-[10px]">
-                                Rekanan
-                              </Badge>
+                              <Badge variant="outline">Dokter Anggota</Badge>
                             )}
                           </TableCell>
-                          <TableCell>
-                            <Badge variant="outline" className="text-[10px]">
-                              {doc.status}
-                            </Badge>
+                          <TableCell className="text-right whitespace-nowrap">
+                            {!doc.isLeadDoctor && (
+                              <Button
+                                size="sm"
+                                variant="ghost"
+                                className="text-destructive hover:bg-destructive/10"
+                                onClick={() => handleRemoveDoctor(doc.id)}
+                              >
+                                <UserMinus className="h-4 w-4" />
+                              </Button>
+                            )}
                           </TableCell>
-                          {doctorProfile?.isLeadDoctor && (
-                            <TableCell className="text-right">
-                              {!doc.isLeadDoctor && (
-                                <Button
-                                  size="sm"
-                                  variant="destructive"
-                                  className="h-7 px-2 text-xs"
-                                  onClick={() => handleRemoveDoctor(doc.id)}
-                                  disabled={removeDoctorMutation.isPending}
-                                >
-                                  <UserMinus className="w-3.5 h-3.5 mr-1" />
-                                  Lepas
-                                </Button>
-                              )}
-                            </TableCell>
-                          )}
                         </TableRow>
-                      ))
-                    )}
-                  </TableBody>
-                </Table>
-              </div>
+                      ))}
+                    </TableBody>
+                  </Table>
+                </div>
+              )}
             </CardContent>
           </Card>
         </div>
       )}
 
-      {/* Dialog Tambah Dokter */}
-      <Dialog open={isAddDoctorOpen} onOpenChange={setIsAddDoctorOpen}>
-        <DialogContent className="sm:max-w-md">
+      {/* MODAL EDIT INFORMASI FASYANKES */}
+      <Dialog open={isEditOpen} onOpenChange={setIsEditOpen}>
+        <DialogContent className="max-w-2xl max-h-[90vh] overflow-y-auto">
           <DialogHeader>
-            <DialogTitle className="text-base">Tambah Dokter Rekanan</DialogTitle>
-            <DialogDescription className="text-xs">
-              Masukkan ID Dokter (UUID) yang sudah terdaftar untuk dimasukkan ke dalam kuota fasyankes ini.
+            <DialogTitle>Edit Informasi Fasyankes</DialogTitle>
+            <DialogDescription>
+              Perbarui profil informasi operasional dan fasilitas fasyankes Anda.
             </DialogDescription>
           </DialogHeader>
-          <div className="space-y-3 py-2">
-            <div className="space-y-1">
-              <label className="text-xs font-medium">Doctor ID (UUID)</label>
+          <form onSubmit={handleUpdateClinic} className="space-y-4 pt-2">
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+              <div className="space-y-2">
+                <Label htmlFor="edit-name">Nama Klinik *</Label>
+                <Input
+                  id="edit-name"
+                  required
+                  value={editForm.name}
+                  onChange={(e) => setEditForm({ ...editForm, name: e.target.value })}
+                />
+              </div>
+              <div className="space-y-2">
+                <Label htmlFor="edit-city">Kota / Wilayah *</Label>
+                <Input
+                  id="edit-city"
+                  required
+                  value={editForm.city}
+                  onChange={(e) => setEditForm({ ...editForm, city: e.target.value })}
+                />
+              </div>
+            </div>
+
+            <div className="space-y-2">
+              <Label htmlFor="edit-address">Alamat Lengkap *</Label>
               <Input
-                placeholder="misal: e3b0c442-98fc-1c14-9afb-4c760827ae01"
-                value={targetDoctorId}
-                onChange={(e) => setTargetDoctorId(e.target.value)}
-                className="text-xs"
+                id="edit-address"
+                required
+                value={editForm.address}
+                onChange={(e) => setEditForm({ ...editForm, address: e.target.value })}
               />
             </div>
-          </div>
-          <DialogFooter>
-            <Button variant="outline" size="sm" onClick={() => setIsAddDoctorOpen(false)}>
-              Batal
-            </Button>
-            <Button size="sm" onClick={handleAddDoctor} disabled={addDoctorMutation.isPending}>
-              {addDoctorMutation.isPending ? <Loader2 className="w-3.5 h-3.5 animate-spin mr-1" /> : null}
-              Tambahkan
-            </Button>
-          </DialogFooter>
+
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+              <div className="space-y-2">
+                <Label htmlFor="edit-phone">Telepon / WhatsApp</Label>
+                <Input
+                  id="edit-phone"
+                  value={editForm.phone}
+                  onChange={(e) => setEditForm({ ...editForm, phone: e.target.value })}
+                />
+              </div>
+              <div className="space-y-2">
+                <Label htmlFor="edit-hours">Jam Operasional</Label>
+                <Input
+                  id="edit-hours"
+                  value={editForm.operatingHours}
+                  onChange={(e) => setEditForm({ ...editForm, operatingHours: e.target.value })}
+                />
+              </div>
+            </div>
+
+            <div className="space-y-2">
+              <Label htmlFor="edit-facilities">Fasilitas (pisahkan dengan koma)</Label>
+              <Input
+                id="edit-facilities"
+                value={editForm.facilities}
+                onChange={(e) => setEditForm({ ...editForm, facilities: e.target.value })}
+              />
+            </div>
+
+            <DialogFooter className="pt-4">
+              <Button type="button" variant="outline" onClick={() => setIsEditOpen(false)}>
+                Batal
+              </Button>
+              <Button type="submit" disabled={updateClinicMutation.isPending}>
+                {updateClinicMutation.isPending && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
+                Simpan Perubahan
+              </Button>
+            </DialogFooter>
+          </form>
         </DialogContent>
       </Dialog>
 
-      {/* Dialog Serah Terima Lead Doctor */}
-      <Dialog open={isHandoverOpen} onOpenChange={setIsHandoverOpen}>
-        <DialogContent className="sm:max-w-md">
+      {/* MODAL TAMBAH DOKTER REKANAN */}
+      <Dialog open={isAddDoctorOpen} onOpenChange={setIsAddDoctorOpen}>
+        <DialogContent>
           <DialogHeader>
-            <DialogTitle className="text-base">Serah Terima Lead Doctor</DialogTitle>
-            <DialogDescription className="text-xs">
-              Pilih dokter rekanan yang akan ditunjuk sebagai Lead Doctor (Penanggung Jawab Fasyankes) baru.
+            <DialogTitle>Tambah Dokter Rekanan</DialogTitle>
+            <DialogDescription>
+              Masukkan UUID / ID Profil Dokter yang sudah terverifikasi di sistem AnimaUnity.
             </DialogDescription>
           </DialogHeader>
-          <div className="space-y-3 py-2">
+          <form onSubmit={handleAddDoctor} className="space-y-4">
             <div className="space-y-2">
-              {doctors
-                .filter((d) => !d.isLeadDoctor)
-                .map((d) => (
-                  <div
-                    key={d.id}
-                    onClick={() => setSelectedNewLeadId(d.id)}
-                    className={`p-3 rounded-lg border text-xs cursor-pointer transition-colors ${
-                      selectedNewLeadId === d.id
-                        ? 'border-primary bg-primary/5 font-medium'
-                        : 'border-border hover:bg-muted/40'
-                    }`}
-                  >
-                    <p className="font-semibold">{d.fullName}</p>
-                    <p className="text-muted-foreground text-[11px]">SIP: {d.licenseNumber}</p>
-                  </div>
-                ))}
+              <Label htmlFor="target-doctor-id">Doctor Profile ID *</Label>
+              <Input
+                id="target-doctor-id"
+                required
+                placeholder="Contoh: 123e4567-e89b-12d3-a456-426614174000"
+                value={targetDoctorId}
+                onChange={(e) => setTargetDoctorId(e.target.value)}
+              />
+            </div>
+            <DialogFooter>
+              <Button type="button" variant="outline" onClick={() => setIsAddDoctorOpen(false)}>
+                Batal
+              </Button>
+              <Button type="submit" disabled={addDoctorMutation.isPending}>
+                {addDoctorMutation.isPending && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
+                Tambahkan
+              </Button>
+            </DialogFooter>
+          </form>
+        </DialogContent>
+      </Dialog>
+
+      {/* MODAL ALIH PERAN LEAD DOCTOR */}
+      <Dialog open={isHandoverOpen} onOpenChange={setIsHandoverOpen}>
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>Alihkan Peran Dokter Penanggung Jawab</DialogTitle>
+            <DialogDescription>
+              Pilih dokter rekanan yang akan menerima mandat penuh sebagai Lead Doctor untuk fasyankes ini.
+            </DialogDescription>
+          </DialogHeader>
+          <div className="space-y-4 py-2">
+            <div className="space-y-2">
+              <Label>Pilih Dokter Baru</Label>
+              <select
+                className="w-full rounded-md border border-input bg-background px-3 py-2 text-sm shadow-sm"
+                value={selectedNewLeadId}
+                onChange={(e) => setSelectedNewLeadId(e.target.value)}
+              >
+                <option value="">-- Pilih Dokter Rekanan --</option>
+                {doctors
+                  .filter((d) => !d.isLeadDoctor)
+                  .map((d) => (
+                    <option key={d.id} value={d.id}>
+                      {d.fullName} ({d.licenseNumber})
+                    </option>
+                  ))}
+              </select>
             </div>
           </div>
           <DialogFooter>
-            <Button variant="outline" size="sm" onClick={() => setIsHandoverOpen(false)}>
+            <Button type="button" variant="outline" onClick={() => setIsHandoverOpen(false)}>
               Batal
             </Button>
             <Button
-              size="sm"
-              onClick={handleHandover}
+              type="button"
               disabled={!selectedNewLeadId || handoverMutation.isPending}
+              onClick={handleHandover}
             >
-              {handoverMutation.isPending ? <Loader2 className="w-3.5 h-3.5 animate-spin mr-1" /> : null}
-              Konfirmasi Handover
+              {handoverMutation.isPending && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
+              Konfirmasi Pengalihan
             </Button>
           </DialogFooter>
         </DialogContent>

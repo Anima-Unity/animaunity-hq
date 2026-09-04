@@ -109,7 +109,7 @@ export function VetDetailModal({
         
         // Aturan ketat: Jika user sudah pernah review klinik ini, blokir total form ulasan
         const userHasReviewed = clinicReviews.some(
-          (r: VetReviewEntity) => (user?.id && r.userId === user.id) || (user?.fullName && r.reviewerName === user.fullName)
+          (r: VetReviewEntity) => (user?.id && r.userId === user.id) || (user?.name && r.reviewerName === user.name)
         );
 
         if (userHasReviewed) {
@@ -168,7 +168,7 @@ export function VetDetailModal({
       doctorProfileId: clinic.leadDoctorId,
       petId: selectedPetId || 'unregistered',
       petName: chosenPet?.name || 'Hewan Peliharaan',
-      petBreed: chosenPet?.breed || chosenPet?.species,
+      petBreed: (chosenPet?.breed || chosenPet?.species) ?? undefined,
       petPhoto: photoUrl || undefined,
       serviceName: srv,
       appointmentDate: todayStr,

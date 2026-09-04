@@ -128,6 +128,7 @@ class VetService(
                 isVerified = isAdmin,
                 facilities = (dto.facilities ?: emptyList()).toMutableList(),
                 imageUrl = dto.imageUrl,
+                bannerUrl = dto.bannerUrl,
                 latitude = dto.latitude,
                 longitude = dto.longitude,
                 color = dto.color ?: "#059669",
@@ -170,6 +171,43 @@ class VetService(
     }
 
     @Transactional
+        fun updateClinic(currentUser: User, clinicId: UUID, dto: UpdateVetClinicDto): Result<VetClinicDto> {
+        return try {
+            val clinic = vetClinicRepository.findById(clinicId).orElse(null)
+                ?: return Result.failure(IllegalArgumentException("Klinik dengan ID $clinicId tidak ditemukan"))
+
+            val isAdmin = currentUser.role.equals("ADMIN", ignoreCase = true) || currentUser.role.equals("SUPERADMIN", ignoreCase = true)
+            val isLead = clinic.leadDoctor?.user?.id == currentUser.id || clinic.user?.id == currentUser.id
+
+            if (!isAdmin && !isLead) {
+                return Result.failure(IllegalAccessException("Hanya Admin atau Dokter Penanggung Jawab klinik yang dapat mengubah profil fasyankes."))
+            }
+
+            dto.name?.takeIf { it.isNotBlank() }?.let { clinic.name = it }
+            dto.tagline?.let { clinic.tagline = it }
+            dto.address?.takeIf { it.isNotBlank() }?.let { clinic.address = it }
+            dto.city?.takeIf { it.isNotBlank() }?.let { clinic.city = it }
+            dto.phone?.takeIf { it.isNotBlank() }?.let { clinic.phone = it }
+            dto.whatsapp?.let { clinic.whatsapp = it }
+            dto.operationalLicenseNumber?.let { clinic.operationalLicenseNumber = it }
+            dto.isEmergency24h?.let { clinic.isEmergency24h = it }
+            dto.facilities?.let { clinic.facilities = it.toMutableList() }
+            dto.imageUrl?.let { clinic.imageUrl = it }
+            dto.bannerUrl?.let { clinic.bannerUrl = it }
+            dto.latitude?.let { clinic.latitude = it }
+            dto.longitude?.let { clinic.longitude = it }
+            dto.color?.let { clinic.color = it }
+            dto.consultationFee?.let { clinic.consultationFee = it }
+            dto.operatingHours?.let { clinic.operatingHours = it }
+            clinic.updatedBy = currentUser.email
+
+            val saved = vetClinicRepository.save(clinic)
+            Result.success(saved.toClinicDto())
+        } catch (e: Exception) {
+            Result.failure(e)
+        }
+    }
+
     fun verifyClinic(clinicId: UUID, verified: Boolean): Result<VetClinicDto> {
         val clinic = vetClinicRepository.findById(clinicId).orElse(null)
             ?: return Result.failure(IllegalArgumentException("Klinik tidak ditemukan"))
@@ -856,6 +894,42 @@ class VetService(
         return Result.success(doctor.toDto())
     }
 
+    fun uploadClinicLogo(currentUser: User, clinicId: UUID, file: org.springframework.web.multipart.MultipartFile): Result<VetClinicDto> {
+        val clinic = vetClinicRepository.findById(clinicId).orElse(null)
+            ?: return Result.failure(IllegalArgumentException("Klinik dengan ID $clinicId tidak ditemukan."))
+
+        val isAdmin = currentUser.role.equals("ADMIN", ignoreCase = true) || currentUser.role.equals("SUPERADMIN", ignoreCase = true)
+        val isLead = clinic.leadDoctor?.user?.id == currentUser.id || clinic.user?.id == currentUser.id
+        if (!isAdmin && !isLead) {
+            return Result.failure(IllegalAccessException("Hanya Admin atau Lead Doctor yang dapat mengunggah foto klinik."))
+        }
+
+        val uploadResult = storageService.uploadPublicFile(file, "clinics/logos", clinicId.toString())
+        val url = uploadResult.getOrElse { return Result.failure(it) }
+        clinic.imageUrl = url
+        clinic.updatedBy = currentUser.email
+        val saved = vetClinicRepository.save(clinic)
+        return Result.success(saved.toClinicDto())
+    }
+
+    fun uploadClinicBanner(currentUser: User, clinicId: UUID, file: org.springframework.web.multipart.MultipartFile): Result<VetClinicDto> {
+        val clinic = vetClinicRepository.findById(clinicId).orElse(null)
+            ?: return Result.failure(IllegalArgumentException("Klinik dengan ID $clinicId tidak ditemukan."))
+
+        val isAdmin = currentUser.role.equals("ADMIN", ignoreCase = true) || currentUser.role.equals("SUPERADMIN", ignoreCase = true)
+        val isLead = clinic.leadDoctor?.user?.id == currentUser.id || clinic.user?.id == currentUser.id
+        if (!isAdmin && !isLead) {
+            return Result.failure(IllegalAccessException("Hanya Admin atau Lead Doctor yang dapat mengunggah banner fasyankes."))
+        }
+
+        val uploadResult = storageService.uploadPublicFile(file, "clinics/banners", clinicId.toString())
+        val url = uploadResult.getOrElse { return Result.failure(it) }
+        clinic.bannerUrl = url
+        clinic.updatedBy = currentUser.email
+        val saved = vetClinicRepository.save(clinic)
+        return Result.success(saved.toClinicDto())
+    }
+
     fun uploadSipDocument(currentUser: User, file: MultipartFile): Result<DoctorProfileResponseDto> {
         val userId = currentUser.id ?: return Result.failure(IllegalArgumentException("ID Pengguna tidak valid."))
         val doctor = doctorProfileRepository.findByUserId(userId).orElse(null)
@@ -900,6 +974,7 @@ class VetService(
         isVerified = this.isVerified,
         facilities = this.facilities,
         imageUrl = this.imageUrl,
+        bannerUrl = this.bannerUrl,
         latitude = this.latitude,
         longitude = this.longitude,
         color = this.color,

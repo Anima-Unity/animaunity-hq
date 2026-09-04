@@ -51,6 +51,54 @@ class VetController(
         )
     }
 
+    @PostMapping("/clinics/{clinicId}/image", consumes = ["multipart/form-data"])
+    @Operation(summary = "Upload logo / foto thumbnail klinik", security = [SecurityRequirement(name = "bearerAuth")])
+    fun uploadClinicLogo(
+        @PathVariable clinicId: UUID,
+        @RequestParam("file") file: MultipartFile
+    ): ResponseEntity<Any> {
+        val user = resolveCurrentUser()
+            ?: return ResponseEntity.status(HttpStatus.UNAUTHORIZED).body(ErrorResponse("Sesi Anda tidak valid"))
+
+        val result = vetService.uploadClinicLogo(user, clinicId, file)
+        return result.fold(
+            onSuccess = { ResponseEntity.ok(it) },
+            onFailure = { ResponseEntity.badRequest().body(ErrorResponse(it.message ?: "Gagal upload logo klinik")) }
+        )
+    }
+
+    @PostMapping("/clinics/{clinicId}/banner", consumes = ["multipart/form-data"])
+    @Operation(summary = "Upload banner cover fasyankes landscape", security = [SecurityRequirement(name = "bearerAuth")])
+    fun uploadClinicBanner(
+        @PathVariable clinicId: UUID,
+        @RequestParam("file") file: MultipartFile
+    ): ResponseEntity<Any> {
+        val user = resolveCurrentUser()
+            ?: return ResponseEntity.status(HttpStatus.UNAUTHORIZED).body(ErrorResponse("Sesi Anda tidak valid"))
+
+        val result = vetService.uploadClinicBanner(user, clinicId, file)
+        return result.fold(
+            onSuccess = { ResponseEntity.ok(it) },
+            onFailure = { ResponseEntity.badRequest().body(ErrorResponse(it.message ?: "Gagal upload banner fasyankes")) }
+        )
+    }
+
+    @PutMapping("/clinics/{clinicId}")
+    @Operation(summary = "Perbarui profil informasi dan foto / banner fasyankes hewan", security = [SecurityRequirement(name = "bearerAuth")])
+    fun updateClinic(
+        @PathVariable clinicId: UUID,
+        @RequestBody dto: UpdateVetClinicDto
+    ): ResponseEntity<Any> {
+        val user = resolveCurrentUser()
+            ?: return ResponseEntity.status(HttpStatus.UNAUTHORIZED).body(ErrorResponse("Sesi Anda tidak valid"))
+
+        val result = vetService.updateClinic(user, clinicId, dto)
+        return result.fold(
+            onSuccess = { ResponseEntity.ok(it) },
+            onFailure = { ResponseEntity.badRequest().body(ErrorResponse(it.message ?: "Gagal memperbarui fasyankes")) }
+        )
+    }
+
     @PatchMapping("/clinics/{clinicId}/verify")
     @PreAuthorize("hasAnyRole('ADMIN', 'SUPERADMIN')")
     @Operation(summary = "Audit & Verifikasi fasyankes klinik hewan oleh Admin", security = [SecurityRequirement(name = "bearerAuth")])
