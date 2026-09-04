@@ -207,3 +207,40 @@ export function useUploadClinicBannerMutation(clinicId: string | undefined) {
     },
   });
 }
+
+export function useUpdateDoctorProfileMutation() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: async (payload: {
+      fullName?: string;
+      title?: string;
+      specialization?: string;
+      bio?: string;
+      consultationFee?: string;
+      practiceAddress?: string;
+    }) => {
+      const res = await apiClient.put("/vets/doctors/me", payload);
+      return res.data;
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["my-doctor-profile"] });
+    },
+  });
+}
+
+export function useUploadDoctorPhotoMutation() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: async (file: File) => {
+      const formData = new FormData();
+      formData.append("file", file);
+      const res = await apiClient.post("/vets/doctors/me/photo", formData, {
+        headers: { "Content-Type": "multipart/form-data" },
+      });
+      return res.data;
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["my-doctor-profile"] });
+    },
+  });
+}

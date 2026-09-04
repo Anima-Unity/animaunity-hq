@@ -1,5 +1,6 @@
 "use client";
 
+import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import React, { useState, useEffect, useRef } from "react";
 import {
   Building2,
@@ -591,8 +592,18 @@ export default function DoctorClinicPage() {
                       {doctors.map((doc) => (
                         <TableRow key={doc.id}>
                           <TableCell className="font-medium whitespace-nowrap">
-                            {doc.title ? `${doc.title} ` : ""}
-                            {doc.fullName}
+                            <div className="flex items-center gap-2.5">
+                              <Avatar className="h-7 w-7 rounded-full">
+                                <AvatarImage src={doc.photoUrl || undefined} alt={doc.fullName} />
+                                <AvatarFallback className="text-[10px] bg-emerald-50 text-emerald-700">
+                                  {doc.fullName.slice(0, 2).toUpperCase()}
+                                </AvatarFallback>
+                              </Avatar>
+                              <span>
+                                {doc.title ? `${doc.title} ` : ""}
+                                {doc.fullName}
+                              </span>
+                            </div>
                           </TableCell>
                           <TableCell className="whitespace-nowrap">{doc.licenseNumber}</TableCell>
                           <TableCell className="whitespace-nowrap">{doc.specialization || "-"}</TableCell>

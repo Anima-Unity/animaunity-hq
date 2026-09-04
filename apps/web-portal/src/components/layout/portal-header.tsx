@@ -24,6 +24,7 @@ interface PortalHeaderProps {
 }
 
 const pageTitles: Record<string, { title: string; subtitle: string }> = {
+  "/doctor": { title: "Profil Dokter", subtitle: "Kelola identitas, foto profil, dan kredensial praktik" },
   "/doctor/appointments": { title: "Janji Temu", subtitle: "Daftar konsultasi & appointment pasien" },
   "/doctor/schedules": { title: "Jadwal Praktik", subtitle: "Atur jam operasional layanan dokter" },
   "/doctor/medical-records": { title: "Rekam Medis", subtitle: "Histori diagnosa & resep pasien hewan" },
@@ -101,6 +102,7 @@ export function PortalHeader({ onOpenMobile, userEmail, userRole }: PortalHeader
         <DropdownMenu>
           <DropdownMenuTrigger className="flex items-center gap-2 rounded-full p-1 transition-colors hover:bg-muted/60 focus:outline-none focus-visible:ring-2 focus-visible:ring-primary/20">
             <Avatar className="h-8 w-8 ring-1 ring-border/60">
+              <AvatarImage src={doctorProfile?.photoUrl || undefined} alt={doctorProfile?.fullName} />
               <AvatarFallback className="bg-primary/10 text-primary font-bold text-xs">
                 {getInitials(doctorProfile?.fullName || userEmail)}
               </AvatarFallback>

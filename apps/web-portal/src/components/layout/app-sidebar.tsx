@@ -4,7 +4,7 @@ import React from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import {
-  CalendarDays,
+  CalendarDays, UserRound,
   Clock,
   FileText,
   Building2,
@@ -58,6 +58,7 @@ export function AppSidebar({ userRole = "ROLE_DOCTOR", userEmail, onCloseMobile 
     {
       title: "Klinis & Pasien",
       items: [
+        { name: "Profil Saya", href: "/doctor", icon: UserRound },
         { name: "Janji Temu", href: "/doctor/appointments", icon: CalendarDays, badge: "Live" },
         { name: "Rekam Medis", href: "/doctor/medical-records", icon: FileText },
         { name: "Jadwal Praktik", href: "/doctor/schedules", icon: Clock },
@@ -159,7 +160,9 @@ export function AppSidebar({ userRole = "ROLE_DOCTOR", userEmail, onCloseMobile 
               </h3>
               <nav className="space-y-0.5">
                 {group.items.map((item) => {
-                  const isActive = pathname.startsWith(item.href);
+                  const isActive = item.href === "/doctor" || item.href === "/admin"
+                    ? pathname === item.href
+                    : pathname === item.href || pathname.startsWith(`${item.href}/`);
                   const Icon = item.icon;
                   return (
                     <Link
@@ -206,6 +209,7 @@ export function AppSidebar({ userRole = "ROLE_DOCTOR", userEmail, onCloseMobile 
       <div className="pt-4 border-t border-border/50 space-y-2">
         <div className="flex items-center gap-3 px-2 py-1.5 rounded-xl bg-muted/30 border border-border/30">
           <Avatar className="h-8 w-8 shrink-0">
+            <AvatarImage src={doctorProfile?.photoUrl || undefined} alt={doctorProfile?.fullName} />
             <AvatarFallback className="bg-primary/10 text-primary font-semibold text-xs">
               {getInitials(doctorProfile?.fullName || userEmail)}
             </AvatarFallback>

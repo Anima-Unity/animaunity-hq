@@ -1,7 +1,7 @@
 import {
   CalendarDays,
   FileText,
-  Clock,
+  Clock, UserRound,
   UserCheck,
   Building2,
   ShieldAlert,

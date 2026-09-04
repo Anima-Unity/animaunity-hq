@@ -936,6 +936,37 @@ class VetService(
         return Result.success(saved.toClinicDto())
     }
 
+    @Transactional
+    fun updateDoctorProfile(currentUser: User, dto: UpdateDoctorProfileDto): Result<DoctorProfileResponseDto> {
+        val userId = currentUser.id ?: return Result.failure(IllegalArgumentException("ID Pengguna tidak valid."))
+        val doctor = doctorProfileRepository.findByUserId(userId).orElse(null)
+            ?: return Result.failure(IllegalArgumentException("Profil dokter hewan tidak ditemukan."))
+
+        dto.fullName?.takeIf { it.isNotBlank() }?.let { doctor.fullName = it.trim() }
+        dto.title?.let { doctor.title = it.trim() }
+        dto.specialization?.let { doctor.specialization = it.trim() }
+        dto.bio?.let { doctor.bio = it.trim() }
+        dto.consultationFee?.let { doctor.consultationFee = it.trim() }
+        dto.practiceAddress?.let { doctor.practiceAddress = it.trim() }
+
+        val saved = doctorProfileRepository.save(doctor)
+        return Result.success(saved.toDto())
+    }
+
+    @Transactional
+    fun uploadDoctorPhoto(currentUser: User, file: MultipartFile): Result<DoctorProfileResponseDto> {
+        val userId = currentUser.id ?: return Result.failure(IllegalArgumentException("ID Pengguna tidak valid."))
+        val doctor = doctorProfileRepository.findByUserId(userId).orElse(null)
+            ?: return Result.failure(IllegalArgumentException("Profil dokter hewan tidak ditemukan."))
+
+        val uploadResult = storageService.uploadPublicFile(file, "doctors/photos", (doctor.id ?: userId).toString())
+        val url = uploadResult.getOrElse { return Result.failure(it) }
+
+        doctor.photoUrl = url
+        val saved = doctorProfileRepository.save(doctor)
+        return Result.success(saved.toDto())
+    }
+
     fun uploadSipDocument(currentUser: User, file: MultipartFile): Result<DoctorProfileResponseDto> {
         val userId = currentUser.id ?: return Result.failure(IllegalArgumentException("ID Pengguna tidak valid."))
         val doctor = doctorProfileRepository.findByUserId(userId).orElse(null)

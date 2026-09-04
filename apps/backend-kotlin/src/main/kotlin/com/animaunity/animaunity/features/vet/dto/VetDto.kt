@@ -179,6 +179,15 @@ data class DoctorProfileResponseDto(
 )
 
 @Schema(description = "Payload pendaftaran profil dokter hewan baru (Raw JSON)")
+data class UpdateDoctorProfileDto(
+    val fullName: String? = null,
+    val title: String? = null,
+    val specialization: String? = null,
+    val bio: String? = null,
+    val consultationFee: String? = null,
+    val practiceAddress: String? = null
+)
+
 data class DoctorProfileRegisterDto(
     val clinicId: UUID? = null,
     @field:NotBlank(message = "Nama lengkap wajib diisi")

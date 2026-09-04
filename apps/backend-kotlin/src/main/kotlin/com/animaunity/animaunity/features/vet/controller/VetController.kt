@@ -339,6 +339,30 @@ class VetController(
         )
     }
 
+    @PutMapping("/doctors/me")
+    @Operation(summary = "Perbarui detail biodata dan informasi praktik profil dokter login", security = [SecurityRequirement(name = "bearerAuth")])
+    fun updateMyDoctorProfile(@RequestBody dto: UpdateDoctorProfileDto): ResponseEntity<Any> {
+        val user = resolveCurrentUser()
+            ?: return ResponseEntity.status(HttpStatus.UNAUTHORIZED).body(ErrorResponse("Sesi Anda tidak valid"))
+
+        return vetService.updateDoctorProfile(user, dto).fold(
+            onSuccess = { ResponseEntity.ok(it) },
+            onFailure = { ResponseEntity.badRequest().body(ErrorResponse(it.message ?: "Gagal memperbarui profil dokter")) }
+        )
+    }
+
+    @PostMapping("/doctors/me/photo", consumes = ["multipart/form-data"])
+    @Operation(summary = "Upload foto profil dokter hewan", security = [SecurityRequirement(name = "bearerAuth")])
+    fun uploadMyDoctorPhoto(@RequestParam("file") file: MultipartFile): ResponseEntity<Any> {
+        val user = resolveCurrentUser()
+            ?: return ResponseEntity.status(HttpStatus.UNAUTHORIZED).body(ErrorResponse("Sesi Anda tidak valid"))
+
+        return vetService.uploadDoctorPhoto(user, file).fold(
+            onSuccess = { ResponseEntity.ok(it) },
+            onFailure = { ResponseEntity.badRequest().body(ErrorResponse(it.message ?: "Gagal mengunggah foto profil dokter")) }
+        )
+    }
+
     @GetMapping("/doctors/me")
     @Operation(summary = "Ambil profil dokter yang sedang login", security = [SecurityRequirement(name = "bearerAuth")])
     fun getMyDoctorProfile(): ResponseEntity<Any> {
