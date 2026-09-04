@@ -241,6 +241,16 @@ export default function LoginPage() {
             )}
           </Button>
         </form>
+
+        <div className="mt-6 text-center text-xs text-muted-foreground">
+          Belum memiliki akun praktisi?{" "}
+          <Link
+            href="/register"
+            className="font-semibold text-primary underline-offset-4 hover:underline"
+          >
+            Daftar Sekarang
+          </Link>
+        </div>
       </CardContent>
     </Card>
   );

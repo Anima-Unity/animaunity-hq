@@ -1,6 +1,25 @@
 "use client";
 
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
+import { QrScannerModal } from "@/components/ui/qr-scanner-modal";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from "@/components/ui/alert-dialog";
+import { QrCode } from "lucide-react";
 import React, { useState, useEffect, useRef } from "react";
 import {
   Building2,
@@ -102,7 +121,9 @@ export default function DoctorClinicPage() {
   // Modal State Dokter Rekanan & Lead
   const [isAddDoctorOpen, setIsAddDoctorOpen] = useState(false);
   const [targetDoctorId, setTargetDoctorId] = useState("");
+  const [isScannerOpen, setIsScannerOpen] = useState(false);
   const [isHandoverOpen, setIsHandoverOpen] = useState(false);
+  const [doctorToDelete, setDoctorToDelete] = useState<{ id: string; name: string } | null>(null);
   const [selectedNewLeadId, setSelectedNewLeadId] = useState("");
   const [feedback, setFeedback] = useState<{ type: "success" | "error"; message: string } | null>(null);
 
@@ -230,19 +251,21 @@ export default function DoctorClinicPage() {
     });
   };
 
-  const handleRemoveDoctor = (docId: string) => {
-    if (!confirm("Apakah Anda yakin ingin menghapus dokter ini dari daftar praktik klinik?")) return;
+  const handleConfirmRemoveDoctor = () => {
+    if (!doctorToDelete) return;
     setFeedback(null);
-    removeDoctorMutation.mutate(docId, {
+    removeDoctorMutation.mutate(doctorToDelete.id, {
       onSuccess: () => {
         setFeedback({ type: "success", message: "Dokter rekanan telah dihapus dari klinik." });
+        setDoctorToDelete(null);
         refetchDoctors();
       },
       onError: (err: any) => {
         setFeedback({
           type: "error",
-          message: err?.response?.data?.message || err?.message || "Gagal menghapus dokter.",
+          message: err?.response?.data?.message || "Gagal menghapus dokter rekanan.",
         });
+        setDoctorToDelete(null);
       },
     });
   };
@@ -620,7 +643,7 @@ export default function DoctorClinicPage() {
                                 size="sm"
                                 variant="ghost"
                                 className="text-destructive hover:bg-destructive/10"
-                                onClick={() => handleRemoveDoctor(doc.id)}
+                                onClick={() => setDoctorToDelete({ id: doc.id, name: doc.fullName || "Dokter ini" })}
                               >
                                 <UserMinus className="h-4 w-4" />
                               </Button>
@@ -719,6 +742,37 @@ export default function DoctorClinicPage() {
         </DialogContent>
       </Dialog>
 
+      <QrScannerModal
+        open={isScannerOpen}
+        onOpenChange={setIsScannerOpen}
+        onScanSuccess={(scannedId) => setTargetDoctorId(scannedId)}
+        title="Pindai QR Dokter Rekanan"
+        description="Arahkan kamera ke QR Code Dokter atau unggah tangkapan layar untuk mengisi ID secara otomatis."
+      />
+
+      {/* ALERT DIALOG KONFIRMASI HAPUS DOKTER */}
+      <AlertDialog open={!!doctorToDelete} onOpenChange={(open) => !open && setDoctorToDelete(null)}>
+        <AlertDialogContent className="max-w-xs sm:max-w-md">
+          <AlertDialogHeader>
+            <AlertDialogTitle className="text-base font-bold">Hapus Dokter Rekanan?</AlertDialogTitle>
+            <AlertDialogDescription className="text-xs">
+              Apakah Anda yakin ingin menghapus <strong className="text-foreground">{doctorToDelete?.name}</strong> dari daftar praktik klinik?
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter className="flex-row gap-2 justify-end pt-2">
+            <AlertDialogCancel className="text-xs">Batal</AlertDialogCancel>
+            <AlertDialogAction
+              className="bg-destructive hover:bg-destructive/90 text-destructive-foreground text-xs"
+              onClick={handleConfirmRemoveDoctor}
+              disabled={removeDoctorMutation.isPending}
+            >
+              {removeDoctorMutation.isPending && <Loader2 className="mr-2 h-3.5 w-3.5 animate-spin" />}
+              Hapus Dokter
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
+
       {/* MODAL TAMBAH DOKTER REKANAN */}
       <Dialog open={isAddDoctorOpen} onOpenChange={setIsAddDoctorOpen}>
         <DialogContent>
@@ -731,13 +785,26 @@ export default function DoctorClinicPage() {
           <form onSubmit={handleAddDoctor} className="space-y-4">
             <div className="space-y-2">
               <Label htmlFor="target-doctor-id">Doctor Profile ID *</Label>
-              <Input
-                id="target-doctor-id"
-                required
-                placeholder="Contoh: 123e4567-e89b-12d3-a456-426614174000"
-                value={targetDoctorId}
-                onChange={(e) => setTargetDoctorId(e.target.value)}
-              />
+              <div className="flex gap-2">
+                <Input
+                  id="target-doctor-id"
+                  required
+                  placeholder="Contoh: 123e4567-e89b-12d3-a456-426614174000"
+                  value={targetDoctorId}
+                  onChange={(e) => setTargetDoctorId(e.target.value)}
+                  className="font-mono text-xs flex-1"
+                />
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="icon"
+                  className="shrink-0 text-emerald-600 border-emerald-500/40 hover:bg-emerald-50 dark:hover:bg-emerald-950/30"
+                  onClick={() => setIsScannerOpen(true)}
+                  title="Pindai QR Dokter"
+                >
+                  <QrCode className="h-4 w-4" />
+                </Button>
+              </div>
             </div>
             <DialogFooter>
               <Button type="button" variant="outline" onClick={() => setIsAddDoctorOpen(false)}>
@@ -764,20 +831,20 @@ export default function DoctorClinicPage() {
           <div className="space-y-4 py-2">
             <div className="space-y-2">
               <Label>Pilih Dokter Baru</Label>
-              <select
-                className="w-full rounded-md border border-input bg-background px-3 py-2 text-sm shadow-sm"
-                value={selectedNewLeadId}
-                onChange={(e) => setSelectedNewLeadId(e.target.value)}
-              >
-                <option value="">-- Pilih Dokter Rekanan --</option>
-                {doctors
-                  .filter((d) => !d.isLeadDoctor)
-                  .map((d) => (
-                    <option key={d.id} value={d.id}>
-                      {d.fullName} ({d.licenseNumber})
-                    </option>
-                  ))}
-              </select>
+              <Select value={selectedNewLeadId} onValueChange={setSelectedNewLeadId}>
+                <SelectTrigger className="w-full text-xs sm:text-sm">
+                  <SelectValue placeholder="-- Pilih Dokter Rekanan --" />
+                </SelectTrigger>
+                <SelectContent>
+                  {doctors
+                    .filter((d) => d.id !== clinicDetail?.leadDoctor?.id)
+                    .map((d) => (
+                      <SelectItem key={d.id} value={d.id} className="text-xs sm:text-sm">
+                        {d.fullName} {d.licenseNumber ? `(${d.licenseNumber})` : ""}
+                      </SelectItem>
+                    ))}
+                </SelectContent>
+              </Select>
             </div>
           </div>
           <DialogFooter>

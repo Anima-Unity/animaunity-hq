@@ -13,8 +13,8 @@ import {
   Stethoscope,
   Award,
   DollarSign,
-  FileBadge,
-} from 'lucide-react';
+  FileBadge, QrCode, Copy, Check } from "lucide-react";
+import { QRCodeSVG } from "qrcode.react";
 import { Card, CardHeader, CardTitle, CardContent } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
@@ -37,6 +37,16 @@ import {
 } from '@/features/clinic-management/services/clinic-management.service';
 
 export default function DoctorDashboardPage() {
+  const [isQrModalOpen, setIsQrModalOpen] = useState(false);
+  const [copiedId, setCopiedId] = useState(false);
+
+  const handleCopyDoctorId = () => {
+    if (doctorProfile?.id) {
+      navigator.clipboard.writeText(doctorProfile.id);
+      setCopiedId(true);
+      setTimeout(() => setCopiedId(false), 2000);
+    }
+  };
   const { data: doctorProfile, isLoading } = useMyDoctorProfileQuery();
   const updateProfileMutation = useUpdateDoctorProfileMutation();
   const uploadPhotoMutation = useUploadDoctorPhotoMutation();
@@ -190,6 +200,17 @@ export default function DoctorDashboardPage() {
                 <Edit3 className="h-3.5 w-3.5" />
                 Edit Profil
               </Button>
+              {doctorProfile?.status === "APPROVED" && (
+                <Button
+                  variant="outline"
+                  size="sm"
+                  onClick={() => setIsQrModalOpen(true)}
+                  className="gap-1.5 text-xs font-medium border-emerald-500/40 text-emerald-700 dark:text-emerald-400 hover:bg-emerald-50 dark:hover:bg-emerald-950/30"
+                >
+                  <QrCode className="h-3.5 w-3.5" />
+                  QR Dokter
+                </Button>
+              )}
             </div>
           </div>
         )}
@@ -332,6 +353,58 @@ export default function DoctorDashboardPage() {
               </Button>
             </DialogFooter>
           </form>
+        </DialogContent>
+      </Dialog>
+
+      {/* MODAL QR CODE DOKTER TERVERIFIKASI */}
+      <Dialog open={isQrModalOpen} onOpenChange={setIsQrModalOpen}>
+        <DialogContent className="max-w-xs sm:max-w-sm text-center p-6">
+          <DialogHeader>
+            <DialogTitle className="text-base font-bold flex items-center justify-center gap-2">
+              <QrCode className="w-5 h-5 text-emerald-600" />
+              QR Identitas Dokter
+            </DialogTitle>
+            <DialogDescription className="text-xs">
+              Tunjukkan barcode ini kepada admin klinik fasyankes untuk ditambahkan sebagai dokter rekanan.
+            </DialogDescription>
+          </DialogHeader>
+
+          <div className="flex flex-col items-center justify-center gap-4 py-4">
+            <div className="p-4 bg-white rounded-2xl shadow-inner border border-border/80 flex items-center justify-center">
+              <QRCodeSVG
+                value={doctorProfile?.id || ""}
+                size={180}
+                level="H"
+                includeMargin={false}
+              />
+            </div>
+
+            <div className="text-center space-y-1">
+              <p className="font-semibold text-sm text-foreground">
+                {doctorProfile?.title ? `${doctorProfile.title} ` : ""}
+                {doctorProfile?.fullName}
+              </p>
+              <p className="text-[11px] text-muted-foreground">
+                SIP: {doctorProfile?.licenseNumber || "-"}
+              </p>
+            </div>
+
+            <div className="w-full space-y-2">
+              <div className="flex items-center gap-1.5 p-2 rounded-lg bg-muted/50 border border-border/60 text-[11px] font-mono text-muted-foreground break-all text-left">
+                <span className="flex-1 truncate">{doctorProfile?.id}</span>
+                <Button
+                  type="button"
+                  variant="ghost"
+                  size="icon"
+                  className="h-6 w-6 shrink-0"
+                  onClick={handleCopyDoctorId}
+                  title="Salin ID"
+                >
+                  {copiedId ? <Check className="h-3.5 w-3.5 text-emerald-600" /> : <Copy className="h-3.5 w-3.5" />}
+                </Button>
+              </div>
+            </div>
+          </div>
         </DialogContent>
       </Dialog>
     </div>
