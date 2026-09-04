@@ -51,6 +51,15 @@ class VetController(
         )
     }
 
+    @GetMapping("/clinics/{clinicId}")
+    @Operation(summary = "Melihat detail spesifik profil fasyankes hewan berdasarkan ID")
+    fun getClinicById(@PathVariable clinicId: UUID): ResponseEntity<Any> {
+        return vetService.getClinicById(clinicId).fold(
+            onSuccess = { ResponseEntity.ok(it) },
+            onFailure = { ResponseEntity.status(HttpStatus.NOT_FOUND).body(ErrorResponse(it.message ?: "Klinik tidak ditemukan")) }
+        )
+    }
+
     @PostMapping("/clinics/{clinicId}/image", consumes = ["multipart/form-data"])
     @Operation(summary = "Upload logo / foto thumbnail klinik", security = [SecurityRequirement(name = "bearerAuth")])
     fun uploadClinicLogo(

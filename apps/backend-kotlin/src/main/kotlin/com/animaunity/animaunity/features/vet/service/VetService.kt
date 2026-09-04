@@ -49,6 +49,12 @@ class VetService(
 ) {
 
     @Transactional(readOnly = true)
+    fun getClinicById(clinicId: UUID): Result<VetClinicDto> {
+        val clinic = vetClinicRepository.findById(clinicId).orElse(null)
+            ?: return Result.failure(IllegalArgumentException("Klinik dengan ID $clinicId tidak ditemukan."))
+        return Result.success(clinic.toClinicDto())
+    }
+
     fun getClinics(lat: Double?, lon: Double?, search: String?, city: String?): List<VetClinicDto> {
         var list = vetClinicRepository.findByIsVerifiedTrue()
 

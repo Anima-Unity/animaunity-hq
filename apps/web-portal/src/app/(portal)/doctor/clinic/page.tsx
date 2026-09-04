@@ -496,9 +496,16 @@ export default function DoctorClinicPage() {
                       <h2 className="text-xl sm:text-2xl font-bold text-slate-900 dark:text-slate-100">
                         {clinicDetail?.name || doctorProfile.clinicName || "Klinik Dokter Hewan"}
                       </h2>
-                      <Badge variant={clinicDetail?.isVerified ? "default" : "secondary"}>
-                        {clinicDetail?.isVerified ? "Terverifikasi" : "Menunggu Verifikasi"}
-                      </Badge>
+                      {(() => {
+                        const verified = typeof clinicDetail?.isVerified === 'boolean'
+                          ? clinicDetail.isVerified
+                          : Boolean(clinicDetail?.verified ?? doctorProfile?.clinicIsVerified ?? false);
+                        return (
+                          <Badge variant={verified ? "default" : "secondary"}>
+                            {verified ? "Terverifikasi" : "Menunggu Verifikasi"}
+                          </Badge>
+                        );
+                      })()}
                     </div>
                     <div className="flex flex-wrap items-center gap-3 text-xs text-muted-foreground pt-1">
                       <span className="flex items-center gap-1">

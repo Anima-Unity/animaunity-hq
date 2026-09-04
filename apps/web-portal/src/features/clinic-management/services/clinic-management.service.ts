@@ -134,9 +134,24 @@ export function useClinicDetailQuery(clinicId: string | undefined) {
     queryKey: ['clinic-detail', clinicId],
     queryFn: async () => {
       if (!clinicId) return null;
-      const res = await apiClient.get(`/vets`);
-      const all: any[] = res.data;
-      return all.find((c) => c.id === clinicId) || null;
+      try {
+        const res = await apiClient.get(`/vets/clinics/${clinicId}`);
+        const c = res.data;
+        if (!c) return null;
+        return {
+          ...c,
+          isVerified: typeof c.isVerified === "boolean" ? c.isVerified : Boolean(c.verified),
+        };
+      } catch {
+        const res = await apiClient.get("/vets");
+        const all: any[] = res.data || [];
+        const found = all.find((c) => c.id === clinicId);
+        if (!found) return null;
+        return {
+          ...found,
+          isVerified: typeof found.isVerified === "boolean" ? found.isVerified : Boolean(found.verified),
+        };
+      }
     },
     enabled: !!clinicId,
   });
