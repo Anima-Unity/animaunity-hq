@@ -1,4 +1,6 @@
 'use client';
+
+import { useAppointmentLiveSync } from "@/features/appointments/hooks/useAppointmentLiveSync";
 import { useMyDoctorProfileQuery } from '@/features/clinic-management/services/clinic-management.service';
 
 import { useState } from 'react';
@@ -48,8 +50,11 @@ import {
 } from '@/components/ui/select';
 
 export default function DoctorAppointmentsPage() {
+  
   const [statusFilter, setStatusFilter] = useState<string>('ALL');
   const { data: doctorProfile } = useMyDoctorProfileQuery();
+  const doctorUserId = (doctorProfile as any)?.userId || (doctorProfile as any)?.user?.id || (doctorProfile as any)?.id;
+  useAppointmentLiveSync(doctorUserId);
   const { data: rawAppointments = [], isLoading } = useDoctorAppointments(doctorProfile?.id);
 
   const appointments = rawAppointments.filter((item) => {

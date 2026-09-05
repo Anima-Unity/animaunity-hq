@@ -161,7 +161,7 @@ export default function DoctorSchedulesPage() {
     );
   }
 
-  const selectedDoctorObj = clinicDoctors.find((d) => d.id === targetDoctorId);
+  const selectedDoctorObj = clinicDoctors.find((d: any) => d.id === targetDoctorId);
 
   return (
     <div className="space-y-6">
@@ -222,7 +222,7 @@ export default function DoctorSchedulesPage() {
                 </div>
 
                 <div className="p-3 space-y-2 max-h-[60vh] overflow-y-auto">
-                  {clinicDoctors.map((doc) => {
+                  {clinicDoctors.map((doc: any) => {
                     const isSelected = (selectedDoctorId || doctorProfile?.id) === doc.id;
                     return (
                       <button

@@ -617,7 +617,7 @@ export default function DoctorClinicPage() {
                           <TableCell className="font-medium whitespace-nowrap">
                             <div className="flex items-center gap-2.5">
                               <Avatar className="h-7 w-7 rounded-full">
-                                <AvatarImage src={doc.photoUrl || undefined} alt={doc.fullName} />
+                                <AvatarImage src={(doc as any).photoUrl || (doc as any).avatarUrl || undefined} alt={doc.fullName} />
                                 <AvatarFallback className="text-[10px] bg-emerald-50 text-emerald-700">
                                   {doc.fullName.slice(0, 2).toUpperCase()}
                                 </AvatarFallback>
@@ -831,7 +831,7 @@ export default function DoctorClinicPage() {
           <div className="space-y-4 py-2">
             <div className="space-y-2">
               <Label>Pilih Dokter Baru</Label>
-              <Select value={selectedNewLeadId} onValueChange={setSelectedNewLeadId}>
+              <Select value={selectedNewLeadId} onValueChange={(val: string | null) => setSelectedNewLeadId(val ?? "")}>
                 <SelectTrigger className="w-full text-xs sm:text-sm">
                   <SelectValue placeholder="-- Pilih Dokter Rekanan --" />
                 </SelectTrigger>

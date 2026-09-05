@@ -5,7 +5,7 @@ import { usePathname } from "next/navigation";
 import { Menu, LogOut, User, Building2, Bell, ShieldCheck, ChevronDown } from "lucide-react";
 import Cookies from "js-cookie";
 import { Button } from "@/components/ui/button";
-import { Avatar, AvatarFallback } from "@/components/ui/avatar";
+import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import {
   DropdownMenu,
   DropdownMenuContent,
