@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useMemo } from 'react';
 import {
   StyleSheet,
   View,
@@ -22,9 +22,34 @@ import { useThemeColor } from '@/hooks/useThemeColor';
 import { usePets } from '@/features/animal/hooks/usePets';
 import { useAuthStore } from '@/store/useAuthStore';
 import { vetApi } from '../services/vetApi';
-import { ProcessedVetSpot, BookingSubmissionData, VetReviewEntity, AppointmentResponse } from '../types';
+import { ProcessedVetSpot, BookingSubmissionData, VetReviewEntity, AppointmentResponse, DoctorProfileEntity } from '../types';
 
 const { height: SCREEN_HEIGHT } = Dimensions.get('window');
+
+
+const DAY_NAMES_ID = ['Minggu', 'Senin', 'Selasa', 'Rabu', 'Kamis', 'Jumat', 'Sabtu'];
+const DAY_NAMES_EN = ['SUNDAY', 'MONDAY', 'TUESDAY', 'WEDNESDAY', 'THURSDAY', 'FRIDAY', 'SATURDAY'];
+
+function getAvailableDates(days = 7) {
+  const dates = [];
+  const now = new Date();
+  for (let i = 0; i < days; i++) {
+    const d = new Date(now);
+    d.setDate(now.getDate() + i);
+    const yyyy = d.getFullYear();
+    const mm = String(d.getMonth() + 1).padStart(2, '0');
+    const dd = String(d.getDate()).padStart(2, '0');
+    const dateStr = `${yyyy}-${mm}-${dd}`;
+    const dayOfWeekIdx = d.getDay();
+    dates.push({
+      dateStr,
+      dayLabel: i === 0 ? 'Hari Ini' : (i === 1 ? 'Besok' : DAY_NAMES_ID[dayOfWeekIdx]),
+      dayOfWeekEn: DAY_NAMES_EN[dayOfWeekIdx],
+      dateFormatted: `${d.getDate()} ${['Jan','Feb','Mar','Apr','Mei','Jun','Jul','Agu','Sep','Okt','Nov','Des'][d.getMonth()]}`
+    });
+  }
+  return dates;
+}
 
 const TIME_SLOTS = [
   { label: '09:00 - 10:00 WIB', start: '09:00', end: '10:00' },
@@ -80,11 +105,16 @@ export function VetDetailModal({
 
   const [activeTab, setActiveTab] = useState<'info' | 'booking' | 'reviews'>(initialTab);
   const [selectedPetId, setSelectedPetId] = useState<string>('');
+  const [selectedDoctorId, setSelectedDoctorId] = useState<string>('');
   const [selectedService, setSelectedService] = useState(SERVICE_TYPES[0].id);
+  const availableDates = useMemo(() => getAvailableDates(7), []);
+  const [selectedDateStr, setSelectedDateStr] = useState<string>(() => availableDates[0].dateStr);
   const [selectedTimeSlot, setSelectedTimeSlot] = useState(TIME_SLOTS[0]);
   const [bookingNotes, setBookingNotes] = useState('');
 
   const [reviews, setReviews] = useState<VetReviewEntity[]>([]);
+  const [doctors, setDoctors] = useState<DoctorProfileEntity[]>([]);
+  const [loadingDoctors, setLoadingDoctors] = useState<boolean>(false);
   const [loadingReviews, setLoadingReviews] = useState(false);
   const [eligibleAppointment, setEligibleAppointment] = useState<AppointmentResponse | null>(null);
   const [newRating, setNewRating] = useState(5);
@@ -103,8 +133,13 @@ export function VetDetailModal({
       setLoadingReviews(true);
       Promise.all([
         vetApi.getClinicReviews(clinic.id).catch(() => []),
+        vetApi.getDoctorsByClinic(clinic.id).catch(() => []),
         vetApi.getMyAppointments().catch(() => [])
-      ]).then(([clinicReviews, myAppts]) => {
+      ]).then(([clinicReviews, clinicDoctors, myAppts]: any) => {
+        if (clinicDoctors && clinicDoctors.length > 0) {
+          setDoctors(clinicDoctors);
+          setSelectedDoctorId(clinicDoctors[0].id);
+        }
         setReviews(clinicReviews);
         
         // Aturan ketat: Jika user sudah pernah review klinik ini, blokir total form ulasan
@@ -125,6 +160,30 @@ export function VetDetailModal({
       }).finally(() => setLoadingReviews(false));
     }
   }, [clinic]);
+
+  
+  // Sinkronisasi tanggal saat dokter dipilih
+  useEffect(() => {
+    if (!selectedDoctorId || doctors.length === 0) return;
+    const doc = doctors.find((d) => d.id === selectedDoctorId);
+    if (!doc || !doc.schedules || doc.schedules.length === 0) return;
+
+    // Cek apakah tanggal saat ini sesuai dengan hari praktik dokter
+    const currentSelectedObj = availableDates.find((d) => d.dateStr === selectedDateStr);
+    const isDocActiveCurrentDay = currentSelectedObj && doc.schedules.some(
+      (s) => s.dayOfWeek.toUpperCase() === currentSelectedObj.dayOfWeekEn
+    );
+
+    if (!isDocActiveCurrentDay) {
+      // Cari tanggal paling awal di mana dokter aktif
+      const firstAvailableDate = availableDates.find((ad) =>
+        doc.schedules.some((s) => s.dayOfWeek.toUpperCase() === ad.dayOfWeekEn)
+      );
+      if (firstAvailableDate) {
+        setSelectedDateStr(firstAvailableDate.dateStr);
+      }
+    }
+  }, [selectedDoctorId, doctors]);
 
   useEffect(() => {
     if (pets && pets.length > 0) {
@@ -165,13 +224,13 @@ export function VetDetailModal({
 
     onConfirmBooking({
       clinic,
-      doctorProfileId: clinic.leadDoctorId,
+      doctorProfileId: selectedDoctorId || clinic.leadDoctorId,
       petId: selectedPetId || 'unregistered',
       petName: chosenPet?.name || 'Hewan Peliharaan',
       petBreed: (chosenPet?.breed || chosenPet?.species) ?? undefined,
       petPhoto: photoUrl || undefined,
       serviceName: srv,
-      appointmentDate: todayStr,
+      appointmentDate: selectedDateStr,
       timeSlot: `${selectedTimeSlot.start} - ${selectedTimeSlot.end}`,
       notes: bookingNotes,
     });
@@ -290,26 +349,66 @@ export function VetDetailModal({
             {activeTab === 'info' && (
               <View style={styles.tabContent}>
                 <View style={[styles.infoCard, { borderColor: borderDefault }]}>
-                  <Text style={[styles.sectionHeading, { color: textColor }]}>Dokter Bertugas</Text>
-                  <View style={styles.doctorItemRow}>
-                    <View style={[styles.doctorAvatarBox, { backgroundColor: `${clinic.color}20` }]}>
-                      <Ionicons name="medkit" size={20} color={clinic.color} />
+                  <Text style={[styles.sectionHeading, { color: textColor }]}>
+                    Dokter Bertugas{doctors.length > 1 ? " (" + doctors.length + ")" : ""}
+                  </Text>
+                  {loadingDoctors ? (
+                    <ActivityIndicator size="small" color={clinic.color} style={{ marginVertical: 12 }} />
+                  ) : doctors.length > 0 ? (
+                    <View style={{ gap: 12 }}>
+                      {doctors.map((doc, idx) => (
+                        <View
+                          key={doc.id || idx}
+                          style={[
+                            styles.doctorItemRow,
+                            idx > 0 && { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: borderDefault, paddingTop: 10 },
+                          ]}
+                        >
+                          <View style={[styles.doctorAvatarBox, { backgroundColor: clinic.color + "20" }]}>
+                            {doc.photoUrl ? (
+                              <Image source={{ uri: doc.photoUrl }} style={{ width: 36, height: 36, borderRadius: 18 }} />
+                            ) : (
+                              <Ionicons name="medkit" size={20} color={clinic.color} />
+                            )}
+                          </View>
+                          <View style={{ flex: 1, gap: 2 }}>
+                            <Text style={[styles.doctorItemName, { color: textColor }]}>
+                              {doc.fullName}
+                            </Text>
+                            <Text style={[styles.doctorItemSpeciality, { color: textSecondary }]}>
+                              {doc.specialization || doc.title || (doc.licenseNumber ? "SIP: " + doc.licenseNumber : "Dokter Hewan")}
+                            </Text>
+                          </View>
+                          <View style={styles.feeBox}>
+                            <Text style={styles.feeLabel}>Biaya Konsultasi</Text>
+                            <Text style={[styles.feeValue, { color: clinic.color }]}>
+                              {clinic.consultationFee || "Rp100.000"}
+                            </Text>
+                          </View>
+                        </View>
+                      ))}
                     </View>
-                    <View style={{ flex: 1, gap: 2 }}>
-                      <Text style={[styles.doctorItemName, { color: textColor }]}>
-                        {clinic.doctorInCharge}
-                      </Text>
-                      <Text style={[styles.doctorItemSpeciality, { color: textSecondary }]}>
-                        {clinic.doctorTitle}
-                      </Text>
+                  ) : (
+                    <View style={styles.doctorItemRow}>
+                      <View style={[styles.doctorAvatarBox, { backgroundColor: clinic.color + "20" }]}>
+                        <Ionicons name="medkit" size={20} color={clinic.color} />
+                      </View>
+                      <View style={{ flex: 1, gap: 2 }}>
+                        <Text style={[styles.doctorItemName, { color: textColor }]}>
+                          {clinic.doctorInCharge}
+                        </Text>
+                        <Text style={[styles.doctorItemSpeciality, { color: textSecondary }]}>
+                          {clinic.doctorTitle}
+                        </Text>
+                      </View>
+                      <View style={styles.feeBox}>
+                        <Text style={styles.feeLabel}>Biaya Konsultasi</Text>
+                        <Text style={[styles.feeValue, { color: clinic.color }]}>
+                          {clinic.consultationFee || "Rp100.000"}
+                        </Text>
+                      </View>
                     </View>
-                    <View style={styles.feeBox}>
-                      <Text style={styles.feeLabel}>Biaya Konsultasi</Text>
-                      <Text style={[styles.feeValue, { color: clinic.color }]}>
-                        {clinic.consultationFee || 'Rp100.000'}
-                      </Text>
-                    </View>
-                  </View>
+                  )}
                 </View>
 
                 <View style={[styles.infoCard, { borderColor: borderDefault }]}>
@@ -432,6 +531,60 @@ export function VetDetailModal({
                   )}
                 </View>
 
+                                {/* PILIH DOKTER */}
+                {doctors && doctors.length > 0 && (
+                  <View style={styles.formGroup}>
+                    <Text style={[styles.formLabel, { color: textColor }]}>Pilih Dokter Hewan *</Text>
+                    <View style={{ gap: 8 }}>
+                      {doctors.map((doc) => {
+                        const isSelected = selectedDoctorId === doc.id;
+                        return (
+                          <Pressable
+                            key={doc.id}
+                            onPress={() => {
+                              Haptics.selectionAsync();
+                              setSelectedDoctorId(doc.id);
+                            }}
+                            style={[
+                              styles.doctorItemRow,
+                              {
+                                borderWidth: 1.5,
+                                borderColor: isSelected ? clinic.color : borderDefault,
+                                borderRadius: 12,
+                                padding: 10,
+                                backgroundColor: isSelected ? clinic.color + '0e' : cardBg,
+                              },
+                            ]}
+                          >
+                            <View style={[styles.doctorAvatarBox, { backgroundColor: clinic.color + '20' }]}>
+                              {doc.photoUrl ? (
+                                <Image source={{ uri: doc.photoUrl }} style={{ width: 36, height: 36, borderRadius: 18 }} />
+                              ) : (
+                                <Ionicons name="medkit" size={20} color={clinic.color} />
+                              )}
+                            </View>
+                            <View style={{ flex: 1, gap: 2 }}>
+                              <Text style={[styles.doctorItemName, { color: textColor }]}>
+                                {doc.fullName}
+                              </Text>
+                              <Text style={[styles.doctorItemSpeciality, { color: textSecondary }]}>
+                                {doc.specialization || doc.title || (doc.licenseNumber ? 'SIP: ' + doc.licenseNumber : 'Dokter Hewan')}
+                              </Text>
+                            </View>
+                            <View style={{ paddingLeft: 8 }}>
+                              <Ionicons
+                                name={isSelected ? 'radio-button-on' : 'radio-button-off'}
+                                size={20}
+                                color={isSelected ? clinic.color : textSecondary}
+                              />
+                            </View>
+                          </Pressable>
+                        );
+                      })}
+                    </View>
+                  </View>
+                )}
+
                 {/* PILIH LAYANAN */}
                 <View style={styles.formGroup}>
                   <Text style={[styles.formLabel, { color: textColor }]}>Pilih Layanan</Text>
@@ -468,6 +621,73 @@ export function VetDetailModal({
                       );
                     })}
                   </View>
+                </View>
+
+                                {/* PILIH TANGGAL */}
+                <View style={styles.formGroup}>
+                  <View style={styles.formGroupHeaderRow}>
+                    <Text style={[styles.formLabel, { color: textColor }]}>Pilih Tanggal Kunjungan *</Text>
+                    {(() => {
+                      const doc = doctors.find((d) => d.id === selectedDoctorId);
+                      if (!doc || !doc.schedules || doc.schedules.length === 0) return null;
+                      const activeDaysId = doc.schedules.map((s) => {
+                        const idx = DAY_NAMES_EN.indexOf(s.dayOfWeek.toUpperCase());
+                        return idx !== -1 ? DAY_NAMES_ID[idx] : s.dayOfWeek;
+                      }).join(', ');
+                      return (
+                        <Text style={{ fontSize: 11, color: clinic.color, fontWeight: '600' }}>
+                          Praktik: {activeDaysId}
+                        </Text>
+                      );
+                    })()}
+                  </View>
+                  <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.slotsScroll}>
+                    {availableDates.map((item) => {
+                      const doc = doctors.find((d) => d.id === selectedDoctorId);
+                      const isDoctorWorking = !doc || !doc.schedules || doc.schedules.length === 0 || doc.schedules.some(
+                        (s) => s.dayOfWeek.toUpperCase() === item.dayOfWeekEn
+                      );
+                      const isSelected = selectedDateStr === item.dateStr;
+
+                      return (
+                        <Pressable
+                          key={item.dateStr}
+                          disabled={!isDoctorWorking}
+                          onPress={() => {
+                            Haptics.selectionAsync();
+                            setSelectedDateStr(item.dateStr);
+                          }}
+                          style={[
+                            styles.slotChip,
+                            { minWidth: 78, alignItems: 'center', paddingVertical: 8 },
+                            isSelected && { backgroundColor: clinic.color, borderColor: clinic.color },
+                            !isDoctorWorking && { opacity: 0.35, backgroundColor: '#f0f0f0' }
+                          ]}
+                        >
+                          <Text
+                            style={[
+                              styles.slotText,
+                              { fontSize: 11, fontWeight: '600', textTransform: 'capitalize' },
+                              isSelected && { color: '#ffffff', fontWeight: 'bold' },
+                              !isDoctorWorking && { color: textSecondary }
+                            ]}
+                          >
+                            {item.dayLabel}
+                          </Text>
+                          <Text
+                            style={[
+                              styles.slotText,
+                              { fontSize: 12, marginTop: 2 },
+                              isSelected && { color: '#ffffff', fontWeight: 'bold' },
+                              !isDoctorWorking && { color: textSecondary }
+                            ]}
+                          >
+                            {item.dateFormatted}
+                          </Text>
+                        </Pressable>
+                      );
+                    })}
+                  </ScrollView>
                 </View>
 
                 {/* PILIH SESI JAM */}

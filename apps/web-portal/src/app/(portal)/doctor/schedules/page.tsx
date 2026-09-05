@@ -1,13 +1,16 @@
 'use client';
 
 import { useState, useEffect } from 'react';
-import { Clock, Calendar, Save, CheckCircle2, AlertCircle, Loader2 } from 'lucide-react';
+import { useQuery } from '@tanstack/react-query';
+import { apiClient } from '@/lib/api-client';
+import { Clock, Calendar, Save, CheckCircle2, AlertCircle, Loader2, Users, ChevronDown, Check, X } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { Input } from '@/components/ui/input';
 import {
   useMyDoctorProfileQuery,
+  useClinicDoctorsQuery,
   useDoctorSchedulesQuery,
   useUpdateDoctorSchedulesMutation,
 } from '@/features/clinic-management/services/clinic-management.service';
@@ -23,7 +26,7 @@ const DAYS_OF_WEEK = [
   { key: 'SUNDAY', label: 'Minggu' },
 ] as const;
 
-const DEFAULT_SCHEDULES: Record<string, { startTime: string; endTime: string; isActive: boolean }> = {
+const createDefaultSchedules = () => ({
   MONDAY: { startTime: '09:00', endTime: '17:00', isActive: false },
   TUESDAY: { startTime: '09:00', endTime: '17:00', isActive: false },
   WEDNESDAY: { startTime: '09:00', endTime: '17:00', isActive: false },
@@ -31,49 +34,80 @@ const DEFAULT_SCHEDULES: Record<string, { startTime: string; endTime: string; is
   FRIDAY: { startTime: '09:00', endTime: '17:00', isActive: false },
   SATURDAY: { startTime: '09:00', endTime: '14:00', isActive: false },
   SUNDAY: { startTime: '09:00', endTime: '14:00', isActive: false },
-};
+});
 
 export default function DoctorSchedulesPage() {
-  const { data: doctorProfile, isLoading: isProfileLoading } = useMyDoctorProfileQuery();
-  const doctorId = doctorProfile?.id;
+    const { data: doctorProfile, isLoading: isProfileLoading } = useMyDoctorProfileQuery();
 
-  const { data: existingSchedules = [], isLoading: isSchedulesLoading } = useDoctorSchedulesQuery(doctorId);
-  const updateMutation = useUpdateDoctorSchedulesMutation(doctorId);
+  // Ambil data klinik dokter saat ini
+  const clinicId = doctorProfile?.clinicId || doctorProfile?.clinic?.id;
 
-  const [schedules, setSchedules] = useState(DEFAULT_SCHEDULES);
-  const [statusFeedback, setStatusFeedback] = useState<{ type: 'success' | 'error'; message: string } | null>(null);
+  // Query dokter di klinik dokter tersebut, atau fallback list seluruh dokter fasyankes
+  const { data: clinicDoctors = [] } = useQuery({
+    queryKey: ['portal-clinic-doctors', clinicId],
+    queryFn: async () => {
+      if (clinicId) {
+        const res = await apiClient.get(`/vets/clinics/${clinicId}/doctors`);
+        return res.data;
+      }
+      // Fallback: ambil klinik saya melalui endpoint list vet
+      const clinicRes = await apiClient.get('/vets');
+      const myClinic = clinicRes.data?.find((c: any) => 
+        c.doctors?.some((d: any) => d.id === doctorProfile?.id) || c.leadDoctorId === doctorProfile?.id
+      ) || clinicRes.data?.[0];
+      
+      if (myClinic?.id) {
+        const res = await apiClient.get(`/vets/clinics/${myClinic.id}/doctors`);
+        return res.data;
+      }
+      return doctorProfile ? [doctorProfile] : [];
+    },
+    enabled: !!doctorProfile?.id,
+  });
+
+  const [selectedDoctorId, setSelectedDoctorId] = useState<string>('');
+  const [isDoctorModalOpen, setIsDoctorModalOpen] = useState<boolean>(false);
 
   useEffect(() => {
-    if (existingSchedules && existingSchedules.length > 0) {
-      setSchedules((prev) => {
-        const next = { ...prev };
-        // Reset dulu semua hari ke non-aktif
-        Object.keys(next).forEach((k) => {
-          next[k] = { ...next[k], isActive: false };
-        });
+    if (doctorProfile?.id && !selectedDoctorId) {
+      setSelectedDoctorId(doctorProfile.id);
+    }
+  }, [doctorProfile?.id, selectedDoctorId]);
 
-        // Setel hari yang benar-benar ada di database menjadi aktif
-        existingSchedules.forEach((item: any) => {
-          const dayKey = item.dayOfWeek?.toUpperCase();
-          if (next[dayKey]) {
-            next[dayKey] = {
-              startTime: (item.startTime || '09:00').substring(0, 5),
-              endTime: (item.endTime || '17:00').substring(0, 5),
-              isActive: true,
-            };
-          }
-        });
-        return next;
+  const targetDoctorId = selectedDoctorId || doctorProfile?.id;
+
+  const { data: existingSchedules, isLoading: isSchedulesLoading } = useDoctorSchedulesQuery(targetDoctorId);
+  const updateMutation = useUpdateDoctorSchedulesMutation(targetDoctorId);
+
+  const [schedules, setSchedules] = useState(createDefaultSchedules);
+  const [statusFeedback, setStatusFeedback] = useState<{ type: 'success' | 'error'; message: string } | null>(null);
+
+  // Gunakan serialize key agar useEffect hanya jalan saat data schedules benar-benar berubah
+  const schedulesKey = JSON.stringify(existingSchedules || []);
+
+  useEffect(() => {
+    const next = createDefaultSchedules();
+    if (existingSchedules && Array.isArray(existingSchedules) && existingSchedules.length > 0) {
+      existingSchedules.forEach((item: any) => {
+        const dayKey = item.dayOfWeek?.toUpperCase();
+        if (next[dayKey as keyof typeof next]) {
+          next[dayKey as keyof typeof next] = {
+            startTime: (item.startTime || '09:00').substring(0, 5),
+            endTime: (item.endTime || '17:00').substring(0, 5),
+            isActive: true,
+          };
+        }
       });
     }
-  }, [existingSchedules]);
+    setSchedules(next);
+  }, [schedulesKey, targetDoctorId]);
 
   const handleToggleDay = (day: string) => {
     setSchedules((prev) => ({
       ...prev,
       [day]: {
-        ...prev[day],
-        isActive: !prev[day].isActive,
+        ...prev[day as keyof typeof prev],
+        isActive: !prev[day as keyof typeof prev].isActive,
       },
     }));
   };
@@ -82,21 +116,20 @@ export default function DoctorSchedulesPage() {
     setSchedules((prev) => ({
       ...prev,
       [day]: {
-        ...prev[day],
+        ...prev[day as keyof typeof prev],
         [field]: value,
       },
     }));
   };
 
   const handleSubmit = () => {
-    if (!doctorId) {
-      setStatusFeedback({ type: 'error', message: 'Profil dokter belum siap atau ID tidak ditemukan.' });
+    if (!targetDoctorId) {
+      setStatusFeedback({ type: 'error', message: 'Target dokter belum ditentukan.' });
       return;
     }
 
     setStatusFeedback(null);
 
-    // Hanya kirim jadwal untuk hari yang statusnya aktif ke backend
     const activePayload: DoctorSchedulePayload[] = Object.entries(schedules)
       .filter(([_, cfg]) => cfg.isActive)
       .map(([dayOfWeek, cfg]) => ({
@@ -119,14 +152,16 @@ export default function DoctorSchedulesPage() {
     });
   };
 
-  if (isProfileLoading || isSchedulesLoading) {
+  if (isProfileLoading) {
     return (
       <div className="flex items-center justify-center p-12 text-muted-foreground text-sm">
         <Loader2 className="w-5 h-5 animate-spin mr-2" />
-        Memuat konfigurasi jadwal praktik...
+        Memuat data profil dokter...
       </div>
     );
   }
+
+  const selectedDoctorObj = clinicDoctors.find((d) => d.id === targetDoctorId);
 
   return (
     <div className="space-y-6">
@@ -134,14 +169,98 @@ export default function DoctorSchedulesPage() {
         <div>
           <h1 className="text-2xl font-bold tracking-tight">Jadwal Operasional Praktik</h1>
           <p className="text-sm text-muted-foreground mt-1">
-            Atur ketersediaan jam praktik mingguan untuk janji temu pasien dan telemedisin.
+            Atur ketersediaan hari dan jam buka praktik dokter hewan untuk janji temu pasien fasyankes.
           </p>
         </div>
-        <Button onClick={handleSubmit} disabled={updateMutation.isPending || !doctorId} className="gap-2">
+        <Button onClick={handleSubmit} disabled={updateMutation.isPending || !targetDoctorId} className="gap-2">
           {updateMutation.isPending ? <Loader2 className="w-4 h-4 animate-spin" /> : <Save className="w-4 h-4" />}
           Simpan Perubahan
         </Button>
       </div>
+
+      {/* Selector Dokter jika klinik memiliki dokter rekanan */}
+      {/* Selector Dokter Custom Dialog */}
+      {clinicDoctors && clinicDoctors.length > 1 && (
+        <>
+          <Card className="border-emerald-500/30 bg-emerald-500/5">
+            <CardContent className="py-3 px-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+              <div className="flex items-center gap-2 text-sm font-medium text-emerald-950 dark:text-emerald-200">
+                <Users className="w-4 h-4 text-emerald-600" />
+                <span>Kelola Jadwal Praktik Dokter:</span>
+              </div>
+              <button
+                type="button"
+                onClick={() => setIsDoctorModalOpen(true)}
+                className="w-full sm:w-auto flex items-center justify-between gap-3 bg-background border border-border/80 hover:border-emerald-500/50 rounded-lg px-3.5 py-2 text-sm font-medium shadow-sm transition-all"
+              >
+                <span className="truncate">
+                  {selectedDoctorObj?.fullName || 'Pilih Dokter'} {selectedDoctorObj?.isLeadDoctor ? '★ (Kepala Fasyankes)' : '(Dokter Rekanan)'}
+                </span>
+                <ChevronDown className="w-4 h-4 text-muted-foreground shrink-0" />
+              </button>
+            </CardContent>
+          </Card>
+
+          {/* Custom Bottom Sheet / Centered Modal */}
+          {isDoctorModalOpen && (
+            <div className="fixed inset-0 z-50 flex items-end sm:items-center justify-center p-0 sm:p-4 bg-black/50 backdrop-blur-sm animate-in fade-in duration-200">
+              <div 
+                className="w-full max-w-md bg-background rounded-t-2xl sm:rounded-2xl border border-border shadow-xl overflow-hidden animate-in slide-in-from-bottom sm:slide-in-from-bottom-0 sm:zoom-in-95 duration-200"
+              >
+                <div className="flex items-center justify-between p-4 border-b border-border/60">
+                  <div className="flex items-center gap-2">
+                    <Users className="w-4 h-4 text-emerald-600" />
+                    <h3 className="font-semibold text-sm">Pilih Dokter Fasyankes</h3>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => setIsDoctorModalOpen(false)}
+                    className="p-1 rounded-md text-muted-foreground hover:bg-muted hover:text-foreground transition-colors"
+                  >
+                    <X className="w-4 h-4" />
+                  </button>
+                </div>
+
+                <div className="p-3 space-y-2 max-h-[60vh] overflow-y-auto">
+                  {clinicDoctors.map((doc) => {
+                    const isSelected = (selectedDoctorId || doctorProfile?.id) === doc.id;
+                    return (
+                      <button
+                        key={doc.id}
+                        type="button"
+                        onClick={() => {
+                          setSelectedDoctorId(doc.id);
+                          setStatusFeedback(null);
+                          setIsDoctorModalOpen(false);
+                        }}
+                        className={`w-full flex items-center justify-between p-3 rounded-xl border text-left transition-all ${
+                          isSelected
+                            ? 'border-emerald-500 bg-emerald-50/70 dark:bg-emerald-950/30 text-emerald-950 dark:text-emerald-200 font-semibold'
+                            : 'border-border/70 hover:bg-muted/60 text-foreground'
+                        }`}
+                      >
+                        <div className="flex flex-col gap-0.5">
+                          <span className="text-sm">{doc.fullName}</span>
+                          <span className="text-xs text-muted-foreground font-normal">
+                            {doc.isLeadDoctor ? 'Kepala Fasyankes' : 'Dokter Rekanan'}
+                          </span>
+                        </div>
+                        <div className={`w-5 h-5 rounded-full flex items-center justify-center border ${
+                          isSelected
+                            ? 'border-emerald-600 bg-emerald-600 text-white'
+                            : 'border-muted-foreground/40'
+                        }`}>
+                          {isSelected && <Check className="w-3.5 h-3.5 stroke-[3]" />}
+                        </div>
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+            </div>
+          )}
+        </>
+      )}
 
       {statusFeedback && (
         <div
@@ -162,18 +281,26 @@ export default function DoctorSchedulesPage() {
 
       <Card>
         <CardHeader>
-          <CardTitle className="text-base flex items-center gap-2">
-            <Calendar className="w-4 h-4 text-primary" />
-            Hari & Jam Praktik Mingguan
+          <CardTitle className="text-base flex items-center justify-between">
+            <span className="flex items-center gap-2">
+              <Calendar className="w-4 h-4 text-primary" />
+              Hari & Jam Praktik Mingguan {selectedDoctorObj ? `— ${selectedDoctorObj.fullName}` : ''}
+            </span>
+            {isSchedulesLoading && (
+              <span className="flex items-center text-xs text-muted-foreground font-normal">
+                <Loader2 className="w-3.5 h-3.5 animate-spin mr-1.5" />
+                Sinkronisasi data jadwal...
+              </span>
+            )}
           </CardTitle>
           <CardDescription>
-            Tentukan hari aktif praktik Anda beserta rentang jam mulai hingga selesai.
+            Aktifkan hari kerja dan tentukan jam operasional konsultasi. Slot hari libur otomatis tidak dapat dibooking oleh pasien.
           </CardDescription>
         </CardHeader>
         <CardContent className="space-y-4">
           <div className="divide-y divide-border/60">
             {DAYS_OF_WEEK.map(({ key, label }) => {
-              const current = schedules[key];
+              const current = schedules[key as keyof typeof schedules];
               return (
                 <div key={key} className="py-3 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                   <div className="flex items-center gap-3 w-40">
