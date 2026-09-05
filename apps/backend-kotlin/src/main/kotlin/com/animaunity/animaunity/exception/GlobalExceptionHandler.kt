@@ -5,6 +5,7 @@ import org.springframework.http.HttpStatus
 import org.springframework.http.ResponseEntity
 import org.springframework.web.bind.MethodArgumentNotValidException
 import org.springframework.web.bind.annotation.ExceptionHandler
+import org.springframework.dao.DataIntegrityViolationException
 import org.springframework.web.bind.annotation.RestControllerAdvice
 
 @RestControllerAdvice
@@ -22,6 +23,23 @@ class GlobalExceptionHandler {
                 message = "Validation failed",
                 errors = errors
             ))
+    }
+
+    
+    @ExceptionHandler(DataIntegrityViolationException::class)
+    fun handleDataIntegrityViolation(ex: DataIntegrityViolationException): ResponseEntity<ErrorResponse> {
+        val rootMsg = ex.rootCause?.message ?: ex.message ?: ""
+        val friendlyMessage = when {
+            rootMsg.contains("uq_appointments_doctor_slot", ignoreCase = true) ->
+                "Slot waktu dokter pada jam dan tanggal ini sudah terisi. Silakan pilih waktu lain."
+            rootMsg.contains("duplicate key", ignoreCase = true) ->
+                "Data duplikat telah terdeteksi. Silakan periksa kembali data Anda."
+            else -> "Terjadi bentrok integritas data pada sistem."
+        }
+
+        return ResponseEntity
+            .status(HttpStatus.CONFLICT) // 409
+            .body(ErrorResponse(message = friendlyMessage))
     }
 
     @ExceptionHandler(Exception::class)

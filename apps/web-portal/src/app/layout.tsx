@@ -1,3 +1,4 @@
+import { Toaster } from "@/components/ui/sonner";
 import type { Metadata } from 'next';
 import { Inter } from 'next/font/google';
 import './globals.css';
@@ -18,7 +19,8 @@ export default function RootLayout({
   return (
     <html lang="id">
       <body className={inter.className}>
-        <QueryProvider>{children}</QueryProvider>
+        <QueryProvider>{children}  <Toaster position="top-right" richColors closeButton />
+        </QueryProvider>
       </body>
     </html>
   );

@@ -1,5 +1,34 @@
 'use client';
 
+function playAppointmentChime() {
+  try {
+    const AudioContextClass = window.AudioContext || (window as any).webkitAudioContext;
+    if (!AudioContextClass) return;
+    const ctx = new AudioContextClass();
+
+    const now = ctx.currentTime;
+    const osc = ctx.createOscillator();
+    const gain = ctx.createGain();
+
+    osc.type = "sine";
+    // Nada dual tone: F5 (698.46 Hz) naik ke A5 (880 Hz)
+    osc.frequency.setValueAtTime(698.46, now);
+    osc.frequency.exponentialRampToValueAtTime(880, now + 0.12);
+
+    gain.gain.setValueAtTime(0.25, now);
+    gain.gain.exponentialRampToValueAtTime(0.001, now + 0.4);
+
+    osc.connect(gain);
+    gain.connect(ctx.destination);
+
+    osc.start(now);
+    osc.stop(now + 0.4);
+  } catch (err) {
+    console.warn("[LiveSync] Audio notification error:", err);
+  }
+}
+
+import { toast } from "sonner";
 import { useEffect } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
 import { Client } from '@stomp/stompjs';
@@ -62,7 +91,12 @@ export function useAppointmentLiveSync(explicitUserId?: string) {
               data.type === 'APPOINTMENT_STATUS_UPDATED' ||
               data.type.startsWith('APPOINTMENT_')
             ) {
-              console.log('[LiveSync] Invalidating doctor appointments query cache...');
+              console.log("[LiveSync] Invalidating doctor appointments query cache...");
+              playAppointmentChime();
+              toast.info(data.message || "Janji Temu Baru Masuk!", {
+                description: "Antrean janji temu pasien telah diperbarui secara otomatis.",
+                duration: 5000,
+              });
               queryClient.invalidateQueries({ queryKey: APPOINTMENTS_KEY });
               queryClient.refetchQueries({ queryKey: APPOINTMENTS_KEY });
             }

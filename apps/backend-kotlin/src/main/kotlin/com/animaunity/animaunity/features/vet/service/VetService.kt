@@ -22,6 +22,7 @@ import com.animaunity.animaunity.service.AuditService
 import com.animaunity.animaunity.service.StorageService
 import java.time.OffsetDateTime
 import java.time.ZoneOffset
+import org.springframework.dao.DataIntegrityViolationException
 import org.springframework.stereotype.Service
 import org.springframework.transaction.annotation.Transactional
 import org.springframework.web.multipart.MultipartFile
@@ -570,7 +571,11 @@ class VetService(
             updatedBy = currentUser.email
         )
 
-        val saved = appointmentRepository.save(appointment)
+        val saved = try {
+            appointmentRepository.saveAndFlush(appointment)
+        } catch (e: DataIntegrityViolationException) {
+            return Result.failure(IllegalArgumentException("Slot waktu dokter pada jam dan tanggal ini sudah terisi. Silakan pilih waktu lain."))
+        }
 
         doctor.user?.let { doctorAccount ->
             notificationService.sendNotification(
