@@ -13,6 +13,7 @@ data class NotificationResponseDto(
     val appointmentId: UUID? = null,
     val clinicId: UUID? = null,
     val medicalRecordId: UUID? = null,
+    val petId: UUID? = null,
     val type: String,
     val message: String,
     val isRead: Boolean,

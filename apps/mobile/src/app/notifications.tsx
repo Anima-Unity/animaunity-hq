@@ -16,6 +16,7 @@ import { Swipeable } from 'react-native-gesture-handler'; // ✅ Import Swipeabl
 import { THEME } from '@/constants/Theme';
 import { useThemeColor } from '@/hooks/useThemeColor';
 import { useNotificationStore, NotifItem } from '@/store/useNotificationStore';
+import { animalApi } from '@/features/animal/services/animalApi';
 
 const groupNotifications = (notifs: NotifItem[]) => {
   const today = new Date();

@@ -3,25 +3,64 @@ import { Animated } from 'react-native';
 import { Client } from '@stomp/stompjs';
 import 'text-encoding';
 import { api } from '@/services/api/client';
-import { useNotificationStore, NotifItem } from '@/store/useNotificationStore';
+import { useNotificationStore, NotifItem, NotifThemeKey } from '@/store/useNotificationStore';
 import { useAuthStore } from '@/store/useAuthStore';
+import { Ionicons } from '@expo/vector-icons';
 
 const mapDtoToUI = (dto: any): NotifItem => {
-  const isPost = dto.type === 'POST_REPLY';
-  
   const isReadStatus = dto.isRead ?? dto.read ?? false;
+  const type = (dto.type || '').toUpperCase();
+
+  let title = 'Pemberitahuan';
+  let icon: React.ComponentProps<typeof Ionicons>['name'] = 'notifications-outline';
+  let themeKey: NotifThemeKey = 'info';
+
+  if (type === 'POST_REPLY') {
+    title = 'Balasan Diskusi';
+    icon = 'chatbubbles-outline';
+    themeKey = 'secondary';
+  } else if (type === 'POST_CREATED') {
+    title = 'Postingan Baru';
+    icon = 'document-text-outline';
+    themeKey = 'info';
+  } else if (type === 'APPOINTMENT_CREATED') {
+    title = 'Reservasi Janji Temu';
+    icon = 'calendar-outline';
+    themeKey = 'warning';
+  } else if (type === 'APPOINTMENT_STATUS_UPDATED' || type === 'APPOINTMENT_CANCELLED') {
+    title = 'Status Janji Temu';
+    icon = type === 'APPOINTMENT_CANCELLED' ? 'close-circle-outline' : 'checkmark-circle-outline';
+    themeKey = type === 'APPOINTMENT_CANCELLED' ? 'accent' : 'success';
+  } else if (type === 'MEDICAL_RECORD_CREATED' || dto.medicalRecordId) {
+    title = 'Rekam Medis Pasien';
+    icon = 'medkit-outline';
+    themeKey = 'success';
+  } else if (type === 'VET_REVIEW_RECEIVED') {
+    title = 'Ulasan Baru';
+    icon = 'star-outline';
+    themeKey = 'warning';
+  } else if (type === 'LEAD_DOCTOR_ASSIGNED') {
+    title = 'Penugasan Fasyankes';
+    icon = 'shield-checkmark-outline';
+    themeKey = 'accent';
+  }
 
   return {
     id: dto.id,
-    icon: isPost ? 'document-text-outline' : 'chatbubbles-outline',
-    themeKey: isPost ? 'info' : 'secondary',
-    title: isPost ? 'Balasan Postingan' : 'Balasan Diskusi',
+    type,
+    icon,
+    themeKey,
+    title,
     body: dto.message,
     time: formatTimeAgo(new Date(dto.createdAt)),
     rawDate: dto.createdAt,
     unread: !isReadStatus,
     postId: dto.postId,
     replyId: dto.replyId,
+    appointmentId: dto.appointmentId,
+    clinicId: dto.clinicId,
+    medicalRecordId: dto.medicalRecordId,
+    petId: dto.petId,
   };
 };
 

@@ -13,8 +13,13 @@ export interface NotifItem {
   time: string; 
   rawDate: string; 
   unread: boolean;
+  type?: string;
   postId?: string;
   replyId?: string;
+  appointmentId?: string;
+  clinicId?: string;
+  medicalRecordId?: string;
+  petId?: string;
 }
 
 interface NotificationState {

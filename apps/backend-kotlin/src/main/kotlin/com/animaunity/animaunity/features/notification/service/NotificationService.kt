@@ -73,6 +73,7 @@ class NotificationService(
             appointmentId = notif.appointment?.id,
             clinicId = notif.clinic?.id,
             medicalRecordId = notif.medicalRecord?.id,
+            petId = notif.medicalRecord?.pet?.id ?: notif.appointment?.pet?.id,
             type = notif.type,
             message = notif.message,
             isRead = notif.isRead,
