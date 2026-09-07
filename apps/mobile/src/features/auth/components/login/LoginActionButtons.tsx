@@ -1,3 +1,4 @@
+// apps/mobile/src/features/auth/components/login/LoginActionButtons.tsx
 import React, { useRef } from 'react';
 import { View, Text, StyleSheet, Pressable, Animated } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
@@ -45,6 +46,7 @@ export function LoginActionButtons({
   };
 
   const handlePrimaryPress = () => {
+    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
     if (isMfaRequired && handleMfaVerify) {
       handleMfaVerify();
     } else if (onLoginPress) {
@@ -53,7 +55,12 @@ export function LoginActionButtons({
   };
 
   return (
-    <>
+    <View style={styles.actionCardContainer}>
+      {/* DECORATIVE AMBIENT BUBBLES */}
+      <View style={[styles.bubbleLarge, { backgroundColor: primaryTint + '12' }]} pointerEvents="none" />
+      <View style={[styles.bubbleSmall, { backgroundColor: primaryTint + '0A' }]} pointerEvents="none" />
+
+      {/* PRIMARY CTA BUTTON */}
       <Animated.View style={[styles.ctaWrapper, { transform: [{ scale: loginBtnScale }] }]}>
         <Pressable
           onPressIn={() => createPressAnimation(loginBtnScale, 0.97).start()}
@@ -63,7 +70,11 @@ export function LoginActionButtons({
           style={[styles.primaryCta, { backgroundColor: isMfaRequired ? accentColor : primaryTint }]}
         >
           <Text style={styles.primaryCtaText}>
-            {isLoading ? 'Logging in...' : isMfaRequired ? 'Verify Code' : 'Log in'}
+            {isLoading
+              ? 'Authenticating...'
+              : isMfaRequired
+              ? 'Verify Security Token'
+              : 'Sign In to Account'}
           </Text>
           {!isLoading && (
             <Ionicons
@@ -75,17 +86,31 @@ export function LoginActionButtons({
         </Pressable>
       </Animated.View>
 
+      {/* MFA RESET OPTION */}
       {isMfaRequired && resetMfaState && (
-        <Pressable onPress={resetMfaState} style={styles.resetMfaBtn} disabled={isLoading}>
-          <Text style={[styles.resetMfaText, { color: textSecondary }]}>← Back to login</Text>
+        <Pressable
+          onPress={() => {
+            Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+            resetMfaState();
+          }}
+          style={styles.resetMfaBtn}
+          disabled={isLoading}
+        >
+          <Ionicons name="arrow-back" size={14} color={textSecondary} />
+          <Text style={[styles.resetMfaText, { color: textSecondary }]}>
+            Return to standard login
+          </Text>
         </Pressable>
       )}
 
+      {/* SOCIAL AUTHENTICATION SECTION */}
       {!isMfaRequired && (
         <>
           <View style={styles.separatorRow}>
             <View style={styles.separatorLine} />
-            <Text style={[styles.separatorLabel, { color: textSecondary }]}>or continue with</Text>
+            <Text style={[styles.separatorLabel, { color: textSecondary }]}>
+              or authenticate via
+            </Text>
             <View style={styles.separatorLine} />
           </View>
 
@@ -100,53 +125,139 @@ export function LoginActionButtons({
               disabled={isLoading || isGoogleLoading}
               style={styles.googleCta}
             >
-              <Ionicons name="logo-google" size={18} color="#EA4335" style={{ marginRight: 8 }} />
+              <Ionicons name="logo-google" size={18} color="#EA4335" style={styles.googleIcon} />
               <Text style={[styles.googleCtaText, { color: textColor }]}>
-                {isGoogleLoading ? 'Connecting...' : 'Continue with Google'}
+                {isGoogleLoading ? 'Connecting Workspace...' : 'Continue with Google Workspace'}
               </Text>
             </Pressable>
           </Animated.View>
         </>
       )}
 
+      {/* REGISTRATION SWITCH */}
       <View style={styles.switchAuthRow}>
-        <Text style={[styles.switchAuthPrompt, { color: textSecondary }]}>Don't have an account?</Text>
-        <Pressable onPress={() => router.push('/register' as Href)} disabled={isLoading} hitSlop={8}>
-          <Text style={[styles.switchAuthLink, { color: primaryTint }]}>Sign up</Text>
+        <Text style={[styles.switchAuthPrompt, { color: textSecondary }]}>
+          New to AnimaUnity?
+        </Text>
+        <Pressable
+          onPress={() => {
+            Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+            router.push('/register' as Href);
+          }}
+          disabled={isLoading}
+          hitSlop={8}
+        >
+          <Text style={[styles.switchAuthLink, { color: primaryTint }]}>
+            Create an account
+          </Text>
         </Pressable>
       </View>
-    </>
+    </View>
   );
 }
 
 const styles = StyleSheet.create({
-  ctaWrapper: { width: '100%', marginTop: 4 },
+  actionCardContainer: {
+    padding: 16,
+    borderRadius: 20,
+    backgroundColor: '#FFFFFF',
+    borderWidth: 1,
+    borderColor: '#E2E8F0',
+    gap: 12,
+    position: 'relative',
+    overflow: 'hidden',
+  },
+  bubbleLarge: {
+    position: 'absolute',
+    width: 180,
+    height: 180,
+    borderRadius: 90,
+    bottom: -60,
+    right: -30,
+  },
+  bubbleSmall: {
+    position: 'absolute',
+    width: 100,
+    height: 100,
+    borderRadius: 50,
+    top: -30,
+    left: -20,
+  },
+  ctaWrapper: {
+    width: '100%',
+  },
   primaryCta: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
     gap: 8,
-    height: 52,
+    height: 50,
     borderRadius: THEME.border.pillRadius,
   },
-  primaryCtaText: { fontFamily: THEME.font.bold, fontSize: 15, color: '#FFFFFF' },
-  resetMfaBtn: { alignSelf: 'center', marginTop: 8, padding: 4 },
-  resetMfaText: { fontFamily: THEME.font.regular, fontSize: 13 },
-  separatorRow: { flexDirection: 'row', alignItems: 'center', marginVertical: 4 },
-  separatorLine: { flex: 1, height: 1, backgroundColor: '#EEF2F0' },
-  separatorLabel: { marginHorizontal: 12, fontSize: 12, fontFamily: THEME.font.regular },
+  primaryCtaText: {
+    fontFamily: THEME.font.bold,
+    fontSize: 14.5,
+    color: '#FFFFFF',
+    letterSpacing: -0.2,
+  },
+  resetMfaBtn: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 6,
+    alignSelf: 'center',
+    paddingVertical: 4,
+  },
+  resetMfaText: {
+    fontFamily: THEME.font.regular,
+    fontSize: 12.5,
+  },
+  separatorRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    marginVertical: 2,
+  },
+  separatorLine: {
+    flex: 1,
+    height: 1,
+    backgroundColor: '#EEF2F0',
+  },
+  separatorLabel: {
+    marginHorizontal: 12,
+    fontSize: 11.5,
+    fontFamily: THEME.font.regular,
+  },
   googleCta: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
-    height: 52,
+    height: 50,
     borderRadius: THEME.border.pillRadius,
     borderWidth: 1,
     borderColor: '#E2E8F0',
-    backgroundColor: '#FFFFFF',
+    backgroundColor: '#F8FAFC',
   },
-  googleCtaText: { fontFamily: THEME.font.bold, fontSize: 14 },
-  switchAuthRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 4, marginTop: 6 },
-  switchAuthPrompt: { fontFamily: THEME.font.regular, fontSize: 13 },
-  switchAuthLink: { fontFamily: THEME.font.bold, fontSize: 13, textDecorationLine: 'underline' },
+  googleIcon: {
+    marginRight: 8,
+  },
+  googleCtaText: {
+    fontFamily: THEME.font.bold,
+    fontSize: 13.5,
+    letterSpacing: -0.2,
+  },
+  switchAuthRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 6,
+    paddingTop: 2,
+  },
+  switchAuthPrompt: {
+    fontFamily: THEME.font.regular,
+    fontSize: 12.5,
+  },
+  switchAuthLink: {
+    fontFamily: THEME.font.bold,
+    fontSize: 12.5,
+  },
 });

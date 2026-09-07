@@ -1,3 +1,4 @@
+// apps/mobile/src/features/auth/components/LoginForm.tsx
 import React from 'react';
 import {
   View,
@@ -28,7 +29,7 @@ export default function LoginForm() {
     setMfaCode,
     isMfaRequired,
     isLoading,
-    handleLogin, // <-- Nama handler sebenarnya dari hook
+    handleLogin,
     handleMfaVerify,
     handleGoogleLogin,
     resetMfaState,
@@ -53,6 +54,7 @@ export default function LoginForm() {
             keyboardShouldPersistTaps="handled"
             bounces={false}
           >
+            {/* HERO SECTION */}
             <LoginHeroSection
               isMfaRequired={isMfaRequired}
               textColor={textColor}
@@ -60,7 +62,14 @@ export default function LoginForm() {
               primaryTint={primaryTint}
             />
 
+            {/* MAIN FORM SHEET */}
             <View style={styles.cardSheet}>
+              {/* DECORATIVE AMBIENT BUBBLE */}
+              <View 
+                style={[styles.sheetBubble, { backgroundColor: primaryTint + '0D' }]} 
+                pointerEvents="none" 
+              />
+
               <View style={styles.formContainer}>
                 {!isMfaRequired ? (
                   <LoginCredentialFields
@@ -115,13 +124,27 @@ const styles = StyleSheet.create({
     backgroundColor: '#FFFFFF',
     borderTopLeftRadius: 32,
     borderTopRightRadius: 32,
-    paddingHorizontal: 24,
+    paddingHorizontal: 20,
     paddingTop: 24,
     paddingBottom: 36,
     zIndex: 10,
+    position: 'relative',
+    overflow: 'hidden',
+    shadowColor: '#000000',
+    shadowOffset: { width: 0, height: -4 },
+    shadowOpacity: 0.04,
+    shadowRadius: 12,
     elevation: 4,
   },
+  sheetBubble: {
+    position: 'absolute',
+    width: 240,
+    height: 240,
+    borderRadius: 120,
+    top: -100,
+    right: -80,
+  },
   formContainer: {
-    gap: 14,
+    gap: 16,
   },
 });

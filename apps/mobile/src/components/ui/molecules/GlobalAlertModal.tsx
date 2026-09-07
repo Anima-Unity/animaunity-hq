@@ -81,14 +81,34 @@ function GlobalAlertModalContent({ onExited }: { onExited: () => void }) {
     const upperType = type?.toUpperCase();
     switch (upperType) {
       case 'SUCCESS':
-        return { color: successColor, icon: 'checkmark-circle' as const };
+        return { 
+          color: successColor, 
+          icon: 'checkmark-circle' as const,
+          bgPill: successColor + '18',
+          bubbleBg: successColor + '12'
+        };
       case 'ERROR':
       case 'DANGER':
-        return { color: errorColor, icon: 'alert-circle' as const };
+        return { 
+          color: errorColor, 
+          icon: 'alert-circle' as const,
+          bgPill: errorColor + '18',
+          bubbleBg: errorColor + '10'
+        };
       case 'WARNING':
-        return { color: warningColor, icon: 'warning' as const };
+        return { 
+          color: warningColor, 
+          icon: 'warning' as const,
+          bgPill: warningColor + '18',
+          bubbleBg: warningColor + '12'
+        };
       default: 
-        return { color: textColor, icon: 'document-text' as const };
+        return { 
+          color: primaryTint, 
+          icon: 'information-circle' as const,
+          bgPill: primaryTint + '18',
+          bubbleBg: primaryTint + '12'
+        };
     }
   };
 
@@ -109,26 +129,39 @@ function GlobalAlertModalContent({ onExited }: { onExited: () => void }) {
             styles.alertCard, 
             { 
               backgroundColor: cardBg,
-              borderColor: borderDefault + '40', // Border super transparan sebagai pengganti shadow
+              borderColor: borderDefault + '30',
               transform: [{ scale: scaleAnim }],
-              // FIX BUG BERBAYANG: elevation di-set 0 agar Android tidak glitch pas animasi opacity
               elevation: 0, 
             }
           ]}
         >
+          {/* DECORATIVE AMBIENT BUBBLES */}
+          <View 
+            style={[styles.bubbleLarge, { backgroundColor: config.bubbleBg }]} 
+            pointerEvents="none" 
+          />
+          <View 
+            style={[styles.bubbleSmall, { backgroundColor: config.bubbleBg }]} 
+            pointerEvents="none" 
+          />
+
           {/* HEADER ROW */}
           <View style={styles.headerRow}>
-            <Ionicons name={config.icon} size={22} color={config.color} style={styles.headerIcon} />
-            <Text style={[styles.alertTitle, { color: textColor }]}>{title}</Text>
+            <View style={[styles.iconPill, { backgroundColor: config.bgPill }]}>
+              <Ionicons name={config.icon} size={20} color={config.color} />
+            </View>
+            <Text style={[styles.alertTitle, { color: textColor }]} numberOfLines={1}>
+              {title}
+            </Text>
             <TouchableOpacity 
               style={styles.closeBtn} 
               onPress={() => {
                 Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
                 hideAlert();
               }} 
-              hitSlop={12}
+              hitSlop={{ top: 12, bottom: 12, left: 12, right: 12 }}
             >
-              <Ionicons name="close" size={20} color={textColor} />
+              <Ionicons name="close" size={20} color={textSecondary} />
             </TouchableOpacity>
           </View>
 
@@ -137,7 +170,7 @@ function GlobalAlertModalContent({ onExited }: { onExited: () => void }) {
             <Text style={[styles.alertMessage, { color: textSecondary }]}>{message}</Text>
           </View>
 
-          {/* ACTION BUTTONS (Responsif: Row jika 1-2 tombol pendek, Column/Right-aligned jika banyak) */}
+          {/* ACTION BUTTONS */}
           <View
             style={[
               styles.actionRow,
@@ -170,7 +203,7 @@ function GlobalAlertModalContent({ onExited }: { onExited: () => void }) {
                       if (btn.onPress) btn.onPress();
                       else hideAlert();
                     }}
-                    activeOpacity={0.5}
+                    activeOpacity={0.6}
                   >
                     <Text
                       style={[
@@ -191,9 +224,9 @@ function GlobalAlertModalContent({ onExited }: { onExited: () => void }) {
                   Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
                   hideAlert();
                 }}
-                activeOpacity={0.5}
+                activeOpacity={0.6}
               >
-                <Text style={[styles.actionBtnText, { color: textColor }]}>Dismiss</Text>
+                <Text style={[styles.actionBtnText, { color: primaryTint }]}>Dismiss</Text>
               </TouchableOpacity>
             )}
           </View>
@@ -230,40 +263,65 @@ const styles = StyleSheet.create({
   },
   alertCard: { 
     width: '100%', 
-    maxWidth: 360, 
+    maxWidth: 340, 
     padding: 20, 
-    borderRadius: 16, 
+    borderRadius: 18, 
     borderWidth: 1, 
+    position: 'relative',
+    overflow: 'hidden', // Menjaga elemen dekoratif tetap berada di dalam radius melengkung modal
+  },
+  bubbleLarge: {
+    position: 'absolute',
+    width: 140,
+    height: 140,
+    borderRadius: 70,
+    top: -40,
+    right: -30,
+  },
+  bubbleSmall: {
+    position: 'absolute',
+    width: 80,
+    height: 80,
+    borderRadius: 40,
+    top: 25,
+    right: 40,
   },
   headerRow: {
     flexDirection: 'row',
     alignItems: 'center',
-    marginBottom: 8,
+    marginBottom: 12,
+    zIndex: 2,
   },
-  headerIcon: {
-    marginRight: 10, 
+  iconPill: {
+    width: 32,
+    height: 32,
+    borderRadius: 9,
+    alignItems: 'center',
+    justifyContent: 'center',
+    marginRight: 10,
   },
   alertTitle: { 
     flex: 1, 
     fontFamily: THEME.font.bold, 
-    fontSize: 16, 
-    letterSpacing: -0.2, 
+    fontSize: 17, 
+    letterSpacing: -0.3, 
   },
   closeBtn: {
-    padding: 2,
-    marginLeft: 8,
+    padding: 4,
+    marginLeft: 6,
   },
   messageContainer: {
-    paddingLeft: 32, 
-    marginBottom: 18,
+    marginBottom: 20,
+    zIndex: 2,
   },
   alertMessage: { 
     fontFamily: THEME.font.regular, 
-    fontSize: 14, 
-    lineHeight: 20, 
+    fontSize: 13.5, 
+    lineHeight: 19, 
   },
   actionRow: {
-    paddingLeft: 32,
+    width: '100%',
+    zIndex: 2,
   },
   actionRowHorizontal: {
     flexDirection: 'row',
@@ -275,21 +333,21 @@ const styles = StyleSheet.create({
   actionColumn: {
     flexDirection: 'column',
     alignItems: 'flex-end',
-    gap: 12,
+    gap: 10,
   },
   actionBtn: { 
     paddingVertical: 6, 
-    paddingHorizontal: 4, 
+    paddingHorizontal: 8, 
   },
   actionBtnVertical: {
     width: '100%',
     alignItems: 'flex-end',
-    paddingVertical: 4,
+    paddingVertical: 6,
   },
   actionBtnText: { 
     fontFamily: THEME.font.bold, 
-    fontSize: 13.5, 
-    letterSpacing: 0.2,
+    fontSize: 14, 
+    letterSpacing: -0.2,
   },
   actionBtnTextVertical: {
     textAlign: 'right',

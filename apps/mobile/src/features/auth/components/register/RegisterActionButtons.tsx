@@ -1,5 +1,6 @@
+// apps/mobile/src/features/auth/components/register/RegisterActionButtons.tsx
 import React, { useRef } from 'react';
-import { View, Text, StyleSheet, Pressable, Animated } from 'react-native';
+import { View, Text, StyleSheet, Pressable, Animated, ActivityIndicator } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { router } from 'expo-router';
 import * as Haptics from 'expo-haptics';
@@ -23,7 +24,7 @@ export function RegisterActionButtons({
   handleGoogleRegister,
 }: RegisterActionButtonsProps) {
   const registerBtnScale = useRef(new Animated.Value(1)).current;
-  const googleBtnScale   = useRef(new Animated.Value(1)).current;
+  const googleBtnScale = useRef(new Animated.Value(1)).current;
 
   const createPressAnimation = (animatedValue: Animated.Value, toValue: number) => {
     return Animated.spring(animatedValue, {
@@ -34,59 +35,84 @@ export function RegisterActionButtons({
     });
   };
 
+  const handleRegisterPress = () => {
+    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+    validateAndRegister();
+  };
+
+  const handleGooglePress = () => {
+    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+    handleGoogleRegister();
+  };
+
   return (
-    <>
+    <View style={styles.actionContainer}>
+      {/* PRIMARY REGISTER SUBMIT BUTTON */}
       <Animated.View style={[styles.submitWrapper, { transform: [{ scale: registerBtnScale }] }]}>
         <Pressable
           onPressIn={() => createPressAnimation(registerBtnScale, 0.97).start()}
           onPressOut={() => createPressAnimation(registerBtnScale, 1).start()}
-          onPress={validateAndRegister}
+          onPress={handleRegisterPress}
           disabled={isLoading}
           style={[styles.submitBtn, { backgroundColor: primaryTint }]}
         >
-          <Text style={styles.submitBtnText}>
-            {isLoading ? 'Creating account...' : 'Create account'}
-          </Text>
-          {!isLoading && <Ionicons name="arrow-forward" size={18} color="#FFFFFF" />}
+          {isLoading ? (
+            <ActivityIndicator color="#FFFFFF" size="small" />
+          ) : (
+            <>
+              <Text style={styles.submitBtnText}>Create Account</Text>
+              <Ionicons name="arrow-forward" size={18} color="#FFFFFF" />
+            </>
+          )}
         </Pressable>
       </Animated.View>
 
+      {/* DIVIDER */}
       <View style={styles.orDivider}>
         <View style={styles.orLine} />
         <Text style={[styles.orText, { color: textSecondary }]}>or continue with</Text>
         <View style={styles.orLine} />
       </View>
 
+      {/* GOOGLE REGISTER BUTTON */}
       <Animated.View style={[styles.submitWrapper, { transform: [{ scale: googleBtnScale }] }]}>
         <Pressable
           onPressIn={() => createPressAnimation(googleBtnScale, 0.97).start()}
           onPressOut={() => createPressAnimation(googleBtnScale, 1).start()}
-          onPress={() => {
-            Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
-            handleGoogleRegister();
-          }}
+          onPress={handleGooglePress}
           disabled={isLoading}
           style={styles.googleBtn}
         >
-          <Ionicons name="logo-google" size={18} color="#EA4335" style={{ marginRight: 8 }} />
+          <Ionicons name="logo-google" size={18} color="#EA4335" style={styles.googleIcon} />
           <Text style={[styles.googleBtnText, { color: textColor }]}>Sign up with Google</Text>
         </Pressable>
       </Animated.View>
 
+      {/* REDIRECT TO LOGIN ROUTE */}
       <View style={styles.loginRedirectRow}>
         <Text style={[styles.loginPromptText, { color: textSecondary }]}>Already have an account?</Text>
-        <Pressable onPress={() => router.back()} disabled={isLoading} hitSlop={8}>
+        <Pressable
+          onPress={() => {
+            Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+            router.back();
+          }}
+          disabled={isLoading}
+          hitSlop={8}
+        >
           <Text style={[styles.loginLinkText, { color: primaryTint }]}>Log in</Text>
         </Pressable>
       </View>
-    </>
+    </View>
   );
 }
 
 const styles = StyleSheet.create({
+  actionContainer: {
+    gap: 12,
+    marginTop: 4,
+  },
   submitWrapper: {
     width: '100%',
-    marginTop: 2,
   },
   submitBtn: {
     flexDirection: 'row',
@@ -109,7 +135,7 @@ const styles = StyleSheet.create({
   orLine: {
     flex: 1,
     height: 1,
-    backgroundColor: '#EEF2F0',
+    backgroundColor: '#E2E8F0',
   },
   orText: {
     marginHorizontal: 12,
@@ -126,6 +152,9 @@ const styles = StyleSheet.create({
     borderColor: '#E2E8F0',
     backgroundColor: '#FFFFFF',
   },
+  googleIcon: {
+    marginRight: 8,
+  },
   googleBtnText: {
     fontFamily: THEME.font.bold,
     fontSize: 13,
@@ -135,7 +164,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     gap: 4,
-    marginTop: 4,
+    marginTop: 2,
   },
   loginPromptText: {
     fontFamily: THEME.font.regular,

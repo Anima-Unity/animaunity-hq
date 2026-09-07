@@ -1,3 +1,4 @@
+// apps/mobile/src/features/auth/components/RegisterForm.tsx
 import React, { useState } from 'react';
 import {
   View,
@@ -135,6 +136,7 @@ export default function RegisterForm() {
                   setPasswordConfirm={setPasswordConfirm}
                   isLoading={isLoading}
                   textColor={textColor}
+                  primaryTint={primaryTint}
                 />
 
                 <RegisterTermsCheckbox
@@ -142,6 +144,7 @@ export default function RegisterForm() {
                   setAgreeTerms={setAgreeTerms}
                   textSecondary={textSecondary}
                   primaryTint={primaryTint}
+                  isLoading={isLoading}
                 />
 
                 <RegisterActionButtons
@@ -164,7 +167,7 @@ export default function RegisterForm() {
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: '#F3F6F5',
+    backgroundColor: '#F8FAFC',
   },
   scrollContent: {
     flexGrow: 1,
@@ -174,13 +177,13 @@ const styles = StyleSheet.create({
     backgroundColor: '#FFFFFF',
     borderTopLeftRadius: 32,
     borderTopRightRadius: 32,
-    paddingHorizontal: 24,
-    paddingTop: 24,
+    paddingHorizontal: 20,
+    paddingTop: 20,
     paddingBottom: 36,
     zIndex: 10,
     elevation: 4,
   },
   formContainer: {
-    gap: 13,
+    gap: 16,
   },
 });
