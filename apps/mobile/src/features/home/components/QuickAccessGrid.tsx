@@ -1,240 +1,222 @@
-// features/home/components/QuickAccessGrid.tsx
-import React, { useRef } from 'react';
-import { View, Text, StyleSheet, Dimensions, Animated, Pressable } from 'react-native';
-import { Ionicons } from '@expo/vector-icons';
-import { useRouter } from 'expo-router';
-import * as Haptics from 'expo-haptics';
+import React, { useRef } from "react";
+import {
+  View,
+  Text,
+  StyleSheet,
+  Animated,
+  Pressable,
+  Image,
+  ImageSourcePropType,
+} from "react-native";
+import { Ionicons } from "@expo/vector-icons";
+import { LinearGradient } from "expo-linear-gradient";
+import { useRouter } from "expo-router";
+import * as Haptics from "expo-haptics";
 
-import { THEME } from '@/constants/Theme';
-import { BentoCard } from '@/components/ui'; // Menggunakan Clean Card adaptif kita
-import { useThemeColor } from '@/hooks/useThemeColor';
-
-const { width: SW } = Dimensions.get('window');
+import { THEME } from "@/constants/Theme";
+import { BentoCard } from "@/components/ui";
+import { useThemeColor } from "@/hooks/useThemeColor";
 
 interface QuickAccessItem {
   id: string;
   title: string;
-  subtitle: string;
   description: string;
   icon: keyof typeof Ionicons.glyphMap;
-  themeKey: 'accent' | 'info' | 'primary' | 'success' | 'secondary';
+  themeKey: "accent" | "info" | "primary" | "success" | "secondary";
   route: string;
+  image: ImageSourcePropType;
+  iconBg: string;
+  iconColor: string;
 }
 
 const QUICK_ACCESS_ITEMS: QuickAccessItem[] = [
   {
-    id: 'report',
-    title: 'Report Incident',
-    subtitle: 'File a case',
-    description: 'Report animal abuse, abandonment, or active emergencies in your local area.',
-    icon: 'megaphone',
-    themeKey: 'accent',
-    route: '/report/create',
+    id: "report",
+    title: "Report Incident",
+    description: "Report animal abuse, abandonment, or active emergencies in your area.",
+    icon: "megaphone",
+    themeKey: "accent",
+    route: "/report/create",
+    image: require("@/assets/images/onboards/onboarding-1.png"),
+    iconBg: "#FEE2E2",
+    iconColor: "#EF4444",
   },
   {
-    id: 'vet',
-    title: 'Vet Care',
-    subtitle: 'Find a doctor',
-    description: 'Locate trusted veterinarians and clinics to keep pets healthy and safe.',
-    icon: 'medical',
-    themeKey: 'info',
-    route: '/vet',
+    id: "vet",
+    title: "Vet Care",
+    description: "Find trusted veterinarians and clinics to keep pets healthy and safe.",
+    icon: "medical",
+    themeKey: "info",
+    route: "/vet",
+    image: require("@/assets/images/onboards/onboarding-2.png"),
+    iconBg: "#EFF6FF",
+    iconColor: "#2563EB",
   },
   {
-    id: 'shelter',
-    title: 'Shelters',
-    subtitle: 'Safe drop-offs',
-    description: 'Find nearby shelters and rescue drop-off locations for animals in need.',
-    icon: 'home',
-    themeKey: 'primary',
-    route: '/shelters',
+    id: "shelter",
+    title: "Shelters",
+    description: "Find nearby shelters and rescue drop-off locations for animals in need.",
+    icon: "home",
+    themeKey: "primary",
+    route: "/shelters",
+    image: require("@/assets/images/onboards/onboarding-3.png"),
+    iconBg: "#E6F4EA",
+    iconColor: "#0D6846",
   },
   {
-    id: 'donate',
-    title: 'Donate',
-    subtitle: 'Support paw fund',
-    description: 'Contribute directly to rescue missions, medical care, and food supplies.',
-    icon: 'heart',
-    themeKey: 'success',
-    route: '/pawhelp',
+    id: "donate",
+    title: "Donate",
+    description: "Contribute directly to rescue missions, medical care, and food supplies.",
+    icon: "heart",
+    themeKey: "success",
+    route: "/pawhelp",
+    image: require("@/assets/images/onboards/onboarding-1.png"),
+    iconBg: "#FEF3C7",
+    iconColor: "#D97706",
   },
   {
-    id: 'community',
-    title: 'Community',
-    subtitle: 'Join the forum',
-    description: 'Connect with animal lovers, share stories, and get field rescue insights.',
-    icon: 'chatbubbles',
-    themeKey: 'secondary',
-    route: '/community',
+    id: "community",
+    title: "Community",
+    description: "Connect with animal lovers, share stories, and get field rescue insights.",
+    icon: "people",
+    themeKey: "secondary",
+    route: "/community",
+    image: require("@/assets/images/onboards/onboarding-2.png"),
+    iconBg: "#FFF7ED",
+    iconColor: "#EA580C",
   },
   {
-    id: 'guides',
-    title: 'Guides',
-    subtitle: 'Tips & articles',
-    description: 'Read helpful expert guides on pet care, behavior training, and welfare.',
-    icon: 'document-text',
-    themeKey: 'secondary',
-    route: '/articles',
+    id: "guides",
+    title: "Guides",
+    description: "Read helpful expert guides on pet care, behavior training, and welfare.",
+    icon: "document-text",
+    themeKey: "secondary",
+    route: "/articles",
+    image: require("@/assets/images/onboards/onboarding-3.png"),
+    iconBg: "#F3E8FF",
+    iconColor: "#9333EA",
   },
 ];
 
-// Sub-komponen Grid Item (React.memo)
-const GridItem = React.memo(({
-  item,
-  colorMap,
-  accessibleTextMap,
-  subtleBgMap,
-  textColor,
-  borderColor,
-  cardBg,
-  descTextColor,
-  onPress,
-}: {
-  item: QuickAccessItem;
-  index: number;
-  colorMap: Record<string, string>;
-  accessibleTextMap: Record<string, string>;
-  subtleBgMap: Record<string, string>;
-  textColor: string;
-  borderColor: string;
-  cardBg: string;
-  descTextColor: string;
-  onPress: () => void;
-}) => {
-  const scaleAnim = useRef(new Animated.Value(1)).current;
+const GridItem = React.memo(
+  ({
+    item,
+    textColor,
+    borderColor,
+    cardBg,
+    descTextColor,
+    onPress,
+  }: {
+    item: QuickAccessItem;
+    index: number;
+    textColor: string;
+    borderColor: string;
+    cardBg: string;
+    descTextColor: string;
+    onPress: () => void;
+  }) => {
+    const scaleAnim = useRef(new Animated.Value(1)).current;
 
-  const handlePressIn = () => {
-    Animated.spring(scaleAnim, {
-      toValue: 0.96,
-      tension: 140, // Mengunci nilai langsung agar aman dari crash undefined
-      friction: 14,
-      useNativeDriver: true,
-    }).start();
-  };
+    const handlePressIn = () => {
+      Animated.spring(scaleAnim, {
+        toValue: 0.96,
+        tension: 140,
+        friction: 14,
+        useNativeDriver: true,
+      }).start();
+    };
 
-  const handlePressOut = () => {
-    Animated.spring(scaleAnim, {
-      toValue: 1,
-      tension: 140,
-      friction: 14,
-      useNativeDriver: true,
-    }).start();
-  };
+    const handlePressOut = () => {
+      Animated.spring(scaleAnim, {
+        toValue: 1,
+        tension: 140,
+        friction: 14,
+        useNativeDriver: true,
+      }).start();
+    };
 
-  const itemBrandColor     = colorMap[item.themeKey];
-  const itemAccessibleText = accessibleTextMap[item.themeKey];
-  const itemSubtleBg       = subtleBgMap[item.themeKey];
-  const finalIconColor     = itemAccessibleText;
-
-  return (
-    <Animated.View style={[styles.cardWrapper, { transform: [{ scale: scaleAnim }] }]}>
-      <Pressable
-        onPressIn={handlePressIn}
-        onPressOut={handlePressOut}
-        onPress={onPress}
-        style={styles.pressableTarget}
-      >
-        <BentoCard
-          bg={cardBg}
-          borderColor={borderColor}
-          radius={THEME.border.radius}
-          noShadow={false} // Menggunakan soft ambient shadow premium baru
-          style={styles.cleanCardContainer}
+    return (
+      <Animated.View style={[styles.cardWrapper, { transform: [{ scale: scaleAnim }] }]}>
+        <Pressable
+          onPressIn={handlePressIn}
+          onPressOut={handlePressOut}
+          onPress={onPress}
+          style={styles.pressableTarget}
         >
-          {/* WATERMARK BACKGROUND ICON */}
-          <View style={styles.bgIconWrapper}>
-            <Ionicons name={item.icon} size={110} color={itemBrandColor} style={styles.bgIcon} />
-          </View>
-
-          {/* INNER CONTENT OVERLAY */}
-          <View style={styles.modContent}>
-            {/* Icon Block Header */}
-            <View style={[styles.modIcon, { backgroundColor: itemSubtleBg, borderColor: 'transparent' }]}>
-              <Ionicons name={item.icon} size={18} color={finalIconColor} />
+          <BentoCard
+            bg={cardBg}
+            borderColor={borderColor}
+            radius={18}
+            noShadow={false}
+            style={styles.cleanCardContainer}
+          >
+            {/* HERO IMAGE AT TOP RIGHT WITH SOFT OVERLAP */}
+            <View style={styles.imageOverlayContainer}>
+              <Image source={item.image} style={styles.cardImage} resizeMode="cover" />
+              <LinearGradient
+                colors={["transparent", "rgba(255,255,255,0.45)", cardBg]}
+                locations={[0, 0.5, 1]}
+                style={StyleSheet.absoluteFillObject}
+              />
             </View>
 
-            <View style={styles.modTextGroup}>
-              <Text style={[styles.modTitle, { color: textColor }]} numberOfLines={1}>
-                {item.title}
-              </Text>
+            {/* INNER CARD CONTENT */}
+            <View style={styles.modContent}>
+              {/* Category Icon Badge */}
+              <View style={[styles.modIcon, { backgroundColor: item.iconBg }]}>
+                <Ionicons name={item.icon} size={16} color={item.iconColor} />
+              </View>
 
-              {/* Subtitle Badge Kapsul Lembut */}
-              <View style={[styles.subtitleBadge, { backgroundColor: itemSubtleBg }]}>
-                <Text style={[styles.modSubtitle, { color: itemAccessibleText }]} numberOfLines={1}>
-                  {item.subtitle}
+              <View style={styles.modTextGroup}>
+                <Text style={[styles.modTitle, { color: textColor }]} numberOfLines={1}>
+                  {item.title}
+                </Text>
+
+                <Text style={[styles.modDescription, { color: descTextColor }]} numberOfLines={3}>
+                  {item.description}
                 </Text>
               </View>
 
-              <Text style={[styles.modDescription, { color: descTextColor }]} numberOfLines={4}>
-                {item.description}
-              </Text>
+              {/* Action Chevron Circle Button */}
+              <View style={styles.actionCircle}>
+                <Ionicons name="chevron-forward" size={14} color="#334155" />
+              </View>
             </View>
-          </View>
-        </BentoCard>
-      </Pressable>
-    </Animated.View>
-  );
-}, (prevProps, nextProps) => {
-  return prevProps.item.id === nextProps.item.id && prevProps.textColor === nextProps.textColor;
-});
+          </BentoCard>
+        </Pressable>
+      </Animated.View>
+    );
+  },
+  (prevProps, nextProps) => {
+    return prevProps.item.id === nextProps.item.id && prevProps.textColor === nextProps.textColor;
+  }
+);
 
 export function QuickAccessGrid() {
   const router = useRouter();
 
-  // ===== MASTER ADAPTIVE DESIGN TOKENS =====
-  const textColor   = useThemeColor({}, 'text');
-  const cardBg      = useThemeColor({}, 'card');
-  const borderColor = useThemeColor({}, 'border');
-  const primaryTint = useThemeColor({}, 'tint'); // Forest Green
-  const descTextColor = useThemeColor({}, 'textSecondary');
-
-  const colorMap = {
-    accent:    useThemeColor({}, 'accent'),
-    info:      useThemeColor({}, 'info'),
-    primary:   useThemeColor({}, 'primary'),
-    success:   useThemeColor({}, 'success'),
-    secondary: useThemeColor({}, 'secondary'),
-  };
-
-  const accessibleTextMap = {
-    accent:    useThemeColor({}, 'subtleTextAccent'),
-    info:      useThemeColor({}, 'subtleTextInfo'),
-    primary:   useThemeColor({}, 'subtleTextPrimary'),
-    success:   useThemeColor({}, 'subtleTextSuccess'),
-    secondary: useThemeColor({}, 'subtleTextSecondary'),
-  };
-
-  const subtleBgMap = {
-    accent:    useThemeColor({}, 'subtleBgAccent'),
-    info:      useThemeColor({}, 'subtleBgInfo'),
-    primary:   useThemeColor({}, 'subtleBgPrimary'),
-    success:   useThemeColor({}, 'subtleBgSuccess'),
-    secondary: useThemeColor({}, 'subtleBgSecondary'),
-  };
+  const textColor = useThemeColor({}, "text");
+  const cardBg = useThemeColor({}, "card");
+  const borderColor = useThemeColor({}, "border");
+  const descTextColor = useThemeColor({}, "textSecondary");
 
   return (
     <View style={styles.container}>
-      {/* ================= SECTION HEADER (CLEAN MULTI-MODE) ================= */}
+      {/* SECTION HEADER */}
       <View style={styles.sectionHeader}>
-        <View style={styles.titleRow}>
-          <Ionicons name="apps" size={16} color={primaryTint} style={styles.headerIcon} />
-          <Text style={[styles.sectionTitle, { color: textColor }]}>Quick Actions</Text>
-        </View>
+        <Text style={[styles.sectionTitle, { color: textColor }]}>Quick Actions</Text>
       </View>
       <Text style={[styles.sectionDesc, { color: descTextColor }]}>
-        Essential tools and community resources to help animals in need, anytime.
+        Essential tools and community resources to help animals in need, anytime, anywhere.
       </Text>
 
-      {/* ================= TWO-COLUMN GRID SYSTEM ================= */}
+      {/* TWO-COLUMN GRID */}
       <View style={styles.modGrid}>
         {QUICK_ACCESS_ITEMS.map((item, index) => (
           <GridItem
             key={item.id}
             item={item}
             index={index}
-            colorMap={colorMap}
-            accessibleTextMap={accessibleTextMap}
-            subtleBgMap={subtleBgMap}
             textColor={textColor}
             borderColor={borderColor}
             cardBg={cardBg}
@@ -250,111 +232,102 @@ export function QuickAccessGrid() {
   );
 }
 
-// ─────────────────────────────────────────────────────────────────────────────
-// STYLES - ALIGNED FOR SOFT CLEAN MINIMALISM
-// ─────────────────────────────────────────────────────────────────────────────
 const styles = StyleSheet.create({
   container: {
     marginTop: THEME.spacing.sm,
-    width: '100%',
+    width: "100%",
   },
   sectionHeader: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'center',
-    marginBottom: THEME.spacing.xs,
-    paddingHorizontal: 4,
-  },
-  titleRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-  },
-  headerIcon: {
-    marginRight: 6,
+    marginBottom: 4,
+    paddingHorizontal: 2,
   },
   sectionTitle: {
     fontFamily: THEME.font.bold,
-    fontSize: 16,
-    letterSpacing: -0.3,
+    fontSize: 20,
+    letterSpacing: -0.4,
   },
   sectionDesc: {
-    fontFamily: THEME.font.regular, // Menggunakan font rileks untuk body text yang menenangkan
+    fontFamily: THEME.font.regular,
     fontSize: 13,
     lineHeight: 18,
     marginBottom: THEME.spacing.md,
-    paddingHorizontal: 4,
+    paddingHorizontal: 2,
   },
   modGrid: {
-    flexDirection: 'row',
-    flexWrap: 'wrap',
-    justifyContent: 'space-between',
-    width: '100%',
-    paddingVertical: THEME.spacing.xs,
+    flexDirection: "row",
+    flexWrap: "wrap",
+    justifyContent: "space-between",
+    width: "100%",
   },
   cardWrapper: {
-    width: '48.5%',
-    marginBottom: THEME.spacing.md,
+    width: "48.5%",
+    marginBottom: 12,
   },
   pressableTarget: {
-    width: '100%',
+    width: "100%",
   },
   cleanCardContainer: {
-    width: '100%', 
-    minHeight: 210,
+    width: "100%",
+    minHeight: 155,
+    overflow: "hidden",
+    position: "relative",
   },
-  bgIconWrapper: {
-    position: 'absolute',
-    right: -12,
-    bottom: -16,
-    width: 110,
-    height: 110,
-    justifyContent: 'center',
-    alignItems: 'center',
-    zIndex: -1,
-    overflow: 'hidden',
+  imageOverlayContainer: {
+    position: "absolute",
+    top: 0,
+    right: 0,
+    width: "60%",
+    height: "70%",
+    borderBottomLeftRadius: 48,
+    overflow: "hidden",
   },
-  bgIcon: {
-    opacity: 0.04, // Dibuat super tipis samar-samar agar premium dan clean
-    transform: [{ rotate: '-10deg' }],
+  cardImage: {
+    width: "100%",
+    height: "100%",
   },
   modContent: {
     flex: 1,
-    padding: 14,
-    justifyContent: 'flex-start',
+    padding: 12,
+    justifyContent: "space-between",
+    zIndex: 2,
   },
   modIcon: {
-    width: 34,
-    height: 34,
-    borderRadius: 10,
-    justifyContent: 'center',
-    alignItems: 'center',
+    width: 32,
+    height: 32,
+    borderRadius: 12,
+    justifyContent: "center",
+    alignItems: "center",
   },
   modTextGroup: {
-    marginTop: 12,
-    flex: 1,
+    marginTop: 10,
+    paddingRight: 20,
   },
   modTitle: {
     fontFamily: THEME.font.bold,
     fontSize: 15,
-    letterSpacing: -0.2,
+    letterSpacing: -0.3,
     marginBottom: 4,
-  },
-  subtitleBadge: {
-    alignSelf: 'flex-start',
-    paddingHorizontal: 8,
-    paddingVertical: 2,
-    borderRadius: 99, // Menjadi bentuk kapsul sesuai pakem baru tombol
-    marginBottom: 8,
-  },
-  modSubtitle: {
-    fontFamily: THEME.font.bold,
-    fontSize: 9,
-    textTransform: 'capitalize', // Mengubah kapitalisasi kaku siber menjadi ramah
-    letterSpacing: 0.1,
+    textShadowColor: "rgba(255, 255, 255, 0.9)",
+    textShadowOffset: { width: 0, height: 1 },
+    textShadowRadius: 3,
   },
   modDescription: {
-    fontFamily: THEME.font.regular, // Diubah dari mono ke regular agar tidak melelahkan mata
+    fontFamily: THEME.font.regular,
     fontSize: 11,
     lineHeight: 15,
+    textShadowColor: "rgba(255, 255, 255, 0.8)",
+    textShadowOffset: { width: 0, height: 1 },
+    textShadowRadius: 2,
+  },
+  actionCircle: {
+    position: "absolute",
+    right: 10,
+    bottom: 10,
+    width: 26,
+    height: 26,
+    borderRadius: 13,
+    backgroundColor: "#F1F5F9",
+    justifyContent: "center",
+    alignItems: "center",
   },
 });
