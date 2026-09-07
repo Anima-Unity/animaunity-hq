@@ -1,132 +1,115 @@
-// src/app/onboarding.tsx
-import React, { useRef, useState } from 'react';
-import { 
-  View, 
-  Text, 
-  StyleSheet, 
-  Dimensions, 
-  Pressable, 
-  Animated, 
-  Platform, 
+import React, { useRef, useState } from "react";
+import {
+  View,
+  Text,
+  StyleSheet,
+  Dimensions,
+  Pressable,
+  Animated,
+  Platform,
   FlatList,
-  ImageRequireSource
-} from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
-import { useRouter } from 'expo-router';
-import * as Haptics from 'expo-haptics';
-import { Ionicons } from '@expo/vector-icons';
+  Image,
+  ImageRequireSource,
+} from "react-native";
+import { SafeAreaView } from "react-native-safe-area-context";
+import { useRouter } from "expo-router";
+import * as Haptics from "expo-haptics";
+import { Ionicons } from "@expo/vector-icons";
 
-import { THEME } from '@/constants/Theme';
-import BentoCard from '@/components/ui/atoms/BentoCard'; 
-import { useThemeColor } from '@/hooks/useThemeColor';
+import { THEME } from "@/constants/Theme";
+import { useThemeColor } from "@/hooks/useThemeColor";
 
-const { width: SW, height: SH } = Dimensions.get('window');
-
-interface TitleSpan {
-  text: string;
-  color: 'text' | 'success' | 'info' | 'primary';
-}
+const { width: SW, height: SH } = Dimensions.get("window");
 
 interface SlideEntity {
   id: string;
   badge: string;
+  badgeBg: string;
+  badgeText: string;
   image: ImageRequireSource;
-  title: TitleSpan[];
-  themeKey: 'success' | 'info' | 'primary';
+  titleLead: string;
+  titleHighlight: string;
+  highlightColor: string;
   desc: string;
   btnText: string;
+  btnColor: string;
+  blobColor: string;
 }
 
-// ===========================================================================
-// PREMIUM STORYTELLING NARRATIVE (Purging Jargon Siber)
-// ===========================================================================
 const SLIDES: SlideEntity[] = [
   {
-    id: '1',
-    badge: 'Our Purpose',
-    image: require('@/assets/images/onboards/onboarding-1.png'),
-    title: [
-      { text: 'Be the voice for\nthe ', color: 'text' },
-      { text: 'voiceless.', color: 'success' },
-    ],
-    themeKey: 'success',
-    desc: 'Anima is your compassionate companion app, bridging the gap between critical rescue networks, shelters, and medical aid to protect vulnerable animals around you.',
-    btnText: 'Get Started',
+    id: "1",
+    badge: "Our Purpose",
+    badgeBg: "#E8F5E9",
+    badgeText: "#1B5E20",
+    image: require("@/assets/images/onboards/onboarding-1.png"),
+    titleLead: "Be the voice for\nthe ",
+    titleHighlight: "voiceless.",
+    highlightColor: "#0D6846",
+    desc: "Anima is your compassionate companion app, bridging the gap between critical rescue networks, shelters, and medical aid to protect vulnerable animals around you.",
+    btnText: "Get Started",
+    btnColor: "#006A4E",
+    blobColor: "#E8F8F0",
   },
   {
-    id: '2',
-    badge: 'Stronger Together',
-    image: require('@/assets/images/onboards/onboarding-2.png'),
-    title: [
-      { text: 'Unified by a\nsingle ', color: 'text' },
-      { text: 'mission.', color: 'info' },
-    ],
-    themeKey: 'info',
-    desc: 'Connect seamlessly with professional veterinarians, local animal centers, and fellow rescuers to orchestrate prompt care whenever an emergency strikes.',
-    btnText: 'Continue',
+    id: "2",
+    badge: "Stronger Together",
+    badgeBg: "#EBF3FF",
+    badgeText: "#1D4ED8",
+    image: require("@/assets/images/onboards/onboarding-2.png"),
+    titleLead: "Unified by a\nsingle ",
+    titleHighlight: "mission.",
+    highlightColor: "#2563EB",
+    desc: "Connect seamlessly with professional veterinarians, local animal centers, and fellow rescuers to orchestrate prompt care whenever an emergency strikes.",
+    btnText: "Continue",
+    btnColor: "#2563EB",
+    blobColor: "#EFF6FF",
   },
   {
-    id: '3',
-    badge: 'Your Impact',
-    image: require('@/assets/images/onboards/onboarding-3.png'),
-    title: [
-      { text: 'Small acts,\n', color: 'text' },
-      { text: 'collective\n', color: 'primary' },
-      { text: 'hope.', color: 'text' },
-    ],
-    themeKey: 'primary',
-    desc: 'Transform your kindness into real active operations. Every report, donation, and shared log brings a stray pet closer to a safe, warm, and loving forever home.',
-    btnText: 'Join the Network',
+    id: "3",
+    badge: "Your Impact",
+    badgeBg: "#E8F5E9",
+    badgeText: "#1B5E20",
+    image: require("@/assets/images/onboards/onboarding-3.png"),
+    titleLead: "Small acts,\ncollective ",
+    titleHighlight: "hope.",
+    highlightColor: "#0D6846",
+    desc: "Transform your kindness into real action operations. Every rescue, donation, and shared log brings a stray pet closer to a safe, warm, and loving forever home.",
+    btnText: "Join the Network",
+    btnColor: "#006A4E",
+    blobColor: "#E8F8F0",
   },
 ];
 
 export default function Onboarding() {
   const router = useRouter();
   const [currentIndex, setCurrentIndex] = useState(0);
-  
+
   const flatListRef = useRef<FlatList>(null);
   const scrollX = useRef(new Animated.Value(0)).current;
-
-  // Master Adaptive Design Tokens
-  const appBackground = useThemeColor({}, 'background');
-  const textColor = useThemeColor({}, 'text');
-  const textSecondaryColor = useThemeColor({}, 'textSecondary'); 
-  const cardBg = useThemeColor({}, 'card');
-  const borderDefault = useThemeColor({}, 'border');
-  
-  const successColor = useThemeColor({}, 'success'); // Calm Green
-  const infoColor = useThemeColor({}, 'info');       // Soft Blue
-  const primaryColor = useThemeColor({}, 'primary');   // Muted Gold
-
   const btnScaleAnim = useRef(new Animated.Value(1)).current;
+
+  const textColor = useThemeColor({}, "text");
+  const textSecondary = useThemeColor({}, "textSecondary");
 
   const createPressAnimation = (toValue: number) => {
     return Animated.spring(btnScaleAnim, {
       toValue,
       useNativeDriver: true,
-      tension: 140,  
+      tension: 140,
       friction: 14,
     });
-  };
-
-  const getColorFromKey = (key: 'text' | 'success' | 'info' | 'primary') => {
-    switch (key) {
-      case 'success': return successColor;
-      case 'info': return infoColor;
-      case 'primary': return primaryColor;
-      default: return textColor;
-    }
   };
 
   const handleNext = () => {
     Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
     if (currentIndex < SLIDES.length - 1) {
-      flatListRef.current?.scrollToIndex({ 
-        index: currentIndex + 1, 
-        animated: true 
+      flatListRef.current?.scrollToIndex({
+        index: currentIndex + 1,
+        animated: true,
       });
     } else {
-      router.replace('/login');
+      router.replace("/login");
     }
   };
 
@@ -136,41 +119,7 @@ export default function Onboarding() {
     index,
   });
 
-  // ===========================================================================
-  // INTERACTIVE BACKGROUND DECORATIVE PATTERN
-  // ===========================================================================
-  const renderDecorativeBackground = () => {
-    // Lingkaran ornamen berputar dan bergeser secara halus mengikuti swipe flatlist
-    const backgroundRotate = scrollX.interpolate({
-      inputRange: [0, SW * (SLIDES.length - 1)],
-      outputRange: ['0deg', '120deg'],
-      extrapolate: 'clamp',
-    });
-
-    const backgroundTranslateX = scrollX.interpolate({
-      inputRange: [0, SW, SW * 2],
-      outputRange: [-40, 20, -60],
-      extrapolate: 'clamp',
-    });
-
-    return (
-      <Animated.View 
-        style={[
-          styles.decorativeContainer, 
-          { 
-            transform: [
-              { rotate: backgroundRotate },
-              { translateX: backgroundTranslateX }
-            ] 
-          }
-        ]}
-      >
-        <View style={[styles.bgRingLarge, { borderColor: borderDefault + '15' }]} />
-        <View style={[styles.bgRingMedium, { borderColor: borderDefault + '10' }]} />
-        <View style={[styles.bgRingSmall, { borderColor: borderDefault + '20', backgroundColor: cardBg + '05' }]} />
-      </Animated.View>
-    );
-  };
+  const currentSlide = SLIDES[currentIndex];
 
   const renderItem = ({ item, index }: { item: SlideEntity; index: number }) => {
     const inputRange = [(index - 1) * SW, index * SW, (index + 1) * SW];
@@ -178,55 +127,61 @@ export default function Onboarding() {
     const opacity = scrollX.interpolate({
       inputRange,
       outputRange: [0, 1, 0],
-      extrapolate: 'clamp',
+      extrapolate: "clamp",
     });
 
     const translateY = scrollX.interpolate({
       inputRange,
-      outputRange: [20, 0, 20],
-      extrapolate: 'clamp',
+      outputRange: [16, 0, 16],
+      extrapolate: "clamp",
     });
-
-    const activeThemeColor = getColorFromKey(item.themeKey);
 
     return (
       <View style={styles.slide}>
-        {/* ================= HEADER INTRO INFO ================= */}
-        <Animated.View style={[styles.topContainer, { opacity, transform: [{ translateY }] }]}>
-          <View style={[styles.badgeContainer, { borderColor: borderDefault + '30', backgroundColor: cardBg }]}>
-            <Text style={[styles.badgeText, { color: activeThemeColor }]}>{item.badge}</Text>
+        {/* BRAND ROW WITH PILL BADGE */}
+        <View style={styles.brandRow}>
+          <View style={styles.brandLeft}>
+            <View style={styles.heartBox}>
+              <Ionicons name="heart" size={17} color="#006A4E" />
+            </View>
+            <Text style={[styles.brandText, { color: textColor }]}>AnimaUnity</Text>
           </View>
-          
-          <Text style={styles.titleContainer}>
-            {item.title.map((t, i) => (
-              <Text key={i} style={[styles.title, { color: getColorFromKey(t.color) }]}>
-                {t.text}
-              </Text>
-            ))}
+
+          <View style={[styles.badgePill, { backgroundColor: item.badgeBg }]}>
+            <Text style={[styles.badgePillText, { color: item.badgeText }]}>
+              {item.badge}
+            </Text>
+          </View>
+        </View>
+
+        {/* HEADLINE & EDITORIAL COPY */}
+        <Animated.View style={[styles.copyContainer, { opacity, transform: [{ translateY }] }]}>
+          <Text style={[styles.title, { color: textColor }]}>
+            {item.titleLead}
+            <Text style={{ color: item.highlightColor }}>{item.titleHighlight}</Text>
           </Text>
-          <Text style={[styles.desc, { color: textSecondaryColor }]}>{item.desc}</Text>
+          <Text style={[styles.description, { color: textSecondary }]}>
+            {item.desc}
+          </Text>
         </Animated.View>
 
-        {/* ================= VECTOR ILLUSTRATION FRAME ================= */}
-        <Animated.View style={[styles.imageContainer, { opacity, transform: [{ translateY }] }]}>
-          <Animated.Image
-            source={item.image}
-            style={styles.illustration}
-            resizeMode="contain"
-          />
+        {/* ORGANIC CURVED ILLUSTRATION */}
+        <Animated.View style={[styles.artArea, { opacity, transform: [{ translateY }] }]}>
+          <View style={[styles.ambientBlob, { backgroundColor: item.blobColor }]} />
+          <View style={styles.imageMask}>
+            <Image
+              source={item.image}
+              style={styles.imageAsset}
+              resizeMode="cover"
+            />
+          </View>
         </Animated.View>
       </View>
     );
   };
 
-  const currentThemeColor = getColorFromKey(SLIDES[currentIndex].themeKey);
-
   return (
-    <SafeAreaView style={[styles.container, { backgroundColor: appBackground }]} edges={['top', 'left', 'right']}>
-      
-      {/* Decorative Layer Back */}
-      {renderDecorativeBackground()}
-
+    <SafeAreaView style={styles.safeContainer} edges={["top", "bottom"]}>
       <Animated.FlatList
         ref={flatListRef}
         data={SLIDES}
@@ -248,195 +203,176 @@ export default function Onboarding() {
         keyExtractor={(item) => item.id}
       />
 
-      {/* ================= CONTROL FOOTER & PAGINATION SYSTEM ================= */}
-      <View style={styles.footer}>
-        <View style={styles.pagination}>
-          {SLIDES.map((_, index) => {
-            const inputRange = [(index - 1) * SW, index * SW, (index + 1) * SW];
-            
+      {/* FOOTER: PAGINATION & CTA */}
+      <View style={styles.footerContainer}>
+        {/* Pagination Dots */}
+        <View style={styles.paginationRow}>
+          {SLIDES.map((slide, idx) => {
+            const inputRange = [(idx - 1) * SW, idx * SW, (idx + 1) * SW];
+
             const dotWidth = scrollX.interpolate({
               inputRange,
-              outputRange: [8, 20, 8],
-              extrapolate: 'clamp',
+              outputRange: [7, 24, 7],
+              extrapolate: "clamp",
             });
-            
-            const backgroundColor = scrollX.interpolate({
+
+            const dotBg = scrollX.interpolate({
               inputRange,
-              outputRange: [borderDefault, getColorFromKey(SLIDES[index].themeKey), borderDefault],
-              extrapolate: 'clamp',
+              outputRange: ["#CBD5E1", slide.btnColor, "#CBD5E1"],
+              extrapolate: "clamp",
             });
-            
+
             return (
               <Animated.View
-                key={index}
-                style={[styles.dot, { width: dotWidth, backgroundColor }]}
+                key={slide.id}
+                style={[styles.dotPill, { width: dotWidth, backgroundColor: dotBg }]}
               />
             );
           })}
         </View>
 
+        {/* CTA Button */}
         <Animated.View style={[styles.btnWrapper, { transform: [{ scale: btnScaleAnim }] }]}>
           <Pressable
-            onPressIn={() => createPressAnimation(0.96).start()} 
-            onPressOut={() => createPressAnimation(1).start()}    
+            onPressIn={() => createPressAnimation(0.97).start()}
+            onPressOut={() => createPressAnimation(1).start()}
             onPress={handleNext}
-            style={styles.pressableContainer}
+            style={[styles.ctaButton, { backgroundColor: currentSlide.btnColor }]}
           >
-            <BentoCard
-              bg={currentThemeColor}
-              borderColor="transparent"
-              radius={THEME.border.pillRadius}
-              noShadow={true} 
-              style={{ width: '100%' }}
-            >
-              <View style={styles.buttonInner}>
-                <Text style={[styles.btnText, { color: '#FFFFFF' }]}>
-                  {SLIDES[currentIndex].btnText}
-                </Text>
-                <Ionicons 
-                  name="arrow-forward-outline" 
-                  size={15} 
-                  color="#FFFFFF" 
-                  style={styles.btnArrow} 
-                />
-              </View>
-            </BentoCard>
+            <Text style={styles.ctaButtonText}>{currentSlide.btnText}</Text>
+            <Ionicons name="arrow-forward" size={17} color="#FFFFFF" style={styles.ctaArrow} />
           </Pressable>
         </Animated.View>
-
       </View>
     </SafeAreaView>
   );
 }
 
-// ─────────────────────────────────────────────────────────────────────────────
-// STYLES - PREMIUM SOFT CLEAN MINIMALISM
-// ─────────────────────────────────────────────────────────────────────────────
 const styles = StyleSheet.create({
-  container: { 
-    flex: 1 
+  safeContainer: {
+    flex: 1,
+    backgroundColor: "#FAFAFA",
   },
-  
-  // Decorative Background Rings Structure
-  decorativeContainer: {
-    position: 'absolute',
-    top: SH * 0.25,
-    left: -40,
-    width: SW * 1.5,
-    height: SW * 1.5,
-    alignItems: 'center',
-    justifyContent: 'center',
-    pointerEvents: 'none', // Memastikan lapisan latar belakang tidak mengganggu gesture list
-    zIndex: -1,
-  },
-  bgRingLarge: {
-    position: 'absolute',
-    width: '100%',
-    height: '100%',
-    borderRadius: 999,
-    borderWidth: 1.5,
-    borderStyle: 'dashed',
-  },
-  bgRingMedium: {
-    position: 'absolute',
-    width: '75%',
-    height: '75%',
-    borderRadius: 999,
-    borderWidth: 1,
-  },
-  bgRingSmall: {
-    position: 'absolute',
-    width: '45%',
-    height: '45%',
-    borderRadius: 999,
-    borderWidth: 1,
+  slide: {
+    width: SW,
+    paddingHorizontal: 26,
+    paddingTop: Platform.OS === "ios" ? 14 : 20,
+    justifyContent: "flex-start",
   },
 
-  slide: { 
-    width: SW, 
-    paddingTop: Platform.OS === 'ios' ? 24 : 40, 
-    paddingBottom: 140 
+  brandRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+    marginBottom: 26,
   },
-  topContainer: { 
-    position: 'relative', 
-    width: '100%', 
-    paddingHorizontal: 24 
+  brandLeft: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 8,
   },
-  badgeContainer: { 
-    position: 'absolute', 
-    right: 24, 
-    top: 5, 
-    paddingHorizontal: 12, 
-    paddingVertical: 4, 
-    borderRadius: THEME.border.pillRadius, 
-    borderWidth: 1 
+  heartBox: {
+    width: 32,
+    height: 32,
+    borderRadius: 9,
+    backgroundColor: "#E6F4EA",
+    alignItems: "center",
+    justifyContent: "center",
   },
-  badgeText: { 
-    fontFamily: THEME.font.bold, 
-    fontSize: 11, 
-    letterSpacing: -0.1 
+  brandText: {
+    fontFamily: THEME.font.bold,
+    fontSize: 18,
+    letterSpacing: -0.4,
   },
-  titleContainer: { 
-    marginTop: 32 
+  badgePill: {
+    paddingHorizontal: 12,
+    paddingVertical: 5,
+    borderRadius: 20,
   },
-  title: { 
-    fontSize: 30, 
-    fontFamily: THEME.font.bold, 
-    lineHeight: 36, 
-    letterSpacing: -0.6
+  badgePillText: {
+    fontFamily: THEME.font.bold,
+    fontSize: 11,
   },
-  desc: { 
-    fontSize: 13, 
-    fontFamily: THEME.font.regular, 
-    lineHeight: 20, 
-    marginTop: 12, 
-    paddingRight: 16 
+
+  copyContainer: {
+    marginBottom: 16,
   },
-  imageContainer: { 
-    flex: 1, 
-    justifyContent: 'center', 
-    alignItems: 'center', 
-    marginTop: 16, 
-    width: SW 
+  title: {
+    fontFamily: THEME.font.bold,
+    fontSize: 32,
+    lineHeight: 38,
+    letterSpacing: -0.8,
+    marginBottom: 12,
   },
-  illustration: { 
-    width: SW * 0.78, 
-    height: SW * 0.78 
+  description: {
+    fontFamily: THEME.font.regular,
+    fontSize: 13,
+    lineHeight: 20,
+    maxWidth: "96%",
   },
-  footer: { 
-    position: 'absolute', 
-    bottom: Platform.OS === 'ios' ? 32 : 24, 
-    width: '100%', 
-    paddingHorizontal: 24 
+
+  artArea: {
+    alignItems: "center",
+    justifyContent: "center",
+    marginTop: 8,
+    position: "relative",
+    height: SH * 0.38,
   },
-  pagination: { 
-    flexDirection: 'row', 
-    justifyContent: 'center', 
-    marginBottom: 20 
+  ambientBlob: {
+    position: "absolute",
+    width: SW * 0.88,
+    height: SW * 0.82,
+    borderRadius: (SW * 0.88) / 2,
+    top: 4,
+    zIndex: 0,
   },
-  dot: { 
-    height: 8, 
-    borderRadius: 4, 
-    marginHorizontal: 4 
+  imageMask: {
+    width: SW * 0.82,
+    height: SW * 0.72,
+    borderTopLeftRadius: 150,
+    borderTopRightRadius: 150,
+    borderBottomLeftRadius: 65,
+    borderBottomRightRadius: 65,
+    overflow: "hidden",
+    zIndex: 1,
+    backgroundColor: "transparent",
   },
-  
-  btnWrapper: { 
-    width: '100%' 
+  imageAsset: {
+    width: "100%",
+    height: "100%",
   },
-  pressableContainer: { 
-    width: '100%' 
+
+  footerContainer: {
+    paddingHorizontal: 26,
+    paddingBottom: Platform.OS === "ios" ? 18 : 24,
+    gap: 20,
   },
-  buttonInner: { 
-    flexDirection: 'row', 
-    justifyContent: 'center', 
-    alignItems: 'center', 
-    height: 48 
+  paginationRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "center",
+    gap: 6,
   },
-  btnText: { 
-    fontSize: 14, 
-    fontFamily: THEME.font.bold, 
+  dotPill: {
+    height: 7,
+    borderRadius: 4,
   },
-  btnArrow: { 
-    marginLeft: 6 
-  }
+  btnWrapper: {
+    width: "100%",
+  },
+  ctaButton: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "center",
+    height: 52,
+    borderRadius: 28,
+  },
+  ctaButtonText: {
+    fontFamily: THEME.font.bold,
+    fontSize: 15,
+    color: "#FFFFFF",
+  },
+  ctaArrow: {
+    marginLeft: 8,
+  },
 });
