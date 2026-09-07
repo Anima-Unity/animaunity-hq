@@ -5,6 +5,7 @@ import {
   KeyboardAvoidingView,
   Platform,
   ScrollView,
+  TouchableWithoutFeedback,
   Keyboard,
 } from 'react-native';
 import * as Haptics from 'expo-haptics';
@@ -36,9 +37,9 @@ export default function RegisterForm() {
 
   const [agreeTerms, setAgreeTerms] = useState(true);
 
-  const textColor     = useThemeColor({}, 'text');
+  const textColor = useThemeColor({}, 'text');
   const textSecondary = useThemeColor({}, 'textSecondary');
-  const primaryTint   = useThemeColor({}, 'tint');
+  const primaryTint = useThemeColor({}, 'tint');
 
   const showAlert = useAlertStore((state) => state.showAlert);
 
@@ -105,54 +106,56 @@ export default function RegisterForm() {
       <GlobalAlertModal />
 
       <KeyboardAvoidingView
-        behavior={Platform.OS === 'ios' ? 'padding' : undefined}
+        behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
         style={styles.container}
       >
-        <ScrollView
-          contentContainerStyle={styles.scrollContent}
-          showsVerticalScrollIndicator={false}
-          bounces={false}
-          keyboardShouldPersistTaps="handled"
-        >
-          <RegisterHeroSection
-            textColor={textColor}
-            textSecondary={textSecondary}
-            primaryTint={primaryTint}
-          />
+        <TouchableWithoutFeedback onPress={Keyboard.dismiss}>
+          <ScrollView
+            contentContainerStyle={styles.scrollContent}
+            showsVerticalScrollIndicator={false}
+            keyboardShouldPersistTaps="handled"
+            bounces={false}
+          >
+            <RegisterHeroSection
+              textColor={textColor}
+              textSecondary={textSecondary}
+              primaryTint={primaryTint}
+            />
 
-          <View style={styles.cardSheet}>
-            <View style={styles.formContainer}>
-              <RegisterCredentialFields
-                name={name}
-                setName={setName}
-                email={email}
-                setEmail={setEmail}
-                password={password}
-                setPassword={setPassword}
-                passwordConfirm={passwordConfirm}
-                setPasswordConfirm={setPasswordConfirm}
-                isLoading={isLoading}
-                textColor={textColor}
-              />
+            <View style={styles.cardSheet}>
+              <View style={styles.formContainer}>
+                <RegisterCredentialFields
+                  name={name}
+                  setName={setName}
+                  email={email}
+                  setEmail={setEmail}
+                  password={password}
+                  setPassword={setPassword}
+                  passwordConfirm={passwordConfirm}
+                  setPasswordConfirm={setPasswordConfirm}
+                  isLoading={isLoading}
+                  textColor={textColor}
+                />
 
-              <RegisterTermsCheckbox
-                agreeTerms={agreeTerms}
-                setAgreeTerms={setAgreeTerms}
-                textSecondary={textSecondary}
-                primaryTint={primaryTint}
-              />
+                <RegisterTermsCheckbox
+                  agreeTerms={agreeTerms}
+                  setAgreeTerms={setAgreeTerms}
+                  textSecondary={textSecondary}
+                  primaryTint={primaryTint}
+                />
 
-              <RegisterActionButtons
-                isLoading={isLoading}
-                textColor={textColor}
-                textSecondary={textSecondary}
-                primaryTint={primaryTint}
-                validateAndRegister={validateAndRegister}
-                handleGoogleRegister={handleGoogleRegister}
-              />
+                <RegisterActionButtons
+                  isLoading={isLoading}
+                  textColor={textColor}
+                  textSecondary={textSecondary}
+                  primaryTint={primaryTint}
+                  validateAndRegister={validateAndRegister}
+                  handleGoogleRegister={handleGoogleRegister}
+                />
+              </View>
             </View>
-          </View>
-        </ScrollView>
+          </ScrollView>
+        </TouchableWithoutFeedback>
       </KeyboardAvoidingView>
     </>
   );

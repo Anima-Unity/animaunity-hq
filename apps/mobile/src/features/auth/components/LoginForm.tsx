@@ -1,20 +1,17 @@
 import React from 'react';
 import {
   View,
-  Text,
   StyleSheet,
   KeyboardAvoidingView,
   Platform,
   ScrollView,
+  TouchableWithoutFeedback,
   Keyboard,
 } from 'react-native';
-import { Ionicons } from '@expo/vector-icons';
-import * as Haptics from 'expo-haptics';
 
 import { GlobalAlertModal } from '@/components/ui';
 import { useThemeColor } from '@/hooks/useThemeColor';
 import { useLoginForm } from '../hooks/useLoginForm';
-import { useAlertStore } from '@/store/useAlertStore';
 
 import { LoginHeroSection } from './login/LoginHeroSection';
 import { LoginCredentialFields } from './login/LoginCredentialFields';
@@ -29,128 +26,77 @@ export default function LoginForm() {
     setPassword,
     mfaCode,
     setMfaCode,
-    isLoading,
-    isGoogleLoading,
     isMfaRequired,
-    handleLogin,
+    isLoading,
+    validateAndLogin,
+    handleMfaVerify,
     handleGoogleLogin,
-    handleResetMfa,
+    resetMfaState,
   } = useLoginForm();
 
-  const textColor     = useThemeColor({}, 'text');
+  const textColor = useThemeColor({}, 'text');
   const textSecondary = useThemeColor({}, 'textSecondary');
-  const primaryTint   = useThemeColor({}, 'tint');
-  const accentColor   = useThemeColor({}, 'accent');
-
-  const showAlert = useAlertStore((state) => state.showAlert);
-
-  const validateAndLogin = () => {
-    Keyboard.dismiss();
-
-    if (!isMfaRequired) {
-      const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-      if (!email.trim() || !emailRegex.test(email)) {
-        Haptics.notificationAsync(Haptics.NotificationFeedbackType.Warning);
-        showAlert({
-          title: 'Invalid Email',
-          message: 'Please provide a valid email address to authenticate your identity.',
-          type: 'WARNING',
-        });
-        return;
-      }
-
-      if (!password) {
-        Haptics.notificationAsync(Haptics.NotificationFeedbackType.Warning);
-        showAlert({
-          title: 'Password Required',
-          message: 'Please enter your account password to secure clearance.',
-          type: 'WARNING',
-        });
-        return;
-      }
-    } else {
-      if (!mfaCode.trim() || mfaCode.length < 6) {
-        Haptics.notificationAsync(Haptics.NotificationFeedbackType.Warning);
-        showAlert({
-          title: 'Invalid Code',
-          message: 'Please enter your complete 6-digit multi-factor verification code.',
-          type: 'WARNING',
-        });
-        return;
-      }
-    }
-
-    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
-    handleLogin();
-  };
+  const primaryTint = useThemeColor({}, 'tint');
 
   return (
     <>
       <GlobalAlertModal />
 
       <KeyboardAvoidingView
-        behavior={Platform.OS === 'ios' ? 'padding' : undefined}
+        behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
         style={styles.container}
       >
-        <ScrollView
-          contentContainerStyle={styles.scrollContent}
-          showsVerticalScrollIndicator={false}
-          bounces={false}
-          keyboardShouldPersistTaps="handled"
-        >
-          <LoginHeroSection
-            isMfaRequired={isMfaRequired}
-            textColor={textColor}
-            textSecondary={textSecondary}
-            primaryTint={primaryTint}
-          />
+        <TouchableWithoutFeedback onPress={Keyboard.dismiss}>
+          <ScrollView
+            contentContainerStyle={styles.scrollContent}
+            showsVerticalScrollIndicator={false}
+            keyboardShouldPersistTaps="handled"
+            bounces={false}
+          >
+            <LoginHeroSection
+              isMfaRequired={isMfaRequired}
+              textColor={textColor}
+              textSecondary={textSecondary}
+              primaryTint={primaryTint}
+            />
 
-          <View style={styles.cardSheet}>
-            <View style={styles.formContainer}>
-              {!isMfaRequired ? (
-                <LoginCredentialFields
-                  email={email}
-                  setEmail={setEmail}
-                  password={password}
-                  setPassword={setPassword}
-                  isLoading={isLoading}
-                  textColor={textColor}
-                  primaryTint={primaryTint}
-                />
-              ) : (
-                <LoginMfaFields
-                  mfaCode={mfaCode}
-                  setMfaCode={setMfaCode}
+            <View style={styles.cardSheet}>
+              <View style={styles.formContainer}>
+                {!isMfaRequired ? (
+                  <LoginCredentialFields
+                    email={email}
+                    setEmail={setEmail}
+                    password={password}
+                    setPassword={setPassword}
+                    isLoading={isLoading}
+                    textColor={textColor}
+                    primaryTint={primaryTint}
+                  />
+                ) : (
+                  <LoginMfaFields
+                    mfaCode={mfaCode}
+                    setMfaCode={setMfaCode}
+                    isLoading={isLoading}
+                    textColor={textColor}
+                    primaryTint={primaryTint}
+                  />
+                )}
+
+                <LoginActionButtons
+                  isMfaRequired={isMfaRequired}
                   isLoading={isLoading}
                   textColor={textColor}
                   textSecondary={textSecondary}
                   primaryTint={primaryTint}
-                  accentColor={accentColor}
-                  handleResetMfa={handleResetMfa}
+                  validateAndLogin={validateAndLogin}
+                  handleMfaVerify={handleMfaVerify}
+                  handleGoogleLogin={handleGoogleLogin}
+                  resetMfaState={resetMfaState}
                 />
-              )}
-
-              <LoginActionButtons
-                isLoading={isLoading}
-                isGoogleLoading={isGoogleLoading}
-                isMfaRequired={isMfaRequired}
-                textColor={textColor}
-                textSecondary={textSecondary}
-                primaryTint={primaryTint}
-                accentColor={accentColor}
-                validateAndLogin={validateAndLogin}
-                handleGoogleLogin={handleGoogleLogin}
-              />
-
-              <View style={styles.trustBadgeContainer}>
-                <Ionicons name="shield-checkmark-outline" size={15} color={primaryTint} style={{ marginRight: 6 }} />
-                <Text style={[styles.trustBadgeLabel, { color: textSecondary }]}>
-                  Trusted by pet lovers, professionals, and communities worldwide.
-                </Text>
               </View>
             </View>
-          </View>
-        </ScrollView>
+          </ScrollView>
+        </TouchableWithoutFeedback>
       </KeyboardAvoidingView>
     </>
   );
@@ -170,26 +116,12 @@ const styles = StyleSheet.create({
     borderTopLeftRadius: 32,
     borderTopRightRadius: 32,
     paddingHorizontal: 24,
-    paddingTop: 28,
+    paddingTop: 24,
     paddingBottom: 36,
     zIndex: 10,
     elevation: 4,
   },
   formContainer: {
-    gap: 15,
-  },
-  trustBadgeContainer: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
-    marginTop: 12,
-    paddingHorizontal: 12,
-  },
-  trustBadgeLabel: {
-    fontFamily: 'Inter-Regular',
-    fontSize: 11,
-    lineHeight: 16,
-    textAlign: 'center',
-    flex: 1,
+    gap: 14,
   },
 });
