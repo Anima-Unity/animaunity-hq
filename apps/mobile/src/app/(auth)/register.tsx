@@ -1,17 +1,19 @@
 import React from 'react';
 import { StyleSheet } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { PALETTE } from '@/constants/Colors';
+import { useThemeColor } from '@/hooks/useThemeColor';
 import RegisterForm from '@/features/auth/components/RegisterForm';
 
 export default function RegisterScreen() {
+  const bg = useThemeColor({}, 'background');
+
   return (
-    <SafeAreaView style={styles.container}>
+    <SafeAreaView edges={['top']} style={[styles.container, { backgroundColor: bg }]}>
       <RegisterForm />
     </SafeAreaView>
   );
 }
 
 const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: PALETTE.paper },
+  container: { flex: 1 },
 });

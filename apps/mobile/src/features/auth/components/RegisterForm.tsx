@@ -1,5 +1,4 @@
-// src/app/register.tsx atau komponen form registrasi Anda
-import React, { useRef } from 'react';
+import React, { useRef, useState } from 'react';
 import {
   View,
   Text,
@@ -10,17 +9,20 @@ import {
   ScrollView,
   Animated,
   Keyboard,
+  TextInput,
+  Image,
 } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { router } from 'expo-router';
 import * as Haptics from 'expo-haptics';
 
 import { THEME } from '@/constants/Theme';
-import BentoCard from '@/components/ui/atoms/BentoCard'; 
-import { BrutalistInput, GlobalAlertModal } from '@/components/ui';
+import { GlobalAlertModal } from '@/components/ui';
 import { useThemeColor } from '@/hooks/useThemeColor';
 import { useRegisterForm } from '../hooks/useRegisterForm';
-import { useAlertStore } from '@/store/useAlertStore'; // ✅ Menambahkan impor store peringatan global
+import { useAlertStore } from '@/store/useAlertStore';
+
+const AUTH_MASCOT_REGISTER = require('@/assets/images/auth/mascot-register.png');
 
 export default function RegisterForm() {
   const {
@@ -37,23 +39,18 @@ export default function RegisterForm() {
     handleGoogleRegister,
   } = useRegisterForm();
 
-  // ===== MASTER ADAPTIVE DESIGN TOKENS (Light/Dark Mode Aware) =====
-  const appBackground      = useThemeColor({}, 'background');
-  const textColor           = useThemeColor({}, 'text');
-  const textSecondary       = useThemeColor({}, 'textSecondary');
-  const cardBg              = useThemeColor({}, 'card');
-  const borderDefault       = useThemeColor({}, 'border');
-  
-  const primaryTint         = useThemeColor({}, 'tint');         // Forest Green (#1A4D33)
-  const successColor        = useThemeColor({}, 'success');      // Calm Green (#2E7D5B)
-  const subtleBgSuccess     = useThemeColor({}, 'subtleBgSuccess');
+  const [showPassword, setShowPassword] = useState(false);
+  const [showPasswordConfirm, setShowPasswordConfirm] = useState(false);
+  const [agreeTerms, setAgreeTerms] = useState(true);
 
-  // Akses fungsi pemicu modal alert global dari client side
+  const textColor     = useThemeColor({}, 'text');
+  const textSecondary = useThemeColor({}, 'textSecondary');
+  const primaryTint   = useThemeColor({}, 'tint');
+
   const showAlert = useAlertStore((state) => state.showAlert);
 
-  // Micro-interaction Animation Scale Physics (Anti-Crash)
   const registerBtnScale = useRef(new Animated.Value(1)).current;
-  const googleBtnScale = useRef(new Animated.Value(1)).current;
+  const googleBtnScale   = useRef(new Animated.Value(1)).current;
 
   const createPressAnimation = (animatedValue: Animated.Value, toValue: number) => {
     return Animated.spring(animatedValue, {
@@ -64,58 +61,60 @@ export default function RegisterForm() {
     });
   };
 
-  // ===========================================================================
-  // CLIENT-SIDE VALIDATION CORE BARRIER (Server Mirroring Checks)
-  // ===========================================================================
   const validateAndRegister = () => {
     Keyboard.dismiss();
 
-    // 1. Validasi Kolom Nama Lengkap
     if (!name.trim()) {
       Haptics.notificationAsync(Haptics.NotificationFeedbackType.Warning);
       showAlert({
         title: 'Name Required',
         message: 'Please enter your full name to set up your identity node.',
-        type: 'warning'
+        type: 'WARNING',
       });
       return;
     }
 
-    // 2. Validasi Format Struktur Email (Regex Check)
     const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
     if (!email.trim() || !emailRegex.test(email)) {
       Haptics.notificationAsync(Haptics.NotificationFeedbackType.Warning);
       showAlert({
         title: 'Invalid Email',
         message: 'Please provide a valid email address so Anima can reach you.',
-        type: 'warning'
+        type: 'WARNING',
       });
       return;
     }
 
-    // 3. Validasi Batas Minimum Karakter Kata Sandi (Standard Compliance Check)
     if (!password || password.length < 8) {
       Haptics.notificationAsync(Haptics.NotificationFeedbackType.Warning);
       showAlert({
         title: 'Weak Password',
         message: 'For network security, your password must be at least 8 characters long.',
-        type: 'warning'
+        type: 'WARNING',
       });
       return;
     }
 
-    // 4. Validasi Konfirmasi Validasi Persamaan Sandi
     if (password !== passwordConfirm) {
       Haptics.notificationAsync(Haptics.NotificationFeedbackType.Warning);
       showAlert({
         title: 'Passwords Mismatch',
         message: 'The confirmation password does not match. Please verify your typing.',
-        type: 'warning'
+        type: 'WARNING',
       });
       return;
     }
 
-    // Lolos Barrier: Eksekusi Handshake Registrasi ke Jaringan Server
+    if (!agreeTerms) {
+      Haptics.notificationAsync(Haptics.NotificationFeedbackType.Warning);
+      showAlert({
+        title: 'Terms Required',
+        message: 'Please agree to the Terms & Conditions and Privacy Policy to proceed.',
+        type: 'WARNING',
+      });
+      return;
+    }
+
     Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
     handleRegister();
   };
@@ -124,200 +123,468 @@ export default function RegisterForm() {
     <>
       <GlobalAlertModal />
 
-      <KeyboardAvoidingView 
-        behavior={Platform.OS === 'ios' ? 'padding' : 'height'} 
-        style={[styles.container, { backgroundColor: appBackground }]}
+      <KeyboardAvoidingView
+        behavior={Platform.OS === 'ios' ? 'padding' : undefined}
+        style={styles.container}
       >
-        <ScrollView contentContainerStyle={styles.scrollContent} showsVerticalScrollIndicator={false}>
+        <ScrollView
+          contentContainerStyle={styles.scrollContent}
+          showsVerticalScrollIndicator={false}
+          bounces={false}
+          keyboardShouldPersistTaps="handled"
+        >
+          {/* HEADER NAV & HERO */}
+          <View style={styles.heroSection}>
+            <View style={styles.bubbleLarge} />
 
-          {/* ================= BRANDING SECTION ================= */}
-          <View style={styles.brandSection}>
-            <View style={styles.logoFrame}>
-              <BentoCard
-                bg={subtleBgSuccess}
-                borderColor="transparent"
-                radius={24}
-                noShadow={true}
-                style={styles.logoBox}
-              >
-                <Ionicons name="paw-outline" size={34} color={successColor} />
-              </BentoCard>
+            {/* Mascot Decorator di pojok kanan atas memotong sudut bubble */}
+            <View style={styles.catCornerDecorator} pointerEvents="none">
+              <Image
+                source={AUTH_MASCOT_REGISTER}
+                style={styles.catCornerImg}
+                resizeMode="cover"
+              />
             </View>
-            
-            <View style={[styles.sysTag, { backgroundColor: borderDefault + '25' }]}>
-              <Text style={[styles.sysTagText, { color: successColor }]}>
-                Become a Guardian
+
+            {/* Back Row */}
+            <View style={styles.navTopRow}>
+              <Pressable onPress={() => router.back()} hitSlop={12} style={styles.backBtnAction}>
+                <Ionicons name="chevron-back" size={20} color={textColor} />
+                <Text style={[styles.backBtnText, { color: textColor }]}>Back</Text>
+              </Pressable>
+
+              <View style={styles.speechBadge}>
+                <Ionicons name="paw" size={11} color={primaryTint} />
+                <Text style={[styles.speechBadgeText, { color: primaryTint }]}>For a kinder world</Text>
+              </View>
+            </View>
+
+            {/* Brand Logo */}
+            <View style={styles.brandRow}>
+              <View style={styles.logoPillBox}>
+                <Ionicons name="heart" size={16} color={primaryTint} />
+              </View>
+              <Text style={[styles.brandLogoText, { color: textColor }]}>AnimaUnity</Text>
+            </View>
+
+            {/* Titles */}
+            <View style={styles.titleWrapper}>
+              <Text style={[styles.titleBold, { color: textColor }]}>Create your account</Text>
+              <Text style={[styles.subtitleRegular, { color: textSecondary }]}>
+                Join thousands of pet lovers building a better tomorrow.
               </Text>
             </View>
           </View>
 
-          {/* ================= TITLES SECTION ================= */}
-          <View style={styles.titleSection}>
-            <Text style={[styles.headerTitle, { color: textColor }]}>Create Account</Text>
-            <Text style={[styles.headerSub, { color: textSecondary }]}>
-              Join thousands of pet lovers building a better tomorrow.
-            </Text>
-          </View>
-
-          {/* ================= INTRO INFO BANNER ================= */}
-          <View style={[styles.introBanner, { backgroundColor: borderDefault + '20', borderColor: borderDefault }]}>
-            <Ionicons name="heart-circle-outline" size={18} color={successColor} style={{ marginTop: 1 }} />
-            <Text style={[styles.introText, { color: textSecondary }]}>
-              By creating an account, you help build a trusted network for emergency dispatch, animal identification, and welfare management.
-            </Text>
-          </View>
-
-          {/* ================= DATA INPUT FORM SECTION ================= */}
-          <View style={styles.formSection}>
-            <BrutalistInput
-              label="Full Name"
-              iconName="person"
-              placeholder="John Doe"
-              value={name}
-              onChangeText={setName}
-              editable={!isLoading}
-            />
-            <BrutalistInput
-              label="Email"
-              iconName="mail"
-              placeholder="john.doe@email.com"
-              keyboardType="email-address"
-              autoCapitalize="none"
-              value={email}
-              onChangeText={setEmail}
-              editable={!isLoading}
-            />
-            <BrutalistInput
-              label="Password"
-              iconName="lock-closed"
-              placeholder="Create a strong password"
-              isPassword={true}
-              value={password}
-              onChangeText={setPassword}
-              editable={!isLoading}
-            />
-            <BrutalistInput
-              label="Confirm Password"
-              iconName="shield-checkmark"
-              placeholder="Repeat your password"
-              isPassword={true}
-              value={passwordConfirm}
-              onChangeText={setPasswordConfirm}
-              editable={!isLoading}
-            />
-          </View>
-
-          {/* ================= PRIMARY SIGNUP SUBMIT ACTION ================= */}
-          <Animated.View style={[styles.btnWrapper, { opacity: isLoading ? 0.7 : 1, transform: [{ scale: registerBtnScale }] }]}>
-            <Pressable
-              onPressIn={() => createPressAnimation(registerBtnScale, 0.96).start()}
-              onPressOut={() => createPressAnimation(registerBtnScale, 1).start()}
-              onPress={validateAndRegister} // ✅ KUNCI PERBAIKAN: Dialihkan melewati fungsi pengecekan client
-              disabled={isLoading}
-              style={styles.pressableContainer}
-            >
-              <BentoCard 
-                bg={primaryTint} 
-                borderColor="transparent" 
-                radius={THEME.border.pillRadius} 
-                noShadow={true}
-                style={styles.actionBtnContent}
-              >
-                <Text style={styles.actionBtnText}>
-                  {isLoading ? 'Creating Account...' : 'Create Account'}
-                </Text>
-                {!isLoading && <Ionicons name="arrow-forward-outline" size={16} color="#FFFFFF" />}
-              </BentoCard>
-            </Pressable>
-          </Animated.View>
-
-          {/* ================= OAUTH DIVISION & GOOGLE TRIGGER ================= */}
-          <View style={styles.dividerBox}>
-            <View style={[styles.dividerLine, { backgroundColor: borderDefault }]} />
-            <Text style={[styles.dividerText, { color: textSecondary }]}>or continue with</Text>
-            <View style={[styles.dividerLine, { backgroundColor: borderDefault }]} />
-          </View>
-
-          <Animated.View style={[styles.btnWrapper, { opacity: isLoading ? 0.7 : 1, transform: [{ scale: googleBtnScale }] }]}>
-            <Pressable
-              onPressIn={() => createPressAnimation(googleBtnScale, 0.96).start()}
-              onPressOut={() => createPressAnimation(googleBtnScale, 1).start()}
-              onPress={() => {
-                Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
-                handleGoogleRegister();
-              }}
-              disabled={isLoading}
-              style={styles.pressableContainer}
-            >
-              <BentoCard 
-                bg={cardBg} 
-                borderColor={borderDefault} 
-                radius={THEME.border.pillRadius}
-                noShadow={true}
-                style={styles.actionBtnContent}
-              >
-                <View style={styles.oauthRow}>
-                  <Ionicons name="logo-google" size={16} color={textColor} style={{ marginRight: 8 }} />
-                  <Text style={[styles.oauthBtnText, { color: textColor }]}>Sign up with Google</Text>
+          {/* CLEAN FLAT AIRBNB SHEET */}
+          <View style={styles.cardSheet}>
+            <View style={styles.formContainer}>
+              {/* Full Name */}
+              <View style={styles.fieldUnit}>
+                <Text style={[styles.fieldLabel, { color: textColor }]}>Full name</Text>
+                <View style={styles.inputContainer}>
+                  <Ionicons name="person-outline" size={17} color="#64748B" style={styles.inputPrefixIcon} />
+                  <TextInput
+                    value={name}
+                    onChangeText={setName}
+                    placeholder="John Doe"
+                    placeholderTextColor="#94A3B8"
+                    editable={!isLoading}
+                    style={[styles.inputBox, { color: textColor }]}
+                  />
                 </View>
-              </BentoCard>
-            </Pressable>
-          </Animated.View>
+              </View>
 
-          {/* ================= FOOTER / LOGIN DIRECTORY ================= */}
-          <View style={styles.footerSection}>
-            <Text style={[styles.footerText, { color: textSecondary }]}>Already have an account?</Text>
-            <Pressable 
-              style={({ pressed }) => [styles.toggleBtn, pressed && styles.linkPressed]} 
-              onPress={() => router.back()} 
-              disabled={isLoading}
-            >
-              <Text style={[styles.toggleBtnText, { color: textColor }]}>Log in</Text>
-            </Pressable>
+              {/* Email Address */}
+              <View style={styles.fieldUnit}>
+                <Text style={[styles.fieldLabel, { color: textColor }]}>Email address</Text>
+                <View style={styles.inputContainer}>
+                  <Ionicons name="mail-outline" size={17} color="#64748B" style={styles.inputPrefixIcon} />
+                  <TextInput
+                    value={email}
+                    onChangeText={setEmail}
+                    placeholder="john.doe@email.com"
+                    placeholderTextColor="#94A3B8"
+                    keyboardType="email-address"
+                    autoCapitalize="none"
+                    editable={!isLoading}
+                    style={[styles.inputBox, { color: textColor }]}
+                  />
+                </View>
+              </View>
+
+              {/* Password */}
+              <View style={styles.fieldUnit}>
+                <Text style={[styles.fieldLabel, { color: textColor }]}>Password</Text>
+                <View style={styles.inputContainer}>
+                  <Ionicons name="lock-closed-outline" size={17} color="#64748B" style={styles.inputPrefixIcon} />
+                  <TextInput
+                    value={password}
+                    onChangeText={setPassword}
+                    placeholder="Create a strong password"
+                    placeholderTextColor="#94A3B8"
+                    secureTextEntry={!showPassword}
+                    editable={!isLoading}
+                    style={[styles.inputBox, { color: textColor }]}
+                  />
+                  <Pressable onPress={() => setShowPassword((prev) => !prev)} hitSlop={12} style={styles.eyeBtn}>
+                    <Ionicons
+                      name={showPassword ? 'eye-off-outline' : 'eye-outline'}
+                      size={18}
+                      color="#64748B"
+                    />
+                  </Pressable>
+                </View>
+              </View>
+
+              {/* Confirm Password */}
+              <View style={styles.fieldUnit}>
+                <Text style={[styles.fieldLabel, { color: textColor }]}>Confirm password</Text>
+                <View style={styles.inputContainer}>
+                  <Ionicons name="shield-checkmark-outline" size={17} color="#64748B" style={styles.inputPrefixIcon} />
+                  <TextInput
+                    value={passwordConfirm}
+                    onChangeText={setPasswordConfirm}
+                    placeholder="Repeat your password"
+                    placeholderTextColor="#94A3B8"
+                    secureTextEntry={!showPasswordConfirm}
+                    editable={!isLoading}
+                    style={[styles.inputBox, { color: textColor }]}
+                  />
+                  <Pressable onPress={() => setShowPasswordConfirm((prev) => !prev)} hitSlop={12} style={styles.eyeBtn}>
+                    <Ionicons
+                      name={showPasswordConfirm ? 'eye-off-outline' : 'eye-outline'}
+                      size={18}
+                      color="#64748B"
+                    />
+                  </Pressable>
+                </View>
+              </View>
+
+              {/* Terms Agreement Checkbox */}
+              <Pressable onPress={() => setAgreeTerms((prev) => !prev)} style={styles.termsAgreementRow} hitSlop={6}>
+                <View
+                  style={[
+                    styles.checkboxPill,
+                    {
+                      borderColor: agreeTerms ? primaryTint : '#CBD5E1',
+                      backgroundColor: agreeTerms ? primaryTint : 'transparent',
+                    },
+                  ]}
+                >
+                  {agreeTerms && <Ionicons name="checkmark" size={13} color="#FFFFFF" />}
+                </View>
+                <Text style={[styles.termsStatement, { color: textSecondary }]}>
+                  I agree to the{' '}
+                  <Text style={[styles.termsAnchor, { color: primaryTint }]}>Terms & Conditions</Text>
+                  {' and '}
+                  <Text style={[styles.termsAnchor, { color: primaryTint }]}>Privacy Policy</Text>
+                </Text>
+              </Pressable>
+
+              {/* Submit CTA */}
+              <Animated.View style={[styles.submitWrapper, { transform: [{ scale: registerBtnScale }] }]}>
+                <Pressable
+                  onPressIn={() => createPressAnimation(registerBtnScale, 0.97).start()}
+                  onPressOut={() => createPressAnimation(registerBtnScale, 1).start()}
+                  onPress={validateAndRegister}
+                  disabled={isLoading}
+                  style={[styles.submitBtn, { backgroundColor: primaryTint }]}
+                >
+                  <Text style={styles.submitBtnText}>
+                    {isLoading ? 'Creating account...' : 'Create account'}
+                  </Text>
+                  {!isLoading && <Ionicons name="arrow-forward" size={18} color="#FFFFFF" />}
+                </Pressable>
+              </Animated.View>
+
+              {/* Divider */}
+              <View style={styles.orDivider}>
+                <View style={styles.orLine} />
+                <Text style={[styles.orText, { color: textSecondary }]}>or continue with</Text>
+                <View style={styles.orLine} />
+              </View>
+
+              {/* Google Button */}
+              <Animated.View style={[styles.submitWrapper, { transform: [{ scale: googleBtnScale }] }]}>
+                <Pressable
+                  onPressIn={() => createPressAnimation(googleBtnScale, 0.97).start()}
+                  onPressOut={() => createPressAnimation(googleBtnScale, 1).start()}
+                  onPress={() => {
+                    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+                    handleGoogleRegister();
+                  }}
+                  disabled={isLoading}
+                  style={styles.googleBtn}
+                >
+                  <Ionicons name="logo-google" size={18} color="#EA4335" style={{ marginRight: 8 }} />
+                  <Text style={[styles.googleBtnText, { color: textColor }]}>Sign up with Google</Text>
+                </Pressable>
+              </Animated.View>
+
+              {/* Footer Switch */}
+              <View style={styles.loginRedirectRow}>
+                <Text style={[styles.loginPromptText, { color: textSecondary }]}>Already have an account?</Text>
+                <Pressable onPress={() => router.back()} disabled={isLoading} hitSlop={8}>
+                  <Text style={[styles.loginLinkText, { color: primaryTint }]}>Log in</Text>
+                </Pressable>
+              </View>
+            </View>
           </View>
-
         </ScrollView>
       </KeyboardAvoidingView>
     </>
   );
 }
 
-// ─────────────────────────────────────────────────────────────────────────────
-// STYLES - PREMIUM SOFT MINIMALISM
-// ─────────────────────────────────────────────────────────────────────────────
 const styles = StyleSheet.create({
-  container:        { flex: 1 },
-  scrollContent:    { flexGrow: 1, paddingHorizontal: 24, paddingTop: 32, paddingBottom: 40, justifyContent: 'center' },
-  
-  brandSection:     { alignItems: 'center', marginBottom: 20, gap: 12 },
-  logoFrame:        { width: 72, height: 72 },
-  logoBox:          { width: '100%', height: '100%', justifyContent: 'center', alignItems: 'center' },
-  sysTag:           { paddingHorizontal: 12, paddingVertical: 3, borderRadius: 99 },
-  sysTagText:       { fontFamily: THEME.font.bold, fontSize: 10, letterSpacing: -0.1 },
-  
-  titleSection:     { marginBottom: 16, alignItems: 'center' },
-  headerTitle:      { fontFamily: THEME.font.bold, fontSize: 26, letterSpacing: -0.5, marginBottom: 4, textAlign: 'center' },
-  headerSub:        { fontFamily: THEME.font.regular, fontSize: 13, textAlign: 'center', lineHeight: 18, paddingHorizontal: 16 },
-  
-  introBanner:      { flexDirection: 'row', gap: 10, padding: 12, borderRadius: 12, borderWidth: 1, marginBottom: 20 },
-  introText:        { flex: 1, fontFamily: THEME.font.regular, fontSize: 12, lineHeight: 17 },
+  container: {
+    flex: 1,
+    backgroundColor: '#F3F6F5',
+  },
+  scrollContent: {
+    flexGrow: 1,
+  },
 
-  formSection:      { gap: 14, marginBottom: 20 },
-  linkPressed:      { opacity: 0.5 },
-  
-  btnWrapper:       { width: '100%', marginBottom: 10 },
-  pressableContainer: { width: '100%' },
-  actionBtnContent: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', height: 48, gap: 6 },
-  actionBtnText:    { fontFamily: THEME.font.bold, fontSize: 14, color: '#FFFFFF' },
-  oauthRow:         { flexDirection: 'row', alignItems: 'center', justifyContent: 'center' },
-  oauthBtnText:     { fontFamily: THEME.font.bold, fontSize: 13 },
-  
-  dividerBox:       { flexDirection: 'row', alignItems: 'center', marginTop: 6, marginBottom: 16 },
-  dividerLine:      { flex: 1, height: 1, opacity: 0.3 },
-  dividerText:      { marginHorizontal: 12, fontSize: 12, opacity: 0.7, fontFamily: THEME.font.regular },
-  
-  footerSection:    { alignItems: 'center', marginTop: 16, flexDirection: 'row', justifyContent: 'center', gap: 4 },
-  footerText:       { fontFamily: THEME.font.regular, fontSize: 13 },
-  toggleBtn:        { paddingVertical: 4, paddingHorizontal: 2 },
-  toggleBtnText:    { fontFamily: THEME.font.bold, fontSize: 13, textDecorationLine: 'underline' }
+  heroSection: {
+    paddingHorizontal: 24,
+    paddingTop: 10,
+    paddingBottom: 0,
+    position: "relative",
+    height: 185,
+    overflow: "visible",
+  },
+  bubbleLarge: {
+    position: "absolute",
+    width: 250,
+    height: 250,
+    borderRadius: 125,
+    backgroundColor: "#D8F3E5",
+    top: -45,
+    right: -35,
+    opacity: 0.9,
+  },
+
+  catCornerDecorator: {
+    position: "absolute",
+    right: 14,
+    bottom: -8,
+    width: 140,
+    height: 135,
+    zIndex: 1,
+    overflow: "hidden",
+    borderTopLeftRadius: 20,
+    borderTopRightRadius: 20,
+    justifyContent: "flex-end",
+  },
+  catCornerImg: {
+    width: "100%",
+    height: "100%",
+  },
+
+  navTopRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    marginBottom: 16,
+    zIndex: 2,
+  },
+  backBtnAction: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 4,
+  },
+  backBtnText: {
+    fontFamily: THEME.font.bold,
+    fontSize: 14,
+  },
+
+  speechBadge: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 4,
+    paddingHorizontal: 8,
+    paddingVertical: 4,
+    borderRadius: 12,
+    borderWidth: 1,
+    borderColor: '#E2E8F0',
+    backgroundColor: '#FFFFFF',
+  },
+  speechBadgeText: {
+    fontFamily: THEME.font.bold,
+    fontSize: 10,
+  },
+
+  brandRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+    marginBottom: 14,
+    zIndex: 2,
+  },
+  logoPillBox: {
+    width: 28,
+    height: 28,
+    borderRadius: 8,
+    backgroundColor: '#E6F4EA',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  brandLogoText: {
+    fontFamily: THEME.font.bold,
+    fontSize: 17,
+    letterSpacing: -0.4,
+  },
+
+  titleWrapper: {
+    marginBottom: 4,
+    zIndex: 2,
+    maxWidth: '70%',
+  },
+  titleBold: {
+    fontFamily: THEME.font.bold,
+    fontSize: 26,
+    letterSpacing: -0.5,
+    marginBottom: 4,
+  },
+  subtitleRegular: {
+    fontFamily: THEME.font.regular,
+    fontSize: 13,
+    lineHeight: 17,
+  },
+
+  cardSheet: {
+    flex: 1,
+    backgroundColor: "#FFFFFF",
+    borderTopLeftRadius: 32,
+    borderTopRightRadius: 32,
+    paddingHorizontal: 24,
+    paddingTop: 24,
+    paddingBottom: 36,
+    zIndex: 10,
+    elevation: 4,
+  },
+  formContainer: {
+    gap: 13,
+  },
+
+  fieldUnit: {
+    gap: 4,
+  },
+  fieldLabel: {
+    fontFamily: THEME.font.bold,
+    fontSize: 12,
+  },
+  inputContainer: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    borderWidth: 1,
+    borderColor: '#E2E8F0',
+    borderRadius: 14,
+    paddingHorizontal: 12,
+    height: 48,
+    backgroundColor: '#FAFAFA',
+  },
+  inputPrefixIcon: {
+    marginRight: 8,
+  },
+  inputBox: {
+    flex: 1,
+    fontFamily: THEME.font.regular,
+    fontSize: 13,
+  },
+  eyeBtn: {
+    padding: 4,
+  },
+
+  termsAgreementRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+    marginVertical: 2,
+  },
+  checkboxPill: {
+    width: 18,
+    height: 18,
+    borderRadius: 5,
+    borderWidth: 1.5,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  termsStatement: {
+    flex: 1,
+    fontFamily: THEME.font.regular,
+    fontSize: 11,
+    lineHeight: 15,
+  },
+  termsAnchor: {
+    fontFamily: THEME.font.bold,
+    textDecorationLine: 'underline',
+  },
+
+  submitWrapper: {
+    width: '100%',
+    marginTop: 2,
+  },
+  submitBtn: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 8,
+    height: 50,
+    borderRadius: THEME.border.pillRadius,
+  },
+  submitBtnText: {
+    fontFamily: THEME.font.bold,
+    fontSize: 14,
+    color: '#FFFFFF',
+  },
+
+  orDivider: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    marginVertical: 2,
+  },
+  orLine: {
+    flex: 1,
+    height: 1,
+    backgroundColor: '#EEF2F0',
+  },
+  orText: {
+    marginHorizontal: 12,
+    fontSize: 11,
+    fontFamily: THEME.font.regular,
+  },
+
+  googleBtn: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    height: 50,
+    borderRadius: THEME.border.pillRadius,
+    borderWidth: 1,
+    borderColor: '#E2E8F0',
+    backgroundColor: '#FFFFFF',
+  },
+  googleBtnText: {
+    fontFamily: THEME.font.bold,
+    fontSize: 13,
+  },
+
+  loginRedirectRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 4,
+    marginTop: 4,
+  },
+  loginPromptText: {
+    fontFamily: THEME.font.regular,
+    fontSize: 12,
+  },
+  loginLinkText: {
+    fontFamily: THEME.font.bold,
+    fontSize: 12,
+    textDecorationLine: 'underline',
+  },
 });
