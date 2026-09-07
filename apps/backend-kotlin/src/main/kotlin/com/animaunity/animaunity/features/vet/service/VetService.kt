@@ -553,6 +553,12 @@ class VetService(
             return Result.failure(IllegalArgumentException("Waktu reservasi berada di luar jam operasional praktik dokter (${matchingSchedule.startTime} - ${matchingSchedule.endTime})."))
         }
 
+        val today = java.time.LocalDate.now()
+        val nowTime = java.time.LocalTime.now()
+        if (dto.appointmentDate.isEqual(today) && startTime.isBefore(nowTime)) {
+            return Result.failure(IllegalArgumentException("Tidak dapat membuat reservasi untuk jam yang sudah berlalu ($startTime). Silakan pilih jam lain."))
+        }
+
         val overlaps = appointmentRepository.findOverlappingAppointments(dto.doctorProfileId, dto.appointmentDate, startTime, endTime)
         if (overlaps.isNotEmpty()) {
             return Result.failure(IllegalArgumentException("Dokter sudah memiliki jadwal janji temu lain pada rentang jam tersebut. Silakan pilih waktu lain."))
@@ -571,11 +577,7 @@ class VetService(
             updatedBy = currentUser.email
         )
 
-        val saved = try {
-            appointmentRepository.saveAndFlush(appointment)
-        } catch (e: DataIntegrityViolationException) {
-            return Result.failure(IllegalArgumentException("Slot waktu dokter pada jam dan tanggal ini sudah terisi. Silakan pilih waktu lain."))
-        }
+        val saved = appointmentRepository.saveAndFlush(appointment)
 
         doctor.user?.let { doctorAccount ->
             notificationService.sendNotification(

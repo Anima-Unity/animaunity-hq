@@ -15,19 +15,17 @@ interface AppointmentRepository : JpaRepository<Appointment, UUID> {
 
     fun findByDoctorProfileIdOrderByAppointmentDateDescStartTimeDesc(doctorProfileId: UUID): List<Appointment>
 
-    @Query(
-        """
-        SELECT a FROM Appointment a 
-        WHERE a.doctorProfile.id = :doctorId 
-          AND a.appointmentDate = :date 
-          AND a.status IN ('PENDING', 'CONFIRMED')
-          AND NOT (:endTime <= a.startTime OR :startTime >= a.endTime)
-    """
-    )
-    fun findOverlappingAppointments(
-        @Param("doctorId") doctorId: UUID,
-        @Param("date") date: LocalDate,
-        @Param("startTime") startTime: LocalTime,
-        @Param("endTime") endTime: LocalTime
-    ): List<Appointment>
+    @Query("""
+    SELECT a FROM Appointment a 
+    WHERE a.doctorProfile.id = :doctorId 
+      AND a.appointmentDate = :date 
+      AND a.status NOT IN ('CANCELLED', 'REJECTED')
+      AND ((a.startTime < :endTime AND a.endTime > :startTime))
+""")
+fun findOverlappingAppointments(
+    @Param("doctorId") doctorId: UUID,
+    @Param("date") date: LocalDate,
+    @Param("startTime") startTime: LocalTime,
+    @Param("endTime") endTime: LocalTime
+): List<Appointment>
 }
