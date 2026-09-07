@@ -7,26 +7,30 @@ import { THEME } from '@/constants/Theme';
 
 interface LoginActionButtonsProps {
   isLoading: boolean;
-  isGoogleLoading: boolean;
+  isGoogleLoading?: boolean;
   isMfaRequired: boolean;
   textColor: string;
   textSecondary: string;
   primaryTint: string;
-  accentColor: string;
-  validateAndLogin: () => void;
+  accentColor?: string;
+  onLoginPress: () => void;
+  handleMfaVerify?: () => void;
   handleGoogleLogin: () => void;
+  resetMfaState?: () => void;
 }
 
 export function LoginActionButtons({
   isLoading,
-  isGoogleLoading,
+  isGoogleLoading = false,
   isMfaRequired,
   textColor,
   textSecondary,
   primaryTint,
-  accentColor,
-  validateAndLogin,
+  accentColor = '#0F172A',
+  onLoginPress,
+  handleMfaVerify,
   handleGoogleLogin,
+  resetMfaState,
 }: LoginActionButtonsProps) {
   const loginBtnScale = useRef(new Animated.Value(1)).current;
   const googleBtnScale = useRef(new Animated.Value(1)).current;
@@ -40,13 +44,21 @@ export function LoginActionButtons({
     });
   };
 
+  const handlePrimaryPress = () => {
+    if (isMfaRequired && handleMfaVerify) {
+      handleMfaVerify();
+    } else if (onLoginPress) {
+      onLoginPress();
+    }
+  };
+
   return (
     <>
       <Animated.View style={[styles.ctaWrapper, { transform: [{ scale: loginBtnScale }] }]}>
         <Pressable
           onPressIn={() => createPressAnimation(loginBtnScale, 0.97).start()}
           onPressOut={() => createPressAnimation(loginBtnScale, 1).start()}
-          onPress={validateAndLogin}
+          onPress={handlePrimaryPress}
           disabled={isLoading}
           style={[styles.primaryCta, { backgroundColor: isMfaRequired ? accentColor : primaryTint }]}
         >
@@ -62,6 +74,12 @@ export function LoginActionButtons({
           )}
         </Pressable>
       </Animated.View>
+
+      {isMfaRequired && resetMfaState && (
+        <Pressable onPress={resetMfaState} style={styles.resetMfaBtn} disabled={isLoading}>
+          <Text style={[styles.resetMfaText, { color: textSecondary }]}>← Back to login</Text>
+        </Pressable>
+      )}
 
       {!isMfaRequired && (
         <>
@@ -112,6 +130,8 @@ const styles = StyleSheet.create({
     borderRadius: THEME.border.pillRadius,
   },
   primaryCtaText: { fontFamily: THEME.font.bold, fontSize: 15, color: '#FFFFFF' },
+  resetMfaBtn: { alignSelf: 'center', marginTop: 8, padding: 4 },
+  resetMfaText: { fontFamily: THEME.font.regular, fontSize: 13 },
   separatorRow: { flexDirection: 'row', alignItems: 'center', marginVertical: 4 },
   separatorLine: { flex: 1, height: 1, backgroundColor: '#EEF2F0' },
   separatorLabel: { marginHorizontal: 12, fontSize: 12, fontFamily: THEME.font.regular },

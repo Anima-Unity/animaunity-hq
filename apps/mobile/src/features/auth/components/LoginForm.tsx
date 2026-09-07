@@ -28,7 +28,7 @@ export default function LoginForm() {
     setMfaCode,
     isMfaRequired,
     isLoading,
-    validateAndLogin,
+    handleLogin, // <-- Nama handler sebenarnya dari hook
     handleMfaVerify,
     handleGoogleLogin,
     resetMfaState,
@@ -88,7 +88,7 @@ export default function LoginForm() {
                   textColor={textColor}
                   textSecondary={textSecondary}
                   primaryTint={primaryTint}
-                  validateAndLogin={validateAndLogin}
+                  onLoginPress={handleLogin}
                   handleMfaVerify={handleMfaVerify}
                   handleGoogleLogin={handleGoogleLogin}
                   resetMfaState={resetMfaState}
