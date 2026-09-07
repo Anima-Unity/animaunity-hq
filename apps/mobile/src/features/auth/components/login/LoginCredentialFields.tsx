@@ -24,16 +24,30 @@ export function LoginCredentialFields({
   primaryTint,
 }: LoginCredentialFieldsProps) {
   const [showPassword, setShowPassword] = useState(false);
+  const [focusedField, setFocusedField] = useState<'email' | 'password' | null>(null);
 
   return (
     <>
+      {/* Email Field */}
       <View style={styles.fieldGroup}>
         <Text style={[styles.label, { color: textColor }]}>Email address</Text>
-        <View style={styles.inputBox}>
-          <Ionicons name="mail-outline" size={18} color="#64748B" style={styles.fieldIcon} />
+        <View
+          style={[
+            styles.inputBox,
+            focusedField === 'email' && { borderColor: primaryTint, backgroundColor: '#FFFFFF' },
+          ]}
+        >
+          <Ionicons
+            name="mail-outline"
+            size={18}
+            color={focusedField === 'email' ? primaryTint : '#94A3B8'}
+            style={styles.fieldIcon}
+          />
           <TextInput
             value={email}
             onChangeText={setEmail}
+            onFocus={() => setFocusedField('email')}
+            onBlur={() => setFocusedField(null)}
             placeholder="john.doe@email.com"
             placeholderTextColor="#94A3B8"
             keyboardType="email-address"
@@ -44,13 +58,26 @@ export function LoginCredentialFields({
         </View>
       </View>
 
+      {/* Password Field */}
       <View style={styles.fieldGroup}>
         <Text style={[styles.label, { color: textColor }]}>Password</Text>
-        <View style={styles.inputBox}>
-          <Ionicons name="lock-closed-outline" size={18} color="#64748B" style={styles.fieldIcon} />
+        <View
+          style={[
+            styles.inputBox,
+            focusedField === 'password' && { borderColor: primaryTint, backgroundColor: '#FFFFFF' },
+          ]}
+        >
+          <Ionicons
+            name="lock-closed-outline"
+            size={18}
+            color={focusedField === 'password' ? primaryTint : '#94A3B8'}
+            style={styles.fieldIcon}
+          />
           <TextInput
             value={password}
             onChangeText={setPassword}
+            onFocus={() => setFocusedField('password')}
+            onBlur={() => setFocusedField(null)}
             placeholder="Enter your password"
             placeholderTextColor="#94A3B8"
             secureTextEntry={!showPassword}
@@ -65,7 +92,7 @@ export function LoginCredentialFields({
             <Ionicons
               name={showPassword ? 'eye-off-outline' : 'eye-outline'}
               size={18}
-              color="#64748B"
+              color="#94A3B8"
             />
           </Pressable>
         </View>
@@ -84,20 +111,28 @@ export function LoginCredentialFields({
 
 const styles = StyleSheet.create({
   fieldGroup: { gap: 6 },
-  label: { fontFamily: THEME.font.bold, fontSize: 13 },
+  label: {
+    fontFamily: THEME.font.bold,
+    fontSize: 12,
+    letterSpacing: -0.1,
+  },
   inputBox: {
     flexDirection: 'row',
     alignItems: 'center',
     borderWidth: 1,
     borderColor: '#E2E8F0',
-    borderRadius: 14,
-    paddingHorizontal: 14,
-    height: 52,
-    backgroundColor: '#FAFAFA',
+    borderRadius: 10,
+    paddingHorizontal: 12,
+    height: 46,
+    backgroundColor: '#F8FAFC',
   },
-  fieldIcon: { marginRight: 10 },
-  nativeInput: { flex: 1, fontFamily: THEME.font.regular, fontSize: 14 },
-  eyeToggle: { padding: 6 },
-  forgotAnchor: { alignSelf: 'flex-end', marginTop: -4 },
-  forgotAnchorText: { fontFamily: THEME.font.bold, fontSize: 13 },
+  fieldIcon: { marginRight: 8 },
+  nativeInput: {
+    flex: 1,
+    fontFamily: THEME.font.regular,
+    fontSize: 13.5,
+  },
+  eyeToggle: { padding: 4 },
+  forgotAnchor: { alignSelf: 'flex-end', marginTop: -2 },
+  forgotAnchorText: { fontFamily: THEME.font.bold, fontSize: 12 },
 });
