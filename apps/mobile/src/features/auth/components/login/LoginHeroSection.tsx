@@ -27,7 +27,7 @@ export function LoginHeroSection({
         <Image
           source={AUTH_MASCOT_LOGIN}
           style={styles.mascotArtImg}
-          resizeMode="cover"
+          resizeMode="contain"
         />
       </View>
 
@@ -76,7 +76,7 @@ const styles = StyleSheet.create({
     borderRadius: 130,
     backgroundColor: '#D8F3E5',
     top: -50,
-    right: -40,
+    right: -20,
     opacity: 0.75,
   },
   bubbleSmall: {
@@ -91,17 +91,17 @@ const styles = StyleSheet.create({
   },
   mascotArtContainer: {
     position: 'absolute',
-    right: 14,
-    bottom: -6,
-    width: 145,
-    height: 125,
+    right: 12,
+    bottom: -22, // Menurunkan gambar agar garis potong bawah tertutup card putih
+    width: 175,
+    height: 145,
     zIndex: 1,
-    overflow: 'hidden',
-    borderTopLeftRadius: 20,
-    borderTopRightRadius: 20,
     justifyContent: 'flex-end',
   },
-  mascotArtImg: { width: '100%', height: '100%' },
+  mascotArtImg: {
+    width: '100%',
+    height: '100%',
+  },
   topBrandRow: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -122,7 +122,7 @@ const styles = StyleSheet.create({
   taglineBlock: { alignItems: 'flex-end' },
   taglineTopText: { fontFamily: THEME.font.bold, fontSize: 10 },
   taglineBottomText: { fontFamily: THEME.font.regular, fontSize: 9 },
-  heroBody: { position: 'relative', zIndex: 2, maxWidth: '65%' },
+  heroBody: { position: 'relative', zIndex: 2, maxWidth: '58%' },
   heroHeadingBold: { fontFamily: THEME.font.bold, fontSize: 27, letterSpacing: -0.5, lineHeight: 33 },
   heroHeadingAccent: { fontFamily: THEME.font.bold, fontSize: 27, letterSpacing: -0.5, lineHeight: 33, marginBottom: 6 },
   heroSubtitle: { fontFamily: THEME.font.regular, fontSize: 12, lineHeight: 17 },
