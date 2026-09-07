@@ -19,39 +19,50 @@ export function RegisterHeroSection({
 }: RegisterHeroSectionProps) {
   return (
     <View style={styles.heroSection}>
+      {/* Background Decorators */}
       <View style={styles.bubbleLarge} />
+      <View style={styles.bubbleSmall} />
 
-      <View style={styles.catCornerDecorator} pointerEvents="none">
+      {/* Mascot Artwork */}
+      <View style={styles.mascotArtContainer} pointerEvents="none">
         <Image
           source={AUTH_MASCOT_REGISTER}
-          style={styles.catCornerImg}
+          style={styles.mascotArtImg}
           resizeMode="cover"
         />
       </View>
 
-      <View style={styles.navTopRow}>
+      {/* Top Header Row with Navigation & Tagline */}
+      <View style={styles.topNavRow}>
         <Pressable onPress={() => router.back()} hitSlop={12} style={styles.backBtnAction}>
           <Ionicons name="chevron-back" size={20} color={textColor} />
           <Text style={[styles.backBtnText, { color: textColor }]}>Back</Text>
         </Pressable>
 
-        <View style={styles.speechBadge}>
-          <Ionicons name="paw" size={11} color={primaryTint} />
-          <Text style={[styles.speechBadgeText, { color: primaryTint }]}>For a kinder world</Text>
+        <View style={styles.taglineBlock}>
+          <Text style={[styles.taglineTopText, { color: textSecondary }]}>Better Care</Text>
+          <Text style={[styles.taglineBottomText, { color: textSecondary }]}>for Every Living Thing</Text>
         </View>
       </View>
 
-      <View style={styles.brandRow}>
-        <View style={styles.logoPillBox}>
-          <Ionicons name="heart" size={16} color={primaryTint} />
+      {/* Brand Identity Row */}
+      <View style={styles.brandTitleGroup}>
+        <View style={styles.heartIconPill}>
+          <Ionicons name="heart" size={18} color={primaryTint} />
         </View>
-        <Text style={[styles.brandLogoText, { color: textColor }]}>AnimaUnity</Text>
+        <Text style={[styles.brandTitleText, { color: textColor }]}>AnimaUnity</Text>
       </View>
 
-      <View style={styles.titleWrapper}>
-        <Text style={[styles.titleBold, { color: textColor }]}>Create your account</Text>
-        <Text style={[styles.subtitleRegular, { color: textSecondary }]}>
-          Join thousands of pet lovers building a better tomorrow.
+      {/* Hero Typography */}
+      <View style={styles.heroBody}>
+        <Text style={[styles.heroHeadingBold, { color: textColor }]}>
+          Create account,
+        </Text>
+        <Text style={[styles.heroHeadingAccent, { color: primaryTint }]}>
+          Join the community.
+        </Text>
+        <Text style={[styles.heroSubtitle, { color: textSecondary }]}>
+          Join thousands of pet lovers building a safer and kinder world for animals.
         </Text>
       </View>
     </View>
@@ -61,43 +72,51 @@ export function RegisterHeroSection({
 const styles = StyleSheet.create({
   heroSection: {
     paddingHorizontal: 24,
-    paddingTop: 10,
-    paddingBottom: 0,
+    paddingTop: 12,
     position: 'relative',
-    height: 185,
-    overflow: 'visible',
+    height: 220,
   },
   bubbleLarge: {
     position: 'absolute',
-    width: 250,
-    height: 250,
-    borderRadius: 125,
+    width: 260,
+    height: 260,
+    borderRadius: 130,
     backgroundColor: '#D8F3E5',
-    top: -45,
-    right: -35,
-    opacity: 0.9,
+    top: -50,
+    right: -40,
+    opacity: 0.75,
   },
-  catCornerDecorator: {
+  bubbleSmall: {
+    position: 'absolute',
+    width: 150,
+    height: 150,
+    borderRadius: 75,
+    backgroundColor: '#C2ECD5',
+    top: 60,
+    right: 70,
+    opacity: 0.45,
+  },
+  mascotArtContainer: {
     position: 'absolute',
     right: 14,
-    bottom: -8,
-    width: 140,
-    height: 135,
+    bottom: -6,
+    width: 145,
+    height: 125,
     zIndex: 1,
     overflow: 'hidden',
     borderTopLeftRadius: 20,
     borderTopRightRadius: 20,
     justifyContent: 'flex-end',
   },
-  catCornerImg: {
+  mascotArtImg: {
     width: '100%',
     height: '100%',
   },
-  navTopRow: {
+  topNavRow: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
-    marginBottom: 16,
+    marginBottom: 12,
     zIndex: 2,
   },
   backBtnAction: {
@@ -109,55 +128,58 @@ const styles = StyleSheet.create({
     fontFamily: THEME.font.bold,
     fontSize: 14,
   },
-  speechBadge: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 4,
-    paddingHorizontal: 8,
-    paddingVertical: 4,
-    borderRadius: 12,
-    borderWidth: 1,
-    borderColor: '#E2E8F0',
-    backgroundColor: '#FFFFFF',
+  taglineBlock: {
+    alignItems: 'flex-end',
   },
-  speechBadgeText: {
+  taglineTopText: {
     fontFamily: THEME.font.bold,
     fontSize: 10,
   },
-  brandRow: {
+  taglineBottomText: {
+    fontFamily: THEME.font.regular,
+    fontSize: 9,
+  },
+  brandTitleGroup: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: 8,
     marginBottom: 14,
     zIndex: 2,
   },
-  logoPillBox: {
-    width: 28,
-    height: 28,
-    borderRadius: 8,
+  heartIconPill: {
+    width: 32,
+    height: 32,
+    borderRadius: 9,
     backgroundColor: '#E6F4EA',
     alignItems: 'center',
     justifyContent: 'center',
   },
-  brandLogoText: {
+  brandTitleText: {
     fontFamily: THEME.font.bold,
-    fontSize: 17,
+    fontSize: 19,
     letterSpacing: -0.4,
   },
-  titleWrapper: {
-    marginBottom: 4,
+  heroBody: {
+    position: 'relative',
     zIndex: 2,
-    maxWidth: '70%',
+    maxWidth: '65%',
   },
-  titleBold: {
+  heroHeadingBold: {
     fontFamily: THEME.font.bold,
-    fontSize: 26,
+    fontSize: 25,
     letterSpacing: -0.5,
+    lineHeight: 30,
+  },
+  heroHeadingAccent: {
+    fontFamily: THEME.font.bold,
+    fontSize: 25,
+    letterSpacing: -0.5,
+    lineHeight: 30,
     marginBottom: 4,
   },
-  subtitleRegular: {
+  heroSubtitle: {
     fontFamily: THEME.font.regular,
-    fontSize: 13,
-    lineHeight: 17,
+    fontSize: 11.5,
+    lineHeight: 16,
   },
 });
