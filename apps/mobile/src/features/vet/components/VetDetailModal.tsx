@@ -7,6 +7,7 @@ import {
   Pressable,
   Image,
   Modal,
+  Keyboard,
   ScrollView,
   Platform,
   Dimensions,
@@ -100,6 +101,13 @@ export function VetDetailModal({
   const router = useRouter();
   const insets = useSafeAreaInsets();
   const user = useAuthStore((s) => s.user);
+  const [kbHeight, setKbHeight] = useState(0);
+
+  useEffect(() => {
+    const show = Keyboard.addListener(Platform.OS === "ios" ? "keyboardWillShow" : "keyboardDidShow", (e) => setKbHeight(e.endCoordinates.height));
+    const hide = Keyboard.addListener(Platform.OS === "ios" ? "keyboardWillHide" : "keyboardDidHide", () => setKbHeight(0));
+    return () => { show.remove(); hide.remove(); };
+  }, []);
 
   const { pets, loading: loadingPets, refresh } = usePets({ isMyPetsOnly: true });
 
@@ -238,7 +246,7 @@ export function VetDetailModal({
   return (
     <Modal visible={!!clinic} animationType="slide" transparent={true} onRequestClose={onClose}>
       <View style={styles.modalBackdrop}>
-        <View style={[styles.modalSheet, { backgroundColor: cardBg, paddingBottom: insets.bottom + 16 }]}>
+        <View style={[styles.modalSheet, { backgroundColor: cardBg, paddingBottom: kbHeight > 0 ? kbHeight : insets.bottom + 16 }]}>
           <View style={styles.modalHandleWrap}>
             <View style={[styles.modalHandleBar, { backgroundColor: borderDefault }]} />
           </View>
@@ -920,7 +928,7 @@ const styles = StyleSheet.create({
   },
   modalHandleWrap: { alignItems: 'center', paddingVertical: 12 },
   modalHandleBar: { width: 40, height: 4, borderRadius: 2 },
-  modalScroll: { paddingBottom: 24, gap: 16 },
+  modalScroll: { paddingBottom: 56, gap: 16 },
   modalHeaderRow: { flexDirection: 'row', gap: 12, alignItems: 'center' },
   modalAvatar: { width: 60, height: 60, borderRadius: 18, backgroundColor: '#E2E8F0' },
   modalTitle: { fontFamily: THEME.font.bold, fontSize: 18, letterSpacing: -0.3, flex: 1 },
