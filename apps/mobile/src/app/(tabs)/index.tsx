@@ -56,14 +56,19 @@ export default function HomeScreen() {
       />
 
       <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={styles.scrollContent}>
+      
+        {/* 
         <View style={styles.section}>
           <StatsRow />
         </View>
-
+        */}
+        
+        {/*
         <View style={styles.section}>
           <NearbyIncidentCard />
         </View>
-
+        */}
+        
         <View style={styles.section}>
           <QuickAccessGrid />
         </View>
