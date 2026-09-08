@@ -1,4 +1,3 @@
-// apps/mobile/src/features/animal/components/UserPetCard.tsx
 import React, { memo, useMemo } from 'react';
 import { View, Text, Image, StyleSheet, Pressable } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
@@ -6,6 +5,7 @@ import * as Haptics from 'expo-haptics';
 
 import { THEME } from '@/constants/Theme';
 import { PetProfile, ThemeColors } from '../types';
+import { useUpcomingAppointment } from '../hooks/useUpcomingAppointment';
 
 interface DetailedUserPet extends PetProfile {
   weightKg?: number;
@@ -23,6 +23,8 @@ interface UserPetCardProps {
 }
 
 function UserPetCard({ pet, colors, onPress, onQuickLog, onMorePress }: UserPetCardProps) {
+  const { upcomingText } = useUpcomingAppointment(pet.id);
+
   // ── Smart Age Formatter ──
   const formattedAge = useMemo(() => {
     const months = pet.ageMonths;
@@ -73,7 +75,7 @@ function UserPetCard({ pet, colors, onPress, onQuickLog, onMorePress }: UserPetC
     }
   }, [pet.size, pet.weightKg]);
 
-  // ── Microchip ID Formatter (No truncation bug) ──
+  // ── Microchip ID Formatter ──
   const formattedMicrochip = useMemo(() => {
     if (!pet.microchipId) {
       return `#${pet.id ? pet.id.slice(0, 8).toUpperCase() : 'N/A'}`;
@@ -111,9 +113,12 @@ function UserPetCard({ pet, colors, onPress, onQuickLog, onMorePress }: UserPetC
     pet.photoUrls?.[0] ||
     pet.photos?.[0]?.photoUrl ||
     pet.photoPath ||
-    'https://images.unsplash.com/photo-1543466835-00a7907e9de1?w=400&q=80';
+    'https://images.unsplash.com/photo-1543466835-00a7907e9de1?w=400&q=80'
   const totalPhotos = pet.photoUrls?.length || pet.photos?.length || (pet.photoPath ? 1 : 0);
   const isMale = pet.gender?.toUpperCase() === 'MALE' || pet.gender?.toUpperCase() === 'M';
+
+  // Fallback bertingkat untuk jadwal dokter
+  const displayVetVisit = upcomingText || pet.nextVetVisit || 'Tidak ada jadwal terdekat';
 
   return (
     <Pressable
@@ -121,7 +126,7 @@ function UserPetCard({ pet, colors, onPress, onQuickLog, onMorePress }: UserPetC
         styles.cardContainer,
         {
           backgroundColor: colors.cardBg,
-          borderColor: colors.borderDefault || colors.border || 'rgba(0,0,0,0.06)',
+          borderColor: colors.border || colors.border || 'rgba(0,0,0,0.06)',
           transform: [{ scale: pressed ? 0.985 : 1 }],
         },
       ]}
@@ -169,7 +174,6 @@ function UserPetCard({ pet, colors, onPress, onQuickLog, onMorePress }: UserPetC
         <View style={styles.avatarWrapper}>
           <Image source={{ uri: displayImage }} style={styles.avatarImage} />
 
-          {/* Photo Gallery Count Badge */}
           {totalPhotos > 1 && (
             <View style={styles.galleryBadge}>
               <Ionicons name="images" size={9} color="#FFFFFF" />
@@ -177,7 +181,6 @@ function UserPetCard({ pet, colors, onPress, onQuickLog, onMorePress }: UserPetC
             </View>
           )}
 
-          {/* Gender Indicator Badge */}
           <View
             style={[
               styles.genderBadge,
@@ -211,7 +214,6 @@ function UserPetCard({ pet, colors, onPress, onQuickLog, onMorePress }: UserPetC
             {pet.breed || pet.species || 'Peliharaan'}
           </Text>
 
-          {/* Micro Tags (Age & Species) */}
           <View style={styles.microTagsRow}>
             <View style={[styles.microTag, { backgroundColor: colors.background }]}>
               <Ionicons name="sparkles-outline" size={11} color={colors.primaryTint} />
@@ -229,9 +231,9 @@ function UserPetCard({ pet, colors, onPress, onQuickLog, onMorePress }: UserPetC
         </View>
       </View>
 
-      {/* ── Bento Metrics Matrix (Ukuran Tubuh & Microchip ID) ── */}
+      {/* ── Bento Metrics Matrix ── */}
       <View style={styles.bentoMatrix}>
-        <View style={[styles.bentoCell, { backgroundColor: colors.background, borderColor: colors.borderDefault || colors.border }]}>
+        <View style={[styles.bentoCell, { backgroundColor: colors.background, borderColor: colors.border || colors.border }]}>
           <Text style={[styles.bentoLabel, { color: colors.textSecondary }]}>UKURAN TUBUH</Text>
           <View style={styles.bentoValRow}>
             <Ionicons name="resize-outline" size={13} color={colors.primaryTint} />
@@ -241,7 +243,7 @@ function UserPetCard({ pet, colors, onPress, onQuickLog, onMorePress }: UserPetC
           </View>
         </View>
 
-        <View style={[styles.bentoCell, { backgroundColor: colors.background, borderColor: colors.borderDefault || colors.border }]}>
+        <View style={[styles.bentoCell, { backgroundColor: colors.background, borderColor: colors.border || colors.border }]}>
           <Text style={[styles.bentoLabel, { color: colors.textSecondary }]}>MICROCHIP</Text>
           <View style={styles.bentoValRow}>
             <Ionicons name="hardware-chip-outline" size={13} color={colors.primaryTint} />
@@ -253,11 +255,11 @@ function UserPetCard({ pet, colors, onPress, onQuickLog, onMorePress }: UserPetC
       </View>
 
       {/* ── Footer Medical Quick Bar ── */}
-      <View style={[styles.footerBar, { borderTopColor: colors.borderDefault || colors.border }]}>
+      <View style={[styles.footerBar, { borderTopColor: colors.border || colors.border }]}>
         <View style={styles.vetScheduleInfo}>
           <Text style={[styles.vetLabel, { color: colors.textSecondary }]}>KONTROL DOKTER</Text>
           <Text style={[styles.vetDate, { color: colors.text }]} numberOfLines={1}>
-            {pet.nextVetVisit || 'Tidak ada jadwal terdekat'}
+            {displayVetVisit}
           </Text>
         </View>
 

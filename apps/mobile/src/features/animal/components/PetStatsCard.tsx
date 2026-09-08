@@ -34,7 +34,7 @@ export default function PetStatsCard({
           styles.heroBento,
           {
             backgroundColor: colors.cardBg,
-            borderColor: colors.borderDefault || 'rgba(16, 185, 129, 0.15)',
+            borderColor: colors.border || 'rgba(16, 185, 129, 0.15)',
           },
           pressed && styles.cardPressed,
         ]}
@@ -91,7 +91,7 @@ export default function PetStatsCard({
             styles.miniMetricCard,
             {
               backgroundColor: colors.cardBg,
-              borderColor: colors.borderDefault || 'rgba(16, 185, 129, 0.12)',
+              borderColor: colors.border || 'rgba(16, 185, 129, 0.12)',
             },
             pressed && styles.cardPressed,
           ]}
@@ -121,7 +121,7 @@ export default function PetStatsCard({
             styles.miniMetricCard,
             {
               backgroundColor: colors.cardBg,
-              borderColor: colors.borderDefault || 'rgba(59, 130, 246, 0.12)',
+              borderColor: colors.border || 'rgba(59, 130, 246, 0.12)',
             },
             pressed && styles.cardPressed,
           ]}

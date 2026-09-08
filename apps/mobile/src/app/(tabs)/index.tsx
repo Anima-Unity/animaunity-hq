@@ -41,7 +41,7 @@ export default function HomeScreen() {
         activeUser={activeUser}
         avatarUri={avatarUri}
         notifVisible={notifVisible}
-        unreadCount={unreadCount}
+        
         onToggleNotif={toggleNotif}
         onLayout={(y: number, height: number) => setHeaderBottom(y + height)}
       />

@@ -50,13 +50,13 @@ export default function DigitalPassportScreen() {
       setPet(data);
     } catch (err: any) {
       showAlert({
-        type: 'error',
+        type: 'ERROR',
         title: 'GAGAL MEMUAT',
         message: 'Gagal memuat paspor digital hewan.',
         buttons: [
           {
             text: 'Kembali',
-            variant: 'primary',
+            
             onPress: () => {
               hideAlert();
               router.back();
@@ -105,13 +105,13 @@ export default function DigitalPassportScreen() {
   const showShareOptions = () => {
     Haptics.selectionAsync();
     showAlert({
-      type: 'info',
+      type: 'SYSTEM',
       title: 'BAGIKAN PASPOR',
       message: 'Pilih tindakan untuk paspor digital hewan Anda:',
       buttons: [
         {
           text: 'Bagikan Tautan Verifikasi',
-          variant: 'primary',
+          
           onPress: () => {
             hideAlert();
             handleSharePassport();
@@ -119,7 +119,7 @@ export default function DigitalPassportScreen() {
         },
         {
           text: 'Buka Halaman Web Paspor',
-          variant: 'secondary',
+          
           onPress: () => {
             hideAlert();
             handleOpenWebPassport();
@@ -127,7 +127,7 @@ export default function DigitalPassportScreen() {
         },
         {
           text: 'Batal',
-          variant: 'cancel',
+          
           onPress: hideAlert,
         },
       ],

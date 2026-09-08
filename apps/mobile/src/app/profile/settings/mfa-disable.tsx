@@ -91,7 +91,7 @@ export default function MfaDisableScreen() {
       showAlert({
         title: 'Invalid Token',
         message: 'Please enter your active 6-digit verification token so Anima can verify your identity.',
-        type: 'warning'
+        type: 'WARNING'
       });
       return;
     }
@@ -109,7 +109,7 @@ export default function MfaDisableScreen() {
       showAlert({
         title: '2FA Disabled',
         message: response.data?.message || 'Anima has successfully removed the verification lock from your account.',
-        type: 'success'
+        type: 'SUCCESS'
       });
 
       setTimeout(() => {
@@ -122,7 +122,7 @@ export default function MfaDisableScreen() {
       showAlert({
         title: 'Deactivation Failed',
         message: errMsg,
-        type: 'error'
+        type: 'ERROR'
       });
     } finally {
       setIsLoading(false);
@@ -202,7 +202,7 @@ export default function MfaDisableScreen() {
               ) : (
                 <View style={styles.actionBtnContent}>
                   <Text style={styles.actionBtnText}>Confirm and Remove 2FA</Text>
-                  <Ionicons name="shield-off-outline" size={16} color="#FFFFFF" />
+                  <Ionicons name="shield-outline" size={16} color="#FFFFFF" />
                 </View>
               )}
             </View>

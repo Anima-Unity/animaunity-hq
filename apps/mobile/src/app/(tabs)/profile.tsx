@@ -32,7 +32,7 @@ export default function ProfileScreen() {
     handleLogout,
     handleMfaMenuPress,
     handleSettingsPress,
-    refetchMe,
+    
   } = useProfileScreen();
 
   const { avatarUploading, handleAvatarPress } = useAvatarUpload();
@@ -47,7 +47,7 @@ export default function ProfileScreen() {
 
   const handleRefresh = async () => {
     await Promise.all([
-      refetchMe ? refetchMe() : Promise.resolve(),
+      Promise.resolve(),
       refreshPets(),
     ]);
   };

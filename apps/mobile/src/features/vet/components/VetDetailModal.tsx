@@ -232,7 +232,7 @@ export function VetDetailModal({
     onConfirmBooking({
       clinic,
       doctorProfileId: selectedDoctorId || clinic.leadDoctorId,
-      petId: selectedPetId ? selectedPetId : undefined,
+      petId: selectedPetId || '',
       petName: chosenPet?.name || 'Hewan Peliharaan',
       petBreed: (chosenPet?.breed || chosenPet?.species) ?? undefined,
       petPhoto: photoUrl || undefined,

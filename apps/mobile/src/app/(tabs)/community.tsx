@@ -116,7 +116,7 @@ export default function CommunityScreen() {
               <ThreadCard
                 data={pinned}
                 onPress={() => router.push({
-                  pathname: `/community/${pinned.id}`,
+                  pathname: `/community/${pinned.id}` as any,
                   params: { postData: JSON.stringify(pinned) }
                 })}
                 onUpvote={() => toggleUpvote(pinned.id)}
@@ -196,7 +196,7 @@ export default function CommunityScreen() {
               <ThreadCard
                 data={item}
                 onPress={() => router.push({
-                  pathname: `/community/${item.id}`,
+                  pathname: `/community/${item.id}` as any,
                   params: { postData: JSON.stringify(item) }
                 })}
                 onUpvote={() => toggleUpvote(item.id)}

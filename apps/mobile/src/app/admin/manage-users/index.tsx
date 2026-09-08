@@ -51,7 +51,7 @@ const UserCard = memo(({
     >
       <BentoCard
         bg={cardBg}
-        shadowBg={borderColor}
+       
         radius={THEME.border.radius}
         style={[styles.userCard, { borderWidth: THEME.border.width, borderColor }]}
       >

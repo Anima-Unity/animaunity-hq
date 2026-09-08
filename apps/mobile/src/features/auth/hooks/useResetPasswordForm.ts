@@ -49,7 +49,7 @@ export function useResetPasswordForm() {
       title,
       message,
       type: mapAlertType(type), // 🔥 Disuntikkan type mapper disini
-      onClose: () => {
+      onCloseAction: () => {
         setModalVisible(false);
         if (onCloseAction) onCloseAction();
       }
@@ -108,7 +108,7 @@ export function useResetPasswordForm() {
         title: 'OVERWRITE_SUCCESSFUL',
         message: successMessage,
         type: 'SUCCESS', // 🔥 Kirim UPPERCASE secara langsung disini
-        onClose: () => {
+        onCloseAction: () => {
           setModalVisible(false);
         }
       });

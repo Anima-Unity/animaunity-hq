@@ -86,10 +86,10 @@ export default function CreatePetBottomSheet({ onSubmit, onClose }: CreatePetBot
     if (selectedPhotos.length >= 4) {
       Haptics.notificationAsync(Haptics.NotificationFeedbackType.Warning);
       showAlert({
-        type: 'warning',
+        type: 'WARNING',
         title: 'BATAS FOTO',
         message: 'Maksimal 4 foto untuk satu profil hewan.',
-        buttons: [{ text: 'Mengerti', variant: 'primary', onPress: hideAlert }],
+        buttons: [{ text: 'Mengerti', onPress: hideAlert }],
       });
       return;
     }
@@ -128,10 +128,10 @@ export default function CreatePetBottomSheet({ onSubmit, onClose }: CreatePetBot
     if (!form.name.trim()) {
       Haptics.notificationAsync(Haptics.NotificationFeedbackType.Warning);
       showAlert({
-        type: 'warning',
+        type: 'WARNING',
         title: 'DATA BELUM LENGKAP',
         message: 'Nama hewan wajib diisi.',
-        buttons: [{ text: 'OK', variant: 'primary', onPress: hideAlert }],
+        buttons: [{ text: 'OK', onPress: hideAlert }],
       });
       return;
     }
@@ -159,10 +159,10 @@ export default function CreatePetBottomSheet({ onSubmit, onClose }: CreatePetBot
       await onSubmit(payload);
     } catch (err: any) {
       showAlert({
-        type: 'error',
+        type: 'ERROR',
         title: 'GAGAL MENYIMPAN',
         message: err?.response?.data?.message || err?.message || 'Terjadi kesalahan saat menyimpan data hewan.',
-        buttons: [{ text: 'Coba Lagi', variant: 'primary', onPress: hideAlert }],
+        buttons: [{ text: 'Coba Lagi', onPress: hideAlert }],
       });
     } finally {
       setSubmitting(false);

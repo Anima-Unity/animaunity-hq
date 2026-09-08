@@ -47,7 +47,7 @@ function AdoptedPetCard({ pet, colors, onPress, onViewCertPress }: AdoptedPetCar
         styles.cardContainer,
         {
           backgroundColor: colors.cardBg,
-          borderColor: colors.borderDefault || 'rgba(0,0,0,0.06)',
+          borderColor: colors.border || 'rgba(0,0,0,0.06)',
         },
         pressed && styles.cardPressed,
       ]}
@@ -76,7 +76,7 @@ function AdoptedPetCard({ pet, colors, onPress, onViewCertPress }: AdoptedPetCar
       {/* ── 2. MAIN IDENTITY BODY ── */}
       <View style={styles.bodyContent}>
         {/* Floating Squircle Avatar */}
-        <View style={[styles.avatarWrapper, { borderColor: colors.borderDefault || '#E2E8F0' }]}>
+        <View style={[styles.avatarWrapper, { borderColor: colors.border || '#E2E8F0' }]}>
           <Image source={{ uri: displayImage }} style={styles.avatarImage} />
           
           {totalPhotos > 1 && (
@@ -140,7 +140,7 @@ function AdoptedPetCard({ pet, colors, onPress, onViewCertPress }: AdoptedPetCar
       </View>
 
       {/* ── 3. BOTTOM FOOTER BAR ── */}
-      <View style={[styles.footerBar, { borderTopColor: colors.borderDefault || 'rgba(0,0,0,0.05)' }]}>
+      <View style={[styles.footerBar, { borderTopColor: colors.border || 'rgba(0,0,0,0.05)' }]}>
         <View style={styles.dateMetaWrap}>
           <Ionicons name="calendar-outline" size={13} color={colors.textSecondary} />
           <Text style={[styles.dateMetaText, { color: colors.textSecondary }]}>

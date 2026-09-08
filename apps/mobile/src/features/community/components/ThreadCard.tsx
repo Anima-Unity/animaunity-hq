@@ -165,7 +165,7 @@ export function ThreadCard({ data, onPress, onUpvote, onBookmark, isDetail = fal
             {data.latestReply && !isDetail && (
               <View style={[styles.replyPreviewBlock, { backgroundColor: paperBg }]}>
                 <View style={styles.replyHeaderRow}>
-                  <Ionicons name="arrow-turn-down-outline" size={12} color={textSecondary} style={styles.replyTurnIcon} />
+                  <Ionicons name="arrow-down-outline" size={12} color={textSecondary} style={styles.replyTurnIcon} />
                   <Text style={[styles.replyUser, { color: textColor }]}>{data.latestReply.user}</Text>
                 </View>
                 <Text style={[styles.replyText, { color: textSecondary }]} numberOfLines={1}>

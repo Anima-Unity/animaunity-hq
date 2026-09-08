@@ -93,7 +93,7 @@ export default function VerifyEmailScreen() {
       showAlert({
         title: 'Email Dispatched',
         message: 'A new secure verification link has been successfully sent to your mailbox.',
-        type: 'success'
+        type: 'SUCCESS'
       });
       setCountdown(60);
     } catch (error: any) {
@@ -101,7 +101,7 @@ export default function VerifyEmailScreen() {
       showAlert({
         title: 'Delivery Failed',
         message: error?.message || 'Failed to resend the verification email. Please check your network connection.',
-        type: 'error'
+        type: 'ERROR'
       });
     } finally {
       setIsResending(false);

@@ -33,15 +33,15 @@ export function useForgotPasswordForm() {
     type: ForgotPasswordModalConfig['type'] = 'error',
     onCloseAction: (() => void) | null = null
   ) => {
-    setModalConfig({ title, message, type, onCloseAction });
+    setModalConfig({ title, message, type: 'SUCCESS', onCloseAction });
     setModalVisible(true);
 
     // Kirim data ke global alert store
     showAlert({
       title,
       message,
-      type,
-      onClose: () => {
+      type: 'SUCCESS',
+      onCloseAction: () => {
         setModalVisible(false);
         if (onCloseAction) onCloseAction();
       }
@@ -86,8 +86,8 @@ export function useForgotPasswordForm() {
       showAlert({
         title: 'LINK_OVERRIDE_DISPATCHED',
         message: successMessage,
-        type: 'success',
-        onClose: () => {
+        type: 'SUCCESS',
+        onCloseAction: () => {
           setModalVisible(false);
         }
       });
@@ -96,7 +96,7 @@ export function useForgotPasswordForm() {
       setModalConfig({
         title: 'LINK_OVERRIDE_DISPATCHED',
         message: successMessage,
-        type: 'success',
+        type: 'SUCCESS',
         onCloseAction: null
       });
       setModalVisible(true);

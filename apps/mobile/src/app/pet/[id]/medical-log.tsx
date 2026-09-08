@@ -61,10 +61,10 @@ export default function PetMedicalLogScreen() {
       setRecords(recordsData.length > 0 ? recordsData : (petData.medicalRecords || []));
     } catch (err: any) {
       showAlert({
-        type: 'error',
+        type: 'ERROR',
         title: 'GAGAL MEMUAT',
         message: err?.response?.data?.message || 'Gagal memuat data rekam medis.',
-        buttons: [{ text: 'Kembali', variant: 'primary', onPress: () => { hideAlert(); router.back(); } }],
+        buttons: [{ text: 'Kembali', onPress: () => { hideAlert(); router.back(); } }],
       });
     } finally {
       setLoading(false);
@@ -106,27 +106,26 @@ export default function PetMedicalLogScreen() {
         addNotification({
           id: `med-${Date.now()}`,
           title: `Pengingat Medis: ${pet?.name || 'Anabul'}`,
-          message: `Jadwal ${payload.title} dijadwalkan pada ${payload.nextDueDate}.`,
+          body: `Jadwal ${payload.title} dijadwalkan pada ${payload.nextDueDate}.`,
           type: 'INFO',
-          createdAt: new Date().toISOString(),
-          isRead: false,
+          
         });
       }
 
       setIsAddModalOpen(false);
       Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
       showAlert({
-        type: 'success',
+        type: 'SUCCESS',
         title: 'LOG TERCATAT',
         message: 'Rekam medis baru berhasil disimpan dan disinkronkan.',
-        buttons: [{ text: 'Selesai', variant: 'primary', onPress: hideAlert }],
+        buttons: [{ text: 'Selesai', onPress: hideAlert }],
       });
     } catch (err: any) {
       showAlert({
-        type: 'error',
+        type: 'ERROR',
         title: 'GAGAL MENYIMPAN',
         message: err?.response?.data?.message || 'Gagal menyimpan rekam medis.',
-        buttons: [{ text: 'OK', variant: 'primary', onPress: hideAlert }],
+        buttons: [{ text: 'OK', onPress: hideAlert }],
       });
     } finally {
       setSaving(false);
@@ -136,14 +135,14 @@ export default function PetMedicalLogScreen() {
   const handleDeleteRecord = (recordId: string) => {
     if (!id) return;
     showAlert({
-      type: 'warning',
+      type: 'WARNING',
       title: 'HAPUS REKAM MEDIS',
       message: 'Apakah Anda yakin ingin menghapus catatan rekam medis ini?',
       buttons: [
-        { text: 'Batal', variant: 'secondary', onPress: hideAlert },
+        { text: 'Batal', onPress: hideAlert },
         {
           text: 'Hapus',
-          variant: 'danger',
+          
           onPress: async () => {
             hideAlert();
             try {
@@ -152,10 +151,10 @@ export default function PetMedicalLogScreen() {
               Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
             } catch (err: any) {
               showAlert({
-                type: 'error',
+                type: 'ERROR',
                 title: 'GAGAL MENGHAPUS',
                 message: err?.response?.data?.message || 'Gagal menghapus rekam medis.',
-                buttons: [{ text: 'OK', variant: 'primary', onPress: hideAlert }],
+                buttons: [{ text: 'OK', onPress: hideAlert }],
               });
             }
           },

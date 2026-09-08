@@ -55,7 +55,7 @@ export function RegisterTermsCheckbox({
             },
           ]}
         >
-          {agreeTerms && <Ionicons name="checkmark-bold" size={12} color="#FFFFFF" />}
+          {agreeTerms && <Ionicons name="checkmark" size={12} color="#FFFFFF" />}
         </View>
       </Pressable>
 

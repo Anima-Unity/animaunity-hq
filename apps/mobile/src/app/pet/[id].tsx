@@ -882,7 +882,7 @@ const styles = StyleSheet.create({
     letterSpacing: 0.5,
   },
   metaTitle: {
-    fontFamily: THEME.font.semiBold,
+    fontFamily: THEME.font.bold,
     fontSize: 13.5,
   },
   chipTextRow: {

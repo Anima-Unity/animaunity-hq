@@ -149,10 +149,10 @@ export default function VetMapScreen() {
     if (!data.petId) {
       Haptics.notificationAsync(Haptics.NotificationFeedbackType.Warning);
       showAlert({
-        type: 'warning',
+        type: 'WARNING',
         title: 'PILIH HEWAN',
         message: 'Mohon pilih hewan peliharaan Anda sebelum melanjutkan.',
-        buttons: [{ text: 'OK', variant: 'primary', onPress: hideAlert }],
+        buttons: [{ text: 'OK', onPress: hideAlert }],
       });
       return;
     }
@@ -164,10 +164,10 @@ export default function VetMapScreen() {
 
     if (!doctorProfileId) {
       showAlert({
-        type: 'warning',
+        type: 'WARNING',
         title: 'DOKTER TIDAK TERSEDIA',
         message: 'Klinik ini belum memiliki dokter yang terhubung untuk reservasi online.',
-        buttons: [{ text: 'OK', variant: 'primary', onPress: hideAlert }],
+        buttons: [{ text: 'OK', onPress: hideAlert }],
       });
       return;
     }
@@ -186,13 +186,13 @@ export default function VetMapScreen() {
       Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
 
       showAlert({
-        type: 'success',
+        type: 'SUCCESS',
         title: 'RESERVASI BERHASIL!',
         message: `Janji temu untuk ${data.petName} di ${data.clinic.name} berhasil dijadwalkan pada sistem.`,
         buttons: [
           {
             text: 'Buka WhatsApp Klinik',
-            variant: 'primary',
+            
             onPress: () => {
               hideAlert();
               if (data.clinic.whatsapp) {
@@ -203,16 +203,16 @@ export default function VetMapScreen() {
               }
             },
           },
-          { text: 'Selesai', variant: 'cancel', onPress: hideAlert },
+          { text: 'Selesai', onPress: hideAlert },
         ],
       });
     } catch (err: any) {
       Haptics.notificationAsync(Haptics.NotificationFeedbackType.Error);
       showAlert({
-        type: 'error',
+        type: 'ERROR',
         title: 'GAGAL RESERVASI',
         message: err?.response?.data?.message || err.message || 'Terjadi kesalahan saat memproses janji temu.',
-        buttons: [{ text: 'Coba Lagi', variant: 'primary', onPress: hideAlert }],
+        buttons: [{ text: 'Coba Lagi', onPress: hideAlert }],
       });
     }
   };

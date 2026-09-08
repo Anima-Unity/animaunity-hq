@@ -33,8 +33,8 @@ export default function VerifyEmailTokenScreen() {
     return Animated.spring(actionBtnAnim, {
       toValue,
       useNativeDriver: true,
-      tension: THEME.animation.spring.tension,
-      friction: THEME.animation.spring.friction,
+      tension: 170,
+      friction: 26,
     });
   };
 
@@ -74,7 +74,7 @@ export default function VerifyEmailTokenScreen() {
         {/* ================= MAIN VERIFICATION DIALOG CARD ================= */}
         <BentoCard 
           bg={cardBg} 
-          shadowBg={borderColor} 
+          
           radius={THEME.border.radius} 
           style={{ width: '100%', borderColor: borderColor, borderWidth: THEME.border.width, padding: THEME.spacing.xl }}
         >
@@ -108,7 +108,7 @@ export default function VerifyEmailTokenScreen() {
               >
                 <BentoCard 
                   bg={targetBrandColor} 
-                  shadowBg={borderColor} 
+                  
                   radius={THEME.border.smallRadius} 
                   style={{ width: '100%', borderColor: borderColor, borderWidth: THEME.border.width }}
                 >
@@ -132,7 +132,7 @@ export default function VerifyEmailTokenScreen() {
 // STYLES
 // ─────────────────────────────────────────────────────────────────────────────
 const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: PALETTE.paper },
+  container: { flex: 1, backgroundColor: PALETTE.card },
   centerWrapper: { flex: 1, justifyContent: 'center', paddingHorizontal: THEME.spacing.xl },
   header: { 
     flexDirection: 'row', 

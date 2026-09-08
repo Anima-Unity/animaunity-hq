@@ -86,7 +86,7 @@ function VetCardItem({
     >
       <BentoCard
         bg={cardBg}
-        shadowBg={borderColor}
+       
         radius={THEME.border.radius}
         style={[styles.card, { borderWidth: THEME.border.width, borderColor }]}
       >

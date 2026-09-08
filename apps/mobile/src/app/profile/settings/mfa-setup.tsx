@@ -96,8 +96,8 @@ export default function MfaSetupScreen() {
         showAlert({
           title: 'Security Notice',
           message: 'Multi-factor authentication is already active on your account.',
-          type: 'warning',
-          onClose: () => router.back()
+          type: 'WARNING',
+          onCloseAction: () => router.back()
         });
         return;
       }
@@ -112,7 +112,7 @@ export default function MfaSetupScreen() {
           showAlert({
             title: 'Connection Error',
             message: error.message || 'Failed to initialize the security setup. Please try again.',
-            type: 'error'
+            type: 'ERROR'
           });
         }
       } finally {
@@ -132,7 +132,7 @@ export default function MfaSetupScreen() {
       showAlert({
         title: 'Key Copied',
         message: 'Your manual security key has been copied to your clipboard.',
-        type: 'success'
+        type: 'SUCCESS'
       });
     } catch (err) {
       Haptics.notificationAsync(Haptics.NotificationFeedbackType.Error);
@@ -145,7 +145,7 @@ export default function MfaSetupScreen() {
       showAlert({
         title: 'Invalid Input',
         message: 'Please enter your complete 6-digit verification token.',
-        type: 'warning'
+        type: 'WARNING'
       });
       return;
     }
@@ -161,7 +161,7 @@ export default function MfaSetupScreen() {
       showAlert({
         title: 'Security Enabled',
         message: 'Your account is now secured with multi-factor authentication. Redirecting...',
-        type: 'success'
+        type: 'SUCCESS'
       });
 
       setTimeout(() => {
@@ -172,7 +172,7 @@ export default function MfaSetupScreen() {
       showAlert({
         title: 'Verification Failed',
         message: error.message || 'The verification code you entered is invalid or expired.',
-        type: 'error'
+        type: 'ERROR'
       });
     }
   };

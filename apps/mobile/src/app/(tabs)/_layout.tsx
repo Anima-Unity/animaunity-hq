@@ -39,7 +39,7 @@ export default function TabLayout() {
 
   return (
     <>
-      <StatusBar barStyle="dark-content" backgroundColor={PALETTE.paper} />
+      <StatusBar barStyle="dark-content" backgroundColor={PALETTE.card} />
       <Tabs
         screenOptions={optimizedScreenOptions}
         tabBar={renderTabBar}

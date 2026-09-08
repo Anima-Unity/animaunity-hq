@@ -63,12 +63,13 @@ export default function MyPetsScreen() {
   };
 
   const themeColors: ThemeColors = {
+    border: useThemeColor({}, 'border'),
     background: useThemeColor({}, 'background'),
     text: useThemeColor({}, 'text'),
     textSecondary: useThemeColor({}, 'textSecondary'),
     cardBg: useThemeColor({}, 'card'),
-    border: useThemeColor({}, 'border'),
-    borderDefault: useThemeColor({}, 'border'),
+    
+    
     divider: useThemeColor({}, 'divider'),
     primaryTint: useThemeColor({}, 'tint'),
     primaryMint: useThemeColor({}, 'tint'),
@@ -131,13 +132,13 @@ export default function MyPetsScreen() {
 
   const confirmDeletePet = (pet: PetProfile) => {
     showAlert({
-      type: 'warning',
+      type: 'WARNING',
       title: 'HAPUS PROFIL',
       message: `Apakah Anda yakin ingin menghapus profil paspor ${pet.name}? Data yang dihapus tidak dapat dipulihkan.`,
       buttons: [
         {
           text: 'Ya, Hapus',
-          variant: 'danger',
+          
           onPress: async () => {
             hideAlert();
             try {
@@ -146,17 +147,17 @@ export default function MyPetsScreen() {
               refresh();
             } catch (err: any) {
               showAlert({
-                type: 'error',
+                type: 'ERROR',
                 title: 'GAGAL MENGHAPUS',
                 message: err?.response?.data?.message || 'Gagal menghapus profil hewan.',
-                buttons: [{ text: 'OK', variant: 'primary', onPress: hideAlert }],
+                buttons: [{ text: 'OK', onPress: hideAlert }],
               });
             }
           },
         },
         {
           text: 'Batal',
-          variant: 'cancel',
+          
           onPress: hideAlert,
         },
       ],
@@ -166,13 +167,13 @@ export default function MyPetsScreen() {
   const handleOptionsPress = (pet: PetProfile) => {
     Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
     showAlert({
-      type: 'info',
+      type: 'SYSTEM',
       title: pet.name.toUpperCase(),
       message: `Pilih aksi kelola untuk profil ${pet.name}:`,
       buttons: [
         {
           text: 'Lihat Paspor Lengkap',
-          variant: 'primary',
+          
           onPress: () => {
             hideAlert();
             router.push(`/pet/${pet.id}/passport` as any);
@@ -180,7 +181,7 @@ export default function MyPetsScreen() {
         },
         {
           text: 'Rekam Medis & Vaksin',
-          variant: 'secondary',
+          
           onPress: () => {
             hideAlert();
             router.push(`/pet/${pet.id}/medical-log` as any);
@@ -188,7 +189,7 @@ export default function MyPetsScreen() {
         },
         {
           text: 'Edit Informasi',
-          variant: 'secondary',
+          
           onPress: () => {
             hideAlert();
             router.push(`/pet/${pet.id}/edit` as any);
@@ -196,7 +197,7 @@ export default function MyPetsScreen() {
         },
         {
           text: 'Hapus Profil Hewan',
-          variant: 'danger',
+          
           onPress: () => {
             hideAlert();
             confirmDeletePet(pet);
@@ -204,7 +205,7 @@ export default function MyPetsScreen() {
         },
         {
           text: 'Tutup',
-          variant: 'cancel',
+          
           onPress: hideAlert,
         },
       ],

@@ -30,9 +30,9 @@ export default function LoginForm() {
     isMfaRequired,
     isLoading,
     handleLogin,
-    handleMfaVerify,
+    
     handleGoogleLogin,
-    resetMfaState,
+    
   } = useLoginForm();
 
   const textColor = useThemeColor({}, 'text');
@@ -98,9 +98,7 @@ export default function LoginForm() {
                   textSecondary={textSecondary}
                   primaryTint={primaryTint}
                   onLoginPress={handleLogin}
-                  handleMfaVerify={handleMfaVerify}
                   handleGoogleLogin={handleGoogleLogin}
-                  resetMfaState={resetMfaState}
                 />
               </View>
             </View>

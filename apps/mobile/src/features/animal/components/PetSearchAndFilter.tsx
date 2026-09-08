@@ -61,7 +61,7 @@ export default function PetSearchAndFilter({
             backgroundColor: colors.cardBg,
             borderColor: isFocused
               ? colors.primaryTint
-              : colors.borderDefault || 'rgba(0, 0, 0, 0.08)',
+              : colors.border || 'rgba(0, 0, 0, 0.08)',
           },
           isFocused && styles.searchFocusedGlow,
         ]}
@@ -111,7 +111,7 @@ export default function PetSearchAndFilter({
           styles.segmentedTrack,
           {
             backgroundColor: colors.subtleBgPrimary || 'rgba(16, 185, 129, 0.08)',
-            borderColor: colors.borderDefault || 'transparent',
+            borderColor: colors.border || 'transparent',
           },
         ]}
       >

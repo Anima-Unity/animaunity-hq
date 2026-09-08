@@ -1,3 +1,4 @@
+import type { PetGender, PetSize, PetStatus } from '../../../features/animal/types';
 // apps/mobile/src/app/pet/[id]/edit.tsx
 import React, { useState, useEffect, useCallback } from 'react';
 import {
@@ -92,13 +93,13 @@ export default function EditPetScreen() {
       }
     } catch (err: any) {
       showAlert({
-        type: 'error',
+        type: 'ERROR',
         title: 'GAGAL MEMUAT',
         message: err?.response?.data?.message || 'Gagal memuat profil hewan untuk diedit.',
         buttons: [
           {
             text: 'Kembali',
-            variant: 'primary',
+            
             onPress: () => {
               hideAlert();
               router.back();
@@ -119,10 +120,10 @@ export default function EditPetScreen() {
     const totalCurrentPhotos = existingPhotos.length + newPhotos.length;
     if (totalCurrentPhotos >= 4) {
       showAlert({
-        type: 'warning',
+        type: 'WARNING',
         title: 'BATAS FOTO TERCAPAI',
         message: 'Maksimal 4 foto untuk satu profil hewan.',
-        buttons: [{ text: 'Mengerti', variant: 'primary', onPress: hideAlert }],
+        buttons: [{ text: 'Mengerti', onPress: hideAlert }],
       });
       return;
     }
@@ -147,13 +148,13 @@ export default function EditPetScreen() {
   const handleRemoveExistingPhoto = async (photoId: string) => {
     if (!id) return;
     showAlert({
-      type: 'warning',
+      type: 'WARNING',
       title: 'HAPUS FOTO',
       message: 'Apakah Anda yakin ingin menghapus foto ini?',
       buttons: [
         {
           text: 'Hapus',
-          variant: 'danger',
+          
           onPress: async () => {
             hideAlert();
             try {
@@ -164,15 +165,15 @@ export default function EditPetScreen() {
               Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
             } catch (err: any) {
               showAlert({
-                type: 'error',
+                type: 'ERROR',
                 title: 'GAGAL HAPUS FOTO',
                 message: err?.response?.data?.message || 'Gagal menghapus foto.',
-                buttons: [{ text: 'OK', variant: 'primary', onPress: hideAlert }],
+                buttons: [{ text: 'OK', onPress: hideAlert }],
               });
             }
           },
         },
-        { text: 'Batal', variant: 'cancel', onPress: hideAlert },
+        { text: 'Batal', onPress: hideAlert },
       ],
     });
   };
@@ -185,13 +186,13 @@ export default function EditPetScreen() {
     if (!id) return;
     Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Heavy);
     showAlert({
-      type: 'warning',
+      type: 'WARNING',
       title: 'HAPUS PROFIL HEWAN',
       message: `Data paspor dan riwayat ${name || 'hewan ini'} akan dihapus secara permanen. Lanjutkan?`,
       buttons: [
         {
           text: 'Hapus Permanen',
-          variant: 'danger',
+          
           onPress: async () => {
             hideAlert();
             try {
@@ -200,15 +201,15 @@ export default function EditPetScreen() {
               router.replace('/(tabs)/my-pets' as any);
             } catch (err: any) {
               showAlert({
-                type: 'error',
+                type: 'ERROR',
                 title: 'GAGAL MENGHAPUS',
                 message: err?.response?.data?.message || 'Gagal menghapus profil hewan.',
-                buttons: [{ text: 'OK', variant: 'primary', onPress: hideAlert }],
+                buttons: [{ text: 'OK', onPress: hideAlert }],
               });
             }
           },
         },
-        { text: 'Batal', variant: 'cancel', onPress: hideAlert },
+        { text: 'Batal', onPress: hideAlert },
       ],
     });
   };
@@ -217,10 +218,10 @@ export default function EditPetScreen() {
     if (!id) return;
     if (!name.trim()) {
       showAlert({
-        type: 'warning',
+        type: 'WARNING',
         title: 'FORM TIDAK LENGKAP',
         message: 'Nama hewan wajib diisi.',
-        buttons: [{ text: 'OK', variant: 'primary', onPress: hideAlert }],
+        buttons: [{ text: 'OK', onPress: hideAlert }],
       });
       return;
     }
@@ -235,9 +236,9 @@ export default function EditPetScreen() {
         breed: breed.trim() || undefined,
         color: color.trim() || undefined,
         ageMonths: ageMonths ? parseInt(ageMonths, 10) : undefined,
-        gender,
-        size,
-        status,
+        gender: gender as PetGender,
+        size: size as PetSize,
+        status: status as PetStatus,
         microchipId: microchipId.trim() || undefined,
         distinctiveFeatures: distinctiveFeatures.trim() || undefined,
         description: description.trim() || undefined,
@@ -250,13 +251,13 @@ export default function EditPetScreen() {
       }
 
       showAlert({
-        type: 'success',
+        type: 'SUCCESS',
         title: 'BERHASIL DISIMPAN',
         message: `Profil ${name} berhasil diperbarui.`,
         buttons: [
           {
             text: 'Selesai',
-            variant: 'primary',
+            
             onPress: () => {
               hideAlert();
               router.back();
@@ -266,10 +267,10 @@ export default function EditPetScreen() {
       });
     } catch (err: any) {
       showAlert({
-        type: 'error',
+        type: 'ERROR',
         title: 'GAGAL MENYIMPAN',
         message: err?.response?.data?.message || 'Terjadi kesalahan saat memperbarui data.',
-        buttons: [{ text: 'Coba Lagi', variant: 'primary', onPress: hideAlert }],
+        buttons: [{ text: 'Coba Lagi', onPress: hideAlert }],
       });
     } finally {
       setSubmitting(false);

@@ -66,7 +66,7 @@ function StatCard({
   return (
     <BentoCard
       bg={cardBg}
-      shadowBg={borderColor}
+     
       radius={THEME.border.radius}
       style={[styles.statCard, { borderWidth: THEME.border.width, borderColor }]}
     >
@@ -106,7 +106,7 @@ function MenuItem({
     >
       <BentoCard
         bg={cardBg}
-        shadowBg={borderColor}
+       
         radius={THEME.border.radius}
         style={[styles.menuCard, { borderWidth: THEME.border.width, borderColor }]}
       >
@@ -279,7 +279,7 @@ export default function AdminIndexScreen() {
         {logs.length === 0 ? (
           <BentoCard
             bg={cardBg}
-            shadowBg={borderColor}
+           
             radius={THEME.border.radius}
             style={[styles.tickerCard, { borderWidth: THEME.border.width, borderColor, borderStyle: 'dashed' }]}
           >
@@ -308,7 +308,7 @@ export default function AdminIndexScreen() {
                 <BentoCard
                   key={item.id}
                   bg={cardBg}
-                  shadowBg={borderColor}
+                 
                   radius={THEME.border.smallRadius}
                   style={[
                     styles.brutalistLogCard, 

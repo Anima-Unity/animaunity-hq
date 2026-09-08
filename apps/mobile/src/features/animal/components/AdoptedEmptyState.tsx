@@ -21,7 +21,7 @@ export default function AdoptedEmptyState({ colors }: AdoptedEmptyStateProps) {
         styles.container,
         {
           backgroundColor: colors.cardBg,
-          borderColor: colors.borderDefault || 'rgba(59, 130, 246, 0.12)',
+          borderColor: colors.border || 'rgba(59, 130, 246, 0.12)',
         },
       ]}
     >
@@ -31,7 +31,7 @@ export default function AdoptedEmptyState({ colors }: AdoptedEmptyStateProps) {
       {/* Floating Animated Badge */}
       <View style={[styles.iconCircle, { backgroundColor: colors.subtleBgInfo || 'rgba(59, 130, 246, 0.08)' }]}>
         <Ionicons name="heart-dislike-outline" size={36} color={colors.info || '#3B82F6'} />
-        <View style={[styles.microBadge, { backgroundColor: colors.cardBg, borderColor: colors.borderDefault }]}>
+        <View style={[styles.microBadge, { backgroundColor: colors.cardBg, borderColor: colors.border }]}>
           <Ionicons name="search" size={10} color={colors.textSecondary} />
         </View>
       </View>

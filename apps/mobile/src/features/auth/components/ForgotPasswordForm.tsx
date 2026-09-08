@@ -66,7 +66,7 @@ export default function ForgotPasswordForm() {
       showAlert({
         title: 'Invalid Email Address',
         message: 'Please provide a valid email address so AnimaUnity can send your password recovery link.',
-        type: 'warning'
+        type: 'WARNING'
       });
       return;
     }
