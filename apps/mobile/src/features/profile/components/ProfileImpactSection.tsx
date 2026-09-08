@@ -38,7 +38,6 @@ export function ProfileImpactSection({
   const cardBg = useThemeColor({}, 'card');
   const primaryTint = useThemeColor({}, 'tint');
 
-  const accentColor = useThemeColor({}, 'accent');
   const successColor = useThemeColor({}, 'success');
   const infoColor = useThemeColor({}, 'info');
 
@@ -56,33 +55,33 @@ export function ProfileImpactSection({
     });
   };
 
-  // Telemetry Matrix dari Data Nyata Modul
+  // Metrics Data Structure with Unified Icon Palette
   const stats = useMemo(
     () => [
       {
         id: 'pets',
-        label: 'PASPOR HEWAN',
+        label: 'MY PETS',
         value: myPetsCount,
-        sub: 'Terdaftar',
-        icon: 'paw-outline' as const,
+        sub: 'Registered',
+        icon: 'paw-outline' as const, // Konsisten untuk identitas hewan
         color: primaryTint,
         route: '/(tabs)/my-pets',
       },
       {
         id: 'adoptions',
-        label: 'TEMAN ADOPSI',
+        label: 'ADOPTIONS',
         value: adoptionCount,
-        sub: 'Berhasil',
-        icon: 'heart-outline' as const,
+        sub: 'Completed',
+        icon: 'heart-outline' as const, // Konsisten untuk adopsi/favorit
         color: successColor,
         route: '/(tabs)/my-pets',
       },
       {
         id: 'reports',
-        label: 'LAPORAN RESCUE',
+        label: 'RESCUES',
         value: rescueReportsCount,
-        sub: 'Terkirim',
-        icon: 'shield-checkmark-outline' as const,
+        sub: 'Submitted',
+        icon: 'shield-checkmark-outline' as const, // Konsisten dengan badge verifikasi/keamanan
         color: infoColor,
         route: '/(tabs)/my-reports',
       },
@@ -92,13 +91,12 @@ export function ProfileImpactSection({
 
   return (
     <View style={styles.sectionWrap} {...accessibilityProps}>
-      {/* ── HEADER ── */}
+      {/* ── 1. SECTION HEADER ── */}
       <View style={styles.sectionHeader}>
         <View style={styles.titleWrap}>
-          <View style={[styles.pulseCore, { backgroundColor: subtleBgPrimary }]}>
-            <View style={[styles.pulseDotCore, { backgroundColor: primaryTint }]} />
-          </View>
-          <Text style={[styles.sectionTitle, { color: textColor }]}>Impact & Telemetry</Text>
+          {/* Ikon Header Diselaraskan Menggunakan Ionicons 'analytics-outline' */}
+          <Ionicons name="analytics-outline" size={18} color={primaryTint} />
+          <Text style={[styles.sectionTitle, { color: textColor }]}>My Activity & Impact</Text>
         </View>
 
         <Animated.View style={{ transform: [{ scale: actionBtnScale }] }}>
@@ -117,17 +115,18 @@ export function ProfileImpactSection({
             accessibilityRole="button"
             style={styles.seeAllBtn}
           >
-            <Text style={[styles.sectionLink, { color: primaryTint }]}>Kelola Modul</Text>
-            <Ionicons name="arrow-forward-outline" size={12} color={primaryTint} />
+            <Text style={[styles.sectionLink, { color: primaryTint }]}>Manage</Text>
+            {/* Arrow icon konsisten menggunakan chevron/arrow style */}
+            <Ionicons name="chevron-forward" size={14} color={primaryTint} />
           </Pressable>
         </Animated.View>
       </View>
 
-      {/* ── BENTO 3-COLUMN METRICS ── */}
+      {/* ── 2. BENTO METRICS CARD ── */}
       <View
         style={[
           styles.statsDashboard,
-          { backgroundColor: cardBg, borderColor: borderDefault || 'rgba(0,0,0,0.06)' },
+          { backgroundColor: cardBg, borderColor: primaryTint + '1A' },
         ]}
         accessibilityRole="summary"
       >
@@ -145,7 +144,7 @@ export function ProfileImpactSection({
           >
             <View style={styles.statColumn}>
               <View style={styles.columnTopRow}>
-                <Ionicons name={stat.icon} size={13} color={stat.color} />
+                <Ionicons name={stat.icon} size={14} color={stat.color} />
                 <Text style={[styles.statLabel, { color: textSecondary }]} numberOfLines={1}>
                   {stat.label}
                 </Text>
@@ -160,7 +159,7 @@ export function ProfileImpactSection({
               </Text>
 
               {/* Progress Indicator Bar */}
-              <View style={[styles.columnIndicatorLine, { backgroundColor: stat.color + '25' }]}>
+              <View style={[styles.columnIndicatorLine, { backgroundColor: stat.color + '20' }]}>
                 <View
                   style={[
                     styles.columnIndicatorFill,
@@ -174,7 +173,7 @@ export function ProfileImpactSection({
             </View>
 
             {index < stats.length - 1 && (
-              <View style={[styles.verticalDivider, { backgroundColor: borderDefault || 'rgba(0,0,0,0.06)' }]} />
+              <View style={[styles.verticalDivider, { backgroundColor: borderDefault || '#E2E8F0' }]} />
             )}
           </Pressable>
         ))}
@@ -192,34 +191,22 @@ const styles = StyleSheet.create({
     justifyContent: 'space-between',
     alignItems: 'center',
     marginBottom: 12,
-    paddingHorizontal: 2,
+    paddingHorizontal: 4,
   },
   titleWrap: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: 8,
   },
-  pulseCore: {
-    width: 18,
-    height: 18,
-    borderRadius: 9,
-    justifyContent: 'center',
-    alignItems: 'center',
-  },
-  pulseDotCore: {
-    width: 6,
-    height: 6,
-    borderRadius: 3,
-  },
   sectionTitle: {
     fontFamily: THEME.font.bold,
-    fontSize: 14.5,
-    letterSpacing: -0.2,
+    fontSize: 15,
+    letterSpacing: -0.3,
   },
   seeAllBtn: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 3,
+    gap: 2,
   },
   sectionLink: {
     fontFamily: THEME.font.bold,
@@ -228,15 +215,15 @@ const styles = StyleSheet.create({
   statsDashboard: {
     flexDirection: 'row',
     width: '100%',
-    borderWidth: 1.2,
+    borderWidth: 1,
     borderRadius: 20,
-    paddingVertical: 12,
+    paddingVertical: 14,
     paddingHorizontal: 4,
-    shadowColor: '#000000',
+    shadowColor: '#0F172A',
     shadowOffset: { width: 0, height: 4 },
     shadowOpacity: 0.03,
     shadowRadius: 10,
-    elevation: 1,
+    elevation: 2,
   },
   statColumnWrapper: {
     flex: 1,
@@ -245,24 +232,25 @@ const styles = StyleSheet.create({
   },
   statColumn: {
     flex: 1,
-    paddingHorizontal: 10,
-    gap: 2,
+    paddingHorizontal: 12,
+    gap: 3,
   },
   columnTopRow: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 4,
+    gap: 5,
   },
   statLabel: {
     fontFamily: THEME.font.bold,
     fontSize: 8.5,
-    letterSpacing: 0.3,
+    letterSpacing: 0.5,
   },
   statValue: {
     fontFamily: THEME.font.bold,
-    fontSize: 24,
-    letterSpacing: -0.8,
-    lineHeight: 28,
+    fontSize: 22,
+    letterSpacing: -0.6,
+    lineHeight: 26,
+    marginTop: 1,
   },
   statSubText: {
     fontFamily: THEME.font.medium,
@@ -273,7 +261,7 @@ const styles = StyleSheet.create({
     width: '100%',
     borderRadius: 99,
     overflow: 'hidden',
-    marginTop: 4,
+    marginTop: 6,
   },
   columnIndicatorFill: {
     height: '100%',
@@ -281,7 +269,9 @@ const styles = StyleSheet.create({
   },
   verticalDivider: {
     width: 1,
-    height: '65%',
+    height: '60%',
     alignSelf: 'center',
+    opacity: 0.6,
   },
 });
+

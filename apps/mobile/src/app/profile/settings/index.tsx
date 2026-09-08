@@ -1,4 +1,4 @@
-// apps/mobile/src/app/profile/settings/index.tsx atau lokasi file SettingsScreen Anda
+// apps/mobile/src/app/profile/settings/index.tsx
 import React, { useState, useRef } from 'react';
 import {
   View,
@@ -15,35 +15,35 @@ import { router, Href } from 'expo-router';
 import * as Haptics from 'expo-haptics';
 
 import { THEME } from '@/constants/Theme';
-import BentoCard from '@/components/ui/atoms/BentoCard'; // Menggunakan Clean Card adaptif kita
+import BentoCard from '@/components/ui/atoms/BentoCard';
 import { useThemeColor } from '@/hooks/useThemeColor';
 
 export default function SettingsScreen() {
   const insets = useSafeAreaInsets();
-  
-  // ===== MASTER ADAPTIVE DESIGN TOKENS (Light/Dark Mode Aware) =====
-  const appBackground      = useThemeColor({}, 'background');
-  const textColor           = useThemeColor({}, 'text');
-  const textSecondaryColor  = useThemeColor({}, 'textSecondary');
-  const cardBg              = useThemeColor({}, 'card');
-  const borderDefault       = useThemeColor({}, 'border');
-  
-  const primaryTint         = useThemeColor({}, 'tint');         // Forest Green (#1A4D33)
-  const accentColor         = useThemeColor({}, 'accent');       // Soft Red State
-  const successColor        = useThemeColor({}, 'success');      // Calm Green
-  const infoColor           = useThemeColor({}, 'info');         // Cool Blue
+
+  // ===== MASTER ADAPTIVE DESIGN TOKENS (SaaS 2026) =====
+  const appBackground = useThemeColor({}, 'background');
+  const textColor = useThemeColor({}, 'text');
+  const textSecondaryColor = useThemeColor({}, 'textSecondary');
+  const cardBg = useThemeColor({}, 'card');
+  const borderDefault = useThemeColor({}, 'border');
+
+  const primaryTint = useThemeColor({}, 'tint');
+  const accentColor = useThemeColor({}, 'accent');
+  const successColor = useThemeColor({}, 'success');
+  const infoColor = useThemeColor({}, 'info');
 
   // Background Subtle Pastel Containers
-  const subtleBgPrimary     = useThemeColor({}, 'subtleBgPrimary');
-  const subtleBgAccent      = useThemeColor({}, 'subtleBgAccent');
-  const subtleBgSecondary   = useThemeColor({}, 'subtleBgSecondary');
-  const subtleBgInfo        = useThemeColor({}, 'subtleBgInfo');
-  const subtleBgSuccess     = useThemeColor({}, 'subtleBgSuccess');
+  const subtleBgPrimary = useThemeColor({}, 'subtleBgPrimary');
+  const subtleBgAccent = useThemeColor({}, 'subtleBgAccent');
+  const subtleBgSecondary = useThemeColor({}, 'subtleBgSecondary');
+  const subtleBgInfo = useThemeColor({}, 'subtleBgInfo');
+  const subtleBgSuccess = useThemeColor({}, 'subtleBgSuccess');
 
   const [notifEnabled, setNotifEnabled] = useState(true);
   const [darkMode, setDarkMode] = useState(false);
 
-  // Micro-interaction Animation Scale Physics (Anti-Crash)
+  // Micro-interaction Animation Scale Physics
   const backScale = useRef(new Animated.Value(1)).current;
 
   const createPressAnimation = (animatedValue: Animated.Value, toValue: number) => {
@@ -57,37 +57,41 @@ export default function SettingsScreen() {
 
   return (
     <SafeAreaView style={[styles.container, { backgroundColor: appBackground }]} edges={['top', 'left', 'right']}>
-      
-      {/* ================= HEADER SECTION (CLEAN MINIMALIST) ================= */}
-      <View style={[styles.header, { borderBottomColor: borderDefault }]}>
+      {/* ── 1. HEADER SECTION ── */}
+      <View style={[styles.header, { borderBottomColor: borderDefault || '#E2E8F0' }]}>
         <Animated.View style={{ transform: [{ scale: backScale }] }}>
-          <Pressable 
+          <Pressable
             onPressIn={() => createPressAnimation(backScale, 0.92).start()}
             onPressOut={() => createPressAnimation(backScale, 1).start()}
-            onPress={() => router.back()} 
+            onPress={() => router.back()}
             style={styles.backBtn}
             hitSlop={12}
           >
-            <Ionicons name="arrow-back" size={24} color={textColor} />
+            <Ionicons name="arrow-back" size={22} color={textColor} />
           </Pressable>
         </Animated.View>
-        
+
         <View style={styles.headerTitleWrap}>
           <Text style={[styles.sysTag, { color: primaryTint }]}>Account Settings</Text>
           <Text style={[styles.headerTitle, { color: textColor }]}>Settings</Text>
         </View>
       </View>
 
-      {/* ================= SCROLLABLE CONTROL BLOCK ================= */}
+      {/* ── 2. SCROLLABLE CONTROL BLOCK ── */}
       <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={styles.scrollContent}>
-        
         {/* --- SECTION: PROFILE --- */}
         <View style={styles.sectionHeader}>
           <Text style={[styles.sectionTitle, { color: textColor }]}>Profile Settings</Text>
         </View>
-        <BentoCard bg={cardBg} borderColor={borderDefault} radius={THEME.border.radius} noShadow={false} style={styles.menuContainer}>
-          <Pressable 
-            style={({ pressed }) => [styles.menuItem, pressed && styles.menuItemPressed]} 
+        <BentoCard
+          bg={cardBg}
+          borderColor={primaryTint + '1A'}
+          radius={20}
+          noShadow={false}
+          style={styles.menuContainer}
+        >
+          <Pressable
+            style={({ pressed }) => [styles.menuItem, pressed && styles.menuItemPressed]}
             onPress={() => {
               Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
               router.push('/profile/settings/edit' as Href);
@@ -98,9 +102,9 @@ export default function SettingsScreen() {
             </View>
             <View style={styles.menuTextWrap}>
               <Text style={[styles.menuTitle, { color: textColor }]}>Edit Profile</Text>
-              <Text style={[styles.menuSub, { color: textSecondaryColor }]}>Update your name, bio, and contact info</Text>
+              <Text style={[styles.menuSub, { color: textSecondaryColor }]}>Update name, bio, and contact info</Text>
             </View>
-            <Ionicons name="chevron-forward-outline" size={16} color={textSecondaryColor} style={styles.chevronIcon} />
+            <Ionicons name="chevron-forward-outline" size={15} color={textSecondaryColor} style={styles.chevronIcon} />
           </Pressable>
         </BentoCard>
 
@@ -108,25 +112,34 @@ export default function SettingsScreen() {
         <View style={styles.sectionHeader}>
           <Text style={[styles.sectionTitle, { color: textColor }]}>Appearance</Text>
         </View>
-        <BentoCard bg={cardBg} borderColor={borderDefault} radius={THEME.border.radius} noShadow={false} style={styles.menuContainer}>
+        <BentoCard
+          bg={cardBg}
+          borderColor={primaryTint + '1A'}
+          radius={20}
+          noShadow={false}
+          style={styles.menuContainer}
+        >
           <View style={styles.menuItem}>
             <View style={[styles.menuIconBox, { backgroundColor: subtleBgSecondary }]}>
               <Ionicons name="moon-outline" size={16} color={textColor} />
             </View>
             <View style={styles.menuTextWrap}>
               <Text style={[styles.menuTitle, { color: textColor }]}>Dark Mode</Text>
-              <Text style={[styles.menuSub, { color: textSecondaryColor }]}>Switch to a darker color theme</Text>
+              <Text style={[styles.menuSub, { color: textSecondaryColor }]}>Switch to a darker theme</Text>
             </View>
             <Switch
               value={darkMode}
-              onValueChange={(val) => { setDarkMode(val); Haptics.selectionAsync(); }}
-              trackColor={{ false: borderDefault, true: primaryTint }}
+              onValueChange={(val) => {
+                setDarkMode(val);
+                Haptics.selectionAsync();
+              }}
+              trackColor={{ false: borderDefault || '#E2E8F0', true: primaryTint }}
               thumbColor="#FFFFFF"
             />
           </View>
-          
-          <View style={[styles.menuDivider, { backgroundColor: borderDefault }]} />
-          
+
+          <View style={[styles.menuDivider, { backgroundColor: borderDefault || '#E2E8F0' }]} />
+
           <Pressable
             style={({ pressed }) => [styles.menuItem, pressed && styles.menuItemPressed]}
             onPress={() => Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light)}
@@ -138,7 +151,7 @@ export default function SettingsScreen() {
               <Text style={[styles.menuTitle, { color: textColor }]}>Text Size</Text>
               <Text style={[styles.menuSub, { color: textSecondaryColor }]}>Currently: Standard (M)</Text>
             </View>
-            <Ionicons name="chevron-forward-outline" size={16} color={textSecondaryColor} style={styles.chevronIcon} />
+            <Ionicons name="chevron-forward-outline" size={15} color={textSecondaryColor} style={styles.chevronIcon} />
           </Pressable>
         </BentoCard>
 
@@ -146,25 +159,34 @@ export default function SettingsScreen() {
         <View style={styles.sectionHeader}>
           <Text style={[styles.sectionTitle, { color: textColor }]}>Notifications</Text>
         </View>
-        <BentoCard bg={cardBg} borderColor={borderDefault} radius={THEME.border.radius} noShadow={false} style={styles.menuContainer}>
+        <BentoCard
+          bg={cardBg}
+          borderColor={primaryTint + '1A'}
+          radius={20}
+          noShadow={false}
+          style={styles.menuContainer}
+        >
           <View style={styles.menuItem}>
             <View style={[styles.menuIconBox, { backgroundColor: subtleBgInfo }]}>
               <Ionicons name="notifications-outline" size={16} color={infoColor} />
             </View>
             <View style={styles.menuTextWrap}>
               <Text style={[styles.menuTitle, { color: textColor }]}>Push Notifications</Text>
-              <Text style={[styles.menuSub, { color: textSecondaryColor }]}>Rescue alerts, adoptions and vet updates</Text>
+              <Text style={[styles.menuSub, { color: textSecondaryColor }]}>Rescue alerts and adoption updates</Text>
             </View>
             <Switch
               value={notifEnabled}
-              onValueChange={(val) => { setNotifEnabled(val); Haptics.selectionAsync(); }}
-              trackColor={{ false: borderDefault, true: successColor }}
+              onValueChange={(val) => {
+                setNotifEnabled(val);
+                Haptics.selectionAsync();
+              }}
+              trackColor={{ false: borderDefault || '#E2E8F0', true: successColor }}
               thumbColor="#FFFFFF"
             />
           </View>
-          
-          <View style={[styles.menuDivider, { backgroundColor: borderDefault }]} />
-          
+
+          <View style={[styles.menuDivider, { backgroundColor: borderDefault || '#E2E8F0' }]} />
+
           <Pressable
             style={({ pressed }) => [styles.menuItem, pressed && styles.menuItemPressed]}
             onPress={() => Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light)}
@@ -174,9 +196,9 @@ export default function SettingsScreen() {
             </View>
             <View style={styles.menuTextWrap}>
               <Text style={[styles.menuTitle, { color: textColor }]}>Weekly Email Digest</Text>
-              <Text style={[styles.menuSub, { color: textSecondaryColor }]}>A summary of your activity and impact</Text>
+              <Text style={[styles.menuSub, { color: textSecondaryColor }]}>Summary of activity and impact</Text>
             </View>
-            <Ionicons name="chevron-forward-outline" size={16} color={textSecondaryColor} style={styles.chevronIcon} />
+            <Ionicons name="chevron-forward-outline" size={15} color={textSecondaryColor} style={styles.chevronIcon} />
           </Pressable>
         </BentoCard>
 
@@ -184,7 +206,13 @@ export default function SettingsScreen() {
         <View style={styles.sectionHeader}>
           <Text style={[styles.sectionTitle, { color: textColor }]}>Security</Text>
         </View>
-        <BentoCard bg={cardBg} borderColor={borderDefault} radius={THEME.border.radius} noShadow={false} style={styles.menuContainer}>
+        <BentoCard
+          bg={cardBg}
+          borderColor={primaryTint + '1A'}
+          radius={20}
+          noShadow={false}
+          style={styles.menuContainer}
+        >
           <Pressable
             style={({ pressed }) => [styles.menuItem, pressed && styles.menuItemPressed]}
             onPress={() => {
@@ -197,17 +225,23 @@ export default function SettingsScreen() {
             </View>
             <View style={styles.menuTextWrap}>
               <Text style={[styles.menuTitle, { color: textColor }]}>Change Password</Text>
-              <Text style={[styles.menuSub, { color: textSecondaryColor }]}>Keep your account safe and up to date</Text>
+              <Text style={[styles.menuSub, { color: textSecondaryColor }]}>Keep your account secure</Text>
             </View>
-            <Ionicons name="chevron-forward-outline" size={16} color={textSecondaryColor} style={styles.chevronIcon} />
+            <Ionicons name="chevron-forward-outline" size={15} color={textSecondaryColor} style={styles.chevronIcon} />
           </Pressable>
         </BentoCard>
 
-        {/* --- SECTION: DANGER ZONE (SAFEGUARDED LOOK) --- */}
-        <View style={[styles.sectionHeader, { marginTop: 24 }]}>
+        {/* --- SECTION: DANGER ZONE --- */}
+        <View style={[styles.sectionHeader, { marginTop: 20 }]}>
           <Text style={[styles.sectionTitle, { color: accentColor }]}>Danger Zone</Text>
         </View>
-        <BentoCard bg={cardBg} borderColor={accentColor + '30'} radius={THEME.border.radius} noShadow={false} style={styles.menuContainer}>
+        <BentoCard
+          bg={cardBg}
+          borderColor={accentColor + '30'}
+          radius={20}
+          noShadow={false}
+          style={styles.menuContainer}
+        >
           <Pressable
             style={({ pressed }) => [styles.menuItem, pressed && styles.menuItemPressed]}
             onPress={() => {
@@ -220,78 +254,84 @@ export default function SettingsScreen() {
             </View>
             <View style={styles.menuTextWrap}>
               <Text style={[styles.menuTitle, { color: accentColor }]}>Delete Account</Text>
-              <Text style={[styles.menuSub, { color: textSecondaryColor }]}>Permanently remove your profile and data</Text>
+              <Text style={[styles.menuSub, { color: textSecondaryColor }]}>Permanently remove profile and data</Text>
             </View>
+            <Ionicons name="chevron-forward-outline" size={15} color={accentColor + '80'} style={styles.chevronIcon} />
           </Pressable>
         </BentoCard>
 
-        <View style={{ height: insets.bottom + 40 }} />
+        <View style={{ height: insets.bottom + 32 }} />
       </ScrollView>
     </SafeAreaView>
   );
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
-// STYLES - RE-DESIGNED FOR PREMIUM SOFT CLEAN MINIMALISM
+// STYLES
 // ─────────────────────────────────────────────────────────────────────────────
 const styles = StyleSheet.create({
-  container: { 
-    flex: 1, 
+  container: {
+    flex: 1,
   },
-  header: { 
-    flexDirection: 'row', 
-    alignItems: 'center', 
-    paddingHorizontal: 24, // Diselaraskan ke acuan grid horizontal utama
-    paddingTop: 8, 
+  header: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    paddingHorizontal: 20,
+    paddingTop: 8,
     paddingBottom: 16,
     borderBottomWidth: 1,
   },
-  backBtn: { 
+  backBtn: {
     width: 36,
     height: 36,
     justifyContent: 'center',
     alignItems: 'flex-start',
     marginRight: 6,
   },
-  headerTitleWrap: { 
+  headerTitleWrap: {
     flex: 1,
   },
-  sysTag: { 
-    fontFamily: THEME.font.bold, 
-    fontSize: 11, 
-    letterSpacing: -0.1, 
+  sysTag: {
+    fontFamily: THEME.font.bold,
+    fontSize: 10.5,
+    letterSpacing: -0.1,
     marginBottom: 2,
     textTransform: 'uppercase',
   },
-  headerTitle: { 
-    fontFamily: THEME.font.bold, 
-    fontSize: 22, 
+  headerTitle: {
+    fontFamily: THEME.font.bold,
+    fontSize: 20,
     letterSpacing: -0.4,
   },
-  scrollContent: { 
-    paddingHorizontal: 24, // Selaras lurus sempurna hulu ke hilir aplikasi Anda
+  scrollContent: {
+    paddingHorizontal: 20,
     paddingTop: 16,
   },
-  sectionHeader: { 
-    flexDirection: 'row', 
-    justifyContent: 'space-between', 
-    alignItems: 'center', 
-    marginBottom: 10, 
-    marginTop: 14,
+  sectionHeader: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    marginBottom: 8,
+    marginTop: 12,
     paddingHorizontal: 2,
   },
-  sectionTitle: { 
-    fontFamily: THEME.font.bold, 
-    fontSize: 15, 
+  sectionTitle: {
+    fontFamily: THEME.font.bold,
+    fontSize: 14.5,
     letterSpacing: -0.2,
   },
-  menuContainer: { 
-    padding: 6, 
-    marginBottom: 10, 
+  menuContainer: {
+    padding: 6,
+    marginBottom: 10,
+    shadowColor: '#0F172A',
+    shadowOffset: { width: 0, height: 4 },
+    shadowOpacity: 0.03,
+    shadowRadius: 10,
+    elevation: 2,
   },
-  menuItem: { 
-    flexDirection: 'row', 
-    alignItems: 'center', 
+  menuItem: {
+    flexDirection: 'row',
+    alignItems: 'center',
     paddingHorizontal: 12,
     paddingVertical: 10,
     borderRadius: 14,
@@ -299,31 +339,31 @@ const styles = StyleSheet.create({
   menuItemPressed: {
     backgroundColor: 'rgba(156, 163, 175, 0.08)',
   },
-  menuIconBox: { 
-    width: 34, 
-    height: 34, 
-    borderRadius: 10, 
-    justifyContent: 'center', 
+  menuIconBox: {
+    width: 34,
+    height: 34,
+    borderRadius: 10,
+    justifyContent: 'center',
     alignItems: 'center',
   },
-  menuTextWrap: { 
-    flex: 1, 
+  menuTextWrap: {
+    flex: 1,
     marginLeft: 12,
     gap: 1,
   },
-  menuTitle: { 
-    fontFamily: THEME.font.bold, 
-    fontSize: 14, 
+  menuTitle: {
+    fontFamily: THEME.font.bold,
+    fontSize: 13.5,
     letterSpacing: -0.1,
   },
-  menuSub: { 
-    fontFamily: THEME.font.regular, 
-    fontSize: 12,
+  menuSub: {
+    fontFamily: THEME.font.regular,
+    fontSize: 11.5,
   },
-  menuDivider: { 
-    height: 1, 
-    marginHorizontal: 14,
-    opacity: 0.4,
+  menuDivider: {
+    height: 1,
+    marginHorizontal: 12,
+    opacity: 0.3,
   },
   chevronIcon: {
     opacity: 0.6,

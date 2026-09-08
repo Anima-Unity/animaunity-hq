@@ -9,11 +9,12 @@ import {
   Keyboard, 
   ActivityIndicator,
   Pressable,
-  TextInput
+  TextInput,
+  Animated
 } from 'react-native';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
-import { router, Href, useNavigation } from 'expo-router';
+import { router, Href } from 'expo-router';
 import * as Haptics from 'expo-haptics';
 import * as Clipboard from 'expo-clipboard';
 import QRCode from 'react-native-qrcode-svg';
@@ -27,20 +28,21 @@ import { useSecurityStore } from '@/store/useSecurityStore';
 import { useAlertStore } from '@/store/useAlertStore';
 
 export default function MfaSetupScreen() {
-  const navigation = useNavigation();
   const insets = useSafeAreaInsets();
   const [keyboardHeight, setKeyboardHeight] = useState(0);
 
-  // ===== MASTER ADAPTIVE DESIGN TOKENS (Light/Dark Mode Aware) =====
+  // ===== MASTER ADAPTIVE DESIGN TOKENS (SaaS 2026) =====
   const appBackground      = useThemeColor({}, 'background');
   const textColor           = useThemeColor({}, 'text');
   const textSecondaryColor  = useThemeColor({}, 'textSecondary');
   const cardBg              = useThemeColor({}, 'card');
   const borderDefault       = useThemeColor({}, 'border');
   
-  const primaryTint         = useThemeColor({}, 'tint');         // Forest Green (#1A4D33)
-  const accentColor         = useThemeColor({}, 'accent');       // Soft Red State
-  const successColor        = useThemeColor({}, 'success');      // Calm Green
+  const primaryTint         = useThemeColor({}, 'tint');
+  const accentColor         = useThemeColor({}, 'accent');
+
+  // Background Subtle Pastel Containers
+  const subtleBgPrimary     = useThemeColor({}, 'subtleBgPrimary');
 
   const setupMfa          = useSecurityStore((state) => state.setupMfa);
   const verifyMfa         = useSecurityStore((state) => state.verifyMfa);
@@ -56,16 +58,17 @@ export default function MfaSetupScreen() {
   const [otpToken, setOtpToken] = useState('');
   const [isInitializing, setIsInitializing] = useState(true);
 
-  // Sync Title and Theme to Native Navigation Header safely
-  useEffect(() => {
-    navigation.setOptions({
-      title: 'Two-Factor Auth',
-      headerTitleStyle: { fontFamily: THEME.font.bold, fontSize: 16, color: textColor },
-      headerShadowVisible: false,
-      headerStyle: { backgroundColor: appBackground },
-      headerTintColor: textColor,
+  // Micro-interaction Animation Scale Physics
+  const backScale = useRef(new Animated.Value(1)).current;
+
+  const createPressAnimation = (animatedValue: Animated.Value, toValue: number) => {
+    return Animated.spring(animatedValue, {
+      toValue,
+      useNativeDriver: true,
+      tension: 140,
+      friction: 14,
     });
-  }, [navigation, appBackground, textColor]);
+  };
 
   // Dynamic Keyboard Insets Listener
   useEffect(() => {
@@ -121,7 +124,6 @@ export default function MfaSetupScreen() {
     return () => { isMounted = false; };
   }, []);
 
-  // Kunci Perbaikan: Handler clipboard dipastikan menerima input string yang valid
   const handleCopySecret = async () => {
     if (!secretCode) return;
     try {
@@ -185,8 +187,28 @@ export default function MfaSetupScreen() {
   }
 
   return (
-    <SafeAreaView style={[styles.container, { backgroundColor: appBackground }]} edges={['left', 'right']}>
-      
+    <SafeAreaView style={[styles.container, { backgroundColor: appBackground }]} edges={['top', 'left', 'right']}>
+      {/* ── 1. HEADER SECTION ── */}
+      <View style={[styles.header, { borderBottomColor: borderDefault || '#E2E8F0' }]}>
+        <Animated.View style={{ transform: [{ scale: backScale }] }}>
+          <Pressable
+            onPressIn={() => createPressAnimation(backScale, 0.92).start()}
+            onPressOut={() => createPressAnimation(backScale, 1).start()}
+            onPress={() => router.back()}
+            style={styles.backBtn}
+            hitSlop={12}
+          >
+            <Ionicons name="arrow-back" size={22} color={textColor} />
+          </Pressable>
+        </Animated.View>
+
+        <View style={styles.headerTitleWrap}>
+          <Text style={[styles.sysTag, { color: primaryTint }]}>Two-Factor Auth</Text>
+          <Text style={[styles.headerTitle, { color: textColor }]}>MFA Setup</Text>
+        </View>
+      </View>
+
+      {/* ── 2. SCROLLABLE CONTROL BLOCK ── */}
       <ScrollView
         style={{ flex: 1 }}
         showsVerticalScrollIndicator={false}
@@ -197,16 +219,17 @@ export default function MfaSetupScreen() {
           { paddingBottom: insets.bottom + keyboardHeight + 32 }
         ]}
       >
-        {/* Sub-Header Section */}
-        <View style={styles.headerSection}>
-          <Text style={[styles.sysTag, { color: primaryTint }]}>Two-Factor Authentication</Text>
-        </View>
-
         {/* QR Matrix Placement */}
         <View style={styles.qrContainer}>
-          <BentoCard bg={cardBg} borderColor={borderDefault} radius={THEME.border.radius} noShadow={false} style={styles.qrCard}>
+          <BentoCard
+            bg={cardBg}
+            borderColor={primaryTint + '1A'}
+            radius={20}
+            noShadow={false}
+            style={styles.qrCard}
+          >
             {qrUrl ? (
-              <QRCode value={qrUrl} size={140} color={textColor} backgroundColor={cardBg} />
+              <QRCode value={qrUrl} size={150} color={textColor} backgroundColor={cardBg} />
             ) : (
               <Text style={[styles.errorPayloadText, { color: accentColor }]}>Unable to load QR code</Text>
             )}
@@ -220,11 +243,10 @@ export default function MfaSetupScreen() {
         <View style={styles.sectionWrap}>
           <Text style={[styles.sectionLabel, { color: textColor }]}>Trouble scanning? Enter key manually</Text>
           
-          {/* ✅ PERBAIKAN TOTAL: BentoCard murni dekoratif, Pressable membungkus penuh area klik internal */}
           <BentoCard 
             bg={cardBg} 
-            borderColor={borderDefault} 
-            radius={THEME.border.smallRadius} 
+            borderColor={primaryTint + '1A'} 
+            radius={16} 
             noShadow={true}
             style={styles.secretCardWrapper}
           >
@@ -239,7 +261,9 @@ export default function MfaSetupScreen() {
               <Text style={[styles.secretText, { color: textColor }]} numberOfLines={1}>
                 {secretCode}
               </Text>
-              <Ionicons name="copy-outline" size={16} color={primaryTint} />
+              <View style={[styles.copyIconBox, { backgroundColor: subtleBgPrimary }]}>
+                <Ionicons name="copy-outline" size={15} color={primaryTint} />
+              </View>
             </Pressable>
           </BentoCard>
         </View>
@@ -247,7 +271,7 @@ export default function MfaSetupScreen() {
         {/* Verification Token Form input */}
         <View style={styles.sectionWrap}>
           <Text style={[styles.sectionLabel, { color: textColor }]}>Verification Code</Text>
-          <View style={[styles.cleanInputWrapper, { borderColor: borderDefault, backgroundColor: cardBg }]}>
+          <View style={[styles.cleanInputWrapper, { borderColor: borderDefault || '#E2E8F0', backgroundColor: cardBg }]}>
             <Ionicons name="shield-checkmark-outline" size={16} color={primaryTint} style={{ marginRight: 8 }} />
             <TextInput
               style={[styles.cleanInput, { color: textColor }]}
@@ -289,7 +313,7 @@ export default function MfaSetupScreen() {
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
-// STYLES - PREMIUM SOFT CLEAN MINIMALISM
+// STYLES - SaaS 2026 DESIGN SYSTEM
 // ─────────────────────────────────────────────────────────────────────────────
 const styles = StyleSheet.create({
   container: { 
@@ -305,18 +329,39 @@ const styles = StyleSheet.create({
     fontSize: 13, 
     letterSpacing: -0.1 
   },
-  scrollContent: { 
-    paddingHorizontal: 24, 
-    paddingTop: 16,
+  header: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    paddingHorizontal: 20,
+    paddingTop: 8,
+    paddingBottom: 16,
+    borderBottomWidth: 1,
   },
-  headerSection: { 
-    marginBottom: 12 
+  backBtn: {
+    width: 36,
+    height: 36,
+    justifyContent: 'center',
+    alignItems: 'flex-start',
+    marginRight: 6,
+  },
+  headerTitleWrap: {
+    flex: 1,
   },
   sysTag: { 
     fontFamily: THEME.font.bold, 
-    fontSize: 12, 
-    letterSpacing: -0.2,
+    fontSize: 10.5, 
+    letterSpacing: -0.1,
+    marginBottom: 2,
     textTransform: 'uppercase' 
+  },
+  headerTitle: {
+    fontFamily: THEME.font.bold,
+    fontSize: 20,
+    letterSpacing: -0.4,
+  },
+  scrollContent: { 
+    paddingHorizontal: 20, 
+    paddingTop: 16,
   },
   qrContainer: { 
     alignItems: 'center', 
@@ -325,8 +370,12 @@ const styles = StyleSheet.create({
   qrCard: { 
     padding: 20, 
     justifyContent: 'center', 
-    alignItems: 'center', 
-    borderWidth: 1, 
+    alignItems: 'center',
+    shadowColor: '#0F172A',
+    shadowOffset: { width: 0, height: 4 },
+    shadowOpacity: 0.03,
+    shadowRadius: 10,
+    elevation: 2,
   },
   errorPayloadText: { 
     fontFamily: THEME.font.bold, 
@@ -347,12 +396,10 @@ const styles = StyleSheet.create({
   },
   sectionLabel: { 
     fontFamily: THEME.font.bold, 
-    fontSize: 14, 
+    fontSize: 13.5, 
     marginBottom: 8, 
     letterSpacing: -0.1 
   },
-  
-  // Arsitektur Perbaikan Deteksi Klik Manual Key
   secretCardWrapper: {
     padding: 0,
     overflow: 'hidden',
@@ -371,14 +418,20 @@ const styles = StyleSheet.create({
     flex: 1, 
     marginRight: 12, 
   },
-  
+  copyIconBox: {
+    width: 28,
+    height: 28,
+    borderRadius: 8,
+    justifyContent: 'center',
+    alignItems: 'center',
+  },
   cleanInputWrapper: {
     flexDirection: 'row',
     alignItems: 'center',
     borderWidth: 1,
-    borderRadius: THEME.border.smallRadius,
+    borderRadius: 14,
     paddingHorizontal: 12,
-    height: 46,
+    height: 48,
   },
   cleanInput: {
     flex: 1,
@@ -395,7 +448,7 @@ const styles = StyleSheet.create({
     alignItems: 'center', 
     justifyContent: 'center', 
     height: 48, 
-    borderRadius: THEME.border.radius - 8,
+    borderRadius: 14,
     gap: 6,
   },
   actionBtnText: { 

@@ -19,10 +19,10 @@ import { THEME } from '@/constants/Theme';
 import { useThemeColor } from '@/hooks/useThemeColor';
 
 // Configuration Design Tokens
-const TRACK_HEIGHT = 52; 
-const THUMB_SIZE = 42; 
+const TRACK_HEIGHT = 52;
+const THUMB_SIZE = 44;
 const TRACK_PAD = 4;
-const BORDER_RADIUS = THEME.border.smallRadius - 2; 
+const BORDER_RADIUS = 20; // Selaras dengan borderRadius card SaaS 2026
 
 export interface ProfileSignOutButtonProps {
   onLogout: () => void;
@@ -30,18 +30,14 @@ export interface ProfileSignOutButtonProps {
 
 type ButtonPhase = 'idle' | 'expanding' | 'loading';
 
-// ✅ KUNCI PERBAIKAN: Menggunakan nama komponen 'ProfileSignOutButton' sesuai ekspektasi berkas profile.tsx Anda
 export const ProfileSignOutButton: React.FC<ProfileSignOutButtonProps> = ({ onLogout }) => {
-  
-  // ===== MASTER ADAPTIVE DESIGN TOKENS (Enterprise Object Mapping) =====
-  const colors = {
-    text: useThemeColor({}, 'text'),
-    accent: useThemeColor({}, 'accent'),       
-    textSecondary: useThemeColor({}, 'textSecondary'),
-    border: useThemeColor({}, 'border'),
-    paperBg: useThemeColor({}, 'background'),
-    cardBg: useThemeColor({}, 'card'),
-  };
+  // Theme Color Tokens
+  const textColor = useThemeColor({}, 'text');
+  const textSecondary = useThemeColor({}, 'textSecondary');
+  const borderDefault = useThemeColor({}, 'border');
+  const cardBg = useThemeColor({}, 'card');
+  const primaryTint = useThemeColor({}, 'tint');
+  const errorColor = useThemeColor({}, 'error');
 
   const [trackWidth, setTrackWidth] = useState<number>(0);
   const trackWidthRef = useRef<number>(0);
@@ -80,7 +76,7 @@ export const ProfileSignOutButton: React.FC<ProfileSignOutButtonProps> = ({ onLo
 
     Animated.timing(expandProgress, {
       toValue: 1,
-      duration: 240,
+      duration: 220,
       easing: Easing.out(Easing.cubic),
       useNativeDriver: false,
     }).start(() => {
@@ -96,14 +92,14 @@ export const ProfileSignOutButton: React.FC<ProfileSignOutButtonProps> = ({ onLo
           expandProgress.setValue(0);
           hasFiredHalf.current = false;
         }, 400);
-      }, 800);
+      }, 600);
     });
   };
 
   const panResponder = useRef(
     PanResponder.create({
       onStartShouldSetPanResponder: () => phaseRef.current === 'idle',
-      onMoveShouldSetPanResponder:  () => phaseRef.current === 'idle',
+      onMoveShouldSetPanResponder: () => phaseRef.current === 'idle',
 
       onPanResponderMove: (_, gs) => {
         if (phaseRef.current !== 'idle') return;
@@ -123,6 +119,7 @@ export const ProfileSignOutButton: React.FC<ProfileSignOutButtonProps> = ({ onLo
         if (max <= 0) return;
         const released = Math.min(Math.max(gs.dx, 0), max);
         if (released >= max - 4) {
+          Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
           triggerExpand(max);
         } else {
           Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
@@ -136,9 +133,9 @@ export const ProfileSignOutButton: React.FC<ProfileSignOutButtonProps> = ({ onLo
     })
   ).current;
 
-  const isIdle      = phase === 'idle';
+  const isIdle = phase === 'idle';
   const isExpanding = phase === 'expanding';
-  const isLoading   = phase === 'loading';
+  const isLoading = phase === 'loading';
 
   return (
     <View style={styles.container}>
@@ -146,32 +143,31 @@ export const ProfileSignOutButton: React.FC<ProfileSignOutButtonProps> = ({ onLo
         style={[
           styles.track,
           {
-            backgroundColor: colors.cardBg,
-            borderColor: colors.border + '40',
-            borderWidth: 1,
+            backgroundColor: cardBg,
+            borderColor: primaryTint + '1A',
           },
         ]}
         onLayout={handleLayout}
       >
         {trackWidth > 0 && (() => {
-          const maxPan   = getMaxPan();
+          const maxPan = getMaxPan();
           const maxThumb = getMaxThumb();
 
           const safeLabelEnd = Math.max(maxPan * 0.4, 1);
           const labelOpacity = dragX.interpolate({
-            inputRange:  [0, safeLabelEnd],
+            inputRange: [0, safeLabelEnd],
             outputRange: [1, 0],
             extrapolate: 'clamp',
           });
 
           const expandThumbWidth = expandProgress.interpolate({
-            inputRange:  [0, 1],
+            inputRange: [0, 1],
             outputRange: [THUMB_SIZE, maxThumb],
             extrapolate: 'clamp',
           });
 
           const expandTranslateX = expandProgress.interpolate({
-            inputRange:  [0, 1],
+            inputRange: [0, 1],
             outputRange: [maxPan, 0],
             extrapolate: 'clamp',
           });
@@ -179,25 +175,28 @@ export const ProfileSignOutButton: React.FC<ProfileSignOutButtonProps> = ({ onLo
           const trailWidth = Animated.add(dragX, new Animated.Value(THUMB_SIZE));
 
           const trailTextFadeStart = Math.max(maxPan * 0.35, 1);
-          const trailTextFadeEnd   = Math.max(maxPan * 0.65, 2);
+          const trailTextFadeEnd = Math.max(maxPan * 0.65, 2);
           const trailTextOpacity = dragX.interpolate({
-            inputRange:  [trailTextFadeStart, trailTextFadeEnd],
+            inputRange: [trailTextFadeStart, trailTextFadeEnd],
             outputRange: [0, 1],
             extrapolate: 'clamp',
           });
 
           return (
             <>
-              {/* ================= STANDARD ENTERPRISE BACKGROUND TEXT ================= */}
+              {/* ── 1. BACKGROUND GUIDANCE TEXT ── */}
               {isIdle && (
                 <Animated.View pointerEvents="none" style={[styles.absoluteCenter, { opacity: labelOpacity }]}>
-                  <Text style={[styles.labelText, { color: colors.textSecondary }]}>
-                    Slide to sign out
-                  </Text>
+                  <View style={styles.guidanceWrap}>
+                    <Text style={[styles.labelText, { color: textSecondary }]}>
+                      Slide to sign out
+                    </Text>
+                    <Ionicons name="chevron-forward" size={12} color={textSecondary} />
+                  </View>
                 </Animated.View>
               )}
 
-              {/* ================= ACTIVE SLIDE TRAIL ================= */}
+              {/* ── 2. ACTIVE SLIDE TRAIL ── */}
               {isIdle && (
                 <Animated.View
                   pointerEvents="none"
@@ -207,8 +206,8 @@ export const ProfileSignOutButton: React.FC<ProfileSignOutButtonProps> = ({ onLo
                     top: TRACK_PAD,
                     bottom: TRACK_PAD,
                     width: trailWidth,
-                    borderRadius: BORDER_RADIUS - 2,
-                    backgroundColor: colors.accent + '10',
+                    borderRadius: BORDER_RADIUS - 4,
+                    backgroundColor: errorColor + '12',
                     overflow: 'hidden',
                     justifyContent: 'center',
                     paddingLeft: 14,
@@ -216,19 +215,19 @@ export const ProfileSignOutButton: React.FC<ProfileSignOutButtonProps> = ({ onLo
                 >
                   <Animated.Text
                     style={{
-                      color: colors.accent,
-                      fontSize: 13,
+                      color: errorColor,
+                      fontSize: 12.5,
                       fontFamily: THEME.font.bold,
                       opacity: trailTextOpacity,
                       letterSpacing: -0.2,
                     }}
                   >
-                    Signing out
+                    Release to confirm
                   </Animated.Text>
                 </Animated.View>
               )}
 
-              {/* ================= SLIDER THUMB ================= */}
+              {/* ── 3. SLIDER THUMB ── */}
               <Animated.View
                 {...(isIdle ? panResponder.panHandlers : {})}
                 style={[
@@ -236,19 +235,19 @@ export const ProfileSignOutButton: React.FC<ProfileSignOutButtonProps> = ({ onLo
                   isIdle
                     ? {
                         width: THUMB_SIZE,
-                        backgroundColor: colors.accent,
+                        backgroundColor: errorColor,
                         transform: [{ translateX: dragX }],
                         zIndex: 2,
                       }
                     : isExpanding
                     ? {
                         width: expandThumbWidth,
-                        backgroundColor: colors.accent,
+                        backgroundColor: errorColor,
                         transform: [{ translateX: expandTranslateX }],
                       }
                     : {
                         width: maxThumb,
-                        backgroundColor: colors.accent,
+                        backgroundColor: errorColor,
                         transform: [{ translateX: 0 }],
                       },
                 ]}
@@ -267,38 +266,47 @@ export const ProfileSignOutButton: React.FC<ProfileSignOutButtonProps> = ({ onLo
   );
 };
 
-// ─────────────────────────────────────────────────────────────────────────────
-// STYLES
-// ─────────────────────────────────────────────────────────────────────────────
 const styles = StyleSheet.create({
   container: {
     height: TRACK_HEIGHT,
-    marginBottom: 16,
+    marginBottom: 20,
+    marginTop: 8,
     justifyContent: 'center',
     width: '100%',
   },
   track: {
     height: TRACK_HEIGHT,
     borderRadius: BORDER_RADIUS,
+    borderWidth: 1,
     overflow: 'hidden',
     justifyContent: 'center',
     padding: TRACK_PAD,
+    shadowColor: '#0F172A',
+    shadowOffset: { width: 0, height: 4 },
+    shadowOpacity: 0.03,
+    shadowRadius: 10,
+    elevation: 1,
   },
   absoluteCenter: {
     ...StyleSheet.absoluteFillObject,
     justifyContent: 'center',
     alignItems: 'center',
   },
+  guidanceWrap: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 4,
+  },
   labelText: {
-    fontFamily: THEME.font.regular, 
-    fontSize: 14,
+    fontFamily: THEME.font.medium,
+    fontSize: 13.5,
     letterSpacing: -0.2,
   },
   thumb: {
     position: 'absolute',
     left: TRACK_PAD,
     height: THUMB_SIZE,
-    borderRadius: BORDER_RADIUS - 2, 
+    borderRadius: BORDER_RADIUS - 4,
     flexDirection: 'row',
     justifyContent: 'center',
     alignItems: 'center',

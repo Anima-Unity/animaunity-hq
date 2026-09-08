@@ -19,13 +19,13 @@ import * as Haptics from 'expo-haptics';
 
 import { THEME } from '@/constants/Theme';
 import { useThemeColor } from '@/hooks/useThemeColor';
+import BentoCard from '@/components/ui/atoms/BentoCard';
 import { usePets } from '@/features/animal/hooks/usePets';
 import { useAuthStore } from '@/store/useAuthStore';
 import { vetApi } from '../services/vetApi';
 import { ProcessedVetSpot, BookingSubmissionData, VetReviewEntity, AppointmentResponse, DoctorProfileEntity } from '../types';
 
 const { height: SCREEN_HEIGHT } = Dimensions.get('window');
-
 
 const DAY_NAMES_ID = ['Minggu', 'Senin', 'Selasa', 'Rabu', 'Kamis', 'Jumat', 'Sabtu'];
 const DAY_NAMES_EN = ['SUNDAY', 'MONDAY', 'TUESDAY', 'WEDNESDAY', 'THURSDAY', 'FRIDAY', 'SATURDAY'];
@@ -121,16 +121,18 @@ export function VetDetailModal({
   const [newComment, setNewComment] = useState('');
   const [submittingReview, setSubmittingReview] = useState(false);
 
+  // Master Theme Tokens (SaaS 2026)
   const cardBg = useThemeColor({}, 'card');
   const textColor = useThemeColor({}, 'text');
   const textSecondary = useThemeColor({}, 'textSecondary');
   const borderDefault = useThemeColor({}, 'border');
+  const subtleBgPrimary = useThemeColor({}, 'subtleBgPrimary');
 
   useEffect(() => {
     if (clinic) {
       refresh();
-      // Ambil ulasan riil klinik dari backend
       setLoadingReviews(true);
+      setLoadingDoctors(true);
       Promise.all([
         vetApi.getClinicReviews(clinic.id).catch(() => []),
         vetApi.getDoctorsByClinic(clinic.id).catch(() => []),
@@ -142,7 +144,6 @@ export function VetDetailModal({
         }
         setReviews(clinicReviews);
         
-        // Aturan ketat: Jika user sudah pernah review klinik ini, blokir total form ulasan
         const userHasReviewed = clinicReviews.some(
           (r: VetReviewEntity) => (user?.id && r.userId === user.id) || (user?.name && r.reviewerName === user.name)
         );
@@ -157,27 +158,26 @@ export function VetDetailModal({
           (a) => a.status === 'COMPLETED' && (!a.clinicId || a.clinicId === clinic.id) && !reviewedAppointmentIds.has(a.id)
         );
         setEligibleAppointment(found || null);
-      }).finally(() => setLoadingReviews(false));
+      }).finally(() => {
+        setLoadingReviews(false);
+        setLoadingDoctors(false);
+      });
     }
   }, [clinic]);
 
-  
-  // Sinkronisasi tanggal saat dokter dipilih
   useEffect(() => {
     if (!selectedDoctorId || doctors.length === 0) return;
     const doc = doctors.find((d) => d.id === selectedDoctorId);
     if (!doc || !doc.schedules || doc.schedules.length === 0) return;
 
-    // Cek apakah tanggal saat ini sesuai dengan hari praktik dokter
     const currentSelectedObj = availableDates.find((d) => d.dateStr === selectedDateStr);
     const isDocActiveCurrentDay = currentSelectedObj && doc.schedules.some(
-      (s) => s.dayOfWeek.toUpperCase() === currentSelectedObj.dayOfWeekEn
+      (s) => String(s.dayOfWeek).toUpperCase() === currentSelectedObj.dayOfWeekEn
     );
 
     if (!isDocActiveCurrentDay) {
-      // Cari tanggal paling awal di mana dokter aktif
       const firstAvailableDate = availableDates.find((ad) =>
-        doc.schedules.some((s) => s.dayOfWeek.toUpperCase() === ad.dayOfWeekEn)
+        doc.schedules.some((s) => String(s.dayOfWeek).toUpperCase() === ad.dayOfWeekEn)
       );
       if (firstAvailableDate) {
         setSelectedDateStr(firstAvailableDate.dateStr);
@@ -220,12 +220,11 @@ export function VetDetailModal({
     const chosenPet = pets?.find((p) => p.id === selectedPetId);
     const srv = SERVICE_TYPES.find((s) => s.id === selectedService)?.label || 'Pemeriksaan Umum';
     const photoUrl = resolvePetPhotoUrl(chosenPet);
-    const todayStr = new Date().toISOString().split('T')[0];
 
     onConfirmBooking({
       clinic,
       doctorProfileId: selectedDoctorId || clinic.leadDoctorId,
-      petId: selectedPetId || 'unregistered',
+      petId: selectedPetId ? selectedPetId : undefined,
       petName: chosenPet?.name || 'Hewan Peliharaan',
       petBreed: (chosenPet?.breed || chosenPet?.species) ?? undefined,
       petPhoto: photoUrl || undefined,
@@ -239,7 +238,7 @@ export function VetDetailModal({
   return (
     <Modal visible={!!clinic} animationType="slide" transparent={true} onRequestClose={onClose}>
       <View style={styles.modalBackdrop}>
-        <View style={[styles.modalSheet, { backgroundColor: cardBg, paddingBottom: insets.bottom + 12 }]}>
+        <View style={[styles.modalSheet, { backgroundColor: cardBg, paddingBottom: insets.bottom + 16 }]}>
           <View style={styles.modalHandleWrap}>
             <View style={[styles.modalHandleBar, { backgroundColor: borderDefault }]} />
           </View>
@@ -250,17 +249,17 @@ export function VetDetailModal({
               {clinic.imageUrl ? (
                 <Image source={{ uri: clinic.imageUrl }} style={styles.modalAvatar} />
               ) : (
-                <View style={[styles.modalAvatar, { backgroundColor: `${clinic.color}20`, alignItems: 'center', justifyContent: 'center' }]}>
+                <View style={[styles.modalAvatar, { backgroundColor: `${clinic.color}18`, alignItems: 'center', justifyContent: 'center' }]}>
                   <Ionicons name="business" size={28} color={clinic.color} />
                 </View>
               )}
-              <View style={{ flex: 1, gap: 3 }}>
+              <View style={{ flex: 1, gap: 4 }}>
                 <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
                   <Text style={[styles.modalTitle, { color: textColor }]} numberOfLines={1}>
                     {clinic.name}
                   </Text>
                   <Pressable onPress={onClose} hitSlop={10} style={styles.modalCloseBtn}>
-                    <Ionicons name="close" size={20} color={textSecondary} />
+                    <Ionicons name="close-circle" size={24} color={textSecondary} />
                   </Pressable>
                 </View>
                 {clinic.tagline ? (
@@ -274,8 +273,8 @@ export function VetDetailModal({
                       ⭐ {clinic.rating?.toFixed(1) ?? '5.0'} ({clinic.totalReviews ?? 0} ulasan)
                     </Text>
                   </View>
-                  <View style={[styles.modalBadge, { backgroundColor: '#F1F5F9' }]}>
-                    <Text style={[styles.modalBadgeText, { color: '#475569' }]}>
+                  <View style={[styles.modalBadge, { backgroundColor: borderDefault + '30' }]}>
+                    <Text style={[styles.modalBadgeText, { color: textSecondary }]}>
                       📍 {clinic.distanceStr || 'Terdekat'}
                     </Text>
                   </View>
@@ -283,8 +282,8 @@ export function VetDetailModal({
               </View>
             </View>
 
-            {/* Segmented Tab (Info, Booking, Ulasan) */}
-            <View style={[styles.segmentWrap, { backgroundColor: '#F1F5F9' }]}>
+            {/* Segmented Tab */}
+            <View style={[styles.segmentWrap, { backgroundColor: subtleBgPrimary || '#F1F5F9' }]}>
               <Pressable
                 onPress={() => {
                   Haptics.selectionAsync();
@@ -295,12 +294,7 @@ export function VetDetailModal({
                   activeTab === 'info' && { backgroundColor: cardBg, ...styles.segmentBtnActive },
                 ]}
               >
-                <Text
-                  style={[
-                    styles.segmentText,
-                    { color: activeTab === 'info' ? textColor : textSecondary },
-                  ]}
-                >
+                <Text style={[styles.segmentText, { color: activeTab === 'info' ? textColor : textSecondary }]}>
                   Informasi
                 </Text>
               </Pressable>
@@ -315,12 +309,7 @@ export function VetDetailModal({
                   activeTab === 'booking' && { backgroundColor: cardBg, ...styles.segmentBtnActive },
                 ]}
               >
-                <Text
-                  style={[
-                    styles.segmentText,
-                    { color: activeTab === 'booking' ? textColor : textSecondary },
-                  ]}
-                >
+                <Text style={[styles.segmentText, { color: activeTab === 'booking' ? textColor : textSecondary }]}>
                   Reservasi
                 </Text>
               </Pressable>
@@ -335,22 +324,18 @@ export function VetDetailModal({
                   activeTab === 'reviews' && { backgroundColor: cardBg, ...styles.segmentBtnActive },
                 ]}
               >
-                <Text
-                  style={[
-                    styles.segmentText,
-                    { color: activeTab === 'reviews' ? textColor : textSecondary },
-                  ]}
-                >
+                <Text style={[styles.segmentText, { color: activeTab === 'reviews' ? textColor : textSecondary }]}>
                   Ulasan ({reviews.length})
                 </Text>
               </Pressable>
             </View>
 
+            {/* TAB INFORMASI */}
             {activeTab === 'info' && (
               <View style={styles.tabContent}>
-                <View style={[styles.infoCard, { borderColor: borderDefault }]}>
+                <BentoCard bg={cardBg} borderColor={borderDefault} radius={20} noShadow style={styles.bentoSection}>
                   <Text style={[styles.sectionHeading, { color: textColor }]}>
-                    Dokter Bertugas{doctors.length > 1 ? " (" + doctors.length + ")" : ""}
+                    Dokter Bertugas{doctors.length > 1 ? ` (${doctors.length})` : ''}
                   </Text>
                   {loadingDoctors ? (
                     <ActivityIndicator size="small" color={clinic.color} style={{ marginVertical: 12 }} />
@@ -364,9 +349,9 @@ export function VetDetailModal({
                             idx > 0 && { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: borderDefault, paddingTop: 10 },
                           ]}
                         >
-                          <View style={[styles.doctorAvatarBox, { backgroundColor: clinic.color + "20" }]}>
+                          <View style={[styles.doctorAvatarBox, { backgroundColor: `${clinic.color}18` }]}>
                             {doc.photoUrl ? (
-                              <Image source={{ uri: doc.photoUrl }} style={{ width: 36, height: 36, borderRadius: 18 }} />
+                              <Image source={{ uri: doc.photoUrl }} style={{ width: 38, height: 38, borderRadius: 19 }} />
                             ) : (
                               <Ionicons name="medkit" size={20} color={clinic.color} />
                             )}
@@ -376,13 +361,13 @@ export function VetDetailModal({
                               {doc.fullName}
                             </Text>
                             <Text style={[styles.doctorItemSpeciality, { color: textSecondary }]}>
-                              {doc.specialization || doc.title || (doc.licenseNumber ? "SIP: " + doc.licenseNumber : "Dokter Hewan")}
+                              {doc.specialization || doc.title || (doc.licenseNumber ? `SIP: ${doc.licenseNumber}` : 'Dokter Hewan')}
                             </Text>
                           </View>
                           <View style={styles.feeBox}>
                             <Text style={styles.feeLabel}>Biaya Konsultasi</Text>
                             <Text style={[styles.feeValue, { color: clinic.color }]}>
-                              {clinic.consultationFee || "Rp100.000"}
+                              {clinic.consultationFee || 'Rp100.000'}
                             </Text>
                           </View>
                         </View>
@@ -390,7 +375,7 @@ export function VetDetailModal({
                     </View>
                   ) : (
                     <View style={styles.doctorItemRow}>
-                      <View style={[styles.doctorAvatarBox, { backgroundColor: clinic.color + "20" }]}>
+                      <View style={[styles.doctorAvatarBox, { backgroundColor: `${clinic.color}18` }]}>
                         <Ionicons name="medkit" size={20} color={clinic.color} />
                       </View>
                       <View style={{ flex: 1, gap: 2 }}>
@@ -404,19 +389,19 @@ export function VetDetailModal({
                       <View style={styles.feeBox}>
                         <Text style={styles.feeLabel}>Biaya Konsultasi</Text>
                         <Text style={[styles.feeValue, { color: clinic.color }]}>
-                          {clinic.consultationFee || "Rp100.000"}
+                          {clinic.consultationFee || 'Rp100.000'}
                         </Text>
                       </View>
                     </View>
                   )}
-                </View>
+                </BentoCard>
 
-                <View style={[styles.infoCard, { borderColor: borderDefault }]}>
+                <BentoCard bg={cardBg} borderColor={borderDefault} radius={20} noShadow style={styles.bentoSection}>
                   <Text style={[styles.sectionHeading, { color: textColor }]}>Fasilitas & Layanan</Text>
                   <View style={styles.facilitiesGrid}>
                     {clinic.facilities && clinic.facilities.length > 0 ? (
                       clinic.facilities.map((fac, idx) => (
-                        <View key={idx} style={[styles.facilityCard, { backgroundColor: `${clinic.color}10` }]}>
+                        <View key={idx} style={[styles.facilityCard, { backgroundColor: `${clinic.color}12` }]}>
                           <Ionicons name="checkmark-circle" size={15} color={clinic.color} />
                           <Text style={[styles.facilityText, { color: textColor }]}>{fac}</Text>
                         </View>
@@ -425,9 +410,9 @@ export function VetDetailModal({
                       <Text style={[styles.facilityText, { color: textSecondary }]}>Fasilitas standar fasyankes hewan</Text>
                     )}
                   </View>
-                </View>
+                </BentoCard>
 
-                <View style={[styles.infoCard, { borderColor: borderDefault }]}>
+                <BentoCard bg={cardBg} borderColor={borderDefault} radius={20} noShadow style={styles.bentoSection}>
                   <Text style={[styles.sectionHeading, { color: textColor }]}>Lokasi & Kontak</Text>
                   <Text style={[styles.addressFull, { color: textSecondary }]}>
                     {clinic.address}, {clinic.city}
@@ -435,11 +420,15 @@ export function VetDetailModal({
                   <Text style={[styles.hoursFull, { color: textColor }]}>
                     🕒 {clinic.operatingHours || '08:00 - 20:00 WIB'}
                   </Text>
-                </View>
+                </BentoCard>
 
                 <Pressable
                   onPress={() => setActiveTab('booking')}
-                  style={[styles.primaryActionBtn, { backgroundColor: clinic.color }]}
+                  style={({ pressed }) => [
+                    styles.primaryActionBtn,
+                    { backgroundColor: clinic.color },
+                    pressed && { opacity: 0.9 }
+                  ]}
                 >
                   <Text style={styles.primaryActionBtnText}>Lanjut ke Form Reservasi</Text>
                   <Ionicons name="arrow-forward" size={16} color="#FFFFFF" />
@@ -447,6 +436,7 @@ export function VetDetailModal({
               </View>
             )}
 
+            {/* TAB RESERVASI */}
             {activeTab === 'booking' && (
               <View style={styles.tabContent}>
                 {/* PILIH HEWAN */}
@@ -531,7 +521,7 @@ export function VetDetailModal({
                   )}
                 </View>
 
-                                {/* PILIH DOKTER */}
+                {/* PILIH DOKTER */}
                 {doctors && doctors.length > 0 && (
                   <View style={styles.formGroup}>
                     <Text style={[styles.formLabel, { color: textColor }]}>Pilih Dokter Hewan *</Text>
@@ -550,15 +540,15 @@ export function VetDetailModal({
                               {
                                 borderWidth: 1.5,
                                 borderColor: isSelected ? clinic.color : borderDefault,
-                                borderRadius: 12,
-                                padding: 10,
-                                backgroundColor: isSelected ? clinic.color + '0e' : cardBg,
+                                borderRadius: 16,
+                                padding: 12,
+                                backgroundColor: isSelected ? `${clinic.color}10` : cardBg,
                               },
                             ]}
                           >
-                            <View style={[styles.doctorAvatarBox, { backgroundColor: clinic.color + '20' }]}>
+                            <View style={[styles.doctorAvatarBox, { backgroundColor: `${clinic.color}20` }]}>
                               {doc.photoUrl ? (
-                                <Image source={{ uri: doc.photoUrl }} style={{ width: 36, height: 36, borderRadius: 18 }} />
+                                <Image source={{ uri: doc.photoUrl }} style={{ width: 38, height: 38, borderRadius: 19 }} />
                               ) : (
                                 <Ionicons name="medkit" size={20} color={clinic.color} />
                               )}
@@ -568,7 +558,7 @@ export function VetDetailModal({
                                 {doc.fullName}
                               </Text>
                               <Text style={[styles.doctorItemSpeciality, { color: textSecondary }]}>
-                                {doc.specialization || doc.title || (doc.licenseNumber ? 'SIP: ' + doc.licenseNumber : 'Dokter Hewan')}
+                                {doc.specialization || doc.title || (doc.licenseNumber ? `SIP: ${doc.licenseNumber}` : 'Dokter Hewan')}
                               </Text>
                             </View>
                             <View style={{ paddingLeft: 8 }}>
@@ -623,7 +613,7 @@ export function VetDetailModal({
                   </View>
                 </View>
 
-                                {/* PILIH TANGGAL */}
+                {/* PILIH TANGGAL (FIXED VISIBILITY & CONTEXT) */}
                 <View style={styles.formGroup}>
                   <View style={styles.formGroupHeaderRow}>
                     <Text style={[styles.formLabel, { color: textColor }]}>Pilih Tanggal Kunjungan *</Text>
@@ -631,11 +621,11 @@ export function VetDetailModal({
                       const doc = doctors.find((d) => d.id === selectedDoctorId);
                       if (!doc || !doc.schedules || doc.schedules.length === 0) return null;
                       const activeDaysId = doc.schedules.map((s) => {
-                        const idx = DAY_NAMES_EN.indexOf(s.dayOfWeek.toUpperCase());
+                        const idx = DAY_NAMES_EN.indexOf(String(s.dayOfWeek).toUpperCase());
                         return idx !== -1 ? DAY_NAMES_ID[idx] : s.dayOfWeek;
                       }).join(', ');
                       return (
-                        <Text style={{ fontSize: 11, color: clinic.color, fontWeight: '600' }}>
+                        <Text style={{ fontSize: 11, color: clinic.color, fontFamily: THEME.font.bold }}>
                           Praktik: {activeDaysId}
                         </Text>
                       );
@@ -644,10 +634,30 @@ export function VetDetailModal({
                   <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.slotsScroll}>
                     {availableDates.map((item) => {
                       const doc = doctors.find((d) => d.id === selectedDoctorId);
-                      const isDoctorWorking = !doc || !doc.schedules || doc.schedules.length === 0 || doc.schedules.some(
-                        (s) => s.dayOfWeek.toUpperCase() === item.dayOfWeekEn
-                      );
+                      const isDoctorWorking = !doc || !doc.schedules || doc.schedules.length === 0 || doc.schedules.some((s) => {
+                        const scheduleDay = String(s.dayOfWeek).toUpperCase();
+                        return scheduleDay === item.dayOfWeekEn || scheduleDay === item.dayLabel.toUpperCase();
+                      });
+
                       const isSelected = selectedDateStr === item.dateStr;
+
+                      let cardBgColor = cardBg;
+                      let cardBorderColor = borderDefault;
+
+                      if (isSelected) {
+                        cardBgColor = clinic.color;
+                        cardBorderColor = clinic.color;
+                      } else if (!isDoctorWorking) {
+                        cardBgColor = borderDefault + '20';
+                        cardBorderColor = borderDefault + '40';
+                      }
+
+                      let textColorForSlot = textColor;
+                      if (isSelected) {
+                        textColorForSlot = '#FFFFFF';
+                      } else if (!isDoctorWorking) {
+                        textColorForSlot = textSecondary;
+                      }
 
                       return (
                         <Pressable
@@ -659,17 +669,26 @@ export function VetDetailModal({
                           }}
                           style={[
                             styles.slotChip,
-                            { minWidth: 78, alignItems: 'center', paddingVertical: 8 },
-                            isSelected && { backgroundColor: clinic.color, borderColor: clinic.color },
-                            !isDoctorWorking && { opacity: 0.35, backgroundColor: '#f0f0f0' }
+                            {
+                              minWidth: 82,
+                              paddingVertical: 10,
+                              paddingHorizontal: 8,
+                              borderRadius: 14,
+                              borderWidth: 1,
+                              backgroundColor: cardBgColor,
+                              borderColor: cardBorderColor,
+                              opacity: !isDoctorWorking ? 0.6 : 1,
+                            },
                           ]}
                         >
                           <Text
                             style={[
                               styles.slotText,
-                              { fontSize: 11, fontWeight: '600', textTransform: 'capitalize' },
-                              isSelected && { color: '#ffffff', fontWeight: 'bold' },
-                              !isDoctorWorking && { color: textSecondary }
+                              {
+                                fontSize: 11,
+                                fontFamily: THEME.font.bold,
+                                color: textColorForSlot,
+                              },
                             ]}
                           >
                             {item.dayLabel}
@@ -677,9 +696,12 @@ export function VetDetailModal({
                           <Text
                             style={[
                               styles.slotText,
-                              { fontSize: 12, marginTop: 2 },
-                              isSelected && { color: '#ffffff', fontWeight: 'bold' },
-                              !isDoctorWorking && { color: textSecondary }
+                              {
+                                fontSize: 12,
+                                marginTop: 2,
+                                fontFamily: isSelected ? THEME.font.bold : THEME.font.medium,
+                                color: textColorForSlot,
+                              },
                             ]}
                           >
                             {item.dateFormatted}
@@ -727,7 +749,7 @@ export function VetDetailModal({
                 <View style={styles.formGroup}>
                   <Text style={[styles.formLabel, { color: textColor }]}>Catatan Keluhan / Gejala</Text>
                   <TextInput
-                    style={[styles.formInputMulti, { borderColor: borderDefault, color: textColor }]}
+                    style={[styles.formInputMulti, { borderColor: borderDefault, color: textColor, backgroundColor: cardBg }]}
                     placeholder="Contoh: Sudah 2 hari lemas, tidak nafsu makan..."
                     placeholderTextColor={textSecondary}
                     value={bookingNotes}
@@ -740,7 +762,11 @@ export function VetDetailModal({
                 {/* SUBMIT BUTTON */}
                 <Pressable
                   onPress={handleSubmit}
-                  style={[styles.primaryActionBtn, { backgroundColor: clinic.color }]}
+                  style={({ pressed }) => [
+                    styles.primaryActionBtn,
+                    { backgroundColor: clinic.color },
+                    pressed && { opacity: 0.9 }
+                  ]}
                 >
                   <Text style={styles.primaryActionBtnText}>Konfirmasi Reservasi Sekarang</Text>
                   <Ionicons name="checkmark-done" size={18} color="#FFFFFF" />
@@ -752,8 +778,8 @@ export function VetDetailModal({
             {activeTab === 'reviews' && (
               <View style={styles.tabContent}>
                 {eligibleAppointment && (
-                  <View style={[styles.reviewFormBox, { borderColor: clinic.color, backgroundColor: cardBg }]}>
-                    <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, marginBottom: 6 }}>
+                  <BentoCard bg={cardBg} borderColor={clinic.color} radius={20} noShadow style={styles.reviewFormBox}>
+                    <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, marginBottom: 4 }}>
                       <Ionicons name="sparkles" size={16} color={clinic.color} />
                       <Text style={[styles.reviewFormTitle, { color: textColor }]}>Beri Ulasan Kunjungan</Text>
                     </View>
@@ -761,7 +787,7 @@ export function VetDetailModal({
                       Sesi pemeriksaan untuk {eligibleAppointment.petName} telah selesai.
                     </Text>
 
-                    <View style={{ flexDirection: 'row', gap: 8, marginVertical: 10 }}>
+                    <View style={{ flexDirection: 'row', gap: 8, marginVertical: 12 }}>
                       {[1, 2, 3, 4, 5].map((star) => (
                         <Pressable key={star} onPress={() => { Haptics.selectionAsync(); setNewRating(star); }}>
                           <Ionicons
@@ -786,25 +812,30 @@ export function VetDetailModal({
                     <Pressable
                       onPress={handleReviewSubmit}
                       disabled={submittingReview}
-                      style={[styles.submitReviewBtn, { backgroundColor: clinic.color }]}
+                      style={({ pressed }) => [
+                        styles.submitReviewBtn,
+                        { backgroundColor: clinic.color },
+                        (pressed || submittingReview) && { opacity: 0.9 }
+                      ]}
                     >
                       {submittingReview ? (
-                        <ActivityIndicator size="small" color="#fff" />
+                        <ActivityIndicator size="small" color="#FFFFFF" />
                       ) : (
                         <Text style={styles.submitReviewText}>Kirim Ulasan</Text>
                       )}
                     </Pressable>
-                  </View>
+                  </BentoCard>
                 )}
+
                 {loadingReviews ? (
                   <ActivityIndicator size="small" color={clinic.color} style={{ marginVertical: 20 }} />
                 ) : reviews.length > 0 ? (
-                  <View style={{ gap: 10 }}>
+                  <View style={{ gap: 12 }}>
                     {reviews.map((rev) => (
-                      <View key={rev.id} style={[styles.reviewCard, { borderColor: borderDefault }]}>
+                      <BentoCard key={rev.id} bg={cardBg} borderColor={borderDefault} radius={16} noShadow style={styles.reviewCard}>
                         <View style={styles.reviewCardHeader}>
-                          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
-                            <View style={[styles.reviewAvatar, { backgroundColor: `${clinic.color}20` }]}>
+                          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
+                            <View style={[styles.reviewAvatar, { backgroundColor: `${clinic.color}18` }]}>
                               <Text style={[styles.reviewAvatarText, { color: clinic.color }]}>
                                 {rev.reviewerName.charAt(0).toUpperCase()}
                               </Text>
@@ -835,20 +866,13 @@ export function VetDetailModal({
                           <Text style={[styles.reviewComment, { color: textColor }]}>{rev.comment}</Text>
                         ) : null}
                         {rev.doctorReply ? (
-                          <View style={{
-                            marginTop: 8,
-                            padding: 10,
-                            borderRadius: 8,
-                            backgroundColor: `${clinic.color}15`,
-                            borderLeftWidth: 3,
-                            borderLeftColor: clinic.color,
-                          }}>
+                          <View style={[styles.doctorReplyBox, { backgroundColor: `${clinic.color}12`, borderLeftColor: clinic.color }]}>
                             <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 2 }}>
-                              <Text style={{ fontSize: 11, fontWeight: '700', color: clinic.color }}>
+                              <Text style={{ fontSize: 11, fontFamily: THEME.font.bold, color: clinic.color }}>
                                 Tanggapan Fasyankes
                               </Text>
                               {rev.doctorRepliedAt ? (
-                                <Text style={{ fontSize: 10, color: textSecondary }}>
+                                <Text style={{ fontSize: 10, color: textSecondary, fontFamily: THEME.font.regular }}>
                                   {new Date(rev.doctorRepliedAt).toLocaleDateString('id-ID', {
                                     day: 'numeric',
                                     month: 'short',
@@ -857,17 +881,17 @@ export function VetDetailModal({
                                 </Text>
                               ) : null}
                             </View>
-                            <Text style={{ fontSize: 12, color: textColor, lineHeight: 16 }}>
+                            <Text style={{ fontSize: 12, color: textColor, lineHeight: 16, fontFamily: THEME.font.regular }}>
                               {rev.doctorReply}
                             </Text>
                           </View>
                         ) : null}
-                      </View>
+                      </BentoCard>
                     ))}
                   </View>
                 ) : (
                   <View style={[styles.emptyReviewBox, { borderColor: borderDefault }]}>
-                    <Ionicons name="chatbubbles-outline" size={28} color={textSecondary} />
+                    <Ionicons name="chatbubbles-outline" size={32} color={textSecondary} />
                     <Text style={[styles.emptyReviewText, { color: textSecondary }]}>
                       Belum ada ulasan untuk klinik ini.
                     </Text>
@@ -885,171 +909,173 @@ export function VetDetailModal({
 const styles = StyleSheet.create({
   modalBackdrop: {
     flex: 1,
-    backgroundColor: 'rgba(0,0,0,0.5)',
+    backgroundColor: 'rgba(15, 23, 42, 0.45)',
     justifyContent: 'flex-end',
   },
   modalSheet: {
-    maxHeight: SCREEN_HEIGHT * 0.85,
-    borderTopLeftRadius: 24,
-    borderTopRightRadius: 24,
+    maxHeight: SCREEN_HEIGHT * 0.88,
+    borderTopLeftRadius: 28,
+    borderTopRightRadius: 28,
     paddingHorizontal: 20,
   },
-  modalHandleWrap: { alignItems: 'center', paddingVertical: 10 },
-  modalHandleBar: { width: 44, height: 4, borderRadius: 2 },
+  modalHandleWrap: { alignItems: 'center', paddingVertical: 12 },
+  modalHandleBar: { width: 40, height: 4, borderRadius: 2 },
   modalScroll: { paddingBottom: 24, gap: 16 },
   modalHeaderRow: { flexDirection: 'row', gap: 12, alignItems: 'center' },
-  modalAvatar: { width: 64, height: 64, borderRadius: 16, backgroundColor: '#E2E8F0' },
-  modalTitle: { fontFamily: THEME.font.bold, fontSize: 16, letterSpacing: -0.2, flex: 1 },
-  modalCloseBtn: { padding: 4 },
-  modalTagline: { fontFamily: THEME.font.medium, fontSize: 11.5 },
-  modalBadge: { paddingHorizontal: 8, paddingVertical: 2.5, borderRadius: 6 },
-  modalBadgeText: { fontFamily: THEME.font.bold, fontSize: 10.5 },
-  segmentWrap: { flexDirection: 'row', padding: 4, borderRadius: 12 },
-  segmentBtn: { flex: 1, paddingVertical: 8, alignItems: 'center', borderRadius: 9 },
+  modalAvatar: { width: 60, height: 60, borderRadius: 18, backgroundColor: '#E2E8F0' },
+  modalTitle: { fontFamily: THEME.font.bold, fontSize: 18, letterSpacing: -0.3, flex: 1 },
+  modalCloseBtn: { padding: 2 },
+  modalTagline: { fontFamily: THEME.font.medium, fontSize: 12 },
+  modalBadge: { paddingHorizontal: 8, paddingVertical: 3, borderRadius: 8 },
+  modalBadgeText: { fontFamily: THEME.font.bold, fontSize: 11 },
+  segmentWrap: { flexDirection: 'row', padding: 4, borderRadius: 14 },
+  segmentBtn: { flex: 1, paddingVertical: 9, alignItems: 'center', borderRadius: 10 },
   segmentBtnActive: {
     ...Platform.select({
-      ios: { shadowColor: '#000', shadowOffset: { width: 0, height: 2 }, shadowOpacity: 0.08, shadowRadius: 4 },
+      ios: { shadowColor: '#0F172A', shadowOffset: { width: 0, height: 2 }, shadowOpacity: 0.05, shadowRadius: 4 },
       android: { elevation: 2 },
     }),
   },
-  segmentText: { fontFamily: THEME.font.bold, fontSize: 12 },
-  tabContent: { gap: 14 },
-  infoCard: { padding: 12, borderRadius: 14, borderWidth: 1, gap: 8 },
-  sectionHeading: { fontFamily: THEME.font.bold, fontSize: 13 },
+  segmentText: { fontFamily: THEME.font.bold, fontSize: 12.5 },
+  tabContent: { gap: 16 },
+  bentoSection: { padding: 16, gap: 10 },
+  sectionHeading: { fontFamily: THEME.font.bold, fontSize: 14, letterSpacing: -0.2 },
   doctorItemRow: { flexDirection: 'row', alignItems: 'center', gap: 10 },
-  doctorAvatarBox: { width: 38, height: 38, borderRadius: 19, alignItems: 'center', justifyContent: 'center' },
-  doctorItemName: { fontFamily: THEME.font.bold, fontSize: 12.5 },
-  doctorItemSpeciality: { fontFamily: THEME.font.medium, fontSize: 10.5 },
+  doctorAvatarBox: { width: 40, height: 40, borderRadius: 20, alignItems: 'center', justifyContent: 'center' },
+  doctorItemName: { fontFamily: THEME.font.bold, fontSize: 13 },
+  doctorItemSpeciality: { fontFamily: THEME.font.medium, fontSize: 11 },
   feeBox: { alignItems: 'flex-end' },
-  feeLabel: { fontFamily: THEME.font.medium, fontSize: 9.5, color: '#64748B' },
-  feeValue: { fontFamily: THEME.font.bold, fontSize: 12 },
+  feeLabel: { fontFamily: THEME.font.medium, fontSize: 10, color: '#64748B' },
+  feeValue: { fontFamily: THEME.font.bold, fontSize: 13 },
   facilitiesGrid: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
-  facilityCard: { flexDirection: 'row', alignItems: 'center', gap: 5, paddingHorizontal: 9, paddingVertical: 5, borderRadius: 8 },
-  facilityText: { fontFamily: THEME.font.medium, fontSize: 11 },
-  addressFull: { fontFamily: THEME.font.medium, fontSize: 11.5, lineHeight: 16 },
-  hoursFull: { fontFamily: THEME.font.bold, fontSize: 11.5 },
+  facilityCard: { flexDirection: 'row', alignItems: 'center', gap: 6, paddingHorizontal: 10, paddingVertical: 6, borderRadius: 10 },
+  facilityText: { fontFamily: THEME.font.medium, fontSize: 11.5 },
+  addressFull: { fontFamily: THEME.font.medium, fontSize: 12, lineHeight: 18 },
+  hoursFull: { fontFamily: THEME.font.bold, fontSize: 12 },
   primaryActionBtn: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
     gap: 8,
-    paddingVertical: 13,
+    height: 48,
     borderRadius: 14,
     marginTop: 4,
   },
-  primaryActionBtnText: { color: '#FFFFFF', fontFamily: THEME.font.bold, fontSize: 13 },
-  formGroup: { gap: 6 },
+  primaryActionBtnText: { color: '#FFFFFF', fontFamily: THEME.font.bold, fontSize: 14 },
+  formGroup: { gap: 8 },
   formGroupHeaderRow: {
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'center',
   },
-  formLabel: { fontFamily: THEME.font.bold, fontSize: 12 },
-  addPetLink: { fontFamily: THEME.font.bold, fontSize: 11.5 },
+  formLabel: { fontFamily: THEME.font.bold, fontSize: 13, letterSpacing: -0.1 },
+  addPetLink: { fontFamily: THEME.font.bold, fontSize: 12 },
   petPickerScroll: { gap: 10, paddingVertical: 4 },
   petSelectCard: {
     flexDirection: 'row',
     alignItems: 'center',
-    padding: 8,
-    paddingRight: 14,
-    borderRadius: 14,
+    padding: 10,
+    paddingRight: 16,
+    borderRadius: 16,
     borderWidth: 1.5,
     gap: 10,
   },
-  petSelectAvatar: { width: 38, height: 38, borderRadius: 19, backgroundColor: '#E2E8F0' },
+  petSelectAvatar: { width: 40, height: 40, borderRadius: 20, backgroundColor: '#E2E8F0' },
   petSelectAvatarFallback: {
-    width: 38,
-    height: 38,
-    borderRadius: 19,
+    width: 40,
+    height: 40,
+    borderRadius: 20,
     alignItems: 'center',
     justifyContent: 'center',
   },
   petSelectInfo: { gap: 2 },
-  petSelectName: { fontFamily: THEME.font.bold, fontSize: 12.5 },
-  petSelectBreed: { fontFamily: THEME.font.medium, fontSize: 10.5 },
+  petSelectName: { fontFamily: THEME.font.bold, fontSize: 13 },
+  petSelectBreed: { fontFamily: THEME.font.medium, fontSize: 11 },
   petCheckBadge: {
-    width: 18,
-    height: 18,
-    borderRadius: 9,
+    width: 20,
+    height: 20,
+    borderRadius: 10,
     alignItems: 'center',
     justifyContent: 'center',
     marginLeft: 4,
   },
   noPetWarningBox: {
-    padding: 14,
-    borderRadius: 12,
+    padding: 16,
+    borderRadius: 16,
     borderWidth: 1,
     borderStyle: 'dashed',
     alignItems: 'center',
     justifyContent: 'center',
     gap: 6,
   },
-  noPetWarningText: { fontFamily: THEME.font.medium, fontSize: 11.5, textAlign: 'center' },
-  createPetBtn: { paddingHorizontal: 12, paddingVertical: 6, borderRadius: 8, marginTop: 4 },
-  createPetBtnText: { color: '#FFFFFF', fontFamily: THEME.font.bold, fontSize: 11 },
+  noPetWarningText: { fontFamily: THEME.font.medium, fontSize: 12, textAlign: 'center' },
+  createPetBtn: { paddingHorizontal: 14, paddingVertical: 8, borderRadius: 10, marginTop: 4 },
+  createPetBtnText: { color: '#FFFFFF', fontFamily: THEME.font.bold, fontSize: 11.5 },
   formInputMulti: {
-    height: 72,
-    borderRadius: 12,
-    borderWidth: 1.2,
-    paddingHorizontal: 12,
-    paddingVertical: 8,
+    height: 80,
+    borderRadius: 14,
+    borderWidth: 1,
+    paddingHorizontal: 14,
+    paddingVertical: 10,
     fontFamily: THEME.font.medium,
-    fontSize: 12.5,
+    fontSize: 13,
     textAlignVertical: 'top',
   },
-  serviceChipsWrap: { flexDirection: 'row', flexWrap: 'wrap', gap: 6 },
+  serviceChipsWrap: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
   serviceChip: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 5,
-    paddingHorizontal: 10,
-    paddingVertical: 7,
-    borderRadius: 9,
-    borderWidth: 1.2,
-  },
-  serviceChipText: { fontFamily: THEME.font.bold, fontSize: 11 },
-  slotsScroll: { gap: 8, paddingVertical: 2 },
-  timeSlotPill: { paddingHorizontal: 14, paddingVertical: 8, borderRadius: 10, borderWidth: 1.2 },
-  timeSlotText: { fontFamily: THEME.font.bold, fontSize: 11.5 },
-  reviewFormBox: {
-    padding: 14,
+    gap: 6,
+    paddingHorizontal: 12,
+    paddingVertical: 8,
     borderRadius: 12,
-    borderWidth: 1.5,
-    marginBottom: 14,
+    borderWidth: 1,
+  },
+  serviceChipText: { fontFamily: THEME.font.bold, fontSize: 11.5 },
+  slotsScroll: { gap: 8, paddingVertical: 2 },
+  slotChip: {
+    justifyContent: 'center',
+    alignItems: 'center',
+  },
+  slotText: {
+    textAlign: 'center',
+  },
+  timeSlotPill: { paddingHorizontal: 16, paddingVertical: 10, borderRadius: 12, borderWidth: 1 },
+  timeSlotText: { fontFamily: THEME.font.bold, fontSize: 12 },
+  reviewFormBox: {
+    padding: 16,
   },
   reviewFormTitle: {
     fontFamily: THEME.font.bold,
-    fontSize: 13,
+    fontSize: 14,
   },
   reviewFormSubtitle: {
     fontFamily: THEME.font.medium,
-    fontSize: 11,
+    fontSize: 11.5,
   },
   reviewInput: {
     borderWidth: 1,
-    borderRadius: 8,
-    padding: 10,
-    fontSize: 12,
+    borderRadius: 12,
+    padding: 12,
+    fontSize: 12.5,
     fontFamily: THEME.font.medium,
-    minHeight: 65,
+    minHeight: 70,
     textAlignVertical: 'top',
-    marginBottom: 10,
+    marginBottom: 12,
   },
   submitReviewBtn: {
-    paddingVertical: 10,
-    borderRadius: 8,
+    height: 44,
+    borderRadius: 12,
     alignItems: 'center',
     justifyContent: 'center',
   },
   submitReviewText: {
     color: '#FFFFFF',
     fontFamily: THEME.font.bold,
-    fontSize: 12,
+    fontSize: 13,
   },
   reviewCard: {
-    padding: 12,
-    borderRadius: 12,
-    borderWidth: 1,
+    padding: 14,
     gap: 8,
   },
   reviewCardHeader: {
@@ -1058,36 +1084,42 @@ const styles = StyleSheet.create({
     alignItems: 'center',
   },
   reviewAvatar: {
-    width: 32,
-    height: 32,
-    borderRadius: 16,
+    width: 36,
+    height: 36,
+    borderRadius: 18,
     alignItems: 'center',
     justifyContent: 'center',
   },
   reviewAvatarText: {
     fontFamily: THEME.font.bold,
-    fontSize: 13,
+    fontSize: 14,
   },
   reviewerName: {
     fontFamily: THEME.font.bold,
-    fontSize: 12,
+    fontSize: 12.5,
   },
   reviewDate: {
     fontFamily: THEME.font.medium,
-    fontSize: 10,
+    fontSize: 10.5,
   },
   reviewStarsWrap: {
     flexDirection: 'row',
     gap: 2,
   },
   reviewComment: {
-    fontFamily: THEME.font.medium,
-    fontSize: 11.5,
-    lineHeight: 16,
+    fontFamily: THEME.font.regular,
+    fontSize: 12,
+    lineHeight: 18,
+  },
+  doctorReplyBox: {
+    marginTop: 8,
+    padding: 12,
+    borderRadius: 10,
+    borderLeftWidth: 3,
   },
   emptyReviewBox: {
-    padding: 24,
-    borderRadius: 12,
+    padding: 32,
+    borderRadius: 16,
     borderWidth: 1,
     borderStyle: 'dashed',
     alignItems: 'center',
@@ -1096,6 +1128,6 @@ const styles = StyleSheet.create({
   },
   emptyReviewText: {
     fontFamily: THEME.font.medium,
-    fontSize: 12,
+    fontSize: 12.5,
   },
 });
