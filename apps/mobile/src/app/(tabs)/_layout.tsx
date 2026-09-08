@@ -45,7 +45,7 @@ export default function TabLayout() {
         tabBar={renderTabBar}
       >
         <Tabs.Screen name="index" />
-        <Tabs.Screen name="my-reports" />
+        {/* <Tabs.Screen name="my-reports" /> */}
         <Tabs.Screen name="my-pets" />
         <Tabs.Screen name="community" />
         <Tabs.Screen name="profile" />

@@ -14,13 +14,13 @@ const ISLAND_H      = 72;
 const ISLAND_PB     = Platform.OS === 'ios' ? 32 : 20;
 const ISLAND_MX     = 20;
 const ISLAND_PAD_H  = 8;
-const TAB_COUNT     = 5;
+const TAB_COUNT     = 4;
 const ICON_SIZE      = 20; // Diperkecil sedikit menjadi 20 agar terlihat lebih sleek dan seimbang
 const PILL_HEIGHT    = 54;
 const PILL_RADIUS    = 27; 
 const INACTIVE_WIDTH = PILL_HEIGHT;
 const ISLAND_INNER_W = SW - ISLAND_MX * 2 - (THEME.border.width * 2) - ISLAND_PAD_H * 2;
-const ACTIVE_WIDTH   = Math.floor(ISLAND_INNER_W - (TAB_COUNT - 1) * INACTIVE_WIDTH);
+const ACTIVE_WIDTH   = Math.min(138, Math.floor(ISLAND_INNER_W - (TAB_COUNT - 1) * INACTIVE_WIDTH));
 
 type TabDef = {
   name:        string;
@@ -32,7 +32,7 @@ type TabDef = {
 // COMPASSIONATE COPYWRITING & ICON SINKRONISASI
 const TABS: TabDef[] = [
   { name: 'index',      label: 'Radar',     icon: 'grid-outline',          iconFocused: 'grid'          },
-  { name: 'my-reports', label: 'Reports',   icon: 'document-text-outline', iconFocused: 'document-text' },
+  // // { name: 'my-reports', label: 'Reports',   icon: 'document-text-outline', iconFocused: 'document-text' },
   { name: 'my-pets',    label: 'Pets',      icon: 'paw-outline',           iconFocused: 'paw'           },
   { name: 'community',  label: 'Community', icon: 'chatbubbles-outline',    iconFocused: 'chatbubbles'   }, // Diubah ke chatbubbles agar seragam dengan forum
   { name: 'profile',    label: 'Profile',   icon: 'person-outline',        iconFocused: 'person'        },
@@ -68,7 +68,6 @@ const TabItem = React.memo(({
   // Mapping array ke token subtle background baru (Anima Unity Soft Palette)
   const activeBgs = [
     useThemeColor({}, 'subtleBgPrimary'),   // Mint Soft - Radar
-    useThemeColor({}, 'subtleBgAccent'),    // Soft Red - Reports
     useThemeColor({}, 'subtleBgSuccess'),   // Calm Green - Pets
     useThemeColor({}, 'subtleBgWarning'),   // Gentle Amber - Community
     useThemeColor({}, 'subtleBgInfo'),      // Cool Blue - Profile
@@ -178,7 +177,7 @@ export function FloatingTabBar({ state, navigation }: { state: any; navigation: 
             <TabItem
               key={route.key}
               tab={tabConfig}
-              colorIndex={configIndex}
+              colorIndex={index}
               focused={focused}
               onPress={onPress}
             />
