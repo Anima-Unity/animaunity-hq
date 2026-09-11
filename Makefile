@@ -59,10 +59,10 @@ setup: ## Setup seluruh project
 	cd apps/mobile && npm install
 
 infra-up: ## Jalankan Docker Compose
-	cd infra/docker && docker-compose up -d
+	docker compose --env-file .env -f infra/docker/docker-compose.yml up -d
 
 infra-down: ## Matikan Docker Compose
-	cd infra/docker && docker-compose down
+	docker compose --env-file .env -f infra/docker/docker-compose.yml down
 
 dev-api: ## Jalankan Kotlin Spring Boot dev server
 	cd apps/backend-kotlin && ./gradlew bootRun

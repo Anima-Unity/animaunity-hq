@@ -1,18 +1,19 @@
-version: '3.8'
 
 services:
   postgres:
     image: postgres:15-alpine
     container_name: anima-postgres
     restart: unless-stopped
-    env_file:
-      - .env
+    environment:
+      POSTGRES_USER: ${DB_USER:-postgres}
+      POSTGRES_PASSWORD: ${DB_PASSWORD:-postgres}
+      POSTGRES_DB: ${DB_NAME:-anima_unity}
     ports:
       - "5432:5432"
     volumes:
       - postgres_data:/var/lib/postgresql/data
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER} -d ${POSTGRES_DB}"]
+      test: ["CMD-SHELL", "pg_isready -U ${DB_USER:-postgres} -d ${DB_NAME:-anima_unity}"]
       interval: 5s
       timeout: 5s
       retries: 5
@@ -25,7 +26,7 @@ services:
       - "6379:6379"
 
   mailhog:
-    image: mailhog/mailhog:latest
+    image: jcalonso/mailhog:latest
     container_name: anima-mailhog
     restart: unless-stopped
     ports:
