@@ -1,6 +1,6 @@
 # Anima Unity — Architecture Overview
 
-> **Last Updated:** 23 Agustus 2026
+> **Last Updated:** 13 September 2026
 > **Status:** Living document — diperbarui seiring evolusi arsitektur sistem
 
 ---
@@ -28,12 +28,34 @@
 | Data Fetching | Axios + Custom Hooks (Tree-Based Lazy Loading Pagination) |
 | Styling | Neo-Pop Brutalism Design System |
 
-### 1.3 Infrastructure
+### 1.3 Web Portal
+
+| Layer | Technology |
+|---|---|
+| Framework | Next.js 16 (App Router) |
+| UI | Radix UI / shadcn, Tailwind CSS 4 |
+| Data Fetching | TanStack Query, Axios |
+| Forms | React Hook Form + Zod |
+| Realtime | STOMP over WebSocket |
+
+### 1.4 JS/TS Workspace Tooling
+
+Per ADR-035, `apps/mobile`, `apps/web-portal`, dan `packages/*` dikelola sebagai
+satu root pnpm workspace dengan Turborepo sebagai task orchestrator.
+
+| Layer | Technology |
+|---|---|
+| Package Manager | pnpm 10.30.2 (root workspace) |
+| Task Orchestration | Turborepo (lint, type-check, test, build) |
+| Shared Packages | `@animaunity/api-client`, `@animaunity/config-typescript`, `@animaunity/config-eslint` |
+| Developer Interface | Make (delegates JS/TS tasks to Turbo; Gradle/Docker untouched) |
+
+### 1.5 Infrastructure
 
 | Layer | Technology |
 |---|---|
 | Hosting | *TBD* |
-| CI/CD | GitHub Actions (commitlint, Discord alerts, kotlin-ci, mobile-build) |
+| CI/CD | GitHub Actions (commitlint, Discord alerts, kotlin-ci, turbo-ci) |
 | Containerization | Docker |
 | Storage | S3-Compatible Storage |
 
@@ -57,19 +79,34 @@ animaunity-hq/
 │   │   │       └── application-*.properties # Environment configs
 │   │   └── build.gradle.kts
 │   │
-│   └── mobile/                  # React Native + Expo
+│   ├── mobile/                  # React Native + Expo (pnpm workspace member)
+│   │   ├── src/
+│   │   │   ├── app/             # Expo Router pages (Tabs, Auth, Profile, Community)
+│   │   │   ├── components/      # Reusable UI components (Brutalist, Global Alert)
+│   │   │   ├── constants/       # Theme & Colors
+│   │   │   ├── features/        # Feature-scoped components, hooks, types
+│   │   │   ├── hooks/           # Global hooks
+│   │   │   ├── services/        # API client configurations
+│   │   │   └── store/           # Zustand stores (Auth, Profile, Notification, Alert)
+│   │   ├── metro.config.js      # Workspace-aware Metro config (watchFolders, blockList)
+│   │   └── package.json
+│   │
+│   └── web-portal/              # Next.js 16 App Router (pnpm workspace member)
 │       ├── src/
-│       │   ├── app/             # Expo Router pages (Tabs, Auth, Profile, Community)
-│       │   ├── components/      # Reusable UI components (Brutalist, Global Alert)
-│       │   ├── constants/       # Theme & Colors
-│       │   ├── features/        # Feature-scoped components, hooks, types
-│       │   ├── hooks/           # Global hooks
-│       │   ├── services/        # API client configurations
-│       │   └── store/           # Zustand stores (Auth, Profile, Notification, Alert)
+│       │   ├── app/             # App Router routes (auth, admin, doctor)
+│       │   ├── components/      # UI components (Radix/shadcn based)
+│       │   ├── config/          # Navigation config
+│       │   ├── features/        # Feature-scoped services & hooks
+│       │   └── lib/             # API client, utilities
 │       └── package.json
 │
+├── packages/                    # Shared JS/TS workspace packages (ADR-035)
+│   ├── api-client/               # @animaunity/api-client — shared API contracts/types
+│   ├── config-typescript/        # @animaunity/config-typescript — shared tsconfig
+│   └── config-eslint/            # @animaunity/config-eslint — shared ESLint config
+│
 ├── docs/
-│   ├── adr/                     # Architecture Decision Records (ADR-000–033)
+│   ├── adr/                     # Architecture Decision Records (ADR-000–035)
 │   ├── api/                     # API Documentation (OpenAPI/Swagger)
 │   ├── ci-cd/                   # CI/CD Documentation
 │   ├── security/                # Security audits and policies
@@ -79,8 +116,13 @@ animaunity-hq/
 ├── infra/
 │   └── docker/                  # Docker configurations (PostgreSQL, Redis, etc.)
 │
+├── package.json                 # Root pnpm workspace entry point
+├── pnpm-workspace.yaml           # Workspace package globs (apps/*, packages/*)
+├── turbo.json                    # Turborepo task graph (lint, type-check, test, build)
+├── Makefile                      # Developer CLI (Gradle + Docker + Turbo orchestration)
+│
 └── .github/
-    └── workflows/                # GitHub Actions
+    └── workflows/                # GitHub Actions (kotlin-ci, turbo-ci, commitlint, discord, release)
 ```
 
 ---

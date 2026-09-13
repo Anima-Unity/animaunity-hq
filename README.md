@@ -1,6 +1,6 @@
 # AnimaUnity HQ
 
-[![CI/CD](https://github.com/Anima-Unity/animaunity-hq/actions/workflows/ci.yml/badge.svg)](https://github.com/Anima-Unity/animaunity-hq/actions)
+[![CI/CD](https://github.com/Anima-Unity/animaunity-hq/actions/workflows/kotlin-ci.yml/badge.svg)](https://github.com/Anima-Unity/animaunity-hq/actions)
 [![License](https://img.shields.io/badge/License-Proprietary-red)](#license)
 [![Contributors](https://img.shields.io/github/contributors/Anima-Unity/animaunity-hq)](https://github.com/Anima-Unity/animaunity-hq/graphs/contributors)
 
@@ -26,32 +26,40 @@ Membangun platform yang menghubungkan hewan peliharaan yang membutuhkan rumah ba
 ## 🏗️ Architecture
 
 ```
-animaunityHQ/
+animaunity-hq/
 ├── apps/
-│   ├── backend-kotlin/ - Kotlin/Spring Boot (REST API)
-│   ├── mobile/          - React Native + Expo
-│   └── ai/              - AI Service (Python)
-├── packages/
-│   └── api-types/       - Shared API contracts (TypeScript)
-├── infra/               - Infrastructure as Code (Terraform)
-├── docs/                - Dokumentasi dan ADR
-└── tests/               - E2E tests
+│   ├── backend-kotlin/   - Kotlin/Spring Boot (REST API, Feature-Driven Packaging)
+│   ├── mobile/           - React Native + Expo (pnpm workspace member)
+│   └── web-portal/       - Next.js 16 App Router (pnpm workspace member)
+├── packages/             - Shared JS/TS workspace packages (ADR-035)
+│   ├── api-client/        - @animaunity/api-client — shared API contracts/types
+│   ├── config-typescript/ - @animaunity/config-typescript — shared tsconfig
+│   └── config-eslint/     - @animaunity/config-eslint — shared ESLint config
+├── infra/
+│   └── docker/           - Docker Compose (PostgreSQL, Redis)
+├── docs/                 - Dokumentasi, ADR, dan SOP
+├── package.json          - Root pnpm workspace entry point
+├── pnpm-workspace.yaml   - Workspace package globs (apps/*, packages/*)
+├── turbo.json            - Turborepo task graph
+└── Makefile              - Developer CLI (Gradle + Docker + Turbo orchestration)
 ```
 
 ### High-Level Diagram
 
 ```
 ┌─────────────┐     ┌─────────────┐     ┌─────────────┐
-│   Mobile   │────▶│   Backend   │────▶│  Database   │
-│  (React    │     │  (Kotlin/   │     │ (PostgreSQL)│
-│   Native)  │     │   Spring)   │     │             │
+│   Mobile    │────▶│   Backend   │────▶│  Database   │
+│ (React      │     │  (Kotlin/   │     │ (PostgreSQL)│
+│  Native)    │     │   Spring)   │     │             │
 └─────────────┘     └─────────────┘     └─────────────┘
+                           ▲
                            │
-                           ▼
                     ┌─────────────┐
-                    │     AI      │
-                    │  Service    │
-                    │  (Python)   │
+                    │ Web Portal  │
+                    │ (Next.js —  │
+                    │  Dokter/    │
+                    │  Klinik/    │
+                    │  Admin)     │
                     └─────────────┘
 ```
 
@@ -61,14 +69,20 @@ animaunityHQ/
 |-------|------------|---------|
 | Backend | Kotlin | 1.9.x |
 | Framework | Spring Boot | 3.x |
-| Database | PostgreSQL | 15+ |
-| ORM | Spring Data JPA / Hibernate | 6.x |
-| Auth | JWT (jjwt) | 0.12.x |
-| Migration | Flyway | 10.x |
-| Mobile | React Native | 0.76.x |
-| Framework | Expo | 52.x |
-| AI | Python | 3.11+ |
-| IaC | Terraform | 1.7+ |
+| Database | PostgreSQL | — |
+| Auth | JWT + OAuth2 + MFA | — |
+| Migration | Flyway | — |
+| Realtime | Spring WebSocket (STOMP) | — |
+| Mobile | React Native | 0.81.5 |
+| Mobile Framework | Expo | ~54.0.35 |
+| Mobile Routing | Expo Router | ~6.0.24 |
+| Mobile State | Zustand | ^5.0.12 |
+| Web Portal | Next.js (App Router) | 16.3.3 |
+| Web UI | Radix UI / shadcn, Tailwind CSS | 4.x |
+| Web Data Fetching | TanStack Query, Axios | — |
+| Web Forms | React Hook Form + Zod | — |
+| Package Manager | pnpm (root workspace) | 10.30.2 |
+| Task Orchestration | Turborepo | 2.10.12 |
 
 ## 🚀 Getting Started
 
@@ -77,17 +91,18 @@ animaunityHQ/
 | Tool | Minimum Version |
 |------|-----------------|
 | Java | 21 (Temurin) |
-| Gradle | 8.5+ |
+| Gradle | via `./gradlew` wrapper |
 | Node.js | 20.x |
-| PostgreSQL | 15.x |
-| Docker | 24.x (optional) |
+| pnpm | 10.30.2 |
+| PostgreSQL | via Docker Compose |
+| Docker | 24.x |
 
 ### 1. Clone & Setup
 
 ```bash
 # Clone repository
 git clone git@github.com:Anima-Unity/animaunity-hq.git
-cd animaunityHQ
+cd animaunity-hq
 
 # Copy environment file
 cp .env.example .env
@@ -96,70 +111,79 @@ cp .env.example .env
 nano .env
 ```
 
-### 2. Database Setup
+### 2. Setup Seluruh Project
 
 ```bash
-# Menggunakan Docker (recommended)
-docker run -d \
-  --name animaunity-db \
-  -e POSTGRES_DB=animaunity \
-  -e POSTGRES_USER=postgres \
-  -e POSTGRES_PASSWORD=postgres \
-  -p 5432:5432 \
-  postgres:15-alpine
-
-# Atau gunakan existing database
-# Pastikan DATABASE_URL di .env sesuai
+make setup
 ```
 
-### 3. Jalankan Backend
+Perintah ini akan build backend (skip test) dan install seluruh dependency JS/TS workspace (`apps/mobile`, `apps/web-portal`, `packages/*`) via `pnpm install` dari root.
+
+### 3. Jalankan Infrastruktur (Docker)
 
 ```bash
-# Menggunakan Makefile
-make dev-backend
-
-# Atau langsung
-cd apps/backend-kotlin
-./gradlew bootRun
+make infra-up      # PostgreSQL, Redis, dll via Docker Compose
 ```
 
-### 4. Jalankan Mobile (Development)
+### 4. Jalankan Backend
 
 ```bash
-# Install dependencies
-cd apps/mobile
-npm install
+make dev-api
+```
 
-# Jalankan Metro bundler
-npx expo start -c
+### 5. Jalankan Mobile (Development)
+
+```bash
+make dev-mobile             # Metro bundler
+make dev-mobile-tunnel      # Metro via Ngrok (bypass firewall)
+```
+
+### 6. Jalankan Web Portal (Development)
+
+```bash
+make dev-web
 ```
 
 ## 📚 Documentation
 
 | Document | Description |
 |----------|-------------|
-| [API Reference](docs/api/openapi.yaml) | OpenAPI 3.0 specification |
-| [Auth Documentation](docs/api/auth.md) | Authentication endpoints |
-| [Architecture Decision Records](docs/adr/) | Technical decisions |
-| [Security Audit](docs/security-audit.md) | Security assessment |
+| [Architecture Overview](docs/architecture/README.md) | Tech stack, project structure, system status |
+| [Architecture Decision Records](docs/adr/) | Technical decisions (ADR-000 hingga terbaru) |
+| [CI/CD Pipeline](docs/ci-cd/README.md) | GitHub Actions workflows |
+| [Security](docs/security/) | Security audits and policies |
+| [SOP](docs/sop/) | Standard Operating Procedures |
 | [CONTRIBUTING.md](CONTRIBUTING.md) | Contribution guidelines |
 
 ## 🔧 Commands
 
 ```bash
-make help           # Lihat semua perintah tersedia
-make dev-backend    # Jalankan Spring Boot dev server (port 8080)
-make dev-mobile     # Jalankan Expo Metro bundler
-make test           # Jalankan semua tests
-make test-backend   # Jalankan backend tests saja
-make test-mobile    # Jalankan mobile tests saja
-make lint           # Lint semua project
-make lint-backend   # Lint Kotlin code
-make lint-mobile    # Lint React Native code
-make db-migrate     # Jalankan Flyway migration
-make db-info        # Cek status migration
-make clean          # Bersihkan build cache
-make build          # Build production JAR
+make help                # Lihat semua perintah tersedia
+
+# Infrastructure
+make infra-up            # Jalankan Docker Compose
+make infra-down          # Matikan Docker Compose
+
+# Backend (Kotlin/Gradle)
+make dev-api             # Jalankan Spring Boot dev server
+make dev-api-build       # Build JAR (skip test)
+make db-info             # Cek status Flyway migration
+make api-docs            # Lihat semua endpoint tersedia
+
+# Mobile & Web Portal
+make dev-mobile          # Jalankan Metro
+make dev-mobile-tunnel   # Metro via Ngrok
+make dev-web             # Jalankan Next.js dev server
+
+# Quality (delegated to Turborepo)
+make test                # Backend (Gradle) + JS/TS workspace (Turbo)
+make lint                # Lint seluruh JS/TS workspace (mobile, web-portal, packages)
+make type-check          # Type-check seluruh JS/TS workspace
+
+# Maintenance
+make setup               # Setup seluruh project
+make clean               # Bersihkan build artifacts backend
+make clean-mobile        # Bersihkan cache mobile
 ```
 
 ## 🔐 API Reference
@@ -180,12 +204,12 @@ Authorization: Bearer <token>
 |--------|----------|------|-------------|
 | POST | `/auth/register` | ❌ | Register new user |
 | POST | `/auth/login` | ❌ | Login & get token |
-| GET | `/me` | ✅ | Get current user |
-| POST | `/auth/logout` | ✅ | Logout & revoke token |
-| GET | `/auth/verification-notice` | ✅ | Check verification status |
-| POST | `/auth/verification-resend` | ✅ | Resend verification email |
-| GET | `/auth/verification-status/{userId}` | ❌ | Check status by user ID |
-| GET | `/auth/verify-email/{hash}` | ❌ | Verify email by hash |
+| POST | `/auth/refresh` | ❌ | Refresh access token |
+| POST | `/auth/oauth2/*` | ❌ | OAuth2 social login |
+| POST | `/auth/mfa/*` | Partial | Multi-factor authentication |
+| POST | `/auth/password-reset` | ❌ | Password reset flow |
+
+Daftar endpoint lengkap tersedia via `make api-docs`, atau lihat [Architecture Overview](docs/architecture/README.md#3-api-endpoints).
 
 ### Example Usage
 
@@ -193,30 +217,19 @@ Authorization: Bearer <token>
 # Register
 curl -X POST http://localhost:8080/api/v1/auth/register \
   -H "Content-Type: application/json" \
-  -d '{"name":"John Doe","email":"john@example.com","password":"password123","password_confirmation":"password123"}'
+  -d '{"name":"John Doe","email":"john@example.com","password":"password123"}'
 
 # Login
 curl -X POST http://localhost:8080/api/v1/auth/login \
   -H "Content-Type: application/json" \
   -d '{"email":"john@example.com","password":"password123"}'
-
-# Get Current User
-curl http://localhost:8080/api/v1/me \
-  -H "Authorization: Bearer YOUR_TOKEN"
 ```
 
 ## 🔒 Security
 
 ### Environment Variables
 
-Never commit sensitive data. Use these environment variables:
-
-| Variable | Description | Required |
-|----------|-------------|----------|
-| `DATABASE_URL` | PostgreSQL connection string | ✅ |
-| `JWT_SECRET` | JWT signing key (min 32 chars) | ✅ |
-| `JWT_EXPIRATION` | Token expiry in ms | ✅ |
-| `MAILTRAP_*` | Email sandbox configuration | ❌ |
+Never commit sensitive data. Lihat `.env.example` untuk daftar variabel yang dibutuhkan (database, JWT, Redis, S3, dll).
 
 ### Security Policy
 
@@ -228,15 +241,15 @@ Silakan baca [CONTRIBUTING.md](CONTRIBUTING.md) sebelum berkontribusi.
 
 ### Git Workflow
 
-1. Fork repository
-2. Buat branch fitur: `delix/feature-name`
-3. Commit dengan conventional commits: `feat(scope): description`
+1. Buat branch sesuai konvensi: `feat/nama-fitur`, `fix/nama-bug`, `chore/nama-task`, `refactor/nama-refactor`
+2. Commit dengan conventional commits: `feat(scope): description`
+3. Sebelum PR: `make test` dan `make lint` harus lulus
 4. Push dan buat Pull Request
-5. Tunggu review dari maintainer
+5. Minta review minimal 1 orang
 
 ## 📄 License
 
- proprietary - All rights reserved
+Proprietary - All rights reserved
 
 ---
 

@@ -1,6 +1,6 @@
 # Anima Unity — CI/CD Pipeline Documentation
 
-> **Last Updated:** 23 Agustus 2026
+> **Last Updated:** 13 September 2026
 > **Status:** Living document — diperbarui seiring evolusi pipeline
 
 ---
@@ -89,11 +89,25 @@ chore(scope): deskripsi
 
 ---
 
-### 2.5 Mobile CI (`mobile.yml`)
+### 2.5 Turbo CI (`turbo-ci.yml`)
+
+Menggantikan `mobile.yml` per ADR-035 — cakupan diperluas dari mobile-only
+menjadi seluruh JS/TS workspace (`apps/mobile`, `apps/web-portal`, `packages/*`).
 
 **Trigger**
-- Push ke: `develop`, `main`
-- Pull Request
+- Push ke: `main`
+- Pull Request ke: `main`
+- Path filter: `apps/mobile/**`, `apps/web-portal/**`, `packages/**`, `package.json`, `pnpm-lock.yaml`, `pnpm-workspace.yaml`, `turbo.json`
+
+**Jobs**
+
+| Job | Langkah |
+|---|---|
+| `lint-type-test-build` | Setup pnpm 10.30.2 → Setup Node.js 20 (cache pnpm) → `pnpm install --frozen-lockfile` → `pnpm run lint` → `pnpm run type-check` → `pnpm run test` → `pnpm run build` |
+
+Seluruh task (`lint`, `type-check`, `test`, `build`) dijalankan lewat root
+pnpm script yang mendelegasikan ke Turborepo, sehingga otomatis mencakup
+`apps/mobile`, `apps/web-portal`, dan `packages/*` sekaligus.
 
 **Status:** ✅ Active
 
@@ -154,7 +168,7 @@ feature branches (delix/feat-*)
 | `commitlint.yml` | ✅ Active | PR → `develop`, `staging`, `main` |
 | `release.yml` | ✅ Active | Push → `main` |
 | `discord.yml` | ✅ Active | Push → `main`, PR events |
-| `mobile.yml` | ✅ Active | Push/PR → `develop`, `main` |
+| `turbo-ci.yml` | ✅ Active | Push/PR → `main` (path-filtered: JS/TS workspace) |
 
 ---
 
