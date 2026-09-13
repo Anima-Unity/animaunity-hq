@@ -3,7 +3,7 @@
 export
 # -----------------------------
 
-.PHONY: help setup dev-api dev-mobile test lint clean api-docs db-info
+.PHONY: help setup dev-api dev-mobile test lint type-check clean api-docs db-info
 
 BOLD   := \033[1m
 RESET  := \033[0m
@@ -40,7 +40,8 @@ help: ## Tampilkan menu ini
 	@echo "  $(BOLD)$(MAGENTA)🧪 QUALITY$(RESET)  $(DIM)(Test & Lint)$(RESET)"
 	@echo "  $(GRAY)─────────────────────────────────────────────$(RESET)"
 	@printf "  $(CYAN)%-24s$(RESET) $(GRAY)→$(RESET)  %s\n" "test"     "Jalankan semua tests (Backend + Mobile)"
-	@printf "  $(CYAN)%-24s$(RESET) $(GRAY)→$(RESET)  %s\n" "lint"     "Lint Mobile (ESLint)"
+	@printf "  $(CYAN)%-24s$(RESET) $(GRAY)→$(RESET)  %s\n" "lint"     "Lint semua project (Turbo)"
+	@printf "  $(CYAN)%-24s$(RESET) $(GRAY)→$(RESET)  %s\n" "type-check" "Type-check semua project (Turbo)"
 	@printf "  $(CYAN)%-24s$(RESET) $(GRAY)→$(RESET)  %s\n" "db-info"  "Cek status Flyway migration"
 	@printf "  $(CYAN)%-24s$(RESET) $(GRAY)→$(RESET)  %s\n" "api-docs" "Lihat semua endpoint tersedia"
 	@echo ""
@@ -56,7 +57,7 @@ help: ## Tampilkan menu ini
 setup: ## Setup seluruh project
 	cp -n .env.example .env || true
 	cd apps/backend-kotlin && ./gradlew build -x test || true
-	cd apps/mobile && npm install
+	pnpm install
 
 infra-up: ## Jalankan Docker Compose
 	docker compose --env-file .env -f infra/docker/docker-compose.yml up -d
@@ -81,10 +82,13 @@ dev-api-build: ## Build Kotlin Spring Boot JAR
 
 test: ## Jalankan semua tests
 	cd apps/backend-kotlin && ./gradlew test
-	cd apps/mobile && npx jest
+	pnpm run test
 
-lint: ## Lint semua project
-	cd apps/mobile && npx eslint .
+lint: ## Lint semua project (JS/TS via Turbo: mobile + web-portal + packages)
+	pnpm run lint
+
+type-check: ## Type-check semua project JS/TS via Turbo
+	pnpm run type-check
 
 db-info: ## Cek status Flyway migration
 	cd apps/backend-kotlin && ./gradlew flywayInfo
