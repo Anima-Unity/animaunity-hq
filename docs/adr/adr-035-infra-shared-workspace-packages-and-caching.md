@@ -20,99 +20,426 @@
 
 ## Context
 
-Monorepo `animaunity-hq` saat ini menampung aplikasi `apps/backend-kotlin`, `apps/mobile`, dan `apps/web-portal`. Seiring pertumbuhan fitur MVP Phase 1 (terutama API contracts, DTO types, dan konfigurasi tooling), muncul beberapa tantangan infrastruktur codebase:
+The `animaunity-hq` monorepo contains multiple applications and infrastructure components:
 
-- **Duplikasi Tipe & Contract:** Definisi API DTO dan utility TypeScript terduplikasi di antara `apps/mobile` dan `apps/web-portal`.
-- **Inefisiensi Build & Task Execution:** Perintah linting, type-checking, dan testing dieksekusi secara terisolasi di tiap app tanpa adanya *graph-aware task orchestration* atau *caching layer*.
-- **Metro Watcher Overhead:** Metro Bundler pada `apps/mobile` berpotensi memindai file yang tidak relevan di luar konteks mobile, yang memicu masalah batas *file watcher* (`inotify`) pada lingkungan Linux/VM.
+- `apps/backend-kotlin` — Kotlin / Spring Boot backend
+- `apps/mobile` — React Native / Expo application
+- `apps/web-portal` — Next.js web application
+- `infra/docker` — local infrastructure services
 
-Perlu ditetapkan keputusan arsitektur standar untuk menstrukturkan *shared packages* internal dan sistem *build caching* berbasis grafik dependensi.
+As the MVP grows, several cross-application and development-workflow problems have emerged.
+
+### 1. Duplicated API Contracts and TypeScript Utilities
+
+API DTOs, API client logic, and TypeScript utility/configuration definitions may be duplicated between `apps/mobile` and `apps/web-portal`.
+
+Maintaining separate definitions increases the risk of contract drift between the two frontend applications.
+
+### 2. No Root JavaScript/TypeScript Workspace
+
+JavaScript and TypeScript applications currently maintain their own package-management boundaries.
+
+This makes it difficult to:
+
+- consume internal packages consistently;
+- centralize TypeScript and ESLint configuration;
+- establish dependency relationships between applications and shared packages;
+- execute affected tasks from a single workspace.
+
+### 3. Inefficient Task Execution
+
+Linting, type-checking, testing, and building JavaScript/TypeScript applications are currently executed independently.
+
+There is no graph-aware task orchestration or task-level caching for the JavaScript/TypeScript portion of the monorepo.
+
+### 4. Metro Filesystem Watching
+
+React Native's Metro Bundler may need to resolve modules outside the mobile application directory once shared workspace packages are introduced.
+
+An uncontrolled workspace configuration can increase filesystem watching and may contribute to file-watcher pressure in constrained Linux/ARM64 development environments.
+
+### 5. Different Build Systems Have Different Responsibilities
+
+The monorepo contains multiple technology-specific build systems:
+
+- Gradle for `apps/backend-kotlin`
+- Expo / Metro for `apps/mobile`
+- Next.js for `apps/web-portal`
+- Docker Compose for local infrastructure
+
+Therefore, the workspace architecture must not attempt to replace these technology-specific build systems with a single tool.
 
 ---
 
 ## Decision
 
-**We will** mengadopsi struktur `packages/` internal di tingkat root monorepo menggunakan pnpm workspaces serta mengintegrasikan **Turborepo** (`turbo.json`) sebagai task runner dan caching engine terpusat.
+We will introduce a **root-level pnpm workspace** for the JavaScript/TypeScript portion of the monorepo and use **Turborepo** as the task orchestration and caching layer for those workspace projects.
 
-Langkah ini mencakup:
-1. Pembuatan direktori `packages/` untuk menampung internal shared libraries (`packages/api-client`, `packages/config-typescript`, `packages/config-eslint`).
-2. Konfigurasi `turbo.json` untuk *pipeline execution* dan *incremental build caching* lintas aplikasi.
-3. Penyesuaian `apps/mobile/metro.config.js` dengan `watchFolders` dan `blockList` eksplisit menuju `packages/` dan memblokir direktori non-mobile.
+The architecture will follow these responsibilities:
+
+```text
+                           Make
+                    Developer-facing CLI
+                           │
+              ┌────────────┼────────────┐
+              │            │            │
+           Docker        Turbo        Gradle
+          Compose     JS/TS tasks     Backend
+              │            │            │
+           infra/      ┌───┴────┐       │
+                      apps/   packages/ │
+                    mobile    shared     │
+                    web-portal            │
+                                         │
+                                  backend-kotlin
+```
+
+### 1. Root pnpm Workspace
+
+A root `pnpm-workspace.yaml` will define the JavaScript/TypeScript workspace:
+
+```yaml
+packages:
+  - 'apps/*'
+  - 'packages/*'
+```
+
+The root `package.json` will become the package-management entry point for the JavaScript/TypeScript workspace.
+
+The root package manager will be:
+
+```
+pnpm 10.30.2
+```
+
+### 2. Shared Internal Packages
+
+A root-level `packages/` directory will contain internal shared packages:
+
+```
+packages/
+├── api-client/
+├── config-typescript/
+└── config-eslint/
+```
+
+Responsibilities:
+
+| Package | Responsibility |
+|---|---|
+| `@animaunity/api-client` | Shared API client, contracts, schemas, and related TypeScript types |
+| `@animaunity/config-typescript` | Shared TypeScript configuration |
+| `@animaunity/config-eslint` | Shared ESLint configuration |
+
+Runtime/shared application code and development tooling configurations are intentionally separated.
+
+### 3. Turborepo
+
+A root `turbo.json` will define graph-aware task execution for JavaScript/TypeScript workspace projects.
+
+Turbo will be responsible for tasks such as:
+
+- lint
+- type-check
+- test
+- build
+
+where those tasks are defined by participating workspace packages.
+
+Turbo will use local task caching based on task inputs and outputs.
+
+Remote caching for CI/CD is not part of this ADR. It may be introduced as a separate infrastructure improvement after the local workspace architecture has been validated.
+
+### 4. Make Remains the Top-Level Developer Interface
+
+Make will remain the developer-facing command interface for the monorepo.
+
+Make is responsible for orchestrating different technology-specific systems rather than replacing them.
+
+Examples:
+
+```
+make dev-api
+make dev-mobile
+make dev-web
+make infra-up
+make test
+make lint
+make build
+```
+
+The intended responsibility boundary is:
+
+```
+Make
+├── Gradle        → Kotlin backend
+├── Docker Compose → infrastructure
+└── Turbo         → JavaScript/TypeScript workspace tasks
+```
+
+Therefore, Turborepo does not become responsible for Docker Compose or the Kotlin/Gradle build system.
+
+### 5. Metro Workspace Integration
+
+`apps/mobile/metro.config.js` will be updated to support resolution of required workspace packages.
+
+The configuration will explicitly define the workspace directories that Metro needs to resolve/watch while avoiding unnecessary filesystem traversal.
+
+The final `watchFolders`, resolver configuration, and `blockList` will be validated against the actual Expo SDK and workspace package structure during implementation.
 
 ---
 
 ## Rationale
 
-- **Pnpm Workspaces + Packages:** Mendukung konsumsi shared packages internal secara lokal tanpa perlu mempublikasikannya ke package registry eksternal.
-- **Turborepo Performance:** Turborepo membaca *dependency graph* monorepo dan menyimpan cache hash dari input/output task. Jika kode di `apps/web-portal` tidak berubah, task validation untuk web-portal akan langsung mengembalikan *cache hit*, mempercepat CI/CD dan local development loop.
-- **Isolasi Bundler:** Membatasi scope pemindaian Metro Bundler khusus ke `apps/mobile` dan `packages/*` mencegah error `inotify` pada environment dev berbasis Linux ARM64/Termux/QEMU.
+### pnpm Workspaces
+
+A root pnpm workspace provides:
+
+- a single JavaScript/TypeScript dependency-management boundary;
+- local linking of internal packages;
+- consistent package-manager usage;
+- a natural foundation for shared packages.
+
+Shared packages do not need to be published to an external registry.
+
+### Shared API Client
+
+Centralizing API contracts reduces the possibility of mobile and web applications implementing incompatible versions of the same backend contract.
+
+The intended dependency direction is:
+
+```
+Backend API
+     │
+API contract/schema
+     │
+     ▼
+@animaunity/api-client
+   ↙          ↘
+mobile          web-portal
+```
+
+The shared package does not replace the Kotlin backend's domain model. It provides the frontend-facing TypeScript contract/client layer.
+
+### Turborepo
+
+Turborepo provides graph-aware task execution and local caching for JavaScript/TypeScript workspace tasks.
+
+For example, if a task's inputs have not changed:
+
+```
+turbo run lint
+    │
+    ├── mobile       → cache hit
+    ├── web-portal   → cache hit
+    └── api-client   → cache hit
+```
+
+This reduces unnecessary repeated task execution during local development.
+
+CI remote caching is intentionally excluded from this decision until a remote cache strategy is selected and configured.
+
+### Make + Turbo
+
+Keeping Make as the top-level interface preserves the existing developer workflow while allowing Turbo to specialize in JavaScript/TypeScript dependency graphs.
+
+This avoids forcing unrelated systems such as Gradle and Docker Compose into Turbo.
+
+### Metro Isolation
+
+Workspace packages introduce legitimate dependencies outside `apps/mobile`.
+
+Explicit Metro configuration allows those dependencies to be resolved without treating the entire repository as a Metro watch scope.
 
 ---
 
 ## Alternatives Considered
 
-### Option A: Shared Packages (`packages/`) + Turborepo *(Selected)*
+### Option A: pnpm Workspace + Shared Packages + Turborepo (Selected)
 
 **Pros:**
-- *Build time* jauh lebih cepat dengan *incremental caching*.
-- Beban komputasi lokal berkurang karena task yang sama tidak dieksekusi ulang.
-- Standar arsitektur monorepo enterprise modern (ringan dan terintegrasi mulus dengan `pnpm`).
+- Shared frontend contracts and utilities.
+- Consistent JavaScript/TypeScript package management.
+- Graph-aware task execution.
+- Local task caching.
+- Lightweight compared with a larger monorepo management framework.
+- Preserves Gradle and Docker Compose for their existing responsibilities.
+- Works naturally with the existing `apps/` + `packages/` monorepo structure.
 
 **Cons:**
-- Membutuhkan penambahan 1 file konfigurasi baru (`turbo.json`) dan dependency `turbo` di root.
-
----
+- Introduces root workspace configuration.
+- Requires migration of JavaScript/TypeScript package management.
+- Requires Metro workspace configuration.
+- Requires developers to understand the distinction between Make, Turbo, and Gradle.
 
 ### Option B: Nx Monorepo Toolkit
 
 **Pros:**
-- Fitur tooling sangat lengkap dan ekosistem plugin yang luas.
+- Extensive monorepo tooling.
+- Strong dependency graph capabilities.
+- Large plugin ecosystem.
 
 **Cons:**
-- Overhead konfigurasi dan ukuran *dependency graph* jauh lebih berat dibanding Turborepo.
-- Terlalu kompleks untuk kebutuhan skala MVP tim saat ini.
+- Higher tooling complexity than currently required.
+- Additional conventions and configuration.
+- Unnecessary overhead for the current project scale.
 
----
-
-### Option C: Tetap Menggunakan Structure Sekarang (Hanya `apps/`)
+### Option C: Keep the Existing apps/ Structure
 
 **Pros:**
-- Tidak perlu refactoring folder atau migrasi task script.
+- No workspace migration.
+- Minimal configuration changes.
+- Existing application-level package management remains intact.
 
 **Cons:**
-- Tipe/DTO API berisiko desinkronisasi antara Next.js dan React Native.
-- Tidak ada kemampuan *caching* otomatis untuk task build/test.
+- Shared packages remain difficult to manage consistently.
+- API contracts may drift between applications.
+- No graph-aware JavaScript/TypeScript task orchestration.
+- No task-level local caching across workspace projects.
 
 ---
 
 ## Consequences
 
 ### Positive
-- DTO dan API client TypeScript cukup didefinisikan satu kali di `packages/api-client` dan dapat digunakan oleh `apps/mobile` serta `apps/web-portal`.
-- Kecepatan eksekusi task (`make lint`, `make test`, `make build`) meningkat berkat caching lokal Turborepo.
-- Penggunaan resource CPU dan RAM di environment development VM menjadi lebih efisien.
+
+Frontend applications can consume shared packages through stable internal package names:
+
+```
+@animaunity/api-client
+@animaunity/config-typescript
+@animaunity/config-eslint
+```
+
+- API contracts can be maintained in one frontend-facing package.
+- JavaScript/TypeScript tasks gain graph-aware execution and local caching.
+- Root-level package management becomes consistent.
+- Existing Gradle and Docker workflows remain intact.
+- Metro can resolve workspace packages without watching the entire repository unnecessarily.
+- The existing `make` workflow can remain the primary developer interface.
 
 ### Negative / Trade-offs
-- Perlu melakukan refactoring minor pada impor tipe/module di `apps/mobile` dan `apps/web-portal` agar mengarah ke alias `@animaunity/*`.
+
+- Existing JavaScript/TypeScript applications must migrate to the root pnpm workspace.
+- Package imports and configuration references may require refactoring.
+- Metro configuration becomes more complex.
+- Developers need to understand workspace package boundaries.
+- Some duplicated configuration must be consolidated.
 
 ### Risks
-- Kesalahan konfigurasi `watchFolders` di Metro Bundler dapat menyebabkan *unresolved module error* saat React Native mengimpor komponen dari `packages/`.
+
+**Metro Resolution**
+Incorrect workspace configuration may cause unresolved modules or excessive filesystem watching.
+Mitigation: validate Metro resolution after the actual workspace packages are created.
+
+**Package Boundary Drift**
+Shared packages could become a dumping ground for unrelated application logic.
+Mitigation: maintain explicit package responsibilities and avoid placing application-specific domain logic inside shared frontend packages.
+
+**Cache Misconfiguration**
+Incorrect task inputs/outputs may cause ineffective caching or stale artifacts.
+Mitigation: define Turbo task inputs/outputs deliberately and validate cache behavior during implementation.
+
+**CI Cache Expectations**
+Local Turbo caching does not automatically provide shared cache state between fresh CI runners.
+Mitigation: treat remote CI caching as a separate future decision.
+
+---
+
+## Migration Scope
+
+The migration applies to the JavaScript/TypeScript workspace:
+
+```
+apps/mobile
+apps/web-portal
+packages/*
+```
+
+The following systems remain outside the pnpm workspace:
+
+```
+apps/backend-kotlin → Gradle
+infra/docker        → Docker Compose
+```
 
 ---
 
 ## Implementation Notes
 
 | Item | Detail |
-|------|--------|
-| **PR / Ticket** | #INFRA-035 |
-| **Target Release** | v0.4.0 |
-| **Migration Required** | Yes (Create `packages/`, update `pnpm-workspace.yaml`, add `turbo.json`) |
+|---|---|
+| PR / Ticket | #INFRA-035 |
+| Target Release | v0.4.0 |
+| Migration Required | Yes |
+| Package Manager | pnpm 10.30.2 |
+| Workspace | apps/*, packages/* |
+| Task Runner | Turborepo |
+| Backend Build | Gradle |
+| Infrastructure | Docker Compose |
+| Remote Cache | Out of scope |
+
+Implementation order:
+
+1. Create root `package.json`.
+2. Create root `pnpm-workspace.yaml`.
+3. Configure root pnpm package-manager metadata.
+4. Create shared packages.
+5. Migrate application dependencies to the root workspace.
+6. Configure `turbo.json`.
+7. Configure package-level scripts.
+8. Update Metro workspace resolution.
+9. Refactor Make targets to delegate JavaScript/TypeScript tasks to Turbo where appropriate.
+10. Validate install, lint, type-check, test, and build workflows.
+11. Update CI workflows.
+12. Update current-state documentation.
+
+---
+
+## Relationship to Existing ADRs
+
+**ADR-001 — Monorepo Structure Strategy**
+
+ADR-001 established the original manual monorepo structure without dedicated monorepo tooling.
+
+ADR-035 introduces a new workspace and task-orchestration layer that supersedes the tooling constraint established by ADR-001.
+
+ADR-001 should remain historically unchanged while ADR-035 is Proposed.
+
+Once ADR-035 is accepted and successfully implemented, ADR-001 should be marked:
+
+```
+Status: Superseded
+Superseded by: ADR-035
+```
+
+**ADR-022 — Mobile Expo Types and Path Aliases**
+
+ADR-022 remains valid.
+
+The existing app-local TypeScript aliases such as `@/` remain application-local.
+
+Shared workspace packages will use package imports such as:
+
+```
+@animaunity/api-client
+```
+
+Metro and TypeScript configuration must support both mechanisms.
+
+**ADR-025 — Development Infrastructure and Automation**
+
+ADR-025 remains valid.
+
+ADR-035 extends the existing Make-based developer workflow by introducing Turbo for JavaScript/TypeScript task orchestration.
 
 ---
 
 ## References
 
-- Related: [ADR-001: Monorepo Structure Strategy](adr-001-infra-monorepo-structure.md)
-- Related: [ADR-022: Mobile Expo Types and Path Aliases](adr-022-mobile-expo-types-and-path-aliases.md)
-- [Turborepo Documentation](https://turbo.build/repo/docs)
-- [Pnpm Workspace Documentation](https://pnpm.io/workspaces)
+- ADR-001: Monorepo Structure Strategy
+- ADR-022: Mobile Expo Types and Path Aliases
+- ADR-025: Development Infrastructure and Automation
+- Turborepo Documentation
+- pnpm Workspace Documentation
+
