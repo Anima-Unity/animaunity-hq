@@ -1,6 +1,6 @@
 'use client';
 
-import { useState } from 'react';
+import { Suspense, useState } from 'react';
 import Link from 'next/link';
 import { useSearchParams } from 'next/navigation';
 import { useForm } from 'react-hook-form';
@@ -75,7 +75,7 @@ function extractAllRoles(resData: any, tokenPayload: JwtPayload | null): string[
   return Array.from(rolesSet);
 }
 
-export default function LoginPage() {
+function LoginForm() {
   const searchParams = useSearchParams();
   const isRegistered = searchParams.get('registered') === 'true';
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
@@ -253,5 +253,13 @@ export default function LoginPage() {
         </div>
       </CardContent>
     </Card>
+  );
+}
+
+export default function LoginPage() {
+  return (
+    <Suspense fallback={null}>
+      <LoginForm />
+    </Suspense>
   );
 }

@@ -344,6 +344,10 @@ Mitigation: define Turbo task inputs/outputs deliberately and validate cache beh
 Local Turbo caching does not automatically provide shared cache state between fresh CI runners.
 Mitigation: treat remote CI caching as a separate future decision.
 
+**Turbopack Incompatibility in Proot Environments**
+Building `web-portal` with the default Next.js 16 Turbopack bundler fails with `TurbopackInternalError: Invalid symlink` when the monorepo is developed inside a proot-based Linux environment (e.g. Ubuntu-in-Termux, per ADR-025), because proot does not fully emulate the filesystem-level syscalls (readlink/realpath) that Turbopack's Rust engine relies on to resolve pnpm's symlinked `.pnpm` store.
+Mitigation: `apps/web-portal/package.json` pins its `build` script to `next build --webpack` until Turbopack's proot compatibility improves, or the project moves to a native container/VM development environment.
+
 ---
 
 ## Migration Scope
