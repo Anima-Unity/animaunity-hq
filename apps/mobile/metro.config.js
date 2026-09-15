@@ -7,7 +7,6 @@ const monorepoRoot = path.resolve(projectRoot, '../..');
 const config = getDefaultConfig(projectRoot);
 
 // 1. Watch root monorepo untuk resolve shared packages/assets
-config.watchFolders = [monorepoRoot];
 
 // 2. Node modules resolution paths
 config.resolver.nodeModulesPaths = [
@@ -40,6 +39,13 @@ config.resolver.blockList = [
   // Abaikan dokumentasi & tools
   new RegExp(`${path.resolve(monorepoRoot, 'docs')}/.*`),
   new RegExp(`${path.resolve(monorepoRoot, 'infra')}/.*`),
+
+// Abaikan source native Android/iOS di semua node_modules (gak dibutuhin buat JS bundling)
+  /node_modules\/.*\/android\/.*/,
+  /node_modules\/.*\/ios\/.*/,
+  // Abaikan source native React Native sendiri (ribuan folder locale/resource)
+  /node_modules\/react-native\/ReactAndroid\/.*/,
+  /node_modules\/react-native\/ReactCommon\/.*/,
 ];
 
 config.resolver.unstable_enablePackageExports = false;
