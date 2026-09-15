@@ -182,6 +182,13 @@ data class CreateMedicalRecordDto(
     val appointmentId: UUID? = null
 )
 
+@Schema(description = "Response item rekam medis hewan untuk publik (Basic Health Verification)")
+data class PublicMedicalRecordDto(
+    val type: String,
+    val recordDate: LocalDate,
+    val nextDueDate: LocalDate?
+)
+
 @Schema(description = "Response item rekam medis hewan")
 data class MedicalRecordResponseDto(
     val id: UUID,

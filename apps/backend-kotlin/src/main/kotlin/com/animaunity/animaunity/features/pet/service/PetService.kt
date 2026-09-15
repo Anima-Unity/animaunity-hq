@@ -174,6 +174,24 @@ class PetService(
     // ==========================================
 
     @Transactional(readOnly = true)
+    fun getMedicalSummary(petId: UUID): Result<List<PublicMedicalRecordDto>> {
+        val pet = petRepository.findById(petId).orElse(null)
+            ?: return Result.failure(IllegalArgumentException("Hewan tidak ditemukan"))
+
+        val records = medicalRecordRepository.findAllByPetIdOrderByRecordDateDescCreatedAtDesc(pet.id!!)
+        val publicRecords = records
+            .filter { it.type.uppercase() == "VACCINE" }
+            .map { record ->
+                PublicMedicalRecordDto(
+                    type = record.type,
+                    recordDate = record.recordDate,
+                    nextDueDate = record.nextDueDate
+                )
+            }
+        return Result.success(publicRecords)
+    }
+
+    @Transactional(readOnly = true)
     fun getMedicalRecords(currentUser: User, petId: UUID): Result<List<MedicalRecordResponseDto>> {
         val pet = petRepository.findById(petId).orElse(null)
             ?: return Result.failure(IllegalArgumentException("Hewan tidak ditemukan"))

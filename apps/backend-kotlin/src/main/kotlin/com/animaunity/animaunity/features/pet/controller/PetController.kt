@@ -165,7 +165,21 @@ class PetController(
     // MEDICAL RECORDS ENDPOINTS
     // ==========================================
 
-        @GetMapping("/{id}/medical-records")
+    @GetMapping("/{id}/medical-summary")
+    @Operation(
+        summary = "Mengambil ringkasan kesehatan publik hewan (Basic Health Verification)",
+        description = "Endpoint publik yang hanya menampilkan informasi vaksinasi tanpa data sensitif."
+    )
+    fun getMedicalSummary(@PathVariable id: UUID): ResponseEntity<Any> {
+        return try {
+            val result = petService.getMedicalSummary(id)
+            ResponseEntity.ok(result.getOrThrow())
+        } catch (e: Exception) {
+            ResponseEntity.status(HttpStatus.NOT_FOUND).body(ErrorResponse(e.message ?: "Hewan tidak ditemukan"))
+        }
+    }
+
+    @GetMapping("/{id}/medical-records")
     @Operation(
         summary = "Mengambil seluruh riwayat rekam medis hewan (Khusus Pemilik/Admin)",
         security = [SecurityRequirement(name = "bearerAuth")]

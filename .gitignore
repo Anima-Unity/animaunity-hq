@@ -19,7 +19,6 @@ apps/backend-kotlin/.idea/
 apps/backend-kotlin/out/
 apps/backend-kotlin/*.iml
 apps/backend-kotlin/src/main/resources/application-local.properties
-apps/backend-kotlin/src/test/
 
 # React Native + Expo (apps/mobile)
 apps/mobile/node_modules/

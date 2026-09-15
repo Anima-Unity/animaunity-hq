@@ -5,4 +5,10 @@
 // Populate with actual DTOs/schemas mirrored from the
 // backend-kotlin domain model as each contract is finalized.
 
+export interface PublicMedicalRecordDto {
+  type: string;
+  recordDate: string;
+  nextDueDate?: string;
+}
+
 export {};
