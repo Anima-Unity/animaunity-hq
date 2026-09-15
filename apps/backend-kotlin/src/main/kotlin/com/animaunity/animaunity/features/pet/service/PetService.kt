@@ -183,9 +183,7 @@ class PetService(
             .filter { it.type.uppercase() == "VACCINE" }
             .map { record ->
                 PublicMedicalRecordDto(
-                    id = record.id!!,
                     type = record.type,
-                    title = record.title,
                     recordDate = record.recordDate,
                     nextDueDate = record.nextDueDate
                 )
