@@ -3,7 +3,7 @@
 export
 # -----------------------------
 
-.PHONY: help setup dev-api dev-mobile test lint type-check clean api-docs db-info
+.PHONY: help setup dev-api dev-mobile dev-web test lint type-check clean api-docs db-info
 
 BOLD   := \033[1m
 RESET  := \033[0m
@@ -55,8 +55,13 @@ help: ## Tampilkan menu ini
 	@echo ""
 
 setup: ## Setup seluruh project
+	@echo "🔍 Checking dependencies..."
+	@command -v jq >/dev/null 2>&1 || { echo "❌ Error: 'jq' is not installed. Please install it first."; exit 1; }
+	@command -v docker >/dev/null 2>&1 || { echo "❌ Error: 'docker' is not installed. Please install it first."; exit 1; }
 	cp -n .env.example .env || true
-	cd apps/backend-kotlin && ./gradlew build -x test || true
+	@echo "🏗️  Building backend..."
+	cd apps/backend-kotlin && ./gradlew build -x test || { echo "⚠️  Backend build failed, please check apps/backend-kotlin"; exit 1; }
+	@echo "📦 Installing JS/TS dependencies..."
 	pnpm install
 
 infra-up: ## Jalankan Docker Compose
