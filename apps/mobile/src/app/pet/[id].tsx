@@ -22,6 +22,9 @@ import { THEME } from '@/constants/Theme';
 import { useThemeColor } from '@/hooks/useThemeColor';
 import { useAuthStore } from '@/store/useAuthStore';
 import { animalApi } from '@/features/animal/services/animalApi';
+import { petService } from '@/services/api/pet.service';
+import { MedicalSummarySection } from '@/components/MedicalSummarySection';
+import { PublicMedicalRecordDto } from '@animaunity/api-client';
 import { PetProfile } from '@/features/animal/types';
 
 const { width: SCREEN_WIDTH } = Dimensions.get('window');
@@ -37,6 +40,8 @@ export default function PetDetailScreen() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [activePhotoIndex, setActivePhotoIndex] = useState(0);
+  const [medicalSummary, setMedicalSummary] = useState<PublicMedicalRecordDto[]>([]);
+  const [summaryLoading, setSummaryLoading] = useState(true);
 
   // Theme Tokens
   const appBackground = useThemeColor({}, 'background');
@@ -70,9 +75,23 @@ export default function PetDetailScreen() {
     }
   }, [id]);
 
+  const loadMedicalSummary = useCallback(async () => {
+    if (!id) return;
+    try {
+      setSummaryLoading(true);
+      const data = await petService.getMedicalSummary(id);
+      setMedicalSummary(data);
+    } catch (err) {
+      console.warn('[MedicalSummary] Failed to fetch:', err);
+    } finally {
+      setSummaryLoading(false);
+    }
+  }, [id]);
+
   useEffect(() => {
     loadPetDetail();
-  }, [loadPetDetail]);
+    loadMedicalSummary();
+  }, [loadPetDetail, loadMedicalSummary]);
 
   const handleScroll = (event: NativeSyntheticEvent<NativeScrollEvent>) => {
     const slide = Math.round(event.nativeEvent.contentOffset.x / SCREEN_WIDTH);
@@ -434,6 +453,7 @@ export default function PetDetailScreen() {
           </View>
 
           {/* ── 6. CIRI KHUSUS & KARAKTER ── */}
+          <MedicalSummarySection data={medicalSummary} isLoading={summaryLoading} />
           {pet.distinctiveFeatures ? (
             <View style={[styles.traitsContainer, { backgroundColor: subtleBgPrimary, borderColor: borderDefault }]}>
               <View style={styles.traitsHeader}>
