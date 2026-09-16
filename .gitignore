@@ -47,6 +47,9 @@ infra/terraform/*.tfvars
 # Docker local override
 docker-compose.override.yml
 
+# Expo global cache
+.expo/
+
 # Gradle wrapper
 gradle/wrapper/gradle-wrapper.jar
 anima_unity_backup_final.sql
