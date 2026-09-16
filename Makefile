@@ -75,7 +75,7 @@ dev-api: ## Jalankan Kotlin Spring Boot dev server
 	cd apps/backend-kotlin && ./gradlew bootRun
 
 dev-mobile: ## Jalankan React Native Metro
-	cd apps/mobile && npx expo start -c
+	cd apps/mobile && CHOKIDAR_USEPOLLING=true WATCHMAN_DISABLE_WATCH=1 npx expo start -c
 
 dev-web:
 	cd apps/web-portal && pnpm dev --webpack
