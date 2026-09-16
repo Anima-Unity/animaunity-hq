@@ -78,7 +78,7 @@ dev-mobile: ## Jalankan React Native Metro
 	cd apps/mobile && CHOKIDAR_USEPOLLING=true WATCHMAN_DISABLE_WATCH=1 npx expo start -c
 
 dev-web:
-	cd apps/web-portal && pnpm dev --webpack
+	pnpm --filter web-portal dev --webpack
 
 dev-mobile-tunnel: ## Jalankan React Native Metro via Ngrok Tunnel (Bypass Firewall)
 	cd apps/mobile && npx expo start -c --tunnel
