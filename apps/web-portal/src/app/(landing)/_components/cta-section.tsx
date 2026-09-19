@@ -1,42 +1,34 @@
 import React from 'react';
 
-export function CTASection() {
+export function CtaSection() {
   return (
-    <section id="ecosystem" className="scroll-mt-16 relative overflow-hidden py-20 md:py-28 bg-primary text-primary-foreground">
-      {/* Decorative Grid Pattern */}
-      <div className="absolute inset-0 -z-0 opacity-10 bg-[radial-gradient(#fff_1px,transparent_1px)] [background-size:16px_16px]" />
-
-      <div className="container relative z-10 mx-auto px-4 text-center max-w-4xl">
-        <span className="inline-block rounded-full bg-primary-foreground/10 px-3.5 py-1 text-xs font-semibold uppercase tracking-wider text-primary-foreground ring-1 ring-inset ring-primary-foreground/20 mb-6">
-          Gabung Dalam Ekosistem Medis Terverifikasi
-        </span>
-
-        <h2 className="text-3xl sm:text-5xl font-extrabold tracking-tight leading-tight">
-          Siap Meningkatkan Standar Layanan & Transparansi Klinik Anda?
-        </h2>
-
-        <p className="mt-6 text-base sm:text-xl text-primary-foreground/90 max-w-2xl mx-auto font-normal leading-relaxed">
-          Daftarkan praktik dokter hewan atau entitas klinik Anda sekarang. Dapatkan akses penuh ke manajemen rekam medis terenkripsi, penjadwalan terpadu, dan jaringan adopsi etis.
-        </p>
-
-        <div className="mt-10 flex flex-col sm:flex-row gap-4 justify-center items-center">
-          <a
-            href="/register"
-            className="w-full sm:w-auto inline-flex h-12 items-center justify-center rounded-lg bg-background px-8 text-sm font-semibold text-foreground shadow-lg transition-all hover:bg-background/95 active:scale-[0.98]"
-          >
-            Mulai Registrasi Instansi
-          </a>
-          <a
-            href="/login"
-            className="w-full sm:w-auto inline-flex h-12 items-center justify-center rounded-lg border border-primary-foreground/30 px-8 text-sm font-semibold text-primary-foreground transition-all hover:bg-primary-foreground/10 active:scale-[0.98]"
-          >
-            Masuk Portal Praktisi
-          </a>
+    <section id="ecosystem" className="scroll-mt-16 relative overflow-hidden py-20 bg-white border-b border-[#E5E7EB]">
+      <div className="container mx-auto px-4 sm:px-6">
+        <div className="rounded-2xl border border-[#E5E7EB] bg-[#ECFDF5]/60 p-8 sm:p-12 text-center max-w-4xl mx-auto space-y-6">
+          <span className="text-xs font-mono font-bold uppercase tracking-widest text-[#059669]">
+            Join the AnimaUnity Network
+          </span>
+          <h2 className="text-3xl sm:text-4xl font-extrabold text-[#111827]">
+            Ready to Transform Animal Care Together?
+          </h2>
+          <p className="text-[#4B5563] text-sm sm:text-base max-w-2xl mx-auto leading-relaxed">
+            Whether you run a shelter, manage a vet clinic, or want to adopt a rescued pet—AnimaUnity gives you the tools to make a real difference.
+          </p>
+          <div className="flex flex-col sm:flex-row items-center justify-center gap-3 pt-2">
+            <a
+              href="/register"
+              className="w-full sm:w-auto inline-flex h-11 items-center justify-center rounded-xl bg-[#059669] px-6 text-sm font-bold text-white shadow-xs transition-all hover:bg-[#047857] active:scale-[0.98]"
+            >
+              Get Started for Free
+            </a>
+            <a
+              href="/login"
+              className="w-full sm:w-auto inline-flex h-11 items-center justify-center rounded-xl border border-[#E5E7EB] bg-white px-6 text-sm font-semibold text-[#111827] hover:bg-[#F4F7F6]"
+            >
+              Partner Portal Login
+            </a>
+          </div>
         </div>
-
-        <p className="mt-8 text-xs text-primary-foreground/70">
-          Butuh verifikasi verikasi/SIP khusus atau bantuan migrasi data klinik? <a href="mailto:support@animaunity.org" className="underline underline-offset-2 hover:text-primary-foreground">Hubungi Tim Layanan Teknis</a>.
-        </p>
       </div>
     </section>
   );
