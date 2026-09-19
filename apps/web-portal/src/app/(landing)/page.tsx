@@ -5,7 +5,7 @@ import { CtaSection } from './_components/cta-section';
 
 export default function LandingPage() {
   return (
-    <div className="min-h-screen bg-[#F4F7F6] text-[#111827] font-sans antialiased selection:bg-[#059669] selection:text-white">
+    <div className="min-h-screen bg-[#F8FAFC] text-[#0F172A] font-sans antialiased selection:bg-[#059669] selection:text-white">
       <main>
         <HeroSection />
         <FeaturesSection />

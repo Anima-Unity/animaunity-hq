@@ -1,130 +1,196 @@
-import React from 'react';
+'use client';
 
-const primaryCapabilities = [
-  {
-    tag: 'Shelter & NGO Tools',
-    title: 'Smart Shelter Management System',
-    description:
-      'All-in-one digital workspace to manage intake records, track animal medical history, and organize daily care schedules effortlessly.',
-    highlight: '100% Free for Non-Profits',
-    badgeColor: 'bg-blue-50 text-blue-700 border-blue-200',
-    icon: (
-      <svg className="w-6 h-6 text-[#2563EB]" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z" />
-      </svg>
-    ),
-  },
-  {
-    tag: 'Ethical Adoption',
-    title: 'Verified Digital Adoption Network',
-    description:
-      'Connect rescued animals with verified adopters. Streamline screening with digital adoption agreements designed to prevent animal exploitation.',
-    highlight: 'Protection Guaranteed',
-    badgeColor: 'bg-[#ECFDF5] text-[#065F46] border-[#059669]/20',
-    icon: (
-      <svg className="w-6 h-6 text-[#059669]" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 11c0 3.517-1.009 6.799-2.753 9.571m-3.44-2.04l.054-.09A13.916 13.916 0 008 11a4 4 0 118 0c0 1.017-.07 2.019-.203 3m-2.118 6.844A21.88 21.88 0 0015.171 17m3.839 1.132c.645-2.266.99-4.659.99-7.132A8 8 0 008 4.07M3 15.364c.64-1.319 1-2.8 1-4.364 0-1.457-.39-2.823-1.07-4" />
-      </svg>
-    ),
-  },
-  {
-    tag: 'Emergency Rescue',
-    title: 'Transparent PawHelp Medical Fund',
-    description:
-      'Raise urgent medical funds for critical stray rescues. Every donation goes directly to verified vet treatment with clear medical reports.',
-    highlight: 'Direct & Transparent',
-    badgeColor: 'bg-[#FFFBEB] text-[#92400E] border-[#D97706]/20',
-    icon: (
-      <svg className="w-6 h-6 text-[#D97706]" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M13 10V3L4 14h7v7l9-11h-7z" />
-      </svg>
-    ),
-  },
-];
+import React, { useState } from 'react';
 
-const secondaryFeatures = [
-  {
-    title: 'Secure Health & Medical Records',
-    description: 'Keep complete vaccination, treatment, and clinical history safely organized for every rescued pet.',
-  },
-  {
-    title: 'Verified Veterinary Network',
-    description: 'Partner with licensed doctors and certified clinics to ensure top-notch medical standards.',
-  },
-  {
-    title: 'Stray Rescue & Reporting Hub',
-    description: 'Coordinate rescue efforts efficiently between local feeders, volunteer groups, and shelters.',
-  },
-  {
-    title: 'Community Forum & Support',
-    description: 'Share knowledge, ask advice, and connect with a dedicated community of animal lovers.',
-  },
-];
+type FeatureTab = 'shelter' | 'adoption' | 'emergency';
 
 export function FeaturesSection() {
+  const [activeTab, setActiveTab] = useState<FeatureTab>('shelter');
+
   return (
-    <section id="features" className="py-20 md:py-24 border-b border-[#E5E7EB] scroll-mt-16">
+    <section id="features" className="py-20 md:py-24 border-b border-[#E2E8F0] bg-[#F8FAFC] scroll-mt-16">
       <div className="container mx-auto px-4 sm:px-6">
+        
         {/* Section Header */}
-        <div className="max-w-3xl mx-auto text-center space-y-4 mb-16">
+        <div className="max-w-3xl mx-auto text-center space-y-4 mb-14">
           <span className="text-xs font-mono font-bold uppercase tracking-widest text-[#059669] bg-[#ECFDF5] px-3.5 py-1 rounded-full border border-[#059669]/20">
-            Designed for Real Impact
+            Enterprise-Grade Architecture
           </span>
-          <h2 className="text-3xl sm:text-4xl md:text-5xl font-extrabold tracking-tight text-[#111827]">
-            Everything You Need to Save & Care for Pets
+          <h2 className="text-3xl sm:text-4xl md:text-5xl font-extrabold tracking-tight text-[#0F172A]">
+            Designed for Real Impact & Seamless Operations
           </h2>
-          <p className="text-[#4B5563] text-base sm:text-lg leading-relaxed">
-            Combining smart shelter tools, verified medical care, and easy adoption processes into one seamless experience.
+          <p className="text-[#475569] text-base sm:text-lg leading-relaxed">
+            Combining smart shelter workflows, verified medical records, and transparent donation channels into a unified ecosystem.
           </p>
         </div>
 
-        {/* Bento Grid Features */}
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-6 mb-12">
-          {primaryCapabilities.map((item, idx) => (
-            <div
-              key={idx}
-              className="group relative rounded-xl border border-[#E5E7EB] bg-white p-6 sm:p-8 shadow-xs transition-all duration-300 hover:shadow-md hover:-translate-y-0.5 flex flex-col justify-between"
+        {/* Interactive Solution Tabs */}
+        <div className="flex justify-center mb-10">
+          <div className="inline-flex flex-wrap justify-center gap-1.5 p-1.5 bg-white rounded-2xl border border-[#E2E8F0] shadow-xs">
+            <button
+              type="button"
+              onClick={() => setActiveTab('shelter')}
+              className={`px-5 py-2.5 rounded-xl text-xs sm:text-sm font-bold transition-all ${
+                activeTab === 'shelter'
+                  ? 'bg-[#059669] text-white shadow-xs'
+                  : 'text-[#475569] hover:text-[#0F172A] hover:bg-[#F8FAFC]'
+              }`}
             >
-              <div>
-                <div className="flex items-center justify-between mb-6">
-                  <div className="p-3 rounded-xl bg-[#F4F7F6] border border-[#E5E7EB] group-hover:bg-white transition-colors">
-                    {item.icon}
-                  </div>
-                  <span className={`text-[11px] font-semibold px-2.5 py-1 rounded-md border ${item.badgeColor}`}>
-                    {item.highlight}
-                  </span>
-                </div>
-                <span className="text-xs font-mono font-medium text-[#9CA3AF] uppercase tracking-wider">
-                  {item.tag}
-                </span>
-                <h3 className="text-xl font-bold text-[#111827] mt-2 mb-3 group-hover:text-[#059669] transition-colors">
-                  {item.title}
-                </h3>
-                <p className="text-sm text-[#4B5563] leading-relaxed">
-                  {item.description}
-                </p>
-              </div>
-            </div>
-          ))}
+              🏠 Anima ShelterOS
+            </button>
+            <button
+              type="button"
+              onClick={() => setActiveTab('adoption')}
+              className={`px-5 py-2.5 rounded-xl text-xs sm:text-sm font-bold transition-all ${
+                activeTab === 'adoption'
+                  ? 'bg-[#059669] text-white shadow-xs'
+                  : 'text-[#475569] hover:text-[#0F172A] hover:bg-[#F8FAFC]'
+              }`}
+            >
+              🐾 Ethical AdoptHub
+            </button>
+            <button
+              type="button"
+              onClick={() => setActiveTab('emergency')}
+              className={`px-5 py-2.5 rounded-xl text-xs sm:text-sm font-bold transition-all ${
+                activeTab === 'emergency'
+                  ? 'bg-[#059669] text-white shadow-xs'
+                  : 'text-[#475569] hover:text-[#0F172A] hover:bg-[#F8FAFC]'
+              }`}
+            >
+              ⚡ PawHelp Rescue
+            </button>
+          </div>
         </div>
 
-        {/* Secondary Features */}
-        <div id="compliance" className="scroll-mt-24 rounded-xl border border-[#E5E7EB] bg-white p-6 sm:p-10 shadow-xs">
-          <div className="mb-8 border-b border-[#E5E7EB] pb-5">
-            <h3 className="text-lg font-bold text-[#111827]">Built on Trust, Safety & Modern Technology</h3>
-            <p className="text-xs text-[#4B5563] mt-1">Ensuring high data privacy standards and reliable platform performance across web and mobile.</p>
+        {/* Tab Content Showcase */}
+        <div className="max-w-4xl mx-auto rounded-2xl border border-[#E2E8F0] bg-white p-6 sm:p-10 shadow-xs motion-safe:transition-all">
+          {activeTab === 'shelter' && (
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-8 items-center motion-safe:animate-fadeIn">
+              <div className="space-y-4">
+                <span className="text-xs font-mono font-bold text-[#059669] uppercase tracking-wider">B2B SaaS Workspace</span>
+                <h3 className="text-2xl font-bold text-[#0F172A]">Smart Shelter Management</h3>
+                <p className="text-sm text-[#475569] leading-relaxed">
+                  Eliminate paperwork. Manage daily intake records, track vaccination timelines, and assign medical responsibilities to certified Lead Doctors seamlessly.
+                </p>
+                <ul className="space-y-2 text-xs sm:text-sm text-[#475569] font-medium">
+                  <li className="flex items-center gap-2">✓ Lead Doctor role assignment & clinic verification</li>
+                  <li className="flex items-center gap-2">✓ Column-level encrypted medical records (PDP compliance)</li>
+                  <li className="flex items-center gap-2">✓ Dual audit logging for system transparency</li>
+                </ul>
+              </div>
+              <div className="rounded-xl border border-[#E2E8F0] bg-[#F8FAFC] p-5 space-y-3">
+                <div className="flex items-center justify-between pb-2 border-b border-[#E2E8F0]">
+                  <span className="text-xs font-mono font-bold text-[#0F172A]">Shelter Dashboard Preview</span>
+                  <span className="text-[10px] font-semibold text-[#065F46] bg-[#ECFDF5] px-2 py-0.5 rounded border border-[#059669]/20">Active</span>
+                </div>
+                <div className="p-3 bg-white rounded-lg border border-[#E2E8F0] flex items-center justify-between text-xs">
+                  <span className="font-semibold text-[#0F172A]">Intake Records Sync</span>
+                  <span className="text-[#059669] font-bold">99+ Endpoints OK</span>
+                </div>
+                <div className="p-3 bg-white rounded-lg border border-[#E2E8F0] flex items-center justify-between text-xs">
+                  <span className="font-semibold text-[#0F172A]">SIP License Status</span>
+                  <span className="text-[#059669] font-bold">Verified & Valid</span>
+                </div>
+              </div>
+            </div>
+          )}
+
+          {activeTab === 'adoption' && (
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-8 items-center motion-safe:animate-fadeIn">
+              <div className="space-y-4">
+                <span className="text-xs font-mono font-bold text-[#D97706] uppercase tracking-wider">Anti-Commercialism Policy</span>
+                <h3 className="text-2xl font-bold text-[#0F172A]">Ethical Adoption & Digital Agreements</h3>
+                <p className="text-sm text-[#475569] leading-relaxed">
+                  Protect rescued animals from illegal breeding and commercial exploitation through rate-limiting filters and legally binding digital adoption contracts.
+                </p>
+                <ul className="space-y-2 text-xs sm:text-sm text-[#475569] font-medium">
+                  <li className="flex items-center gap-2">✓ Dynamic listing quota controls (rate-limiting)</li>
+                  <li className="flex items-center gap-2">✓ Legally binding digital signatures for adopters</li>
+                  <li className="flex items-center gap-2">✓ Transparent application status tracking</li>
+                </ul>
+              </div>
+              <div className="rounded-xl border border-[#E2E8F0] bg-[#F8FAFC] p-5 space-y-3">
+                <div className="flex items-center justify-between pb-2 border-b border-[#E2E8F0]">
+                  <span className="text-xs font-mono font-bold text-[#0F172A]">AdoptHub Security View</span>
+                  <span className="text-[10px] font-semibold text-[#92400E] bg-[#FFFBEB] px-2 py-0.5 rounded border border-[#D97706]/20">Protected</span>
+                </div>
+                <div className="p-3 bg-white rounded-lg border border-[#E2E8F0] flex items-center justify-between text-xs">
+                  <span className="font-semibold text-[#0F172A]">Digital Contract Status</span>
+                  <span className="text-[#D97706] font-bold">Signature Verified</span>
+                </div>
+                <div className="p-3 bg-white rounded-lg border border-[#E2E8F0] flex items-center justify-between text-xs">
+                  <span className="font-semibold text-[#0F172A]">Anti-Commercial Filter</span>
+                  <span className="text-[#059669] font-bold">Strict Compliance</span>
+                </div>
+              </div>
+            </div>
+          )}
+
+          {activeTab === 'emergency' && (
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-8 items-center motion-safe:animate-fadeIn">
+              <div className="space-y-4">
+                <span className="text-xs font-mono font-bold text-[#2563EB] uppercase tracking-wider">Midtrans Integration</span>
+                <h3 className="text-2xl font-bold text-[#0F172A]">PawHelp Crowdfunding & Rescue</h3>
+                <p className="text-sm text-[#475569] leading-relaxed">
+                  Raise instant medical funds for critically injured stray animals. Secure payment processing coupled with verifiable clinic treatment billing reports.
+                </p>
+                <ul className="space-y-2 text-xs sm:text-sm text-[#475569] font-medium">
+                  <li className="flex items-center gap-2">✓ Instant payment gateway settlement via Midtrans</li>
+                  <li className="flex items-center gap-2">✓ Real-time fundraising progress tracking</li>
+                  <li className="flex items-center gap-2">✓ Direct allocation to certified veterinary bills</li>
+                </ul>
+              </div>
+              <div className="rounded-xl border border-[#E2E8F0] bg-[#F8FAFC] p-5 space-y-3">
+                <div className="flex items-center justify-between pb-2 border-b border-[#E2E8F0]">
+                  <span className="text-xs font-mono font-bold text-[#0F172A]">PawHelp Campaign Feed</span>
+                  <span className="text-[10px] font-semibold text-blue-800 bg-blue-50 px-2 py-0.5 rounded border border-blue-200">Live Fund</span>
+                </div>
+                <div className="p-3 bg-white rounded-lg border border-[#E2E8F0] flex items-center justify-between text-xs">
+                  <span className="font-semibold text-[#0F172A]">Emergency Case #402</span>
+                  <span className="text-[#2563EB] font-bold">85% Funded</span>
+                </div>
+                <div className="p-3 bg-white rounded-lg border border-[#E2E8F0] flex items-center justify-between text-xs">
+                  <span className="font-semibold text-[#0F172A]">Payment Gateway</span>
+                  <span className="text-[#059669] font-bold">Midtrans Secure</span>
+                </div>
+              </div>
+            </div>
+          )}
+        </div>
+
+        {/* Secondary Infrastructure Capabilities */}
+        <div id="compliance" className="mt-12 scroll-mt-24 rounded-2xl border border-[#E2E8F0] bg-white p-6 sm:p-10 shadow-xs">
+          <div className="mb-8 border-b border-[#E2E8F0] pb-5">
+            <h3 className="text-lg font-bold text-[#0F172A]">Platform Infrastructure & Security Standards</h3>
+            <p className="text-xs text-[#64748B] mt-1">Built with high data privacy standards and reliable API performance across web and mobile.</p>
           </div>
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
-            {secondaryFeatures.map((feat, i) => (
-              <div key={i} className="space-y-2">
-                <div className="text-[#059669] font-mono text-xs font-bold">0{i + 1}.</div>
-                <h4 className="text-sm font-bold text-[#111827]">{feat.title}</h4>
-                <p className="text-xs text-[#4B5563] leading-relaxed">{feat.description}</p>
-              </div>
-            ))}
+            <div className="space-y-2">
+              <div className="text-[#059669] font-mono text-xs font-bold">01.</div>
+              <h4 className="text-sm font-bold text-[#0F172A]">Secure Health Records</h4>
+              <p className="text-xs text-[#475569] leading-relaxed">Encrypted clinical history organized safely for every rescued pet.</p>
+            </div>
+            <div className="space-y-2">
+              <div className="text-[#059669] font-mono text-xs font-bold">02.</div>
+              <h4 className="text-sm font-bold text-[#0F172A]">Licensed Vet Network</h4>
+              <p className="text-xs text-[#475569] leading-relaxed">Verified doctors and certified clinics ensuring medical standards.</p>
+            </div>
+            <div className="space-y-2">
+              <div className="text-[#059669] font-mono text-xs font-bold">03.</div>
+              <h4 className="text-sm font-bold text-[#0F172A]">Rescue Reporting Hub</h4>
+              <p className="text-xs text-[#475569] leading-relaxed">Efficient coordination between local feeders and shelter operators.</p>
+            </div>
+            <div className="space-y-2">
+              <div className="text-[#059669] font-mono text-xs font-bold">04.</div>
+              <h4 className="text-sm font-bold text-[#0F172A]">Community Forum</h4>
+              <p className="text-xs text-[#475569] leading-relaxed">Structured discussions with nested replies and community voting.</p>
+            </div>
           </div>
         </div>
+
       </div>
     </section>
   );
 }
+
