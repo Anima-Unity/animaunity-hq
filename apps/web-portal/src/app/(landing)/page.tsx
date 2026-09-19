@@ -1,4 +1,5 @@
 import React from 'react';
+import { LocaleProvider } from '@/components/i18n/locale-provider';
 import { Header } from './_components/header';
 import { HeroSection } from './_components/hero-section';
 import { FeaturesSection } from './_components/features-section';
@@ -7,21 +8,23 @@ import { CtaSection } from './_components/cta-section';
 import { Footer } from './_components/footer';
 
 export const metadata = {
-  title: 'Anima Unity — An Operating System for Animal Welfare',
+  title: 'Anima Unity — Operating System for Animal Welfare',
   description: 'Connecting animal identity, lifelong relationships, digital medical records, and community action into one living ecosystem.',
 };
 
 export default function LandingPage() {
   return (
-    <div className="min-h-screen bg-background text-foreground font-sans selection:bg-primary/20 selection:text-primary">
-      <Header />
-      <main>
-        <HeroSection />
-        <FeaturesSection />
-        <ImpactStoriesSection />
-        <CtaSection />
-      </main>
-      <Footer />
-    </div>
+    <LocaleProvider initialLocale="en-US">
+      <div className="min-h-screen bg-background text-foreground font-sans selection:bg-primary/20 selection:text-primary">
+        <Header />
+        <main>
+          <HeroSection />
+          <FeaturesSection />
+          <ImpactStoriesSection />
+          <CtaSection />
+        </main>
+        <Footer />
+      </div>
+    </LocaleProvider>
   );
 }
