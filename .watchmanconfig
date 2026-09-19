@@ -1,10 +1,13 @@
 {
   "ignore_dirs": [
-    "apps/backend-kotlin",
     ".git",
     "node_modules",
-    "build",
-    "dist",
-    ".gradle"
+    "apps/backend-kotlin",
+    "apps/web-portal",
+    "docs",
+    "infra",
+    "android",
+    "ios"
   ]
 }
+
