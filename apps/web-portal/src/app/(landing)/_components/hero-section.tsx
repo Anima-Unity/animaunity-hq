@@ -1,133 +1,124 @@
 'use client';
 
-import React, { useState } from 'react';
+import React from 'react';
 import Link from 'next/link';
-import { Button } from '@/components/ui/button';
-import { Badge } from '@/components/ui/badge';
-import { CheckCircle2, ShieldCheck, FileCheck, ArrowRight, Building2, Heart } from 'lucide-react';
+import { ArrowRight, QrCode, Shield, HeartHandshake, Users } from 'lucide-react';
 
 export function HeroSection() {
-  const [activeStep, setActiveStep] = useState<number>(1);
-
-  const steps = [
-    {
-      id: 1,
-      title: '1. Animal Match & Request',
-      detail: 'Adopter selects a verified animal profile and submits a formal adoption request with identity verification.',
-      status: 'Adopter Verified',
-      badgeClass: 'bg-emerald-100 text-emerald-800 dark:bg-emerald-950 dark:text-emerald-300',
-    },
-    {
-      id: 2,
-      title: '2. Shelter Review & Approval',
-      detail: 'Shelter managers review applicant background, audit trail, and schedule an optional virtual background check.',
-      status: 'Shelter Approved',
-      badgeClass: 'bg-blue-100 text-blue-800 dark:bg-blue-950 dark:text-blue-300',
-    },
-    {
-      id: 3,
-      title: '3. Digital Agreement Signed',
-      detail: 'Both parties sign a legal digital adoption contract with timestamped audit logging stored securely.',
-      status: 'Legally Binding Contract',
-      badgeClass: 'bg-purple-100 text-purple-800 dark:bg-purple-950 dark:text-purple-300',
-    },
-  ];
-
   return (
-    <section className="relative overflow-hidden bg-background py-12 lg:py-20 border-b border-border">
-      <div className="container mx-auto px-4 sm:px-6 lg:px-8">
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-12 items-center">
+    <section className="relative pt-32 pb-20 lg:pt-44 lg:pb-32 overflow-hidden bg-background">
+      <div className="container mx-auto px-4 sm:px-6 lg:px-12">
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-12 lg:gap-8 items-center">
           
-          <div className="lg:col-span-7 space-y-6">
-            <div className="inline-flex items-center gap-2">
-              <Badge variant="outline" className="px-3 py-1 text-xs font-bold uppercase tracking-wider border-primary text-primary bg-primary/5">
-                Integrated Animal Welfare Infrastructure
-              </Badge>
+          {/* Main Editorial Text Column */}
+          <div className="lg:col-span-7 space-y-8">
+            <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full border border-border bg-card/60 text-[11px] font-mono uppercase tracking-widest text-muted-foreground">
+              <span className="h-1.5 w-1.5 rounded-full bg-primary animate-pulse" />
+              An Operating System for Animal Welfare
             </div>
 
-            <h1 className="text-4xl sm:text-5xl lg:text-6xl font-black tracking-tight text-foreground leading-[1.1]">
-              From Adoption Request to Digital Agreement, <span className="text-primary underline decoration-primary/30 underline-offset-8">Every Step Signed</span> and Recorded.
+            <h1 className="text-4xl sm:text-6xl lg:text-7xl font-extrabold tracking-tight text-foreground leading-[1.05]">
+              Every Animal Deserves <br className="hidden sm:block" />
+              a <span className="text-primary italic font-serif font-normal">Connected</span> Life.
             </h1>
 
-            <p className="text-lg text-muted-foreground font-normal max-w-2xl leading-relaxed">
-              Anima Unity connects verified shelters, rescuers, adopters, and medical clinics across Southeast Asia into a single transparent network with tamper-proof records.
+            <p className="text-lg sm:text-xl text-muted-foreground font-normal max-w-xl leading-relaxed">
+              Anima Unity connects animal identity, lifelong relationships, digital medical records, and community action into one living ecosystem.
             </p>
 
             <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-4 pt-2">
-              <Button size="lg" className="bg-primary hover:bg-primary/90 text-primary-foreground font-bold text-base h-12 px-6 shadow-md">
-                <Link href="/register?role=adopter" className="flex items-center">
-                  <Heart className="mr-2 h-5 w-5" />
-                  Find Animals Waiting
-                </Link>
-              </Button>
-              <Button variant="outline" size="lg" className="border-border text-foreground hover:bg-accent font-bold text-base h-12 px-6">
-                <Link href="/register?role=shelter" className="flex items-center">
-                  <Building2 className="mr-2 h-5 w-5" />
-                  Register Shelter or Clinic
-                </Link>
-              </Button>
+              <Link
+                href="/register"
+                className="inline-flex items-center justify-center gap-2 rounded-full px-8 py-4 text-xs font-semibold uppercase tracking-wider bg-primary text-primary-foreground hover:bg-primary/90 shadow-md transition-transform active:scale-95"
+              >
+                <span>Explore Ecosystem</span>
+                <ArrowRight className="h-4 w-4" />
+              </Link>
+              
+              <a
+                href="#ecosystem"
+                className="inline-flex items-center justify-center px-8 py-3.5 rounded-full border border-border text-xs font-semibold uppercase tracking-wider text-foreground hover:bg-card transition-colors"
+              >
+                How It Works
+              </a>
             </div>
 
-            <div className="pt-4 grid grid-cols-3 gap-4 border-t border-border/60 text-xs font-semibold text-muted-foreground">
-              <div className="flex items-center gap-1.5">
-                <ShieldCheck className="h-4 w-4 text-primary shrink-0" />
-                <span>Verified SIP Vets</span>
+            {/* Pillar badges */}
+            <div className="pt-8 border-t border-border/60 grid grid-cols-2 sm:grid-cols-4 gap-4 text-xs">
+              <div className="space-y-1">
+                <span className="font-mono text-[10px] text-muted-foreground uppercase block">01 / Identity</span>
+                <span className="font-medium text-foreground flex items-center gap-1">
+                  <QrCode className="h-3.5 w-3.5 text-primary" /> Persistent Profile
+                </span>
               </div>
-              <div className="flex items-center gap-1.5">
-                <FileCheck className="h-4 w-4 text-primary shrink-0" />
-                <span>PDP Enforced</span>
+              <div className="space-y-1">
+                <span className="font-mono text-[10px] text-muted-foreground uppercase block">02 / Relationships</span>
+                <span className="font-medium text-foreground flex items-center gap-1">
+                  <HeartHandshake className="h-3.5 w-3.5 text-primary" /> Guardianship
+                </span>
               </div>
-              <div className="flex items-center gap-1.5">
-                <CheckCircle2 className="h-4 w-4 text-primary shrink-0" />
-                <span>SATUSEHAT Ready</span>
+              <div className="space-y-1">
+                <span className="font-mono text-[10px] text-muted-foreground uppercase block">03 / Integration</span>
+                <span className="font-medium text-foreground flex items-center gap-1">
+                  <Shield className="h-3.5 w-3.5 text-primary" /> Physical + Digital
+                </span>
+              </div>
+              <div className="space-y-1">
+                <span className="font-mono text-[10px] text-muted-foreground uppercase block">04 / Community</span>
+                <span className="font-medium text-foreground flex items-center gap-1">
+                  <Users className="h-3.5 w-3.5 text-primary" /> Collective Action
+                </span>
               </div>
             </div>
           </div>
 
-          <div className="lg:col-span-5" id="adoption-flow">
-            <div className="rounded-2xl border-2 border-border bg-card p-6 shadow-xl relative">
-              <div className="flex items-center justify-between pb-4 mb-4 border-b border-border">
-                <div>
-                  <span className="text-xs font-bold text-muted-foreground uppercase tracking-widest block">Live Workflow Preview</span>
-                  <h3 className="text-lg font-bold text-card-foreground">Verified Adoption Record #AD-2026-89</h3>
+          {/* Hero Visual Card Column with Image */}
+          <div className="lg:col-span-5 relative">
+            <div className="relative rounded-3xl border border-border/80 bg-card p-6 lg:p-8 shadow-2xl space-y-6 overflow-hidden">
+              <div className="flex items-center justify-between border-b border-border/60 pb-4">
+                <div className="space-y-0.5">
+                  <span className="text-[10px] font-mono text-muted-foreground uppercase tracking-widest">
+                    Digital Pet Tag Preview
+                  </span>
+                  <h3 className="text-base font-bold text-foreground">Luna • Domestic Shorthair</h3>
                 </div>
-                <Badge className="bg-primary/10 text-primary border-0 font-bold">
-                  Interactive Demo
-                </Badge>
+                <span className="px-2.5 py-1 rounded-full text-[10px] font-mono font-semibold bg-primary/10 text-primary border border-primary/20">
+                  VERIFIED
+                </span>
               </div>
 
-              <div className="space-y-3 mb-6">
-                {steps.map((step) => {
-                  const isActive = activeStep === step.id;
-                  return (
-                    <button
-                      key={step.id}
-                      onClick={() => setActiveStep(step.id)}
-                      className={`w-full text-left p-3.5 rounded-xl border transition-all ${
-                        isActive
-                          ? 'border-primary bg-primary/5 shadow-sm ring-1 ring-primary'
-                          : 'border-border bg-background hover:bg-accent/50'
-                      }`}
-                    >
-                      <div className="flex items-center justify-between mb-1">
-                        <span className={`text-sm font-bold ${isActive ? 'text-primary' : 'text-foreground'}`}>
-                          {step.title}
-                        </span>
-                        {isActive && <Badge className={step.badgeClass}>{step.status}</Badge>}
-                      </div>
-                      <p className="text-xs text-muted-foreground line-clamp-2">
-                        {step.detail}
-                      </p>
-                    </button>
-                  );
-                })}
+              {/* Central Visual Presentation with Image */}
+              <div className="relative aspect-[4/3] rounded-2xl overflow-hidden border border-border/50 group">
+                <img
+                  src="https://images.unsplash.com/photo-1514888286974-6c03e2ca1dba?q=80&w=1000&auto=format&fit=crop"
+                  alt="Luna Digital Profile"
+                  className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-105"
+                />
+                <div className="absolute inset-0 bg-gradient-to-t from-background via-background/30 to-transparent flex flex-col justify-between p-5">
+                  <div className="flex justify-between items-start">
+                    <div className="h-10 w-10 rounded-xl bg-background/90 backdrop-blur-md border border-border/80 flex items-center justify-center shadow-xs">
+                      <QrCode className="h-5 w-5 text-primary" />
+                    </div>
+                    <span className="text-[11px] font-mono text-foreground bg-background/90 backdrop-blur-md px-2 py-0.5 rounded border border-border/40 font-semibold">
+                      ID: #AU-2026-9081
+                    </span>
+                  </div>
+
+                  <div className="space-y-1 text-left">
+                    <span className="text-xs font-semibold text-primary uppercase tracking-wider block">
+                      Continuity Active
+                    </span>
+                    <p className="text-xs text-foreground font-medium leading-relaxed">
+                      Linked to Guardian: <strong className="text-foreground">Siti Nurhaliza</strong> • Shelter Intake & Medical History Recorded
+                    </p>
+                  </div>
+                </div>
               </div>
 
-              <div className="p-3 rounded-lg bg-muted/50 border border-border/80 flex items-center justify-between text-xs">
-                <span className="text-muted-foreground font-mono">[SLOT DATA: Real-time Audit Log Hash #0x8F9...A2]</span>
-                <Link href="/register" className="text-primary font-bold hover:underline flex items-center gap-1">
-                  Start Trial <ArrowRight className="h-3 w-3" />
-                </Link>
+              {/* Bottom System Status */}
+              <div className="pt-2 flex items-center justify-between text-xs text-muted-foreground border-t border-border/60 font-mono">
+                <span>Ecosystem Status: Connected</span>
+                <span className="text-primary font-bold">100% Continuity</span>
               </div>
             </div>
           </div>

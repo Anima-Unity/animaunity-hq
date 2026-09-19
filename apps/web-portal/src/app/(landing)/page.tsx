@@ -1,16 +1,27 @@
 import React from 'react';
+import { Header } from './_components/header';
 import { HeroSection } from './_components/hero-section';
 import { FeaturesSection } from './_components/features-section';
+import { ImpactStoriesSection } from './_components/impact-stories-section';
 import { CtaSection } from './_components/cta-section';
+import { Footer } from './_components/footer';
+
+export const metadata = {
+  title: 'Anima Unity — An Operating System for Animal Welfare',
+  description: 'Connecting animal identity, lifelong relationships, digital medical records, and community action into one living ecosystem.',
+};
 
 export default function LandingPage() {
   return (
-    <div className="min-h-screen bg-[#F8FAFC] text-[#0F172A] font-sans antialiased selection:bg-[#059669] selection:text-white">
+    <div className="min-h-screen bg-background text-foreground font-sans selection:bg-primary/20 selection:text-primary">
+      <Header />
       <main>
         <HeroSection />
         <FeaturesSection />
+        <ImpactStoriesSection />
         <CtaSection />
       </main>
+      <Footer />
     </div>
   );
 }

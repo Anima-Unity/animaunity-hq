@@ -2,74 +2,83 @@
 
 import React from 'react';
 import Link from 'next/link';
-import { Button } from '@/components/ui/button';
-import { Card } from '@/components/ui/card';
-import { ArrowRight, Building2, Heart, Stethoscope } from 'lucide-react';
+import { ArrowRight, Heart, Building2, Stethoscope } from 'lucide-react';
 
 export function CtaSection() {
   return (
-    <section className="py-16 sm:py-20 bg-muted/40 border-b border-border">
-      <div className="container mx-auto px-4 sm:px-6 lg:px-8">
-        <div className="text-center max-w-2xl mx-auto mb-12 space-y-3">
-          <h2 className="text-3xl font-black tracking-tight text-foreground">
-            Ready to Streamline Your Animal Care Operations?
+    <section className="py-24 bg-card border-t border-border/80">
+      <div className="container mx-auto px-4 sm:px-6 lg:px-12">
+        <div className="max-w-4xl mx-auto text-center space-y-6">
+          <span className="text-xs font-mono uppercase tracking-widest text-primary font-semibold">
+            Begin Connection
+          </span>
+          
+          <h2 className="text-3xl sm:text-5xl font-extrabold text-foreground tracking-tight leading-tight">
+            Build a Better Connected Life <br />
+            for Every Animal.
           </h2>
-          <p className="text-sm sm:text-base text-muted-foreground">
-            Select your organization type below to launch your workspace with digital contracts and SATUSEHAT integration.
+
+          <p className="text-base sm:text-lg text-muted-foreground max-w-2xl mx-auto leading-relaxed">
+            Identity creates continuity. Relationships create care. Community creates change. Join the ecosystem shaping animal welfare across Southeast Asia.
           </p>
-        </div>
 
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-6 max-w-5xl mx-auto">
-          <Card className="border-2 border-border p-6 bg-card flex flex-col justify-between hover:border-primary transition-colors">
-            <div className="space-y-3">
-              <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-primary/10 text-primary font-bold">
-                <Heart className="h-5 w-5" />
+          {/* Ecosystem Entry Roles */}
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 text-left pt-8 max-w-3xl mx-auto">
+            <Link
+              href="/register?role=adopter"
+              className="p-6 rounded-2xl bg-background border border-border/80 hover:border-primary transition-colors group space-y-3"
+            >
+              <div className="h-8 w-8 rounded-lg bg-primary/10 text-primary flex items-center justify-center font-bold">
+                <Heart className="h-4 w-4" />
               </div>
-              <h3 className="text-lg font-bold text-foreground">For Adopters</h3>
+              <h3 className="text-sm font-bold text-foreground group-hover:text-primary transition-colors">
+                For Adopters & Guardians
+              </h3>
               <p className="text-xs text-muted-foreground leading-relaxed">
-                Browse verified animal profiles, submit digital adoption applications, and sign legally binding adoption agreements online.
+                Register your companion, receive a QR identity tag, and maintain continuous digital health records.
               </p>
-            </div>
-            <Button className="mt-6 w-full bg-primary hover:bg-primary/90 text-primary-foreground font-bold text-xs">
-              <Link href="/register?role=adopter" className="flex items-center justify-center w-full">
-                Find Animals <ArrowRight className="ml-1 h-3.5 w-3.5" />
-              </Link>
-            </Button>
-          </Card>
+            </Link>
 
-          <Card className="border-2 border-border p-6 bg-card flex flex-col justify-between hover:border-primary transition-colors">
-            <div className="space-y-3">
-              <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-primary/10 text-primary font-bold">
-                <Building2 className="h-5 w-5" />
+            <Link
+              href="/register?role=shelter"
+              className="p-6 rounded-2xl bg-background border border-border/80 hover:border-primary transition-colors group space-y-3"
+            >
+              <div className="h-8 w-8 rounded-lg bg-primary/10 text-primary flex items-center justify-center font-bold">
+                <Building2 className="h-4 w-4" />
               </div>
-              <h3 className="text-lg font-bold text-foreground">For Shelters</h3>
+              <h3 className="text-sm font-bold text-foreground group-hover:text-primary transition-colors">
+                For Shelters & Rescuers
+              </h3>
               <p className="text-xs text-muted-foreground leading-relaxed">
-                Manage animal intake, publish adoption listings, generate QR identification tags, and collect verified donor funds via Midtrans.
+                Streamline animal intake, issue digital adoption contracts, and accept transparent donations.
               </p>
-            </div>
-            <Button variant="outline" className="mt-6 w-full border-border text-foreground hover:bg-accent font-bold text-xs">
-              <Link href="/register?role=shelter" className="flex items-center justify-center w-full">
-                Register Shelter <ArrowRight className="ml-1 h-3.5 w-3.5" />
-              </Link>
-            </Button>
-          </Card>
+            </Link>
 
-          <Card className="border-2 border-border p-6 bg-card flex flex-col justify-between hover:border-primary transition-colors">
-            <div className="space-y-3">
-              <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-primary/10 text-primary font-bold">
-                <Stethoscope className="h-5 w-5" />
+            <Link
+              href="/register?role=clinic"
+              className="p-6 rounded-2xl bg-background border border-border/80 hover:border-primary transition-colors group space-y-3"
+            >
+              <div className="h-8 w-8 rounded-lg bg-primary/10 text-primary flex items-center justify-center font-bold">
+                <Stethoscope className="h-4 w-4" />
               </div>
-              <h3 className="text-lg font-bold text-foreground">For Vets & Clinics</h3>
+              <h3 className="text-sm font-bold text-foreground group-hover:text-primary transition-colors">
+                For Vets & Clinics
+              </h3>
               <p className="text-xs text-muted-foreground leading-relaxed">
-                Verify SIP practitioner credentials, digitize outpatient medical records (RME), and integrate with SATUSEHAT Kemenkes RI.
+                Verify SIP credentials, digitize RME outpatient records, and sync with SATUSEHAT standards.
               </p>
-            </div>
-            <Button variant="outline" className="mt-6 w-full border-border text-foreground hover:bg-accent font-bold text-xs">
-              <Link href="/register?role=clinic" className="flex items-center justify-center w-full">
-                Register Clinic <ArrowRight className="ml-1 h-3.5 w-3.5" />
-              </Link>
-            </Button>
-          </Card>
+            </Link>
+          </div>
+
+          <div className="pt-6">
+            <Link
+              href="/register"
+              className="inline-flex items-center gap-2 rounded-full px-8 py-4 text-xs font-semibold uppercase tracking-wider bg-primary text-primary-foreground hover:bg-primary/90 shadow-md transition-transform active:scale-95"
+            >
+              <span>Join Anima Unity Ecosystem</span>
+              <ArrowRight className="h-4 w-4" />
+            </Link>
+          </div>
         </div>
       </div>
     </section>
