@@ -2,265 +2,439 @@
 
 import React, { useState } from 'react';
 import Link from 'next/link';
+import type { LucideIcon } from 'lucide-react';
+import { ArrowDown, ArrowUpRight, HeartHandshake, Network, QrCode, Users } from 'lucide-react';
 import { useLocale } from '@/components/i18n/locale-provider';
-import { ArrowUpRight, QrCode } from 'lucide-react';
+
+type NodeKey = 'relationships' | 'integration' | 'community';
+
+interface Theme {
+  text: string;
+  dot: string;
+  soft: string;
+  border: string;
+  glow: string;
+}
+
+/* Warna aksen per pilar. Ganti di sini kalau token brand sudah ada. */
+const NODE_THEME: Record<'identity' | NodeKey, Theme> = {
+  identity: {
+    text: 'text-amber-500',
+    dot: 'bg-amber-500',
+    soft: 'bg-amber-500/10',
+    border: 'border-amber-500/60',
+    glow: 'shadow-amber-500/25',
+  },
+  integration: {
+    text: 'text-sky-500',
+    dot: 'bg-sky-500',
+    soft: 'bg-sky-500/10',
+    border: 'border-sky-500/60',
+    glow: 'shadow-sky-500/25',
+  },
+  relationships: {
+    text: 'text-rose-500',
+    dot: 'bg-rose-500',
+    soft: 'bg-rose-500/10',
+    border: 'border-rose-500/60',
+    glow: 'shadow-rose-500/25',
+  },
+  community: {
+    text: 'text-violet-500',
+    dot: 'bg-violet-500',
+    soft: 'bg-violet-500/10',
+    border: 'border-violet-500/60',
+    glow: 'shadow-violet-500/25',
+  },
+};
+
+/* Koordinat mengikuti viewBox SVG 600x560 supaya garis & kartu selalu presisi. */
+const NODE_LAYOUT: Record<NodeKey, { num: string; icon: LucideIcon; pos: string; path: string }> = {
+  integration: {
+    num: '02',
+    icon: Network,
+    pos: 'left-[84%] top-[12.5%]',
+    path: 'M300 270 C 380 260, 470 180, 505 70',
+  },
+  relationships: {
+    num: '03',
+    icon: HeartHandshake,
+    pos: 'left-[16%] top-[87.5%]',
+    path: 'M300 270 C 220 280, 130 380, 95 490',
+  },
+  community: {
+    num: '04',
+    icon: Users,
+    pos: 'left-[84%] top-[87.5%]',
+    path: 'M300 270 C 340 380, 440 440, 505 490',
+  },
+};
+
+const NODE_ORDER: NodeKey[] = ['integration', 'relationships', 'community'];
+
+const REVEAL =
+  'animate-in fade-in slide-in-from-bottom-4 duration-700 fill-mode-backwards motion-reduce:animate-none';
+const delay = (ms: number): React.CSSProperties => ({ animationDelay: `${ms}ms` });
+
+interface DesktopNodeProps {
+  node: NodeKey;
+  label: string;
+  description: string;
+  dominant: boolean;
+  softened: boolean;
+  index: number;
+  onActivate: () => void;
+  onDeactivate: () => void;
+}
+
+function DesktopNode({
+  node,
+  label,
+  description,
+  dominant,
+  softened,
+  index,
+  onActivate,
+  onDeactivate,
+}: DesktopNodeProps) {
+  const { num, icon: Icon, pos } = NODE_LAYOUT[node];
+  const t = NODE_THEME[node];
+
+  return (
+    <div
+      tabIndex={0}
+      onMouseEnter={onActivate}
+      onMouseLeave={onDeactivate}
+      onFocus={onActivate}
+      onBlur={onDeactivate}
+      style={delay(400 + index * 150)}
+      className={`absolute ${pos} z-20 w-[32%] -translate-x-1/2 -translate-y-1/2 cursor-pointer rounded-xl border p-3 font-mono outline-none backdrop-blur-md transition-all duration-500 animate-in fade-in zoom-in-95 fill-mode-backwards motion-reduce:animate-none focus-visible:ring-2 focus-visible:ring-ring ${
+        dominant
+          ? `${t.border} ${t.glow} scale-[1.05] bg-background shadow-xl`
+          : softened
+          ? 'border-border/40 bg-background/60 opacity-40'
+          : 'border-border/60 bg-background/80 shadow-sm'
+      }`}
+    >
+      <div className="flex items-center gap-2">
+        <span
+          className={`flex h-7 w-7 shrink-0 items-center justify-center rounded-lg ${t.soft} ${t.text}`}
+        >
+          <Icon className="h-3.5 w-3.5" />
+        </span>
+        <span className="text-[10px] font-bold uppercase leading-tight tracking-wider text-foreground">
+          {num} // {label}
+        </span>
+      </div>
+      <p className="mt-2 font-sans text-[11px] leading-snug text-muted-foreground">{description}</p>
+      <span
+        className={`mt-3 block h-0.5 rounded-full transition-all duration-500 ${t.dot} ${
+          dominant ? 'w-full' : 'w-6'
+        }`}
+      />
+    </div>
+  );
+}
 
 export function HeroSection() {
   const { dictionary } = useLocale();
   const { hero } = dictionary;
 
-  const [activeHoverNode, setActiveHoverNode] = useState<'relationships' | 'integration' | 'community' | null>(null);
+  const [activeHoverNode, setActiveHoverNode] = useState<NodeKey | null>(null);
 
-  const isNodeDominant = (node: 'relationships' | 'integration' | 'community') => activeHoverNode === node;
-  const isNodeSoftened = (node: 'relationships' | 'integration' | 'community') => activeHoverNode !== null && activeHoverNode !== node;
+  const isNodeDominant = (node: NodeKey) => activeHoverNode === node;
+  const isNodeSoftened = (node: NodeKey) => activeHoverNode !== null && activeHoverNode !== node;
+
+  const identity = NODE_THEME.identity;
 
   return (
     <section className="relative pt-28 pb-20 md:pt-40 md:pb-36 bg-background border-b border-border/40 overflow-hidden select-none">
-      
-      {/* OVERSIZED EDITORIAL BACKGROUND WATERMARK */}
-      <div className="absolute top-8 left-1/2 -translate-x-1/2 text-[18vw] font-black text-foreground/[0.015] tracking-tighter pointer-events-none whitespace-nowrap font-mono z-0">
+      {/* OVERSIZED EDITORIAL WATERMARK */}
+      <div className="absolute top-8 left-1/2 -translate-x-1/2 text-[18vw] font-black text-foreground/[0.03] tracking-tighter pointer-events-none whitespace-nowrap font-mono z-0">
         ANIMA OS
       </div>
 
-      {/* AMBIENT CANVAS DEPTH LIGHTING */}
-      <div className="absolute inset-0 bg-[radial-gradient(#e5e7eb_1px,transparent_1px)] dark:bg-[radial-gradient(#1f2937_1px,transparent_1px)] [background-size:36px_36px] opacity-20 pointer-events-none z-0" />
+      {/* AMBIENT BACKGROUND: dot grid + soft color washes */}
+      <div
+        aria-hidden
+        className="pointer-events-none absolute inset-0 z-0 bg-[radial-gradient(#e5e7eb_1px,transparent_1px)] dark:bg-[radial-gradient(#1f2937_1px,transparent_1px)] [background-size:36px_36px] opacity-40 [mask-image:radial-gradient(ellipse_at_center,black_30%,transparent_75%)]"
+      />
+      <div
+        aria-hidden
+        className="pointer-events-none absolute -left-24 top-24 z-0 h-72 w-72 rounded-full bg-amber-400/10 blur-3xl"
+      />
+      <div
+        aria-hidden
+        className="pointer-events-none absolute -right-24 bottom-10 z-0 h-80 w-80 rounded-full bg-sky-400/10 blur-3xl"
+      />
 
       <div className="container mx-auto px-4 sm:px-6 lg:px-12 relative z-10 space-y-12 sm:space-y-0">
-        
-        {/* ASYMMETRIC CANVAS LAYOUT */}
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-12 lg:gap-8 items-center">
-          
-          {/* LEFT COLUMN: EDITORIAL ANCHOR STATEMENT */}
-          <div className="lg:col-span-6 space-y-6 sm:space-y-8 z-10">
-            
-            <div className="inline-flex items-center gap-2 font-mono text-xs uppercase tracking-widest text-primary font-extrabold">
-              <span className="h-2 w-2 rounded-full bg-primary" />
+          {/* LEFT: EDITORIAL ANCHOR */}
+          <div className="lg:col-span-5 space-y-6 sm:space-y-8 z-10">
+            <div
+              style={delay(0)}
+              className={`inline-flex items-center gap-2.5 rounded-full border border-border/60 bg-background/70 px-3.5 py-1.5 font-mono text-xs font-extrabold uppercase tracking-widest text-primary backdrop-blur ${REVEAL}`}
+            >
+              <span className="relative flex h-2 w-2">
+                <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-primary/60 motion-reduce:animate-none" />
+                <span className="relative inline-flex h-2 w-2 rounded-full bg-primary" />
+              </span>
               <span>{hero.pill}</span>
             </div>
 
-            <h1 className="text-4xl sm:text-7xl lg:text-8xl font-black text-foreground tracking-tighter leading-[0.95] sm:leading-[0.92]">
+            <h1
+              style={delay(120)}
+              className={`text-4xl sm:text-6xl xl:text-7xl font-black text-foreground tracking-tighter leading-[0.95] sm:leading-[0.92] ${REVEAL}`}
+            >
               {hero.titleLead}{' '}
               <span className="text-primary relative inline-block">
                 {hero.titleHighlight}
+                <span
+                  aria-hidden
+                  style={delay(700)}
+                  className="absolute -bottom-1 left-0 h-[0.09em] w-full rounded-full bg-linear-to-r from-amber-400 via-rose-400 to-violet-400 animate-in fade-in slide-in-from-left-8 duration-1000 fill-mode-backwards motion-reduce:animate-none"
+                />
               </span>{' '}
               {hero.titleEnd}
             </h1>
 
-            <p className="text-sm sm:text-xl text-muted-foreground font-light leading-relaxed max-w-xl font-sans">
+            <p
+              style={delay(240)}
+              className={`text-sm sm:text-xl text-muted-foreground font-light leading-relaxed max-w-xl font-sans ${REVEAL}`}
+            >
               {hero.description}
             </p>
 
-            <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-3 sm:gap-4 pt-2">
+            <div
+              style={delay(360)}
+              className={`flex flex-col sm:flex-row items-stretch sm:items-center gap-3 sm:gap-4 pt-2 ${REVEAL}`}
+            >
               <Link
                 href="/register"
-                className="px-8 py-4 rounded-full bg-primary text-primary-foreground text-xs font-mono uppercase tracking-widest font-extrabold shadow-lg hover:bg-primary/90 hover:scale-[1.02] active:scale-98 transition-all text-center flex items-center justify-center gap-2"
+                className="group inline-flex items-center justify-center gap-2 rounded-full bg-primary px-8 py-4 font-mono text-xs font-extrabold uppercase tracking-widest text-primary-foreground shadow-lg shadow-primary/20 transition-all hover:-translate-y-0.5 hover:shadow-xl hover:shadow-primary/30 active:scale-[0.98]"
               >
                 <span>{hero.ctaPrimary}</span>
-                <ArrowUpRight className="h-4 w-4" />
+                <ArrowUpRight className="h-4 w-4 transition-transform duration-300 group-hover:-translate-y-0.5 group-hover:translate-x-0.5" />
               </Link>
 
               <a
                 href="#ecosystem"
-                className="px-8 py-4 rounded-full border border-border/80 text-foreground hover:border-primary/50 text-xs font-mono uppercase tracking-widest font-bold transition-all text-center"
+                className="group inline-flex items-center justify-center gap-2 rounded-full border border-border/80 bg-background/60 px-8 py-4 font-mono text-xs font-bold uppercase tracking-widest text-foreground backdrop-blur transition-all hover:border-primary/50 hover:bg-secondary"
               >
-                {hero.ctaSecondary}
+                <span>{hero.ctaSecondary}</span>
+                <ArrowDown className="h-4 w-4 transition-transform duration-300 group-hover:translate-y-0.5" />
               </a>
             </div>
-
           </div>
 
-          {/* RIGHT CANVAS: SPATIAL SYSTEM INSTALLATION (DESKTOP VERSION) */}
-          <div className="hidden sm:flex lg:col-span-6 relative min-h-[520px] items-center justify-center">
-            
-            {/* SVG CONNECTOR LINES (DESKTOP ONLY) */}
-            <svg className="absolute inset-0 w-full h-full pointer-events-none z-0" xmlns="http://www.w3.org/2000/svg">
-              <line
-                x1="45%" y1="48%" x2="78%" y2="20%"
-                stroke="currentColor"
-                className={`transition-all duration-500 ${
-                  isNodeDominant('integration')
-                    ? 'text-primary stroke-[2.5px] opacity-100'
-                    : isNodeSoftened('integration')
-                    ? 'text-border opacity-20 stroke-[1px]'
-                    : 'text-primary/40 stroke-[1.5px] opacity-60'
-                }`}
-                strokeDasharray={isNodeDominant('integration') ? 'none' : '4 4'}
+          {/* RIGHT: LIVING ECOSYSTEM CANVAS (DESKTOP) */}
+          <div className="hidden sm:flex lg:col-span-7 items-center justify-center">
+            <div className="relative aspect-[600/560] w-full max-w-[600px]">
+              {/* Depth glow */}
+              <div
+                aria-hidden
+                className="pointer-events-none absolute left-1/2 top-[48%] z-0 h-[55%] w-[55%] -translate-x-1/2 -translate-y-1/2 rounded-full bg-amber-400/10 blur-3xl"
               />
-              <line
-                x1="45%" y1="48%" x2="20%" y2="80%"
-                stroke="currentColor"
-                className={`transition-all duration-500 ${
-                  isNodeDominant('relationships')
-                    ? 'text-primary stroke-[2.5px] opacity-100'
-                    : isNodeSoftened('relationships')
-                    ? 'text-border opacity-20 stroke-[1px]'
-                    : 'text-primary/40 stroke-[1.5px] opacity-60'
-                }`}
-                strokeDasharray={isNodeDominant('relationships') ? 'none' : '4 4'}
-              />
-              <line
-                x1="45%" y1="48%" x2="78%" y2="80%"
-                stroke="currentColor"
-                className={`transition-all duration-500 ${
-                  isNodeDominant('community')
-                    ? 'text-primary stroke-[2.5px] opacity-100'
-                    : isNodeSoftened('community')
-                    ? 'text-border opacity-20 stroke-[1px]'
-                    : 'text-primary/40 stroke-[1.5px] opacity-60'
-                }`}
-                strokeDasharray={isNodeDominant('community') ? 'none' : '4 4'}
-              />
-            </svg>
 
-            {/* IDENTITY PROTAGONIST ARTIFACT (DESKTOP) */}
-            <div className="absolute top-[38%] left-[35%] -translate-y-1/2 z-20 transition-all duration-500 hover:scale-[1.02]">
-              <div className="flex items-center gap-2 font-mono text-[10px] text-primary font-bold pb-2 tracking-wider uppercase">
-                <span className="h-1.5 w-1.5 rounded-full bg-primary animate-pulse" />
-                <span>● 01 // {hero.pillars.identity}</span>
+              {/* Orbit rings */}
+              <div
+                aria-hidden
+                className="pointer-events-none absolute left-1/2 top-[48%] z-0 aspect-square w-[62%] -translate-x-1/2 -translate-y-1/2 animate-spin rounded-full border border-dashed border-border/70 [animation-duration:80s] motion-reduce:animate-none"
+              >
+                <span className="absolute -top-1 left-1/2 h-2 w-2 rounded-full bg-rose-500" />
+              </div>
+              <div
+                aria-hidden
+                className="pointer-events-none absolute left-1/2 top-[48%] z-0 aspect-square w-[88%] -translate-x-1/2 -translate-y-1/2 animate-spin rounded-full border border-border/40 [animation-direction:reverse] [animation-duration:120s] motion-reduce:animate-none"
+              >
+                <span className="absolute -top-1 left-1/2 h-2 w-2 rounded-full bg-sky-500" />
               </div>
 
-              <div className="relative pl-6 pt-3">
-                <div className="absolute top-0 left-0 h-6 w-6 rounded-full border-2 border-primary/60 bg-background flex items-center justify-center font-mono text-[8px] text-primary font-bold shadow-xs">
-                  AU
-                </div>
-                <div className="absolute top-6 left-2.5 h-28 w-1 bg-linear-to-b from-primary/60 via-border to-transparent rounded-full" />
+              {/* Connector lines + signal packets */}
+              <svg
+                aria-hidden
+                viewBox="0 0 600 560"
+                preserveAspectRatio="none"
+                className="pointer-events-none absolute inset-0 z-10 h-full w-full"
+                xmlns="http://www.w3.org/2000/svg"
+              >
+                {NODE_ORDER.map((node) => {
+                  const dominant = isNodeDominant(node);
+                  const softened = isNodeSoftened(node);
+                  const t = NODE_THEME[node];
+                  const pathId = `hero-path-${node}`;
+                  return (
+                    <g
+                      key={node}
+                      className={`${t.text} transition-opacity duration-500 ${
+                        softened ? 'opacity-20' : 'opacity-100'
+                      }`}
+                    >
+                      <path
+                        id={pathId}
+                        d={NODE_LAYOUT[node].path}
+                        fill="none"
+                        stroke="currentColor"
+                        strokeLinecap="round"
+                        strokeDasharray={dominant ? undefined : '4 6'}
+                        vectorEffect="non-scaling-stroke"
+                        style={{
+                          strokeWidth: dominant ? 2.5 : 1.5,
+                          opacity: dominant ? 1 : 0.55,
+                          transition: 'stroke-width 500ms, opacity 500ms',
+                        }}
+                      />
+                      <g className="motion-reduce:hidden">
+                        <circle r={dominant ? 5 : 3.5} fill="currentColor">
+                          <animateMotion dur="3.2s" repeatCount="indefinite">
+                            <mpath href={`#${pathId}`} />
+                          </animateMotion>
+                        </circle>
+                        <circle r={dominant ? 5 : 3.5} fill="currentColor">
+                          <animateMotion dur="3.2s" begin="-1.6s" repeatCount="indefinite">
+                            <mpath href={`#${pathId}`} />
+                          </animateMotion>
+                        </circle>
+                      </g>
+                    </g>
+                  );
+                })}
+              </svg>
 
-                <div className="bg-background/95 backdrop-blur-md p-6 border-l-2 border-primary space-y-3 font-mono text-xs">
-                  <div className="flex items-center justify-between gap-6 border-b border-border/60 pb-2">
-                    <div className="flex items-center gap-2 text-foreground font-bold">
-                      <QrCode className="h-4 w-4 text-primary" />
+              {/* IDENTITY HUB */}
+              <div
+                style={delay(200)}
+                className="absolute left-1/2 top-[48%] z-20 w-[44%] -translate-x-1/2 -translate-y-1/2 animate-in fade-in zoom-in-95 duration-700 fill-mode-backwards motion-reduce:animate-none"
+              >
+                <div
+                  className={`mb-2 flex items-center gap-2 font-mono text-[10px] font-bold uppercase tracking-wider ${identity.text}`}
+                >
+                  <span className="relative flex h-1.5 w-1.5">
+                    <span
+                      className={`absolute inline-flex h-full w-full animate-ping rounded-full ${identity.dot}/70 motion-reduce:animate-none`}
+                    />
+                    <span className={`relative inline-flex h-1.5 w-1.5 rounded-full ${identity.dot}`} />
+                  </span>
+                  <span>01 // {hero.pillars.identity}</span>
+                </div>
+
+                <div
+                  className={`relative space-y-3 rounded-2xl border bg-background/90 p-5 font-mono text-xs shadow-2xl backdrop-blur-md transition-transform duration-500 hover:scale-[1.02] ${identity.border} ${identity.glow}`}
+                >
+                  <div
+                    className={`absolute -left-3 -top-3 flex h-7 w-7 items-center justify-center rounded-full border-2 bg-background text-[8px] font-bold ${identity.border} ${identity.text}`}
+                  >
+                    AU
+                  </div>
+
+                  <div className="flex items-center justify-between gap-3 border-b border-border/60 pb-2">
+                    <div className="flex items-center gap-2 font-bold text-foreground">
+                      <QrCode className={`h-4 w-4 ${identity.text}`} />
                       <span>{hero.artifact.tagLabel}</span>
                     </div>
-                    <span className="text-[10px] text-primary font-bold">
-                      {hero.artifact.tagId}
-                    </span>
+                    <span className={`text-[10px] font-bold ${identity.text}`}>{hero.artifact.tagId}</span>
                   </div>
 
                   <div className="space-y-1">
-                    <div className="text-sm font-black text-foreground font-sans uppercase tracking-tight">
+                    <div className="font-sans text-sm font-black uppercase tracking-tight text-foreground">
                       {hero.artifact.name}
                     </div>
-                    <div className="text-[11px] text-muted-foreground">
-                      {hero.artifact.species}
-                    </div>
+                    <div className="text-[11px] text-muted-foreground">{hero.artifact.species}</div>
                   </div>
 
-                  <div className="pt-2 border-t border-border/40 flex items-center justify-between text-[10px]">
+                  <div className="flex items-center justify-between border-t border-border/40 pt-2 text-[10px]">
                     <span className="text-muted-foreground">{hero.artifact.guardianLabel}:</span>
                     <span className="font-bold text-foreground">{hero.artifact.guardianName}</span>
                   </div>
 
-                  <div className="text-[9px] text-emerald-500 font-bold uppercase tracking-widest pt-0.5">
-                    ● {hero.artifact.verifiedState} CONTINUITY
+                  <div className="flex items-center gap-1.5 pt-0.5 text-[9px] font-bold uppercase tracking-widest text-emerald-500">
+                    <span className="h-1.5 w-1.5 rounded-full bg-emerald-500" />
+                    <span>{hero.artifact.verifiedState} CONTINUITY</span>
                   </div>
                 </div>
               </div>
-            </div>
 
-            {/* NODES (DESKTOP) */}
-            <div 
-              onMouseEnter={() => setActiveHoverNode('integration')}
-              onMouseLeave={() => setActiveHoverNode(null)}
-              className="absolute top-8 right-4 z-20 space-y-1 font-mono transition-all duration-300 cursor-pointer"
-            >
-              <div className="flex items-center gap-2 text-xs font-bold text-foreground">
-                <span className="h-2 w-2 rounded-full bg-primary" />
-                <span className="uppercase tracking-wider">● 02 // {hero.pillars.integration}</span>
-              </div>
-              <p className="text-[10px] text-muted-foreground pl-4 max-w-[180px] font-sans">
-                {hero.nodeDescriptions.integration}
-              </p>
+              {/* PILLAR NODES */}
+              {NODE_ORDER.map((node, index) => (
+                <DesktopNode
+                  key={node}
+                  node={node}
+                  index={index}
+                  label={hero.pillars[node]}
+                  description={hero.nodeDescriptions[node]}
+                  dominant={isNodeDominant(node)}
+                  softened={isNodeSoftened(node)}
+                  onActivate={() => setActiveHoverNode(node)}
+                  onDeactivate={() => setActiveHoverNode(null)}
+                />
+              ))}
             </div>
-
-            <div 
-              onMouseEnter={() => setActiveHoverNode('relationships')}
-              onMouseLeave={() => setActiveHoverNode(null)}
-              className="absolute bottom-8 left-4 z-20 space-y-1 font-mono transition-all duration-300 cursor-pointer"
-            >
-              <div className="flex items-center gap-2 text-xs font-bold text-foreground">
-                <span className="h-2 w-2 rounded-full bg-primary" />
-                <span className="uppercase tracking-wider">● 03 // {hero.pillars.relationships}</span>
-              </div>
-              <p className="text-[10px] text-muted-foreground pl-4 max-w-[180px] font-sans">
-                {hero.nodeDescriptions.relationships}
-              </p>
-            </div>
-
-            <div 
-              onMouseEnter={() => setActiveHoverNode('community')}
-              onMouseLeave={() => setActiveHoverNode(null)}
-              className="absolute bottom-8 right-4 z-20 space-y-1 font-mono transition-all duration-300 cursor-pointer"
-            >
-              <div className="flex items-center gap-2 text-xs font-bold text-foreground">
-                <span className="h-2 w-2 rounded-full bg-primary" />
-                <span className="uppercase tracking-wider">● 04 // {hero.pillars.community}</span>
-              </div>
-              <p className="text-[10px] text-muted-foreground pl-4 max-w-[180px] font-sans">
-                {hero.nodeDescriptions.community}
-              </p>
-            </div>
-
           </div>
 
-          {/* MOBILE INTENTIONAL VERTICAL INSTALLATION (MOBILE ONLY) */}
-          <div className="sm:hidden lg:col-span-6 flex flex-col space-y-8 pt-4 relative">
-            
-            {/* Vertical Flow Vector Line */}
-            <div className="absolute left-[27px] top-8 bottom-8 w-px bg-dashed border-l border-primary/40 z-0" />
+          {/* MOBILE: VERTICAL TIMELINE */}
+          <div className="sm:hidden relative flex flex-col gap-7 pt-4">
+            <div
+              aria-hidden
+              className="absolute bottom-4 left-4 top-4 w-px border-l border-dashed border-border"
+            />
 
-            {/* 1. Identity Artifact */}
-            <div className="relative z-10 pl-12">
-              <div className="flex items-center gap-2 font-mono text-[10px] text-primary font-bold pb-1 tracking-wider uppercase">
-                <span className="h-1.5 w-1.5 rounded-full bg-primary animate-pulse" />
-                <span>● 01 // {hero.pillars.identity}</span>
+            {/* 1. Identity */}
+            <div className="relative pl-12">
+              <span
+                className={`absolute left-0 top-0 flex h-8 w-8 items-center justify-center rounded-full border bg-background ${identity.border} ${identity.text}`}
+              >
+                <QrCode className="h-4 w-4" />
+              </span>
+              <div
+                className={`pb-2 font-mono text-[10px] font-bold uppercase tracking-wider ${identity.text}`}
+              >
+                01 // {hero.pillars.identity}
               </div>
-              <div className="bg-background border-l-2 border-primary p-4 space-y-2 font-mono text-xs">
+              <div
+                className={`space-y-2 rounded-xl border bg-background p-4 font-mono text-xs shadow-lg ${identity.border} ${identity.glow}`}
+              >
                 <div className="flex items-center justify-between border-b border-border/60 pb-1.5">
                   <div className="flex items-center gap-1.5 font-bold text-foreground">
-                    <QrCode className="h-3.5 w-3.5 text-primary" />
+                    <QrCode className={`h-3.5 w-3.5 ${identity.text}`} />
                     <span>{hero.artifact.tagLabel}</span>
                   </div>
-                  <span className="text-[9px] text-primary font-bold">{hero.artifact.tagId}</span>
+                  <span className={`text-[9px] font-bold ${identity.text}`}>{hero.artifact.tagId}</span>
                 </div>
                 <div>
-                  <div className="text-sm font-black text-foreground font-sans uppercase">{hero.artifact.name}</div>
+                  <div className="font-sans text-sm font-black uppercase text-foreground">
+                    {hero.artifact.name}
+                  </div>
                   <div className="text-[10px] text-muted-foreground">{hero.artifact.species}</div>
                 </div>
-                <div className="text-[9px] text-emerald-500 font-bold uppercase pt-1">
-                  ● {hero.artifact.verifiedState} CONTINUITY
+                <div className="flex items-center gap-1.5 pt-1 text-[9px] font-bold uppercase text-emerald-500">
+                  <span className="h-1.5 w-1.5 rounded-full bg-emerald-500" />
+                  <span>{hero.artifact.verifiedState} CONTINUITY</span>
                 </div>
               </div>
             </div>
 
-            {/* 2. Integration Node */}
-            <div className="relative z-10 pl-12 space-y-0.5 font-mono">
-              <div className="flex items-center gap-2 text-xs font-bold text-foreground">
-                <span className="h-2 w-2 rounded-full bg-primary" />
-                <span className="uppercase tracking-wider">● 02 // {hero.pillars.integration}</span>
-              </div>
-              <p className="text-[10px] text-muted-foreground pl-4 font-sans">{hero.nodeDescriptions.integration}</p>
-            </div>
-
-            {/* 3. Relationship Node */}
-            <div className="relative z-10 pl-12 space-y-0.5 font-mono">
-              <div className="flex items-center gap-2 text-xs font-bold text-foreground">
-                <span className="h-2 w-2 rounded-full bg-primary" />
-                <span className="uppercase tracking-wider">● 03 // {hero.pillars.relationships}</span>
-              </div>
-              <p className="text-[10px] text-muted-foreground pl-4 font-sans">{hero.nodeDescriptions.relationships}</p>
-            </div>
-
-            {/* 4. Community Node */}
-            <div className="relative z-10 pl-12 space-y-0.5 font-mono">
-              <div className="flex items-center gap-2 text-xs font-bold text-foreground">
-                <span className="h-2 w-2 rounded-full bg-primary" />
-                <span className="uppercase tracking-wider">● 04 // {hero.pillars.community}</span>
-              </div>
-              <p className="text-[10px] text-muted-foreground pl-4 font-sans">{hero.nodeDescriptions.community}</p>
-            </div>
-
+            {/* 2-4. Pillar nodes */}
+            {NODE_ORDER.map((node) => {
+              const { num, icon: Icon } = NODE_LAYOUT[node];
+              const t = NODE_THEME[node];
+              return (
+                <div key={node} className="relative pl-12">
+                  <span
+                    className={`absolute left-0 top-0 flex h-8 w-8 items-center justify-center rounded-full border bg-background ${t.border} ${t.text}`}
+                  >
+                    <Icon className="h-4 w-4" />
+                  </span>
+                  <div className="font-mono text-xs font-bold uppercase tracking-wider text-foreground">
+                    {num} // {hero.pillars[node]}
+                  </div>
+                  <p className="mt-1 font-sans text-[11px] leading-snug text-muted-foreground">
+                    {hero.nodeDescriptions[node]}
+                  </p>
+                </div>
+              );
+            })}
           </div>
-
         </div>
 
         {/* TRANSITION THREAD */}
@@ -268,7 +442,6 @@ export function HeroSection() {
           <span className="uppercase tracking-widest font-bold">TOPOLOGY CONTINUITY</span>
           <div className="h-8 sm:h-10 w-px bg-linear-to-b from-primary to-transparent animate-pulse" />
         </div>
-
       </div>
     </section>
   );
