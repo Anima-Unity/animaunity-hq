@@ -128,3 +128,90 @@
     @apply font-sans;
   }
 }
+
+/* ── Anima Unity landing tokens ─ sumber: apps/mobile/src/constants/Colors.ts & Theme.ts ── */
+@theme inline {
+  --color-primary-dark: var(--primary-dark);
+  --color-primary-soft: var(--primary-soft);
+  --color-primary-ink: var(--primary-ink);
+  --color-sand: var(--sand);
+  --color-sand-soft: var(--sand-soft);
+  --color-sand-ink: var(--sand-ink);
+  --color-info: var(--info);
+  --color-info-soft: var(--info-soft);
+  --color-info-ink: var(--info-ink);
+  --color-danger-soft: var(--danger-soft);
+  --color-danger-ink: var(--danger-ink);
+  --radius-card: 12px;
+  --radius-control: 8px;
+}
+
+@theme {
+  --shadow-flat: 0 2px 4px rgb(0 0 0 / 0.03);
+  --shadow-lift: 0 2px 8px rgb(0 0 0 / 0.06);
+}
+
+.landing-theme {
+  --background: #F4F7F6;
+  --foreground: #111827;
+  --card: #FFFFFF;
+  --card-foreground: #111827;
+  --popover: #FFFFFF;
+  --popover-foreground: #111827;
+  --primary: #059669;
+  --primary-foreground: #FFFFFF;
+  --primary-dark: #047857;
+  --primary-soft: #ECFDF5;
+  --primary-ink: #065F46;
+  --secondary: #EBF1F0;
+  --secondary-foreground: #111827;
+  --muted: #EBF1F0;
+  --muted-foreground: #4B5563;
+  --accent: #EBF1F0;
+  --accent-foreground: #111827;
+  --destructive: #DC2626;
+  --danger-soft: #FEF2F2;
+  --danger-ink: #991B1B;
+  --sand: #D97706;
+  --sand-soft: #FFFBEB;
+  --sand-ink: #92400E;
+  --info: #2563EB;
+  --info-soft: #EFF6FF;
+  --info-ink: #1E40AF;
+  --border: #E5E7EB;
+  --input: #E5E7EB;
+  --ring: #059669;
+  --radius: 0.5rem;
+  --font-geist-mono: var(--font-space-mono), ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-family: ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+}
+
+.dark .landing-theme {
+  --background: #0F172A;
+  --foreground: #F9FAFB;
+  --card: #1E293B;
+  --card-foreground: #F9FAFB;
+  --popover: #1E293B;
+  --popover-foreground: #F9FAFB;
+  --primary-soft: #064E3B;
+  --primary-ink: #6EE7B7;
+  --secondary: #1E293B;
+  --secondary-foreground: #F9FAFB;
+  --muted: #1E293B;
+  --muted-foreground: #CBD5E1;
+  --accent: #1E293B;
+  --accent-foreground: #F9FAFB;
+  --danger-soft: #7F1D1D;
+  --danger-ink: #FCA5A5;
+  --sand-soft: #78350F;
+  --sand-ink: #FCD34D;
+  --info-soft: #1E3A8A;
+  --info-ink: #93C5FD;
+  --border: #334155;
+  --input: #334155;
+}
+
+.landing-theme :is(h1, h2, h3, h4) {
+  font-family: var(--font-space-grotesk), ui-sans-serif, system-ui, sans-serif;
+  letter-spacing: -0.02em;
+}
