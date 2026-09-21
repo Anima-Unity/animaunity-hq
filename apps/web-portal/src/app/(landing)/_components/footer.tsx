@@ -5,57 +5,55 @@ import { useLocale } from '@/components/i18n/locale-provider';
 import { Shield } from 'lucide-react';
 import { THEME } from './landing-ui';
 
-const LINKS = [
-  { href: '#ecosystem', label: 'Ecosystem', dot: 'bg-primary' },
-  { href: '#identity', label: 'Identity', dot: THEME.identity.dot },
-  { href: '#relationships', label: 'Relationships', dot: THEME.relationships.dot },
-  { href: '#integration', label: 'Integration', dot: THEME.integration.dot },
-  { href: '#community', label: 'Community', dot: THEME.community.dot },
-];
+const DISPLAY = 'font-[family-name:var(--font-space-grotesk)]';
 
 export function Footer() {
-  const { dictionary } = useLocale();
-  const { regional } = dictionary;
+  const { dictionary, locale } = useLocale();
+  const { regional, nav } = dictionary;
+  const isId = locale.startsWith('id');
+
+  const links = [
+    { href: '#ecosystem', label: nav.ecosystem, dot: 'bg-primary' },
+    { href: '#identity', label: nav.identity, dot: THEME.identity.dot },
+    { href: '#relationships', label: nav.relationships, dot: THEME.relationships.dot },
+    { href: '#integration', label: nav.integration, dot: THEME.integration.dot },
+    { href: '#community', label: nav.community, dot: THEME.community.dot },
+  ];
 
   return (
-    <footer className="relative overflow-hidden py-16 bg-background border-t border-border/60 text-xs font-mono text-muted-foreground">
+    <footer className="relative overflow-hidden border-t border-border bg-background py-16 font-mono text-xs text-muted-foreground">
       <div
         aria-hidden
-        className="absolute inset-x-0 top-0 h-px bg-linear-to-r from-transparent via-rose-400/60 to-transparent"
-      />
-      <div
-        aria-hidden
-        className="pointer-events-none absolute inset-x-0 -bottom-[0.22em] select-none whitespace-nowrap text-center text-[14vw] font-black leading-none tracking-tighter text-foreground/[0.03]"
+        className={`pointer-events-none absolute inset-x-0 -bottom-[0.2em] select-none whitespace-nowrap text-center text-[14vw] font-bold leading-none tracking-tighter text-foreground/[0.03] ${DISPLAY}`}
       >
         ANIMA UNITY
       </div>
 
-      <div className="container relative mx-auto px-4 sm:px-6 lg:px-12 space-y-8">
-        <div className="flex flex-col md:flex-row items-start md:items-center justify-between gap-6">
+      <div className="container relative mx-auto space-y-8 px-4 sm:px-6 lg:px-12">
+        <div className="flex flex-col items-start justify-between gap-6 md:flex-row md:items-center">
           <div className="flex items-center gap-3">
-            <div className="rounded-xl bg-linear-to-br from-amber-400 via-rose-400 to-violet-400 p-px">
-              <div className="flex h-8 w-8 items-center justify-center rounded-[11px] bg-primary font-bold text-primary-foreground">
-                <Shield className="h-4 w-4" />
-              </div>
+            {/* Ganti dengan aset mascot resmi Anima Unity bila sudah tersedia */}
+            <div className="flex h-8 w-8 items-center justify-center rounded-control bg-primary text-primary-foreground">
+              <Shield className="h-4 w-4" />
             </div>
             <div>
-              <span className="font-bold text-foreground block">ANIMA UNITY OS</span>
+              <span className={`block text-sm font-bold text-foreground ${DISPLAY}`}>ANIMA UNITY</span>
               <span className="text-[10px]">
-                REGION: {regional.regionName} ({regional.currency})
+                {isId ? 'Wilayah' : 'Region'}: {regional.regionName} ({regional.currency})
               </span>
             </div>
           </div>
 
-          <div className="flex flex-wrap gap-x-6 gap-y-3 text-[11px] font-bold uppercase">
-            {LINKS.map((link) => (
+          <div className="flex flex-wrap gap-x-6 gap-y-3 text-[11px] font-bold">
+            {links.map((link) => (
               <a
                 key={link.href}
                 href={link.href}
-                className="group flex items-center gap-1.5 transition-colors hover:text-primary"
+                className="group flex items-center gap-1.5 transition-colors hover:text-primary-ink"
               >
                 <span
                   aria-hidden
-                  className={`h-1.5 w-1.5 scale-0 rounded-full transition-transform duration-300 group-hover:scale-100 ${link.dot}`}
+                  className={`h-1.5 w-1.5 scale-0 rounded-full transition-transform duration-200 group-hover:scale-100 ${link.dot}`}
                 />
                 {link.label}
               </a>
@@ -63,14 +61,14 @@ export function Footer() {
           </div>
         </div>
 
-        <div className="pt-8 border-t border-border/40 flex flex-col sm:flex-row items-center justify-between gap-4 text-[10px]">
-          <span>© 2026 Anima Unity Inc. All rights reserved.</span>
-          <span className="flex items-center gap-2 font-bold text-emerald-500">
-            <span className="relative flex h-1.5 w-1.5">
-              <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-emerald-500/70 motion-reduce:animate-none" />
-              <span className="relative inline-flex h-1.5 w-1.5 rounded-full bg-emerald-500" />
-            </span>
-            SYSTEM STATUS: OPERATIONAL
+        <div className="flex flex-col items-center justify-between gap-4 border-t border-border pt-8 text-[10px] sm:flex-row">
+          <span>
+            © 2026 Anima Unity. {isId ? 'Hak cipta dilindungi.' : 'All rights reserved.'}
+          </span>
+          <span className="font-sans text-xs">
+            {isId
+              ? 'Dibangun dengan sepenuh hati untuk hewan dan orang-orang yang merawatnya.'
+              : 'Built with care for animals and the people who look after them.'}
           </span>
         </div>
       </div>

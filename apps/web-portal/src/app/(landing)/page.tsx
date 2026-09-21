@@ -8,8 +8,9 @@ import { CtaSection } from './_components/cta-section';
 import { Footer } from './_components/footer';
 
 export const metadata = {
-  title: 'Anima Unity — Operating System for Animal Welfare',
-  description: 'Connecting animal identity, lifelong relationships, digital medical records, and community action into one living ecosystem.',
+  title: 'Anima Unity — Platform Kesejahteraan Hewan',
+  description:
+    'Anima Unity menghubungkan penyelamat, shelter, adopter, dokter hewan, dan donatur agar setiap hewan dikenali, dirawat, dan dijaga sepanjang hidupnya.',
 };
 
 export default function LandingPage() {

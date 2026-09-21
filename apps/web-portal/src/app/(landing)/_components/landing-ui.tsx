@@ -12,45 +12,50 @@ export interface Theme {
   hoverBorder: string;
   glow: string;
   wash: string;
+  line: string;
 }
 
-/* Aksen pilar, sama dengan hero. Ganti di sini kalau token brand sudah ada. */
+/* Aksen pilar mengikuti token brand mobile: emerald, sand, blue, ink netral. */
 export const THEME: Record<NodeId, Theme> = {
   identity: {
-    text: 'text-amber-500',
-    dot: 'bg-amber-500',
-    soft: 'bg-amber-500/10',
-    border: 'border-amber-500/60',
-    hoverBorder: 'hover:border-amber-500/50',
-    glow: 'shadow-amber-500/20',
-    wash: 'bg-amber-400/10',
+    text: 'text-primary-ink',
+    dot: 'bg-primary',
+    soft: 'bg-primary-soft',
+    border: 'border-primary',
+    hoverBorder: 'hover:border-primary',
+    glow: 'shadow-flat',
+    wash: 'bg-primary-soft',
+    line: 'text-primary',
   },
   relationships: {
-    text: 'text-rose-500',
-    dot: 'bg-rose-500',
-    soft: 'bg-rose-500/10',
-    border: 'border-rose-500/60',
-    hoverBorder: 'hover:border-rose-500/50',
-    glow: 'shadow-rose-500/20',
-    wash: 'bg-rose-400/10',
+    text: 'text-sand-ink',
+    dot: 'bg-sand',
+    soft: 'bg-sand-soft',
+    border: 'border-sand',
+    hoverBorder: 'hover:border-sand',
+    glow: 'shadow-flat',
+    wash: 'bg-sand-soft',
+    line: 'text-sand',
   },
   integration: {
-    text: 'text-sky-500',
-    dot: 'bg-sky-500',
-    soft: 'bg-sky-500/10',
-    border: 'border-sky-500/60',
-    hoverBorder: 'hover:border-sky-500/50',
-    glow: 'shadow-sky-500/20',
-    wash: 'bg-sky-400/10',
+    text: 'text-info-ink',
+    dot: 'bg-info',
+    soft: 'bg-info-soft',
+    border: 'border-info',
+    hoverBorder: 'hover:border-info',
+    glow: 'shadow-flat',
+    wash: 'bg-info-soft',
+    line: 'text-info',
   },
   community: {
-    text: 'text-violet-500',
-    dot: 'bg-violet-500',
-    soft: 'bg-violet-500/10',
-    border: 'border-violet-500/60',
-    hoverBorder: 'hover:border-violet-500/50',
-    glow: 'shadow-violet-500/20',
-    wash: 'bg-violet-400/10',
+    text: 'text-foreground',
+    dot: 'bg-foreground',
+    soft: 'bg-muted',
+    border: 'border-foreground/40',
+    hoverBorder: 'hover:border-foreground/40',
+    glow: 'shadow-flat',
+    wash: 'bg-muted',
+    line: 'text-foreground',
   },
 };
 

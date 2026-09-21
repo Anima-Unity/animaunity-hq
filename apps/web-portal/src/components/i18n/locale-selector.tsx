@@ -5,14 +5,6 @@ import { useLocale } from './locale-provider';
 import { LocaleCode } from '@/lib/i18n/dictionaries';
 import { Globe, ChevronDown, Check, Sparkles } from 'lucide-react';
 
-/* Warna chip per region. Statis supaya terdeteksi Tailwind. */
-const REGION_TONE: Record<string, string> = {
-  ID: 'bg-rose-500/10 text-rose-500',
-  US: 'bg-sky-500/10 text-sky-500',
-  GB: 'bg-violet-500/10 text-violet-500',
-};
-const toneOf = (region: string) => REGION_TONE[region] ?? 'bg-muted text-muted-foreground';
-
 interface ConfigOptionProps {
   langName: string;
   regionName: string;
@@ -28,22 +20,20 @@ function ConfigOption({ langName, regionName, region, isSelected, onSelect }: Co
       role="option"
       aria-selected={isSelected}
       onClick={onSelect}
-      className={`group relative flex w-full items-center gap-3 overflow-hidden rounded-xl px-3 py-2.5 text-start text-xs transition-all duration-200 ${
-        isSelected
-          ? 'bg-secondary font-bold text-foreground ring-1 ring-border'
-          : 'text-foreground hover:bg-accent/60'
+      className={`relative flex w-full items-center gap-3 overflow-hidden rounded-control px-3 py-2.5 text-start text-xs transition-colors ${
+        isSelected ? 'bg-primary-soft font-bold text-foreground' : 'text-foreground hover:bg-secondary'
       }`}
     >
       <span
         aria-hidden
-        className={`absolute inset-y-2 start-0 w-0.5 rounded-full bg-primary transition-opacity duration-200 ${
+        className={`absolute inset-y-2 start-0 w-0.5 rounded-full bg-primary ${
           isSelected ? 'opacity-100' : 'opacity-0'
         }`}
       />
       <span
-        className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-lg font-mono text-[10px] font-bold transition-transform duration-200 group-hover:scale-105 ${toneOf(
-          region
-        )}`}
+        className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-control font-mono text-[10px] font-bold ${
+          isSelected ? 'bg-card text-primary-ink' : 'bg-secondary text-muted-foreground'
+        }`}
       >
         {region}
       </span>
@@ -126,12 +116,12 @@ export function LanguageRegionSelector({ isMobile = false }: { isMobile?: boolea
           onClick={() => setIsOpen(!isOpen)}
           aria-expanded={isOpen}
           aria-label="Select language and region"
-          className="flex w-full items-center justify-between rounded-2xl border border-border/80 bg-background/80 px-4 py-3 font-mono text-xs text-foreground backdrop-blur-md transition-colors hover:border-primary/50 active:bg-secondary"
+          className="flex w-full items-center justify-between rounded-control border border-border bg-card px-4 py-3 font-mono text-xs text-foreground transition-colors hover:border-primary active:bg-secondary"
         >
           <div className="flex items-center gap-2.5">
-            <Globe className="h-4 w-4 shrink-0 text-primary" />
+            <Globe className="h-4 w-4 shrink-0 text-primary-ink" />
             <span className="font-bold">{languageNames[currentLang]}</span>
-            <span className={`rounded px-1.5 py-0.5 text-[10px] font-bold ${toneOf(currentRegion)}`}>
+            <span className="rounded-control bg-secondary px-1.5 py-0.5 text-[10px] font-bold text-muted-foreground">
               {currentRegion}
             </span>
           </div>
@@ -143,12 +133,12 @@ export function LanguageRegionSelector({ isMobile = false }: { isMobile?: boolea
         </button>
 
         {isOpen && (
-          <div className="space-y-1 rounded-2xl border border-border/80 bg-card p-2 shadow-lg animate-in fade-in slide-in-from-top-2 duration-200 motion-reduce:animate-none">
-            <div className="mb-1 flex items-center justify-between border-b border-border/60 px-3 py-1.5">
+          <div className="space-y-1 rounded-card border border-border bg-card p-2 shadow-lift animate-in fade-in slide-in-from-top-2 duration-200 motion-reduce:animate-none">
+            <div className="mb-1 flex items-center justify-between border-b border-border px-3 py-1.5">
               <span className="font-mono text-[10px] font-bold uppercase tracking-widest text-muted-foreground">
                 Language & Region Configuration
               </span>
-              <Sparkles className="h-3 w-3 text-primary" />
+              <Sparkles className="h-3 w-3 text-primary-ink" />
             </div>
             <div role="listbox" className="space-y-1">
               {renderOptions()}
@@ -164,14 +154,14 @@ export function LanguageRegionSelector({ isMobile = false }: { isMobile?: boolea
       <button
         type="button"
         onClick={() => setIsOpen(!isOpen)}
-        className="group inline-flex items-center gap-2 rounded-full border border-border/80 bg-background/60 py-1.5 pl-3 pr-2.5 font-mono text-xs text-foreground shadow-xs backdrop-blur transition-all duration-200 hover:border-primary/40 hover:bg-card focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+        className="inline-flex items-center gap-2 rounded-control border border-border bg-card py-1.5 pl-3 pr-2.5 font-mono text-xs text-foreground shadow-flat transition-colors hover:border-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
         aria-expanded={isOpen}
         aria-haspopup="listbox"
         aria-label="Select language and region"
       >
-        <Globe className="h-3.5 w-3.5 text-primary transition-transform duration-500 group-hover:rotate-[24deg]" />
+        <Globe className="h-3.5 w-3.5 text-primary-ink" />
         <span className="font-semibold">{languageNames[currentLang]}</span>
-        <span className={`rounded px-1 py-0.5 text-[10px] font-bold ${toneOf(currentRegion)}`}>
+        <span className="rounded-control bg-secondary px-1 py-0.5 text-[10px] font-bold text-muted-foreground">
           {currentRegion}
         </span>
         <ChevronDown
@@ -182,27 +172,25 @@ export function LanguageRegionSelector({ isMobile = false }: { isMobile?: boolea
       </button>
 
       {isOpen && (
-        <div className="absolute end-0 z-50 mt-2 w-72 rounded-2xl bg-linear-to-br from-amber-400/40 via-rose-400/30 to-violet-400/40 p-px shadow-2xl animate-in fade-in zoom-in-95 slide-in-from-top-2 duration-200 motion-reduce:animate-none">
-          <div className="space-y-2 rounded-[15px] bg-card p-3">
-            <div className="flex items-center justify-between border-b border-border/60 px-2.5 py-1">
-              <span className="font-mono text-[10px] font-bold uppercase tracking-widest text-muted-foreground">
-                Locale Resolver
-              </span>
-              <span className="rounded bg-primary/10 px-1.5 py-0.5 font-mono text-[9px] text-primary">
-                i18n System
-              </span>
-            </div>
+        <div className="absolute end-0 z-50 mt-2 w-72 space-y-2 rounded-card border border-border bg-card p-3 shadow-lift animate-in fade-in zoom-in-95 slide-in-from-top-2 duration-200 motion-reduce:animate-none">
+          <div className="flex items-center justify-between border-b border-border px-2.5 py-1">
+            <span className="font-mono text-[10px] font-bold uppercase tracking-widest text-muted-foreground">
+              Locale Resolver
+            </span>
+            <span className="rounded-control bg-primary-soft px-1.5 py-0.5 font-mono text-[9px] text-primary-ink">
+              i18n System
+            </span>
+          </div>
 
-            <div role="listbox" className="space-y-1">
-              {renderOptions()}
-            </div>
+          <div role="listbox" className="space-y-1">
+            {renderOptions()}
+          </div>
 
-            <div className="flex items-center justify-between border-t border-border/60 px-2 pt-2 font-mono text-[10px] text-muted-foreground">
-              <span>Current: {dictionary.regional.regionName}</span>
-              <span className="rounded bg-secondary px-1.5 py-0.5 font-bold text-foreground">
-                {dictionary.regional.currency}
-              </span>
-            </div>
+          <div className="flex items-center justify-between border-t border-border px-2 pt-2 font-mono text-[10px] text-muted-foreground">
+            <span>Current: {dictionary.regional.regionName}</span>
+            <span className="rounded-control bg-secondary px-1.5 py-0.5 font-bold text-foreground">
+              {dictionary.regional.currency}
+            </span>
           </div>
         </div>
       )}

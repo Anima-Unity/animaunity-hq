@@ -6,9 +6,12 @@ import { useLocale } from '@/components/i18n/locale-provider';
 import { LanguageRegionSelector } from '@/components/i18n/locale-selector';
 import { Shield, Menu, X, ArrowUpRight } from 'lucide-react';
 
+const DISPLAY = 'font-[family-name:var(--font-space-grotesk)]';
+
 export function Header() {
-  const { dictionary } = useLocale();
+  const { dictionary, locale } = useLocale();
   const { nav } = dictionary;
+  const isId = locale.startsWith('id');
   const [scrolled, setScrolled] = useState(false);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const barRef = useRef<HTMLSpanElement>(null);
@@ -34,92 +37,89 @@ export function Header() {
 
   return (
     <header
-      className={`fixed top-0 left-0 right-0 z-50 px-3 transition-all duration-500 sm:px-4 ${
+      className={`fixed top-0 left-0 right-0 z-50 px-3 transition-all duration-300 sm:px-4 ${
         scrolled ? 'pt-3' : 'pt-4'
       }`}
     >
-      {/* FLOATING ISLAND: transparan di atas, berubah jadi kapsul kaca saat scroll */}
       <div
-        className={`relative mx-auto rounded-2xl border transition-all duration-500 ${
+        className={`relative mx-auto rounded-card border transition-all duration-300 ${
           scrolled
-            ? 'max-w-6xl border-border/70 bg-background/75 px-4 py-2 shadow-lg shadow-black/5 backdrop-blur-xl'
+            ? 'max-w-6xl border-border bg-card px-4 py-2 shadow-flat'
             : 'max-w-7xl border-transparent bg-transparent px-2 py-2 sm:px-4 lg:px-8'
         }`}
       >
         <div className="flex items-center justify-between gap-4">
-          {/* BRAND IDENTITY */}
+          {/* BRAND */}
           <Link href="/" className="group flex shrink-0 items-center gap-3">
-            <div className="rounded-2xl bg-linear-to-br from-amber-400 via-rose-400 to-violet-400 p-px shadow-md shadow-primary/10 transition-transform duration-300 group-hover:scale-105 group-hover:rotate-3">
-              <div className="flex h-10 w-10 items-center justify-center rounded-[15px] bg-primary font-black text-primary-foreground">
-                <Shield className="h-5 w-5" />
-              </div>
+            {/* Ganti dengan aset mascot resmi Anima Unity bila sudah tersedia */}
+            <div className="flex h-10 w-10 items-center justify-center rounded-control bg-primary text-primary-foreground transition-colors group-hover:bg-primary-dark">
+              <Shield className="h-5 w-5" />
             </div>
             <div className="flex flex-col">
-              <span className="flex items-center gap-1.5 text-base font-black tracking-tight text-foreground">
+              <span className={`text-base font-bold leading-tight tracking-tight text-foreground ${DISPLAY}`}>
                 ANIMA UNITY
-                <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-emerald-500 motion-reduce:animate-none" />
               </span>
-              <span className="font-mono text-[9px] font-bold uppercase tracking-widest text-muted-foreground">
-                OS FOR ANIMAL WELFARE
+              <span className="font-mono text-[9px] font-bold uppercase tracking-wider text-muted-foreground">
+                {isId ? 'Platform kesejahteraan hewan' : 'Animal welfare platform'}
               </span>
             </div>
           </Link>
 
-          {/* RIGHT ACTIONS (LOCALE + CTA) */}
+          {/* DESKTOP ACTIONS */}
           <div className="hidden shrink-0 items-center gap-3 sm:flex">
             <LanguageRegionSelector />
 
             <Link
               href="/login"
-              className="rounded-full px-3 py-2 font-mono text-xs font-bold uppercase tracking-wider text-foreground transition-colors hover:bg-secondary/60 hover:text-primary"
+              className={`rounded-control px-3 py-2 text-sm font-semibold text-foreground transition-colors hover:bg-secondary hover:text-primary-ink ${DISPLAY}`}
             >
               {nav.login}
             </Link>
 
             <Link
               href="/register"
-              className="group flex items-center gap-1.5 rounded-full bg-primary px-4 py-2 font-mono text-xs font-bold uppercase tracking-wider text-primary-foreground shadow-md shadow-primary/20 transition-all hover:-translate-y-0.5 hover:shadow-lg hover:shadow-primary/30 active:scale-95"
+              className={`group flex items-center gap-1.5 rounded-control border border-primary-dark bg-primary px-4 py-2 text-sm font-bold text-primary-foreground shadow-flat transition-colors hover:bg-primary-dark active:translate-y-px ${DISPLAY}`}
             >
               <span>{nav.explore}</span>
               <ArrowUpRight className="h-3.5 w-3.5 transition-transform duration-300 group-hover:-translate-y-0.5 group-hover:translate-x-0.5" />
             </Link>
           </div>
 
-          {/* MOBILE MENU TOGGLE */}
+          {/* MOBILE TOGGLE */}
           <button
             onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
             aria-label="Menu"
             aria-expanded={mobileMenuOpen}
-            className="rounded-xl border border-border/80 bg-card p-2 text-foreground transition-all active:scale-95 sm:hidden"
+            className="rounded-control border border-border bg-card p-2 text-foreground transition-colors active:bg-secondary sm:hidden"
           >
             {mobileMenuOpen ? <X className="h-5 w-5" /> : <Menu className="h-5 w-5" />}
           </button>
         </div>
 
-        {/* READING PROGRESS (pasif, tanpa navigasi) */}
+        {/* READING PROGRESS */}
         <span
           ref={barRef}
           aria-hidden
-          className={`pointer-events-none absolute inset-x-6 bottom-0 h-0.5 origin-left rounded-full bg-linear-to-r from-amber-400 via-rose-400 to-violet-400 transition-opacity duration-500 ${
+          className={`pointer-events-none absolute inset-x-4 bottom-0 h-0.5 origin-left rounded-full bg-primary transition-opacity duration-300 ${
             scrolled ? 'opacity-100' : 'opacity-0'
           }`}
         />
       </div>
 
-      {/* MOBILE MENU EXPANDED */}
+      {/* MOBILE PANEL */}
       {mobileMenuOpen && (
-        <div className="mx-auto mt-2 max-w-6xl space-y-4 rounded-2xl border border-border/80 bg-card/95 p-4 shadow-xl shadow-black/10 backdrop-blur-2xl animate-in fade-in slide-in-from-top-2 duration-200 motion-reduce:animate-none sm:hidden">
+        <div className="mx-auto mt-2 max-w-6xl space-y-4 rounded-card border border-border bg-card p-4 shadow-lift animate-in fade-in slide-in-from-top-2 duration-200 motion-reduce:animate-none sm:hidden">
           <LanguageRegionSelector isMobile />
           <div className="grid grid-cols-2 gap-3">
             <Link
               href="/login"
-              className="rounded-xl border border-border/80 py-3 text-center font-mono text-xs font-bold uppercase text-foreground transition-colors active:bg-secondary"
+              className={`rounded-control border border-border py-3 text-center text-sm font-semibold text-foreground transition-colors active:bg-secondary ${DISPLAY}`}
             >
               {nav.login}
             </Link>
             <Link
               href="/register"
-              className="rounded-xl bg-primary py-3 text-center font-mono text-xs font-bold uppercase text-primary-foreground shadow-md shadow-primary/20 transition-transform active:scale-95"
+              className={`rounded-control border border-primary-dark bg-primary py-3 text-center text-sm font-bold text-primary-foreground transition-colors active:bg-primary-dark ${DISPLAY}`}
             >
               {nav.explore}
             </Link>
