@@ -1,390 +1,457 @@
 'use client';
 
 import React, { useState } from 'react';
+import Image from 'next/image';
 import Link from 'next/link';
 import type { LucideIcon } from 'lucide-react';
-import { ArrowDown, ArrowUpRight, HeartHandshake, Network, QrCode, Users } from 'lucide-react';
+import { ArrowRight, Play, QrCode, HeartHandshake, Network, Users, ShieldCheck, Sparkles, Heart } from 'lucide-react';
 import { useLocale } from '@/components/i18n/locale-provider';
-import { THEME, type NodeId } from './landing-ui';
 
+type NodeId = 'identity' | 'integration' | 'relationships' | 'community';
 type NodeKey = Exclude<NodeId, 'identity'>;
 
-const NODE_LAYOUT: Record<NodeKey, { num: string; icon: LucideIcon; pos: string; path: string }> = {
+const DESKTOP_NODE_LAYOUT: Record<NodeKey, { num: string; icon: LucideIcon; pos: string; path: string }> = {
   integration: {
     num: '02',
     icon: Network,
-    pos: 'left-[84%] top-[12.5%]',
-    path: 'M300 270 C 380 260, 470 180, 505 70',
+    pos: 'top-[2%] left-[92%]',
+    path: 'M 380 180 C 430 140, 490 90, 540 30',
   },
   relationships: {
     num: '03',
     icon: HeartHandshake,
-    pos: 'left-[16%] top-[87.5%]',
-    path: 'M300 270 C 220 280, 130 380, 95 490',
+    pos: 'top-[92%] left-[8%]',
+    path: 'M 220 320 C 170 370, 110 420, 60 460',
   },
   community: {
     num: '04',
     icon: Users,
-    pos: 'left-[84%] top-[87.5%]',
-    path: 'M300 270 C 340 380, 440 440, 505 490',
+    pos: 'top-[92%] left-[92%]',
+    path: 'M 380 320 C 430 370, 490 420, 540 460',
+  },
+};
+
+const MOBILE_NODE_LAYOUT: Record<NodeKey, { num: string; icon: LucideIcon; path: string; label: string }> = {
+  integration: {
+    num: '02',
+    icon: Network,
+    path: 'M 160 170 L 160 210 C 160 220, 55 220, 55 240',
+    label: 'Integration',
+  },
+  relationships: {
+    num: '03',
+    icon: HeartHandshake,
+    path: 'M 160 170 L 160 240',
+    label: 'Relationships',
+  },
+  community: {
+    num: '04',
+    icon: Users,
+    path: 'M 160 170 L 160 210 C 160 220, 265 220, 265 240',
+    label: 'Community',
   },
 };
 
 const NODE_ORDER: NodeKey[] = ['integration', 'relationships', 'community'];
 
-const REVEAL =
-  'animate-in fade-in slide-in-from-bottom-4 duration-700 fill-mode-backwards motion-reduce:animate-none';
-const delay = (ms: number): React.CSSProperties => ({ animationDelay: `${ms}ms` });
-
-interface DesktopNodeProps {
-  node: NodeKey;
-  label: string;
-  description: string;
-  dominant: boolean;
-  softened: boolean;
-  index: number;
-  onActivate: () => void;
-  onDeactivate: () => void;
-}
-
-function DesktopNode({
-  node,
-  label,
-  description,
-  dominant,
-  softened,
-  index,
-  onActivate,
-  onDeactivate,
-}: DesktopNodeProps) {
-  const { num, icon: Icon, pos } = NODE_LAYOUT[node];
-  const t = THEME[node];
-
-  return (
-    <div
-      tabIndex={0}
-      onMouseEnter={onActivate}
-      onMouseLeave={onDeactivate}
-      onFocus={onActivate}
-      onBlur={onDeactivate}
-      style={delay(400 + index * 150)}
-      className={`absolute ${pos} z-20 w-[32%] -translate-x-1/2 -translate-y-1/2 cursor-pointer rounded-2xl border bg-white p-3.5 outline-none transition-all duration-300 animate-in fade-in zoom-in-95 fill-mode-backwards motion-reduce:animate-none focus-visible:ring-2 focus-visible:ring-primary ${
-        dominant
-          ? 'border-primary shadow-lg scale-105'
-          : softened
-          ? 'border-neutral-300 opacity-50'
-          : 'border-neutral-300/80 shadow-xs hover:border-neutral-400'
-      }`}
-    >
-      <div className="flex items-center gap-2.5">
-        <span
-          className={`flex h-7 w-7 shrink-0 items-center justify-center rounded-xl ${t.soft} ${t.text}`}
-        >
-          <Icon className="h-3.5 w-3.5" />
-        </span>
-        <div className="min-w-0">
-          <span className="block font-mono text-[10px] font-bold text-neutral-600">{num}</span>
-          <span className="block font-heading text-xs font-bold leading-tight text-neutral-900">{label}</span>
-        </div>
-      </div>
-      <p className="mt-2 text-[11px] leading-snug text-neutral-600">{description}</p>
-      <span
-        className={`mt-3 block h-0.5 rounded-full transition-all duration-300 bg-primary ${
-          dominant ? 'w-full' : 'w-6'
-        }`}
-      />
-    </div>
-  );
-}
-
 export function HeroSection() {
-  const { dictionary, locale } = useLocale();
+  const { dictionary } = useLocale();
   const { hero } = dictionary;
-  const isId = locale.startsWith('id');
-
   const [activeHoverNode, setActiveHoverNode] = useState<NodeKey | null>(null);
 
   const isNodeDominant = (node: NodeKey) => activeHoverNode === node;
   const isNodeSoftened = (node: NodeKey) => activeHoverNode !== null && activeHoverNode !== node;
 
-  const identity = THEME.identity;
-
   return (
-    <section className="relative pt-28 pb-20 md:pt-40 md:pb-36 bg-white border-b border-neutral-300/60 overflow-hidden select-none">
-      {/* WATERMARK */}
-      <div
-        aria-hidden
-        className="pointer-events-none absolute top-8 left-1/2 z-0 -translate-x-1/2 whitespace-nowrap font-heading text-[14vw] font-black leading-none tracking-tighter text-neutral-900/[0.03]"
-      >
-        ANIMA UNITY
+    <section className="relative overflow-hidden bg-gradient-to-b from-pink-50/80 via-white to-white pt-24 pb-16 sm:pt-28 lg:pt-36 lg:pb-24 select-none">
+      {/* HANDWRITTEN DECORATION - DESKTOP ONLY */}
+      <div className="absolute top-28 right-8 hidden xl:block transform rotate-[-6deg] pointer-events-none z-10">
+        <span className="font-handwriting text-2xl font-bold text-pink-500 tracking-wide drop-shadow-xs">
+          Better Identity. <br /> Brighter Future.
+        </span>
       </div>
 
-      {/* STRUCTURE GRID */}
-      <div
-        aria-hidden
-        className="pointer-events-none absolute inset-0 z-0 bg-[radial-gradient(#CBD5E1_1px,transparent_1px)] [background-size:24px_24px] [mask-image:radial-gradient(ellipse_at_center,black_30%,transparent_75%)]"
-      />
-
-      <div className="container mx-auto px-4 sm:px-6 lg:px-12 relative z-10 space-y-12 sm:space-y-0">
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-12 lg:gap-8 items-center">
-          {/* LEFT */}
-          <div className="lg:col-span-5 space-y-6 sm:space-y-8 z-10">
-            <div
-              style={delay(0)}
-              className={`inline-flex items-center gap-2.5 rounded-full border border-neutral-300 bg-neutral-100/80 px-3.5 py-1.5 font-mono text-xs font-bold uppercase tracking-widest text-primary ${REVEAL}`}
-            >
-              <span className="relative flex h-2 w-2">
-                <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-primary/50 motion-reduce:animate-none" />
-                <span className="relative inline-flex h-2 w-2 rounded-full bg-primary" />
+      <div className="container mx-auto px-4 sm:px-6 lg:px-12 relative z-10">
+        <div className="grid grid-cols-1 items-center gap-12 lg:grid-cols-12">
+          
+          {/* LEFT: COPYWRITING & ACTION */}
+          <div className="flex flex-col items-start lg:col-span-6 space-y-6 z-20">
+            
+            {/* CATEGORY TAG & SUBTITLE */}
+            <div className="flex flex-wrap items-center gap-2 text-[11px] font-bold tracking-wider text-pink-600 uppercase">
+              <span className="rounded-md bg-pink-100/90 px-2.5 py-1 text-pink-700 shadow-2xs">
+                {hero?.pill || 'ANIMAL WELFARE'}
               </span>
-              <span>{hero.pill}</span>
+              <span className="text-pink-300 font-normal">•</span>
+              <span className="text-slate-500 font-semibold">DIGITAL ECOSYSTEM</span>
             </div>
 
-            <h1
-              style={delay(120)}
-              className={`font-heading text-4xl sm:text-6xl xl:text-7xl font-extrabold text-neutral-900 leading-[1.05] ${REVEAL}`}
-            >
-              {hero.titleLead}{' '}
-              <span className="text-primary relative inline-block">
-                {hero.titleHighlight}
-                <span
-                  aria-hidden
-                  style={delay(700)}
-                  className="absolute -bottom-1 left-0 h-[0.08em] w-full rounded-full bg-secondary/60 animate-in fade-in slide-in-from-left-8 duration-1000 fill-mode-backwards motion-reduce:animate-none"
-                />
-              </span>{' '}
-              {hero.titleEnd}
+            {/* MAIN HEADLINE */}
+            <h1 className="font-heading text-4xl sm:text-5xl lg:text-6xl font-black text-slate-900 leading-[1.08] tracking-tight">
+              {hero?.titleLead || 'Every Animal'} <br />
+              {hero?.titleMiddle || 'Deserves an'} <br />
+              <span className="text-pink-600 relative inline-block">
+                {hero?.titleHighlight || 'Identity.'}
+                <span className="absolute -bottom-1 left-0 h-[3px] w-full rounded-full bg-pink-300/80" />
+              </span>
             </h1>
 
-            <p
-              style={delay(240)}
-              className={`font-sans text-base sm:text-lg text-neutral-600 leading-relaxed max-w-xl ${REVEAL}`}
-            >
-              {hero.description}
+            {/* DESCRIPTION */}
+            <p className="font-sans text-sm sm:text-base text-slate-600 leading-relaxed max-w-xl">
+              {hero?.description ||
+                'Anima Unity menghubungkan hewan, manusia, dan seluruh ekosistem animal welfare dalam satu pengalaman digital — mulai dari identitas, kesehatan, adopsi, komunitas, hingga aksi bersama.'}
             </p>
 
-            <div
-              style={delay(360)}
-              className={`flex flex-col sm:flex-row items-stretch sm:items-center gap-3 pt-2 ${REVEAL}`}
-            >
+            {/* ACTION BUTTONS */}
+            <div className="flex flex-wrap items-center gap-3.5 pt-2 w-full sm:w-auto">
               <Link
                 href="/register"
-                className="group font-heading inline-flex items-center justify-center gap-2 rounded-xl bg-primary px-7 py-3.5 text-sm font-bold text-white shadow-sm transition-all hover:bg-primary-hover hover:shadow active:translate-y-px"
+                className="inline-flex items-center justify-center gap-2 rounded-full bg-pink-600 px-7 py-3.5 text-sm font-bold text-white shadow-lg shadow-pink-500/25 transition-all hover:bg-pink-700 hover:shadow-pink-500/35 active:scale-[0.98]"
               >
-                <span>{hero.ctaPrimary}</span>
-                <ArrowUpRight className="h-4 w-4 transition-transform duration-300 group-hover:-translate-y-0.5 group-hover:translate-x-0.5" />
+                <span>{hero?.ctaPrimary || 'Mulai Sekarang'}</span>
+                <ArrowRight className="h-4 w-4" />
               </Link>
 
-              <a
-                href="#ecosystem"
-                className="group font-heading inline-flex items-center justify-center gap-2 rounded-xl border border-neutral-300 bg-white px-7 py-3.5 text-sm font-bold text-neutral-900 shadow-xs transition-colors hover:border-primary hover:text-primary"
+              <button
+                type="button"
+                className="inline-flex items-center justify-center gap-2 rounded-full border border-slate-200 bg-white px-6 py-3.5 text-sm font-bold text-slate-700 shadow-xs transition-all hover:bg-slate-50 hover:border-slate-300 active:scale-[0.98]"
               >
-                <span>{hero.ctaSecondary}</span>
-                <ArrowDown className="h-4 w-4 transition-transform duration-300 group-hover:translate-y-0.5" />
-              </a>
+                <div className="flex h-6 w-6 items-center justify-center rounded-full bg-pink-100 text-pink-600">
+                  <Play className="h-3 w-3 fill-pink-600 ml-0.5" />
+                </div>
+                <span>{hero?.ctaSecondary || 'Tonton Video'}</span>
+              </button>
             </div>
+
+            {/* LIVE COMMUNITY SOCIAL PROOF */}
+            <div className="pt-2 flex items-center gap-3">
+              <div className="flex -space-x-2 overflow-hidden p-0.5">
+                <Image
+                  className="inline-block h-8 w-8 rounded-full ring-2 ring-white object-cover"
+                  src="https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&w=100&q=80"
+                  alt="User Avatar"
+                  width={32}
+                  height={32}
+                  unoptimized
+                />
+                <Image
+                  className="inline-block h-8 w-8 rounded-full ring-2 ring-white object-cover"
+                  src="https://images.unsplash.com/photo-1517841905240-472988babdf9?auto=format&fit=crop&w=100&q=80"
+                  alt="User Avatar"
+                  width={32}
+                  height={32}
+                  unoptimized
+                />
+                <Image
+                  className="inline-block h-8 w-8 rounded-full ring-2 ring-white object-cover"
+                  src="https://images.unsplash.com/photo-1539571696357-5a69c17a67c6?auto=format&fit=crop&w=100&q=80"
+                  alt="User Avatar"
+                  width={32}
+                  height={32}
+                  unoptimized
+                />
+                <div className="flex h-8 w-8 items-center justify-center rounded-full bg-pink-100 ring-2 ring-white text-[10px] font-bold text-pink-600">
+                  +1.2k
+                </div>
+              </div>
+              <div className="text-xs text-slate-600 font-medium">
+                <span className="font-bold text-slate-900 block">1,200+ Hewan Terdaftar</span>
+                <span className="text-[11px] text-slate-500 flex items-center gap-1">
+                  <Heart className="h-3 w-3 text-pink-500 fill-pink-500" /> Didukung Komunitas & Vet
+                </span>
+              </div>
+            </div>
+
           </div>
 
-          {/* RIGHT: ECOSYSTEM CANVAS (DESKTOP) */}
-          <div className="hidden sm:flex lg:col-span-7 items-center justify-center">
-            <div className="relative aspect-[600/560] w-full max-w-[600px]">
-              {/* Orbit rings */}
+          {/* RIGHT: INTERACTIVE SVG ECOSYSTEM & PET ID CARD */}
+          <div className="relative lg:col-span-6 flex flex-col items-center justify-center pt-2 lg:pt-0">
+            
+            {/* 1. DESKTOP/TABLET CONTAINER (ORIGINAL DESKTOP LAYOUT) */}
+            <div className="hidden sm:relative sm:block aspect-[600/500] w-full max-w-[620px]">
+              {/* ORBIT RINGS */}
               <div
                 aria-hidden
-                className="pointer-events-none absolute left-1/2 top-[48%] z-0 aspect-square w-[62%] -translate-x-1/2 -translate-y-1/2 animate-spin rounded-full border border-dashed border-neutral-300 [animation-duration:80s] motion-reduce:animate-none"
-              >
-                <span className="absolute -top-1 left-1/2 h-2 w-2 rounded-full bg-secondary" />
-              </div>
+                className="pointer-events-none absolute left-1/2 top-[50%] z-0 aspect-square w-[82%] -translate-x-1/2 -translate-y-1/2 animate-spin rounded-full border border-dashed border-pink-300/60 [animation-duration:80s]"
+              />
               <div
                 aria-hidden
-                className="pointer-events-none absolute left-1/2 top-[48%] z-0 aspect-square w-[88%] -translate-x-1/2 -translate-y-1/2 animate-spin rounded-full border border-neutral-300/60 [animation-direction:reverse] [animation-duration:120s] motion-reduce:animate-none"
-              >
-                <span className="absolute -top-1 left-1/2 h-2 w-2 rounded-full bg-primary" />
-              </div>
+                className="pointer-events-none absolute left-1/2 top-[50%] z-0 aspect-square w-[98%] -translate-x-1/2 -translate-y-1/2 animate-spin rounded-full border border-slate-200/80 [animation-direction:reverse] [animation-duration:120s]"
+              />
 
-              {/* Connector lines + signal packets */}
+              {/* DESKTOP SVG CONNECTOR LINES */}
               <svg
                 aria-hidden
-                viewBox="0 0 600 560"
-                preserveAspectRatio="none"
+                viewBox="0 0 600 500"
+                preserveAspectRatio="xMidYMid meet"
                 className="pointer-events-none absolute inset-0 z-10 h-full w-full"
-                xmlns="http://www.w3.org/2000/svg"
               >
                 {NODE_ORDER.map((node) => {
                   const dominant = isNodeDominant(node);
                   const softened = isNodeSoftened(node);
-                  const pathId = `hero-path-${node}`;
+                  const pathId = `dt-path-${node}`;
                   return (
                     <g
                       key={node}
-                      className={`text-primary transition-opacity duration-300 ${
+                      className={`text-pink-500 transition-opacity duration-300 ${
                         softened ? 'opacity-20' : 'opacity-100'
                       }`}
                     >
                       <path
                         id={pathId}
-                        d={NODE_LAYOUT[node].path}
+                        d={DESKTOP_NODE_LAYOUT[node].path}
                         fill="none"
                         stroke="currentColor"
-                        strokeLinecap="round"
                         strokeDasharray={dominant ? undefined : '4 6'}
-                        vectorEffect="non-scaling-stroke"
                         style={{
                           strokeWidth: dominant ? 2.5 : 1.5,
                           opacity: dominant ? 1 : 0.6,
-                          transition: 'stroke-width 300ms, opacity 300ms',
                         }}
                       />
-                      <g className="motion-reduce:hidden">
-                        <circle r={dominant ? 5 : 3.5} fill="currentColor">
-                          <animateMotion dur="3.2s" repeatCount="indefinite">
-                            <mpath href={`#${pathId}`} />
-                          </animateMotion>
-                        </circle>
-                        <circle r={dominant ? 5 : 3.5} fill="currentColor">
-                          <animateMotion dur="3.2s" begin="-1.6s" repeatCount="indefinite">
-                            <mpath href={`#${pathId}`} />
-                          </animateMotion>
-                        </circle>
-                      </g>
+                      <circle r={dominant ? 5 : 3.5} fill="currentColor">
+                        <animateMotion dur="3.2s" repeatCount="indefinite">
+                          <mpath href={`#${pathId}`} />
+                        </animateMotion>
+                      </circle>
                     </g>
                   );
                 })}
               </svg>
 
-              {/* IDENTITY HUB */}
-              <div
-                style={delay(200)}
-                className="absolute left-1/2 top-[48%] z-20 w-[44%] -translate-x-1/2 -translate-y-1/2 animate-in fade-in zoom-in-95 duration-700 fill-mode-backwards motion-reduce:animate-none"
-              >
-                <div className="mb-2 flex items-center gap-2">
-                  <span
-                    className={`flex h-5 min-w-5 items-center justify-center rounded-lg px-1 font-mono text-[10px] font-bold ${identity.soft} ${identity.text}`}
-                  >
-                    01
-                  </span>
-                  <span className="font-mono text-[10px] font-bold uppercase tracking-wider text-neutral-900">
-                    {hero.pillars.identity}
-                  </span>
-                </div>
-
-                <div className="relative space-y-3 overflow-hidden rounded-2xl border border-neutral-300 bg-white p-5 pt-6 shadow-md transition-colors duration-300 hover:border-primary">
-                  <span aria-hidden className="absolute inset-x-0 top-0 h-1 bg-primary" />
-
-                  <div className="flex items-center justify-between gap-3 border-b border-neutral-200 pb-2 font-mono text-xs">
-                    <div className="flex items-center gap-2 font-bold text-neutral-900">
-                      <QrCode className="h-4 w-4 text-primary" />
-                      <span>{hero.artifact.tagLabel}</span>
-                    </div>
-                    <span className="text-[10px] font-bold text-primary">{hero.artifact.tagId}</span>
-                  </div>
-
-                  <div className="flex items-start justify-between gap-3">
-                    <div className="min-w-0 space-y-1">
-                      <div className="font-heading text-base font-bold leading-tight text-neutral-900">
-                        {hero.artifact.name}
+              {/* DESKTOP PET ID CARD */}
+              <div className="absolute left-1/2 top-[50%] z-20 w-[54%] -translate-x-1/2 -translate-y-1/2">
+                <div className="relative overflow-hidden rounded-3xl border border-white/90 bg-white/95 p-4 shadow-2xl backdrop-blur-md transition-all duration-300 hover:scale-[1.01] hover:shadow-pink-500/10">
+                  <div className="flex items-center justify-between border-b border-slate-100 pb-2.5 mb-2.5">
+                    <div className="flex items-center gap-1.5">
+                      <div className="flex h-6 w-6 items-center justify-center rounded-full bg-pink-100 text-pink-600">
+                        <Sparkles className="h-3.5 w-3.5" />
                       </div>
-                      <div className="text-[11px] text-neutral-600">{hero.artifact.species}</div>
+                      <span className="font-heading text-xs font-black tracking-wider text-slate-800 uppercase">
+                        Digital Pet ID
+                      </span>
                     </div>
-                    <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-primary font-mono text-[9px] font-bold text-white">
-                      AU
+                    <span className="inline-flex items-center gap-1 rounded-full bg-emerald-50 px-2 py-0.5 text-[10px] font-bold text-emerald-600 border border-emerald-200/60">
+                      <ShieldCheck className="h-3 w-3" />
+                      Verified
                     </span>
                   </div>
 
-                  <div className="flex items-center justify-between border-t border-neutral-200 pt-2 text-[10px]">
-                    <span className="text-neutral-600">{hero.artifact.guardianLabel}:</span>
-                    <span className="font-bold text-neutral-900">{hero.artifact.guardianName}</span>
+                  <div className="grid grid-cols-12 gap-3 items-center">
+                    <div className="col-span-5 relative aspect-square w-full overflow-hidden rounded-2xl bg-slate-100 border border-slate-100 shadow-inner">
+                      <Image
+                        src="https://images.unsplash.com/photo-1543466835-00a7907e9de1?auto=format&fit=crop&w=800&q=80"
+                        alt="Luna Pet Identity"
+                        fill
+                        className="object-cover"
+                        unoptimized
+                      />
+                    </div>
+                    <div className="col-span-7 space-y-1.5 text-left">
+                      <div>
+                        <h3 className="font-heading text-lg font-black text-slate-900 leading-tight">
+                          Luna 🐾
+                        </h3>
+                        <p className="text-[11px] font-medium text-slate-500">Domestic Short Hair</p>
+                      </div>
+                      <div className="grid grid-cols-2 gap-1 text-[10px] bg-slate-50/80 p-2 rounded-xl border border-slate-100">
+                        <div>
+                          <span className="block text-slate-400 font-medium">Gender</span>
+                          <span className="font-bold text-slate-700">Female ♀</span>
+                        </div>
+                        <div>
+                          <span className="block text-slate-400 font-medium">Status</span>
+                          <span className="font-bold text-pink-600">Sterilized</span>
+                        </div>
+                      </div>
+                      <div className="text-[10px]">
+                        <span className="text-slate-400 font-medium">Microchip ID:</span>
+                        <span className="block font-mono font-bold text-slate-800 tracking-tight">
+                          AU-9823-8812
+                        </span>
+                      </div>
+                    </div>
                   </div>
 
-                  <div className="flex items-center gap-1.5 font-mono text-[10px] font-bold uppercase tracking-wider text-primary">
-                    <span className="h-1.5 w-1.5 rounded-full bg-primary" />
-                    <span>{hero.artifact.verifiedState}</span>
+                  <div className="mt-3 pt-2.5 border-t border-slate-100 flex items-center justify-between bg-pink-50/50 -mx-4 -mb-4 p-3 px-4">
+                    <div className="text-left">
+                      <span className="block text-[9px] font-bold uppercase tracking-wider text-pink-600">
+                        Anima Unity Ecosystem
+                      </span>
+                      <span className="block text-[10px] text-slate-500 font-medium">
+                        Scan to View Health Records
+                      </span>
+                    </div>
+                    <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-white text-slate-900 shadow-xs border border-pink-100">
+                      <QrCode className="h-5 w-5 text-pink-600" />
+                    </div>
                   </div>
                 </div>
               </div>
 
-              {/* PILLAR NODES */}
-              {NODE_ORDER.map((node, index) => (
-                <DesktopNode
-                  key={node}
-                  node={node}
-                  index={index}
-                  label={hero.pillars[node]}
-                  description={hero.nodeDescriptions[node]}
-                  dominant={isNodeDominant(node)}
-                  softened={isNodeSoftened(node)}
-                  onActivate={() => setActiveHoverNode(node)}
-                  onDeactivate={() => setActiveHoverNode(null)}
-                />
-              ))}
-            </div>
-          </div>
-
-          {/* MOBILE: VERTICAL TIMELINE */}
-          <div className="sm:hidden relative flex flex-col gap-7 pt-4">
-            <div
-              aria-hidden
-              className="absolute bottom-4 left-4 top-4 w-px border-l border-dashed border-neutral-300"
-            />
-
-            <div className="relative pl-12">
-              <span
-                className={`absolute left-0 top-0 flex h-8 w-8 items-center justify-center rounded-full border bg-white ${identity.border} ${identity.text}`}
-              >
-                <QrCode className="h-4 w-4" />
-              </span>
-              <div className="pb-2 font-mono text-[10px] font-bold uppercase tracking-wider text-neutral-900">
-                01 · {hero.pillars.identity}
-              </div>
-              <div className="relative space-y-2 overflow-hidden rounded-2xl border border-neutral-300 bg-white p-4 pt-5 font-mono text-xs shadow-xs">
-                <span aria-hidden className="absolute inset-x-0 top-0 h-1 bg-primary" />
-                <div className="flex items-center justify-between border-b border-neutral-200 pb-1.5">
-                  <div className="flex items-center gap-1.5 font-bold text-neutral-900">
-                    <QrCode className="h-3.5 w-3.5 text-primary" />
-                    <span>{hero.artifact.tagLabel}</span>
-                  </div>
-                  <span className="text-[9px] font-bold text-primary">{hero.artifact.tagId}</span>
-                </div>
-                <div>
-                  <div className="font-heading text-sm font-bold text-neutral-900">{hero.artifact.name}</div>
-                  <div className="text-[10px] text-neutral-600">{hero.artifact.species}</div>
-                </div>
-                <div className="flex items-center gap-1.5 pt-1 text-[10px] font-bold uppercase tracking-wider text-primary">
-                  <span className="h-1.5 w-1.5 rounded-full bg-primary" />
-                  <span>{hero.artifact.verifiedState}</span>
-                </div>
-              </div>
-            </div>
-
-            {NODE_ORDER.map((node) => {
-              const { num, icon: Icon } = NODE_LAYOUT[node];
-              const t = THEME[node];
-              return (
-                <div key={node} className="relative pl-12">
-                  <span
-                    className={`absolute left-0 top-0 flex h-8 w-8 items-center justify-center rounded-full border bg-white ${t.border} ${t.text}`}
+              {/* DESKTOP NODES */}
+              {NODE_ORDER.map((node) => {
+                const { num, icon: Icon, pos } = DESKTOP_NODE_LAYOUT[node];
+                const dominant = isNodeDominant(node);
+                const softened = isNodeSoftened(node);
+                return (
+                  <div
+                    key={node}
+                    onMouseEnter={() => setActiveHoverNode(node)}
+                    onMouseLeave={() => setActiveHoverNode(null)}
+                    className={`absolute ${pos} z-30 flex -translate-x-1/2 -translate-y-1/2 cursor-pointer items-center gap-2 rounded-2xl border bg-white/95 p-2.5 shadow-md backdrop-blur-xs transition-all duration-300 ${
+                      dominant
+                        ? 'border-pink-500 shadow-xl scale-110 bg-white'
+                        : softened
+                        ? 'border-slate-200 opacity-40'
+                        : 'border-slate-200/80 hover:border-pink-300'
+                    }`}
                   >
-                    <Icon className="h-4 w-4" />
-                  </span>
-                  <div className="font-mono text-[10px] font-bold uppercase tracking-wider text-neutral-600">
-                    {num}
+                    <div className="flex h-7 w-7 shrink-0 items-center justify-center rounded-xl bg-pink-50 text-pink-600">
+                      <Icon className="h-3.5 w-3.5" />
+                    </div>
+                    <div className="text-left">
+                      <span className="block font-mono text-[8px] font-bold text-slate-400">{num}</span>
+                      <span className="block font-heading text-[11px] font-bold text-slate-800 capitalize">
+                        {node}
+                      </span>
+                    </div>
                   </div>
-                  <div className="font-heading text-sm font-bold text-neutral-900">{hero.pillars[node]}</div>
-                  <p className="mt-1 text-[11px] leading-snug text-neutral-600">
-                    {hero.nodeDescriptions[node]}
-                  </p>
-                </div>
-              );
-            })}
-          </div>
-        </div>
+                );
+              })}
+            </div>
 
-        {/* SCROLL CUE */}
-        <div className="pt-12 sm:pt-20 flex flex-col items-center justify-center space-y-2 font-mono text-[10px] text-neutral-600">
-          <span className="font-bold uppercase tracking-widest">
-            {isId ? 'Lanjut membaca' : 'Keep reading'}
-          </span>
-          <div className="h-8 sm:h-10 w-px animate-pulse bg-gradient-to-b from-primary to-transparent motion-reduce:animate-none" />
+
+            {/* 2. MOBILE ONLY CONTAINER (VERTICAL FLOW TO HORIZONTAL BOTTOM NODES) */}
+            <div className="relative block sm:hidden w-full max-w-[340px] pt-2">
+              
+              {/* MOBILE SVG ANIMATED VERTICAL FLOW */}
+              <svg
+                aria-hidden
+                viewBox="0 0 320 260"
+                className="pointer-events-none absolute inset-0 z-10 h-full w-full"
+              >
+                {NODE_ORDER.map((node, index) => {
+                  const pathId = `mb-path-${node}`;
+                  return (
+                    <g key={`mb-g-${node}`} className="text-pink-500">
+                      <path
+                        id={pathId}
+                        d={MOBILE_NODE_LAYOUT[node].path}
+                        fill="none"
+                        stroke="currentColor"
+                        strokeDasharray="3 4"
+                        style={{ strokeWidth: 1.5, opacity: 0.7 }}
+                      />
+                      <circle r={3.5} fill="currentColor">
+                        <animateMotion
+                          dur={`${2.2 + index * 0.3}s`}
+                          repeatCount="indefinite"
+                        >
+                          <mpath href={`#${pathId}`} />
+                        </animateMotion>
+                      </circle>
+                    </g>
+                  );
+                })}
+              </svg>
+
+              {/* MOBILE PET ID CARD */}
+              <div className="relative z-20 w-full mb-12">
+                <div className="relative overflow-hidden rounded-3xl border border-white/90 bg-white/95 p-3.5 shadow-xl backdrop-blur-md">
+                  <div className="flex items-center justify-between border-b border-slate-100 pb-2 mb-2">
+                    <div className="flex items-center gap-1.5">
+                      <div className="flex h-5 w-5 items-center justify-center rounded-full bg-pink-100 text-pink-600">
+                        <Sparkles className="h-3 w-3" />
+                      </div>
+                      <span className="font-heading text-[11px] font-black tracking-wider text-slate-800 uppercase">
+                        Digital Pet ID
+                      </span>
+                    </div>
+                    <span className="inline-flex items-center gap-1 rounded-full bg-emerald-50 px-2 py-0.5 text-[9px] font-bold text-emerald-600 border border-emerald-200/60">
+                      <ShieldCheck className="h-3 w-3" />
+                      Verified
+                    </span>
+                  </div>
+
+                  <div className="grid grid-cols-12 gap-2.5 items-center">
+                    <div className="col-span-5 relative aspect-square w-full overflow-hidden rounded-2xl bg-slate-100 border border-slate-100 shadow-inner">
+                      <Image
+                        src="https://images.unsplash.com/photo-1543466835-00a7907e9de1?auto=format&fit=crop&w=800&q=80"
+                        alt="Luna Pet Identity"
+                        fill
+                        className="object-cover"
+                        unoptimized
+                      />
+                    </div>
+                    <div className="col-span-7 space-y-1 text-left">
+                      <div>
+                        <h3 className="font-heading text-base font-black text-slate-900 leading-tight">
+                          Luna 🐾
+                        </h3>
+                        <p className="text-[10px] font-medium text-slate-500">Domestic Short Hair</p>
+                      </div>
+                      <div className="grid grid-cols-2 gap-1 text-[9px] bg-slate-50/80 p-1.5 rounded-xl border border-slate-100">
+                        <div>
+                          <span className="block text-slate-400 font-medium">Gender</span>
+                          <span className="font-bold text-slate-700">Female ♀</span>
+                        </div>
+                        <div>
+                          <span className="block text-slate-400 font-medium">Status</span>
+                          <span className="font-bold text-pink-600">Sterilized</span>
+                        </div>
+                      </div>
+                      <div className="text-[9px]">
+                        <span className="text-slate-400 font-medium">Microchip ID:</span>
+                        <span className="block font-mono font-bold text-slate-800 tracking-tight">
+                          AU-9823-8812
+                        </span>
+                      </div>
+                    </div>
+                  </div>
+
+                  <div className="mt-2.5 pt-2 border-t border-slate-100 flex items-center justify-between bg-pink-50/50 -mx-3.5 -mb-3.5 p-2.5 px-3.5">
+                    <div className="text-left">
+                      <span className="block text-[8px] font-bold uppercase tracking-wider text-pink-600">
+                        Anima Unity Ecosystem
+                      </span>
+                      <span className="block text-[9px] text-slate-500 font-medium">
+                        Scan to View Health Records
+                      </span>
+                    </div>
+                    <div className="flex h-7 w-7 shrink-0 items-center justify-center rounded-xl bg-white text-slate-900 shadow-xs border border-pink-100">
+                      <QrCode className="h-3.5 w-3.5 text-pink-600" />
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              {/* MOBILE HORIZONTAL BOTTOM NODES */}
+              <div className="relative z-30 grid grid-cols-3 gap-2 w-full">
+                {NODE_ORDER.map((node) => {
+                  const { num, icon: Icon, label } = MOBILE_NODE_LAYOUT[node];
+                  return (
+                    <div
+                      key={`mb-bottom-${node}`}
+                      className="flex flex-col items-center justify-center p-2 rounded-2xl bg-white border border-slate-200/90 shadow-sm text-center"
+                    >
+                      <div className="flex h-7 w-7 items-center justify-center rounded-xl bg-pink-50 text-pink-600 mb-1">
+                        <Icon className="h-3.5 w-3.5" />
+                      </div>
+                      <span className="font-mono text-[8px] font-bold text-slate-400 leading-none">
+                        {num}
+                      </span>
+                      <span className="font-heading text-[10px] font-bold text-slate-800 capitalize mt-0.5">
+                        {label}
+                      </span>
+                    </div>
+                  );
+                })}
+              </div>
+
+            </div>
+
+          </div>
+
         </div>
       </div>
     </section>
