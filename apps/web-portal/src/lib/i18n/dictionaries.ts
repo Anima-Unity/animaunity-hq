@@ -161,45 +161,40 @@ export interface Dictionary {
 const dictionaries: Record<LocaleCode, Dictionary> = {
   'id-ID': {
     meta: {
-      title: 'Anima Unity — Ekosistem untuk Kehidupan Hewan',
+      title: 'Anima Unity — Ruang Cerita & Perawatan Hewan',
       description:
-        'Menghubungkan hewan dengan orang-orang, perawatan, dan komunitas yang menjadi bagian dari perjalanannya.',
+        'Menghubungkan anabul sama orang-orang, riwayat kesehatan, dan komunitas yang peduli.',
     },
-
     nav: {
       ecosystem: 'Ekosistem',
       identity: 'Identitas',
-      relationships: 'Hubungan',
+      relationships: 'Koneksi',
       integration: 'Perawatan',
       community: 'Komunitas',
       login: 'Masuk',
       explore: 'Jelajahi Anima Unity',
     },
-
     hero: {
-      pill: '01 // MASUK KE EKOSISTEM',
-      titleLead: 'Setiap Hewan',
+      pill: '01 // RUANG TERHUBUNG',
+      titleLead: 'Tiap Anabul',
       titleHighlight: 'Punya',
-      titleEnd: 'Sebuah Cerita.',
+      titleEnd: 'Cerita Sendiri.',
       description:
-        'Anima Unity membantu menjaga cerita itu tetap terhubung — dari identitasnya, orang-orang yang merawatnya, perjalanan perawatannya, hingga komunitas yang hadir di sekitarnya.',
+        'Anima Unity bantu nemenin cerita itu tetap nyambung — dari identitasnya, siapa aja yang nemenin, riwayat medisnya, sampai komunitas di sekitarnya.',
       ctaPrimary: 'Jelajahi Ekosistem',
       ctaSecondary: 'Lihat Cara Kerjanya',
-
       pillars: {
-        identity: 'Identitas Hewan',
-        relationships: 'Orang & Hubungan',
+        identity: 'Identitas Anabul',
+        relationships: 'Orang & Koneksi',
         integration: 'Perawatan',
         community: 'Komunitas',
       },
-
       nodeDescriptions: {
-        identity: 'Satu identitas yang dapat dikenali dan dibawa sepanjang perjalanan.',
-        relationships: 'Orang-orang yang pernah dan sedang menjadi bagian dari hidupnya.',
-        integration: 'Riwayat kesehatan dan perawatan yang tidak perlu dimulai dari awal.',
-        community: 'Orang-orang yang dapat hadir, membantu, dan merespons bersama.',
+        identity: 'Satu identitas yang gampang dikenali dan dibawa kemana aja.',
+        relationships: 'Orang-orang yang pernah dan lagi nemenin perjalanan hidupnya.',
+        integration: 'Catatan medis yang rapi, nggak perlu mulai dari awal lagi.',
+        community: 'Teman-teman yang siap saling bantu pas dibutuhkan.',
       },
-
       artifact: {
         tagLabel: 'ANIMA TAG',
         tagId: '#AU-2026-8801',
@@ -210,225 +205,188 @@ const dictionaries: Record<LocaleCode, Dictionary> = {
         verifiedState: 'Terverifikasi',
       },
     },
-
     ecosystem: {
-      eyebrow: '02 // MEMAHAMI EKOSISTEM',
-      title: 'Satu Hewan. Banyak Hubungan.',
+      eyebrow: '02 // CARA KERJA EKOSISTEM',
+      title: 'Satu Anabul, Banyak Teman.',
       description:
-        'Kehidupan seekor hewan selalu bersinggungan dengan banyak orang dan banyak tempat. Anima Unity menyatukan hubungan-hubungan itu agar perjalanan yang sudah ada dapat terus dilanjutkan.',
-
+        'Hidup anabul itu ketemu sama banyak orang dan tempat. Anima Unity nyatuin semua koneksi ini biar ceritanya tetap lanjut dan aman.',
       identity: {
-        label: 'TITIK AWAL',
-        title: 'Kenali Hewannya.',
+        label: 'AWAL AWAL',
+        title: 'Kenalan Dulu.',
         description:
-          'Setiap perjalanan dimulai dari identitas. Bukan sekadar nama atau tag, tetapi titik awal untuk memahami siapa dia dan apa yang penting tentang dirinya.',
+          'Semua mulai dari identitas. Bukan cuma nama di kalung, tapi pintu awal buat paham siapa dia dan apa yang dia butuhin.',
       },
-
       relationship: {
         label: 'KONEKSI 01',
-        title: 'Kenali Orang-Orangnya.',
+        title: 'Siapa Aja Temannya?',
         description:
-          'Ada yang menemukan, mengadopsi, merawat, menyelamatkan, atau mendampingi. Hubungan-hubungan ini adalah bagian dari cerita seekor hewan.',
-        connectorLabel: 'Terhubung Melalui Riwayat Perwalian',
+          'Mulai dari yang nemuin di jalan, yang ngadopsi, rescuer, sampai yang ngerawat harian. Semua punya peran di ceritanya.',
+        connectorLabel: 'Terhubung Lewat Riwayat Perwalian',
       },
-
       integration: {
         label: 'KONEKSI 02',
-        title: 'Rawat Perjalanannya.',
+        title: 'Jaga Kesehatannya.',
         description:
-          'Perawatan bukan kejadian yang berdiri sendiri. Riwayat kesehatan, vaksinasi, dan kebutuhan perawatan menjadi bagian dari perjalanan yang terus berjalan.',
-        connectorLabel: 'Terhubung Melalui Riwayat Perawatan',
+          'Urusan medis itu kontinyu. Riwayat vaksin, sakit, dan perawatan bakal terus ngikutin ke mana pun dia pergi.',
+        connectorLabel: 'Terhubung Lewat Catatan Medis',
       },
-
       community: {
         label: 'KONEKSI 03',
-        title: 'Bangun Sekitarnya.',
+        title: 'Saling Jaga Sekitar.',
         description:
-          'Ketika orang-orang dapat menemukan konteks yang sama, mereka dapat membantu dengan lebih mudah — dari keluarga, relawan, shelter, klinik, hingga komunitas lokal.',
-        connectorLabel: 'Terhubung Melalui Aksi Bersama',
+          'Kalau informasinya jelas, bantu juga jadi lebih gampang — buat keluarga, relawan, shelter, sampai vet langganan.',
+        connectorLabel: 'Terhubung Lewat Aksi Bareng',
       },
-
       continuity: {
         label: 'PRINSIP // KONTINUITAS',
         statement:
-          'Ketika kehidupan berubah, ceritanya tidak harus dimulai kembali dari nol.',
+          'Pas hidup berubah atau pindah tangan, ceritanya nggak harus di-reset dari nol.',
       },
     },
-
     problem: {
-      pill: 'MENGAPA KETERHUBUNGAN PENTING',
-      title: 'Satu Cerita Sering Tersebar di Banyak Tempat.',
+      pill: 'KENAPA KITA BUTUH INI',
+      title: 'Cerita Anabul Sering Tersebar & Kehilangan Jejak.',
       description:
-        'Informasi tentang seekor hewan dapat berada di tangan yang berbeda: satu tempat menyimpan riwayat kesehatan, tempat lain mengetahui cerita adopsinya, sementara identitas fisiknya hanya berdiri sendiri. Ketika semuanya tidak saling terhubung, konteks yang penting mudah hilang.',
-
+        'Catatan medis ada di klinik A, cerita adopsi ada di relawan B, tapi kalungnya polos gitu aja. Pas anabul pindah tangan atau hilang, informasi pentingnya sering ikut hilang.',
       cards: [
         {
-          title: 'Informasi Terpisah',
+          title: 'Data Kepisah-pisah',
           desc:
-            'Riwayat kesehatan, identitas, dan informasi penting sering berada di tempat yang berbeda.',
+            'Riwayat sakit, vaksin, sama info penting lainnya kesimpan di tempat terpisah.',
         },
         {
-          title: 'Cerita Terputus',
+          title: 'Jejak Terputus',
           desc:
-            'Ketika pengasuh, tempat tinggal, atau kondisi berubah, perjalanan sebelumnya bisa sulit diteruskan.',
+            'Pas ganti pengasuh atau tempat tinggal, info perawatan sebelumnya susah dicari lagi.',
         },
         {
-          title: 'Bantuan Tidak Terhubung',
+          title: 'Bantuan Jadi Bingung',
           desc:
-            'Orang yang ingin membantu belum tentu memiliki konteks yang sama tentang apa yang sedang terjadi.',
+            'Orang yang mau bantu sering nggak tahu riwayat kesehatan atau latar belakangnya.',
         },
       ],
     },
-
     features: {
-      architecturePill: 'EMPAT BAGIAN EKOSISTEM',
-      architectureTitle: 'Empat Hal yang Membuat Sebuah Perjalanan Tetap Terhubung.',
+      architecturePill: 'EMPAT PILAR UTAMA',
+      architectureTitle: 'Bikin Tiap Perjalanan Tetap Nyambung.',
       architectureDesc:
-        'Anima Unity mempertemukan identitas, hubungan, perawatan, dan komunitas — bukan sebagai bagian yang terpisah, tetapi sebagai bagian dari cerita yang sama.',
-
+        'Anima Unity gabungin identitas, koneksi, medis, sama komunitas jadi satu kesatuan yang utuh.',
       pillarsData: [
         {
           id: 'identity',
           title: '01. IDENTITAS',
-          headline: 'Satu Identitas untuk Perjalanan yang Panjang.',
+          headline: 'Satu ID buat Jangka Panjang.',
           description:
-            'Identitas menjadi titik temu antara seekor hewan dan informasi penting tentang dirinya — sehingga perjalanan dapat dikenali dari satu tempat ke tempat berikutnya.',
-          metrics: [
-            'Tag QR Fisik',
-            'Profil Digital',
-            'Identitas Terhubung',
-          ],
+            'Identitas jadi titik temu info anabul — biar siapa pun yang ketemu bisa langsung paham kondisi dan kebutuhannya.',
+          metrics: ['Tag QR Fisik', 'Profil Digital', 'Identitas Terhubung'],
         },
-
         {
           id: 'relationships',
-          title: '02. HUBUNGAN',
-          headline: 'Karena Setiap Hewan Memiliki Orang-Orangnya.',
+          title: '02. KONEKSI',
+          headline: 'Karena Anabul Nggak Pernah Sendirian.',
           description:
-            'Adopter, keluarga, relawan, shelter, dan pengasuh membawa bagian berbeda dari sebuah cerita. Hubungan tersebut membantu memahami perjalanan secara utuh.',
-          metrics: [
-            'Riwayat Adopsi',
-            'Riwayat Perwalian',
-            'Konteks Hubungan',
-          ],
+            'Adopter, fosters, relawan, sama vet punya cerita masing-masing. Gabungan cerita ini ngebantu kita paham kebutuhan si anabul.',
+          metrics: ['Riwayat Adopsi', 'Riwayat Perwalian', 'Konteks Hubungan'],
         },
-
         {
           id: 'integration',
           title: '03. PERAWATAN',
-          headline: 'Perawatan yang Menjadi Bagian dari Cerita.',
+          headline: 'Catatan Medis yang Selalu Ngikutin.',
           description:
-            'Riwayat kesehatan dan perawatan dapat menjadi konteks yang berharga bagi orang-orang yang melanjutkan perjalanan bersama seekor hewan.',
-          metrics: [
-            'Riwayat Kesehatan',
-            'Riwayat Vaksinasi',
-            'Catatan Perawatan',
-          ],
+            'Riwayat kesehatan yang rapi bantu dokter hewan atau pengasuh baru ngambil keputusan yang pas tanpa tebak-tebakan.',
+          metrics: ['Riwayat Kesehatan', 'Jadwal Vaksin', 'Catatan Medis'],
         },
-
         {
           id: 'community',
           title: '04. KOMUNITAS',
-          headline: 'Ketika Lebih Banyak Orang Bisa Hadir.',
+          headline: 'Bantu Bareng-Bareng Jadi Lebih Mudah.',
           description:
-            'Komunitas membuat kepedulian menjadi tindakan. Orang, shelter, relawan, klinik, dan mitra dapat terhubung di sekitar kebutuhan yang nyata.',
+            'Komunitas bikin rasa peduli jadi aksi nyata. Dari nemuin anabul hilang sampai urusan rescue lokal.',
           metrics: [
-            'Respons Komunitas',
-            'Laporan Kehilangan',
+            'Respon Cepat Komunitas',
+            'Laporan Anabul Hilang',
             'Dukungan Lokal',
           ],
         },
       ],
-
       identityDeepDive: {
         pill: 'IDENTITAS FISIK & DIGITAL',
-        title: 'Dari Satu Identitas Menjadi Sebuah Cerita.',
+        title: 'Satu Scan buat Buka Seluruh Ceritanya.',
         titleHighlight: 'Satu Identitas',
         desc:
-          'Sebuah tag dapat menjadi pintu masuk sederhana untuk menemukan konteks yang lebih lengkap tentang seekor hewan — siapa dia, siapa yang merawatnya, dan apa yang perlu diketahui.',
-        bullet1: 'Dapat dipindai tanpa aplikasi khusus.',
-        bullet2:
-          'Informasi dapat dibagikan sesuai kebutuhan dan hak akses yang sesuai.',
+          'Tag di kalung jadi pintu masuk instan buat tahu info anabul — siapa nama dia, siapa yang ngerawat, sampai info penting lainnya.',
+        bullet1: 'Bisa dibrus/discan langsung tanpa perlu download aplikasi khusus.',
+        bullet2: 'Info yang tampil bisa diatur sesuai privasi dan kebutuhan.',
         bullet3:
-          'Menjadi titik temu antara hewan, pengasuh, dan pihak yang membantu merawatnya.',
-        diagramLabel: 'Simulasi Pemindaian Tag',
+          'Menghubungkan pengasuh, rescuer, dan dokter hewan dalam satu wadah.',
+        diagramLabel: 'Simulasi Scan Tag',
       },
-
       relationshipsDeepDive: {
-        pill: 'HUBUNGAN & PERJALANAN',
-        title: 'Karena Tidak Ada Perjalanan yang Benar-Benar Sendiri.',
+        pill: 'KONEKSI & PERJALANAN',
+        title: 'Selalu Ada Orang yang Peduli di Belakangnya.',
         desc:
-          'Di balik setiap hewan ada orang-orang yang pernah hadir. Menjaga hubungan tersebut membantu cerita tetap memiliki konteks ketika perjalanan berlanjut.',
+          'Setiap anabul punya jejak perjalanan. Menjaga koneksi ini bikin ceritanya tetap utuh meski situasi berubah.',
       },
-
       integrationOverview: {
-        pill: 'PERAWATAN TERHUBUNG',
-        title: 'Riwayat Perawatan yang Bisa Mengikuti Perjalanan.',
+        pill: 'PERAWATAN TERINTEGRASI',
+        title: 'Catatan Kesehatan yang Selalu Siap.',
         desc:
-          'Perawatan yang baik membutuhkan konteks. Dengan riwayat yang tetap terhubung, pihak yang merawat dapat memahami apa yang sudah terjadi dan apa yang mungkin dibutuhkan berikutnya.',
-        linkText: 'Jelajahi Perawatan Terhubung',
+          'Ngerawat anabul butuh konteks yang jelas. Dengan riwayat medis yang terhubung, perawatan bisa lanjut terus tanpa hambatan.',
+        linkText: 'Lihat Fitur Perawatan',
       },
-
       communityOverview: {
         pill: 'JARINGAN KOMUNITAS',
-        title: 'Satu Komunitas, Banyak Cara untuk Hadir.',
+        title: 'Banyak Cara buat Saling Bantu.',
         desc:
-          'Tidak semua orang membantu dengan cara yang sama. Ada yang merawat, menyelamatkan, mengobati, mencari, mendukung, atau sekadar membuka jalan bagi orang lain untuk membantu.',
-        linkText: 'Jelajahi Jaringan Komunitas',
+          'Nggak semua orang harus jadi rescuer. Ada yang bantu ngerawat, ngobatin, nyari anabul hilang, atau sekadar nyebarin informasi.',
+        linkText: 'Jelajahi Komunitas',
       },
     },
-
     cta: {
-      pill: 'TEMUKAN PERAN ANDA',
-      title: 'Ekosistem Ini Tumbuh dari Orang-Orang yang Peduli.',
+      pill: 'AMBIL PERANMU',
+      title: 'Ekosistem Ini Jalan Karena Kebaikan Kamu.',
       description:
-        'Anda tidak harus melakukan semuanya. Temukan bagian yang dapat Anda bantu dalam perjalanan seekor hewan.',
-
+        'Kamu nggak harus ngerjain semuanya sendiri. Pilih bagian mana yang paling pas buat kamu bantu.',
       roles: {
         adopters: {
           title: 'Adopter & Pengasuh',
           desc:
-            'Bawa cerita, identitas, dan kebutuhan hewan yang Anda rawat tetap terhubung.',
+            'Jaga data, identitas, dan riwayat kesehatan anabul kesayangan kamu tetap aman dan rapi.',
         },
         shelters: {
           title: 'Shelter & Rescue',
           desc:
-            'Bantu setiap hewan membawa riwayatnya ketika berpindah dari satu tangan ke tangan berikutnya.',
+            'Bantu anabul bawa catatan riwayatnya pas ketemu dengan keluarga barunya.',
         },
         vets: {
           title: 'Dokter Hewan & Klinik',
           desc:
-            'Tambahkan konteks perawatan yang dapat membantu perjalanan kesehatan berlanjut.',
+            'Simpan dan perbarui catatan medis biar perawatan selanjutnya tetap aman dan jelas.',
         },
       },
-
-      button: 'Mulai Menjelajah',
+      button: 'Mulai Jelajah',
     },
-
     regional: {
       regionName: 'Indonesia',
       currency: 'IDR',
       partnerCount: 48,
-
       featuredStory: {
         quote:
-          'Ketika informasi yang penting tetap terhubung, kita dapat lebih mudah memahami apa yang dibutuhkan seekor hewan.',
+          'Kalau datanya nyambung dan jelas, kita jadi tahu persis apa yang lagi dibutuhkan si anabul.',
         body:
-          'Bagi komunitas lokal, keterhubungan bukan hanya tentang menyimpan informasi. Ini tentang membuat orang yang tepat dapat menemukan konteks yang tepat ketika dibutuhkan.',
+          'Buat komunitas lokal, ini bukan cuma soal simpan data. Ini soal bikin bantuan datang lebih cepat dan tepat sasaran.',
         entity: 'Jakarta Animal Welfare Alliance',
         type: 'Mitra Shelter',
-        badge: 'KISAH LOKAL',
+        badge: 'CERITA LOKAL',
       },
     },
   },
-
   'en-ID': {
     meta: {
       title: 'Anima Unity — An Ecosystem for Animal Lives',
       description:
         'Connecting animals with the people, care, and communities that become part of their journey.',
     },
-
     nav: {
       ecosystem: 'Ecosystem',
       identity: 'Identity',
@@ -438,7 +396,6 @@ const dictionaries: Record<LocaleCode, Dictionary> = {
       login: 'Sign In',
       explore: 'Explore Anima Unity',
     },
-
     hero: {
       pill: '01 // ENTER THE ECOSYSTEM',
       titleLead: 'Every Animal',
@@ -448,14 +405,12 @@ const dictionaries: Record<LocaleCode, Dictionary> = {
         'Anima Unity helps keep that story connected — from identity and the people who care, to care history and the community around them.',
       ctaPrimary: 'Explore the Ecosystem',
       ctaSecondary: 'See How It Works',
-
       pillars: {
         identity: 'Animal Identity',
         relationships: 'People & Relationships',
         integration: 'Care',
         community: 'Community',
       },
-
       nodeDescriptions: {
         identity:
           'One identity that can be recognised and carried throughout the journey.',
@@ -463,10 +418,8 @@ const dictionaries: Record<LocaleCode, Dictionary> = {
           'The people who have been and are part of an animal’s life.',
         integration:
           'Health and care history that does not have to start from zero.',
-        community:
-          'People who can show up, help, and respond together.',
+        community: 'People who can show up, help, and respond together.',
       },
-
       artifact: {
         tagLabel: 'ANIMA TAG',
         tagId: '#AU-2026-8801',
@@ -477,20 +430,17 @@ const dictionaries: Record<LocaleCode, Dictionary> = {
         verifiedState: 'Verified',
       },
     },
-
     ecosystem: {
       eyebrow: '02 // UNDERSTANDING THE ECOSYSTEM',
       title: 'One Animal. Many Connections.',
       description:
         'An animal’s life always touches many people and places. Anima Unity brings those connections together so an existing journey can keep moving forward.',
-
       identity: {
         label: 'STARTING POINT',
         title: 'Know the Animal.',
         description:
           'Every journey begins with identity. Not just a name or a tag, but a starting point for understanding who they are and what matters about them.',
       },
-
       relationship: {
         label: 'CONNECTION 01',
         title: 'Know Their People.',
@@ -498,7 +448,6 @@ const dictionaries: Record<LocaleCode, Dictionary> = {
           'Someone may have found, adopted, rescued, cared for, or simply stood beside them. These relationships are part of an animal’s story.',
         connectorLabel: 'Connected Through Guardianship History',
       },
-
       integration: {
         label: 'CONNECTION 02',
         title: 'Care for the Journey.',
@@ -506,7 +455,6 @@ const dictionaries: Record<LocaleCode, Dictionary> = {
           'Care is not an isolated event. Health, vaccination, and care history become part of a journey that continues over time.',
         connectorLabel: 'Connected Through Care History',
       },
-
       community: {
         label: 'CONNECTION 03',
         title: 'Build What Surrounds Them.',
@@ -514,20 +462,17 @@ const dictionaries: Record<LocaleCode, Dictionary> = {
           'When people can find the same context, they can help more easily — from families and volunteers to shelters, clinics, and local communities.',
         connectorLabel: 'Connected Through Shared Action',
       },
-
       continuity: {
         label: 'PRINCIPLE // CONTINUITY',
         statement:
           'When life changes, a story should not have to start over from zero.',
       },
     },
-
     problem: {
       pill: 'WHY CONNECTION MATTERS',
       title: 'One Story Is Often Scattered Across Many Places.',
       description:
         'Information about an animal can live in different hands: one place knows the health history, another knows the adoption story, while the physical identity stands on its own. When those pieces are disconnected, important context can disappear.',
-
       cards: [
         {
           title: 'Information Lives Apart',
@@ -546,14 +491,11 @@ const dictionaries: Record<LocaleCode, Dictionary> = {
         },
       ],
     },
-
     features: {
       architecturePill: 'FOUR PARTS OF THE ECOSYSTEM',
-      architectureTitle:
-        'Four Things That Keep a Journey Connected.',
+      architectureTitle: 'Four Things That Keep a Journey Connected.',
       architectureDesc:
         'Anima Unity brings identity, relationships, care, and community together — not as separate features, but as parts of the same story.',
-
       pillarsData: [
         {
           id: 'identity',
@@ -561,13 +503,8 @@ const dictionaries: Record<LocaleCode, Dictionary> = {
           headline: 'One Identity for a Long Journey.',
           description:
             'Identity becomes a meeting point between an animal and the information that matters about them, allowing their journey to be recognised from one place to another.',
-          metrics: [
-            'Physical QR Tag',
-            'Digital Profile',
-            'Connected Identity',
-          ],
+          metrics: ['Physical QR Tag', 'Digital Profile', 'Connected Identity'],
         },
-
         {
           id: 'relationships',
           title: '02. RELATIONSHIPS',
@@ -580,20 +517,14 @@ const dictionaries: Record<LocaleCode, Dictionary> = {
             'Relationship Context',
           ],
         },
-
         {
           id: 'integration',
           title: '03. CARE',
           headline: 'Care Becomes Part of the Story.',
           description:
             'Health and care history can become valuable context for the people who continue the journey with an animal.',
-          metrics: [
-            'Health History',
-            'Vaccination History',
-            'Care Records',
-          ],
+          metrics: ['Health History', 'Vaccination History', 'Care Records'],
         },
-
         {
           id: 'community',
           title: '04. COMMUNITY',
@@ -607,7 +538,6 @@ const dictionaries: Record<LocaleCode, Dictionary> = {
           ],
         },
       ],
-
       identityDeepDive: {
         pill: 'PHYSICAL & DIGITAL IDENTITY',
         title: 'From One Identity to a Living Story.',
@@ -621,14 +551,12 @@ const dictionaries: Record<LocaleCode, Dictionary> = {
           'Creates a shared point between animals, caregivers, and the people helping care for them.',
         diagramLabel: 'Tag Scan Simulation',
       },
-
       relationshipsDeepDive: {
         pill: 'RELATIONSHIPS & JOURNEY',
         title: 'Because No Journey Is Truly Alone.',
         desc:
           'Behind every animal are people who have been part of the journey. Keeping those relationships connected helps the story retain context as it moves forward.',
       },
-
       integrationOverview: {
         pill: 'CONNECTED CARE',
         title: 'Care History That Can Follow the Journey.',
@@ -636,7 +564,6 @@ const dictionaries: Record<LocaleCode, Dictionary> = {
           'Good care needs context. When history stays connected, the people providing care can better understand what has happened and what may be needed next.',
         linkText: 'Explore Connected Care',
       },
-
       communityOverview: {
         pill: 'COMMUNITY NETWORK',
         title: 'One Community, Many Ways to Show Up.',
@@ -645,13 +572,11 @@ const dictionaries: Record<LocaleCode, Dictionary> = {
         linkText: 'Explore the Community',
       },
     },
-
     cta: {
       pill: 'FIND YOUR PLACE',
       title: 'An Ecosystem Grows from People Who Care.',
       description:
         'You do not have to do everything. Find the part of an animal’s journey that you can help carry forward.',
-
       roles: {
         adopters: {
           title: 'Adopters & Guardians',
@@ -669,15 +594,12 @@ const dictionaries: Record<LocaleCode, Dictionary> = {
             'Add care context that can help the health journey continue.',
         },
       },
-
       button: 'Start Exploring',
     },
-
     regional: {
       regionName: 'Indonesia',
       currency: 'IDR',
       partnerCount: 48,
-
       featuredStory: {
         quote:
           'When the information that matters stays connected, it becomes easier to understand what an animal needs.',
@@ -689,14 +611,12 @@ const dictionaries: Record<LocaleCode, Dictionary> = {
       },
     },
   },
-
   'en-US': {
     meta: {
       title: 'Anima Unity — An Ecosystem for Animal Lives',
       description:
         'Connecting animals with the people, care, and communities that become part of their journey.',
     },
-
     nav: {
       ecosystem: 'Ecosystem',
       identity: 'Identity',
@@ -706,7 +626,6 @@ const dictionaries: Record<LocaleCode, Dictionary> = {
       login: 'Sign In',
       explore: 'Explore Anima Unity',
     },
-
     hero: {
       pill: '01 // ENTER THE ECOSYSTEM',
       titleLead: 'Every Animal',
@@ -716,14 +635,12 @@ const dictionaries: Record<LocaleCode, Dictionary> = {
         'Anima Unity helps keep that story connected — from identity and the people who care, to care history and the community around them.',
       ctaPrimary: 'Explore the Ecosystem',
       ctaSecondary: 'See How It Works',
-
       pillars: {
         identity: 'Animal Identity',
         relationships: 'People & Relationships',
         integration: 'Care',
         community: 'Community',
       },
-
       nodeDescriptions: {
         identity:
           'One identity that can be recognised and carried throughout the journey.',
@@ -731,10 +648,8 @@ const dictionaries: Record<LocaleCode, Dictionary> = {
           'The people who have been and are part of an animal’s life.',
         integration:
           'Health and care history that does not have to start from zero.',
-        community:
-          'People who can show up, help, and respond together.',
+        community: 'People who can show up, help, and respond together.',
       },
-
       artifact: {
         tagLabel: 'ANIMA TAG',
         tagId: '#AU-2026-8801',
@@ -745,20 +660,17 @@ const dictionaries: Record<LocaleCode, Dictionary> = {
         verifiedState: 'Verified',
       },
     },
-
     ecosystem: {
       eyebrow: '02 // UNDERSTANDING THE ECOSYSTEM',
       title: 'One Animal. Many Connections.',
       description:
         'An animal’s life always touches many people and places. Anima Unity brings those connections together so an existing journey can keep moving forward.',
-
       identity: {
         label: 'STARTING POINT',
         title: 'Know the Animal.',
         description:
           'Every journey begins with identity. Not just a name or a tag, but a starting point for understanding who they are and what matters about them.',
       },
-
       relationship: {
         label: 'CONNECTION 01',
         title: 'Know Their People.',
@@ -766,7 +678,6 @@ const dictionaries: Record<LocaleCode, Dictionary> = {
           'Someone may have found, adopted, rescued, cared for, or simply stood beside them. These relationships are part of an animal’s story.',
         connectorLabel: 'Connected Through Guardianship History',
       },
-
       integration: {
         label: 'CONNECTION 02',
         title: 'Care for the Journey.',
@@ -774,7 +685,6 @@ const dictionaries: Record<LocaleCode, Dictionary> = {
           'Care is not an isolated event. Health, vaccination, and care history become part of a journey that continues over time.',
         connectorLabel: 'Connected Through Care History',
       },
-
       community: {
         label: 'CONNECTION 03',
         title: 'Build What Surrounds Them.',
@@ -782,20 +692,17 @@ const dictionaries: Record<LocaleCode, Dictionary> = {
           'When people can find the same context, they can help more easily — from families and volunteers to shelters, clinics, and local communities.',
         connectorLabel: 'Connected Through Shared Action',
       },
-
       continuity: {
         label: 'PRINCIPLE // CONTINUITY',
         statement:
           'When life changes, a story should not have to start over from zero.',
       },
     },
-
     problem: {
       pill: 'WHY CONNECTION MATTERS',
       title: 'One Story Is Often Scattered Across Many Places.',
       description:
         'Information about an animal can live in different hands: one place knows the health history, another knows the adoption story, while the physical identity stands on its own. When those pieces are disconnected, important context can disappear.',
-
       cards: [
         {
           title: 'Information Lives Apart',
@@ -814,14 +721,11 @@ const dictionaries: Record<LocaleCode, Dictionary> = {
         },
       ],
     },
-
     features: {
       architecturePill: 'FOUR PARTS OF THE ECOSYSTEM',
-      architectureTitle:
-        'Four Things That Keep a Journey Connected.',
+      architectureTitle: 'Four Things That Keep a Journey Connected.',
       architectureDesc:
         'Anima Unity brings identity, relationships, care, and community together — not as separate features, but as parts of the same story.',
-
       pillarsData: [
         {
           id: 'identity',
@@ -829,13 +733,8 @@ const dictionaries: Record<LocaleCode, Dictionary> = {
           headline: 'One Identity for a Long Journey.',
           description:
             'Identity becomes a meeting point between an animal and the information that matters about them, allowing their journey to be recognised from one place to another.',
-          metrics: [
-            'Physical QR Tag',
-            'Digital Profile',
-            'Connected Identity',
-          ],
+          metrics: ['Physical QR Tag', 'Digital Profile', 'Connected Identity'],
         },
-
         {
           id: 'relationships',
           title: '02. RELATIONSHIPS',
@@ -848,20 +747,14 @@ const dictionaries: Record<LocaleCode, Dictionary> = {
             'Relationship Context',
           ],
         },
-
         {
           id: 'integration',
           title: '03. CARE',
           headline: 'Care Becomes Part of the Story.',
           description:
             'Health and care history can become valuable context for the people who continue the journey with an animal.',
-          metrics: [
-            'Health History',
-            'Vaccination History',
-            'Care Records',
-          ],
+          metrics: ['Health History', 'Vaccination History', 'Care Records'],
         },
-
         {
           id: 'community',
           title: '04. COMMUNITY',
@@ -875,7 +768,6 @@ const dictionaries: Record<LocaleCode, Dictionary> = {
           ],
         },
       ],
-
       identityDeepDive: {
         pill: 'PHYSICAL & DIGITAL IDENTITY',
         title: 'From One Identity to a Living Story.',
@@ -889,14 +781,12 @@ const dictionaries: Record<LocaleCode, Dictionary> = {
           'Creates a shared point between animals, caregivers, and the people helping care for them.',
         diagramLabel: 'Tag Scan Simulation',
       },
-
       relationshipsDeepDive: {
         pill: 'RELATIONSHIPS & JOURNEY',
         title: 'Because No Journey Is Truly Alone.',
         desc:
           'Behind every animal are people who have been part of the journey. Keeping those relationships connected helps the story retain context as it moves forward.',
       },
-
       integrationOverview: {
         pill: 'CONNECTED CARE',
         title: 'Care History That Can Follow the Journey.',
@@ -904,7 +794,6 @@ const dictionaries: Record<LocaleCode, Dictionary> = {
           'Good care needs context. When history stays connected, the people providing care can better understand what has happened and what may be needed next.',
         linkText: 'Explore Connected Care',
       },
-
       communityOverview: {
         pill: 'COMMUNITY NETWORK',
         title: 'One Community, Many Ways to Show Up.',
@@ -913,13 +802,11 @@ const dictionaries: Record<LocaleCode, Dictionary> = {
         linkText: 'Explore the Community',
       },
     },
-
     cta: {
       pill: 'FIND YOUR PLACE',
       title: 'An Ecosystem Grows from People Who Care.',
       description:
         'You do not have to do everything. Find the part of an animal’s journey that you can help carry forward.',
-
       roles: {
         adopters: {
           title: 'Adopters & Guardians',
@@ -937,15 +824,12 @@ const dictionaries: Record<LocaleCode, Dictionary> = {
             'Add care context that can help the health journey continue.',
         },
       },
-
       button: 'Start Exploring',
     },
-
     regional: {
       regionName: 'United States',
       currency: 'USD',
       partnerCount: 124,
-
       featuredStory: {
         quote:
           'When the information that matters stays connected, it becomes easier to understand what an animal needs.',
@@ -957,14 +841,12 @@ const dictionaries: Record<LocaleCode, Dictionary> = {
       },
     },
   },
-
   'en-GB': {
     meta: {
       title: 'Anima Unity — An Ecosystem for Animal Lives',
       description:
         'Connecting animals with the people, care, and communities that become part of their journey.',
     },
-
     nav: {
       ecosystem: 'Ecosystem',
       identity: 'Identity',
@@ -974,7 +856,6 @@ const dictionaries: Record<LocaleCode, Dictionary> = {
       login: 'Sign In',
       explore: 'Explore Anima Unity',
     },
-
     hero: {
       pill: '01 // ENTER THE ECOSYSTEM',
       titleLead: 'Every Animal',
@@ -984,14 +865,12 @@ const dictionaries: Record<LocaleCode, Dictionary> = {
         'Anima Unity helps keep that story connected — from identity and the people who care, to care history and the community around them.',
       ctaPrimary: 'Explore the Ecosystem',
       ctaSecondary: 'See How It Works',
-
       pillars: {
         identity: 'Animal Identity',
         relationships: 'People & Relationships',
         integration: 'Care',
         community: 'Community',
       },
-
       nodeDescriptions: {
         identity:
           'One identity that can be recognised and carried throughout the journey.',
@@ -999,10 +878,8 @@ const dictionaries: Record<LocaleCode, Dictionary> = {
           'The people who have been and are part of an animal’s life.',
         integration:
           'Health and care history that does not have to start from zero.',
-        community:
-          'People who can show up, help, and respond together.',
+        community: 'People who can show up, help, and respond together.',
       },
-
       artifact: {
         tagLabel: 'ANIMA TAG',
         tagId: '#AU-2026-8801',
@@ -1013,20 +890,17 @@ const dictionaries: Record<LocaleCode, Dictionary> = {
         verifiedState: 'Verified',
       },
     },
-
     ecosystem: {
       eyebrow: '02 // UNDERSTANDING THE ECOSYSTEM',
       title: 'One Animal. Many Connections.',
       description:
         'An animal’s life always touches many people and places. Anima Unity brings those connections together so an existing journey can keep moving forward.',
-
       identity: {
         label: 'STARTING POINT',
         title: 'Know the Animal.',
         description:
           'Every journey begins with identity. Not just a name or a tag, but a starting point for understanding who they are and what matters about them.',
       },
-
       relationship: {
         label: 'CONNECTION 01',
         title: 'Know Their People.',
@@ -1034,7 +908,6 @@ const dictionaries: Record<LocaleCode, Dictionary> = {
           'Someone may have found, adopted, rescued, cared for, or simply stood beside them. These relationships are part of an animal’s story.',
         connectorLabel: 'Connected Through Guardianship History',
       },
-
       integration: {
         label: 'CONNECTION 02',
         title: 'Care for the Journey.',
@@ -1042,7 +915,6 @@ const dictionaries: Record<LocaleCode, Dictionary> = {
           'Care is not an isolated event. Health, vaccination, and care history become part of a journey that continues over time.',
         connectorLabel: 'Connected Through Care History',
       },
-
       community: {
         label: 'CONNECTION 03',
         title: 'Build What Surrounds Them.',
@@ -1050,20 +922,17 @@ const dictionaries: Record<LocaleCode, Dictionary> = {
           'When people can find the same context, they can help more easily — from families and volunteers to shelters, clinics, and local communities.',
         connectorLabel: 'Connected Through Shared Action',
       },
-
       continuity: {
         label: 'PRINCIPLE // CONTINUITY',
         statement:
           'When life changes, a story should not have to start over from zero.',
       },
     },
-
     problem: {
       pill: 'WHY CONNECTION MATTERS',
       title: 'One Story Is Often Scattered Across Many Places.',
       description:
         'Information about an animal can live in different hands: one place knows the health history, another knows the adoption story, while the physical identity stands on its own. When those pieces are disconnected, important context can disappear.',
-
       cards: [
         {
           title: 'Information Lives Apart',
@@ -1082,14 +951,11 @@ const dictionaries: Record<LocaleCode, Dictionary> = {
         },
       ],
     },
-
     features: {
       architecturePill: 'FOUR PARTS OF THE ECOSYSTEM',
-      architectureTitle:
-        'Four Things That Keep a Journey Connected.',
+      architectureTitle: 'Four Things That Keep a Journey Connected.',
       architectureDesc:
         'Anima Unity brings identity, relationships, care, and community together — not as separate features, but as parts of the same story.',
-
       pillarsData: [
         {
           id: 'identity',
@@ -1097,13 +963,8 @@ const dictionaries: Record<LocaleCode, Dictionary> = {
           headline: 'One Identity for a Long Journey.',
           description:
             'Identity becomes a meeting point between an animal and the information that matters about them, allowing their journey to be recognised from one place to another.',
-          metrics: [
-            'Physical QR Tag',
-            'Digital Profile',
-            'Connected Identity',
-          ],
+          metrics: ['Physical QR Tag', 'Digital Profile', 'Connected Identity'],
         },
-
         {
           id: 'relationships',
           title: '02. RELATIONSHIPS',
@@ -1116,20 +977,14 @@ const dictionaries: Record<LocaleCode, Dictionary> = {
             'Relationship Context',
           ],
         },
-
         {
           id: 'integration',
           title: '03. CARE',
           headline: 'Care Becomes Part of the Story.',
           description:
             'Health and care history can become valuable context for the people who continue the journey with an animal.',
-          metrics: [
-            'Health History',
-            'Vaccination History',
-            'Care Records',
-          ],
+          metrics: ['Health History', 'Vaccination History', 'Care Records'],
         },
-
         {
           id: 'community',
           title: '04. COMMUNITY',
@@ -1143,7 +998,6 @@ const dictionaries: Record<LocaleCode, Dictionary> = {
           ],
         },
       ],
-
       identityDeepDive: {
         pill: 'PHYSICAL & DIGITAL IDENTITY',
         title: 'From One Identity to a Living Story.',
@@ -1157,14 +1011,12 @@ const dictionaries: Record<LocaleCode, Dictionary> = {
           'Creates a shared point between animals, caregivers, and the people helping care for them.',
         diagramLabel: 'Tag Scan Simulation',
       },
-
       relationshipsDeepDive: {
         pill: 'RELATIONSHIPS & JOURNEY',
         title: 'Because No Journey Is Truly Alone.',
         desc:
           'Behind every animal are people who have been part of the journey. Keeping those relationships connected helps the story retain context as it moves forward.',
       },
-
       integrationOverview: {
         pill: 'CONNECTED CARE',
         title: 'Care History That Can Follow the Journey.',
@@ -1172,7 +1024,6 @@ const dictionaries: Record<LocaleCode, Dictionary> = {
           'Good care needs context. When history stays connected, the people providing care can better understand what has happened and what may be needed next.',
         linkText: 'Explore Connected Care',
       },
-
       communityOverview: {
         pill: 'COMMUNITY NETWORK',
         title: 'One Community, Many Ways to Show Up.',
@@ -1181,13 +1032,11 @@ const dictionaries: Record<LocaleCode, Dictionary> = {
         linkText: 'Explore the Community',
       },
     },
-
     cta: {
       pill: 'FIND YOUR PLACE',
       title: 'An Ecosystem Grows from People Who Care.',
       description:
         'You do not have to do everything. Find the part of an animal’s journey that you can help carry forward.',
-
       roles: {
         adopters: {
           title: 'Adopters & Guardians',
@@ -1205,15 +1054,12 @@ const dictionaries: Record<LocaleCode, Dictionary> = {
             'Add care context that can help the health journey continue.',
         },
       },
-
       button: 'Start Exploring',
     },
-
     regional: {
       regionName: 'United Kingdom',
       currency: 'GBP',
       partnerCount: 86,
-
       featuredStory: {
         quote:
           'When the information that matters stays connected, it becomes easier to understand what an animal needs.',

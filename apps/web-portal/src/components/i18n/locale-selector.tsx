@@ -20,29 +20,29 @@ function ConfigOption({ langName, regionName, region, isSelected, onSelect }: Co
       role="option"
       aria-selected={isSelected}
       onClick={onSelect}
-      className={`relative flex w-full items-center gap-3 overflow-hidden rounded-control px-3 py-2.5 text-start text-xs transition-colors ${
-        isSelected ? 'bg-primary-soft font-bold text-foreground' : 'text-foreground hover:bg-secondary'
+      className={`relative flex w-full items-center gap-3 overflow-hidden rounded-xl px-3 py-2.5 text-start text-xs transition-colors ${
+        isSelected ? 'bg-primary/10 font-bold text-neutral-900' : 'text-neutral-700 hover:bg-neutral-100'
       }`}
     >
       <span
         aria-hidden
-        className={`absolute inset-y-2 start-0 w-0.5 rounded-full bg-primary ${
+        className={`absolute inset-y-2 start-0 w-1 rounded-full bg-primary ${
           isSelected ? 'opacity-100' : 'opacity-0'
         }`}
       />
       <span
-        className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-control font-mono text-[10px] font-bold ${
-          isSelected ? 'bg-card text-primary-ink' : 'bg-secondary text-muted-foreground'
+        className={`flex h-7 w-7 shrink-0 items-center justify-center rounded-lg font-mono text-[10px] font-bold ${
+          isSelected ? 'bg-primary text-white' : 'bg-neutral-100 text-neutral-600'
         }`}
       >
         {region}
       </span>
       <span className="flex min-w-0 flex-1 flex-col">
-        <span>{langName}</span>
-        <span className="font-mono text-[10px] font-normal text-muted-foreground">Region: {regionName}</span>
+        <span className="font-sans font-medium text-neutral-900">{langName}</span>
+        <span className="font-sans text-[10px] text-neutral-500">Wilayah: {regionName}</span>
       </span>
       {isSelected && (
-        <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-primary text-primary-foreground">
+        <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-primary text-white">
           <Check className="h-3 w-3" />
         </span>
       )}
@@ -116,29 +116,29 @@ export function LanguageRegionSelector({ isMobile = false }: { isMobile?: boolea
           onClick={() => setIsOpen(!isOpen)}
           aria-expanded={isOpen}
           aria-label="Select language and region"
-          className="flex w-full items-center justify-between rounded-control border border-border bg-card px-4 py-3 font-mono text-xs text-foreground transition-colors hover:border-primary active:bg-secondary"
+          className="flex w-full items-center justify-between rounded-xl border border-neutral-300 bg-white px-4 py-3 font-sans text-xs font-semibold text-neutral-900 transition-colors hover:border-neutral-400 active:bg-neutral-50"
         >
           <div className="flex items-center gap-2.5">
-            <Globe className="h-4 w-4 shrink-0 text-primary-ink" />
-            <span className="font-bold">{languageNames[currentLang]}</span>
-            <span className="rounded-control bg-secondary px-1.5 py-0.5 text-[10px] font-bold text-muted-foreground">
+            <Globe className="h-4 w-4 shrink-0 text-primary" />
+            <span>{languageNames[currentLang]}</span>
+            <span className="rounded-md bg-neutral-100 px-1.5 py-0.5 font-mono text-[10px] font-bold text-neutral-600">
               {currentRegion}
             </span>
           </div>
           <ChevronDown
-            className={`h-4 w-4 text-muted-foreground transition-transform duration-200 ${
+            className={`h-4 w-4 text-neutral-500 transition-transform duration-200 ${
               isOpen ? 'rotate-180' : ''
             }`}
           />
         </button>
 
         {isOpen && (
-          <div className="space-y-1 rounded-card border border-border bg-card p-2 shadow-lift animate-in fade-in slide-in-from-top-2 duration-200 motion-reduce:animate-none">
-            <div className="mb-1 flex items-center justify-between border-b border-border px-3 py-1.5">
-              <span className="font-mono text-[10px] font-bold uppercase tracking-widest text-muted-foreground">
-                Language & Region Configuration
+          <div className="space-y-1 rounded-2xl border border-neutral-200 bg-white p-2 shadow-lg animate-in fade-in slide-in-from-top-2 duration-200 motion-reduce:animate-none">
+            <div className="mb-1 flex items-center justify-between border-b border-neutral-100 px-3 py-2">
+              <span className="font-heading text-[10px] font-bold uppercase tracking-wider text-neutral-500">
+                Pengaturan Bahasa & Wilayah
               </span>
-              <Sparkles className="h-3 w-3 text-primary-ink" />
+              <Sparkles className="h-3 w-3 text-primary" />
             </div>
             <div role="listbox" className="space-y-1">
               {renderOptions()}
@@ -154,31 +154,31 @@ export function LanguageRegionSelector({ isMobile = false }: { isMobile?: boolea
       <button
         type="button"
         onClick={() => setIsOpen(!isOpen)}
-        className="inline-flex items-center gap-2 rounded-control border border-border bg-card py-1.5 pl-3 pr-2.5 font-mono text-xs text-foreground shadow-flat transition-colors hover:border-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+        className="inline-flex items-center gap-2 rounded-xl border border-neutral-300 bg-white py-2 pl-3 pr-2.5 font-sans text-xs font-semibold text-neutral-900 shadow-xs transition-colors hover:border-neutral-400 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
         aria-expanded={isOpen}
         aria-haspopup="listbox"
         aria-label="Select language and region"
       >
-        <Globe className="h-3.5 w-3.5 text-primary-ink" />
-        <span className="font-semibold">{languageNames[currentLang]}</span>
-        <span className="rounded-control bg-secondary px-1 py-0.5 text-[10px] font-bold text-muted-foreground">
+        <Globe className="h-3.5 w-3.5 text-primary" />
+        <span>{languageNames[currentLang]}</span>
+        <span className="rounded-md bg-neutral-100 px-1.5 py-0.5 font-mono text-[10px] font-bold text-neutral-600">
           {currentRegion}
         </span>
         <ChevronDown
-          className={`h-3 w-3 text-muted-foreground transition-transform duration-200 ${
+          className={`h-3 w-3 text-neutral-500 transition-transform duration-200 ${
             isOpen ? 'rotate-180' : ''
           }`}
         />
       </button>
 
       {isOpen && (
-        <div className="absolute end-0 z-50 mt-2 w-72 space-y-2 rounded-card border border-border bg-card p-3 shadow-lift animate-in fade-in zoom-in-95 slide-in-from-top-2 duration-200 motion-reduce:animate-none">
-          <div className="flex items-center justify-between border-b border-border px-2.5 py-1">
-            <span className="font-mono text-[10px] font-bold uppercase tracking-widest text-muted-foreground">
-              Locale Resolver
+        <div className="absolute end-0 z-50 mt-2 w-72 space-y-2 rounded-2xl border border-neutral-200 bg-white p-3 shadow-xl animate-in fade-in zoom-in-95 slide-in-from-top-2 duration-200 motion-reduce:animate-none">
+          <div className="flex items-center justify-between border-b border-neutral-100 px-2.5 pb-2">
+            <span className="font-heading text-[10px] font-bold uppercase tracking-wider text-neutral-500">
+              Pengaturan Bahasa
             </span>
-            <span className="rounded-control bg-primary-soft px-1.5 py-0.5 font-mono text-[9px] text-primary-ink">
-              i18n System
+            <span className="rounded-md bg-primary/10 px-1.5 py-0.5 font-mono text-[9px] font-medium text-primary">
+              i18n
             </span>
           </div>
 
@@ -186,9 +186,9 @@ export function LanguageRegionSelector({ isMobile = false }: { isMobile?: boolea
             {renderOptions()}
           </div>
 
-          <div className="flex items-center justify-between border-t border-border px-2 pt-2 font-mono text-[10px] text-muted-foreground">
-            <span>Current: {dictionary.regional.regionName}</span>
-            <span className="rounded-control bg-secondary px-1.5 py-0.5 font-bold text-foreground">
+          <div className="flex items-center justify-between border-t border-neutral-100 px-2 pt-2 text-[10px] text-neutral-500">
+            <span>Aktif: {dictionary.regional.regionName}</span>
+            <span className="rounded-md bg-neutral-100 px-1.5 py-0.5 font-mono font-bold text-neutral-700">
               {dictionary.regional.currency}
             </span>
           </div>

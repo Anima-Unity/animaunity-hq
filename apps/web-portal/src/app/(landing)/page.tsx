@@ -16,7 +16,7 @@ export const metadata = {
 export default function LandingPage() {
   return (
     <LocaleProvider initialLocale="en-US">
-      <div className="min-h-screen bg-background text-foreground font-sans selection:bg-primary/20 selection:text-primary">
+      <div className="min-h-screen bg-neutral-50 font-sans text-neutral-900 selection:bg-primary/20 selection:text-primary">
         <Header />
         <main>
           <HeroSection />
