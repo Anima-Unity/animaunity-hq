@@ -2,14 +2,19 @@
 
 import React, { useState, useEffect, useRef } from 'react';
 import Link from 'next/link';
+import { Fredoka } from 'next/font/google';
 import { useLocale } from '@/components/i18n/locale-provider';
 import { LanguageRegionSelector } from '@/components/i18n/locale-selector';
-import { Shield, Menu, X, ArrowUpRight } from 'lucide-react';
+import { Menu, X, ArrowUpRight } from 'lucide-react';
+
+const fredokaFont = Fredoka({
+  subsets: ['latin'],
+  weight: ['700'],
+});
 
 export function Header() {
-  const { dictionary, locale } = useLocale();
+  const { dictionary } = useLocale();
   const { nav } = dictionary;
-  const isId = locale.startsWith('id');
   const [scrolled, setScrolled] = useState(false);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const barRef = useRef<HTMLSpanElement>(null);
@@ -47,17 +52,28 @@ export function Header() {
         }`}
       >
         <div className="flex items-center justify-between gap-4">
-          {/* BRAND */}
-          <Link href="/" className="group flex shrink-0 items-center gap-3">
-            <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-primary text-white shadow-xs transition-colors group-hover:bg-primary-dark">
-              <Shield className="h-5 w-5" />
-            </div>
-            <div className="flex flex-col">
-              <span className="font-heading text-base font-extrabold leading-tight tracking-tight text-neutral-900">
-                ANIMA UNITY
+          {/* BRAND LOGO (MATCHING REFERENCE IMAGE) */}
+          <Link href="/" className="group flex shrink-0 items-center gap-2">
+            {/* BIG PINK 'A' WITH SPARKLE STAR */}
+            <div className="relative flex items-center justify-center">
+              <span className={`${fredokaFont.className} text-3xl font-extrabold leading-none text-pink-500 transition-transform group-hover:scale-105`}>
+                A
               </span>
-              <span className="font-sans text-[9px] font-bold uppercase tracking-wider text-neutral-600">
-                {isId ? 'Platform kesejahteraan hewan' : 'Animal welfare platform'}
+              <svg
+                className="absolute -top-1 -right-2 h-3.5 w-3.5 fill-pink-500 text-pink-500"
+                viewBox="0 0 24 24"
+              >
+                <path d="M12 0L14.59 9.41L24 12L14.59 14.59L12 24L9.41 14.59L0 12L9.41 9.41L12 0Z" />
+              </svg>
+            </div>
+
+            {/* STACKED 'anima' AND 'unity.' */}
+            <div className={`flex flex-col leading-none ${fredokaFont.className} text-slate-900`}>
+              <span className="text-[15px] font-extrabold tracking-tight transition-colors group-hover:text-pink-600">
+                anima
+              </span>
+              <span className="text-[15px] font-extrabold tracking-tight transition-colors group-hover:text-pink-600 -mt-0.5">
+                unity.
               </span>
             </div>
           </Link>
