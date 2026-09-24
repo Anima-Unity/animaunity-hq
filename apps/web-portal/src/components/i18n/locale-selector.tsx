@@ -3,7 +3,7 @@
 import React, { useState, useRef, useEffect } from 'react';
 import { useLocale } from './locale-provider';
 import { LocaleCode } from '@/lib/i18n/dictionaries';
-import { Globe, ChevronDown, Check, Sparkles } from 'lucide-react';
+import { Globe, ChevronDown, Check } from 'lucide-react';
 
 interface ConfigOptionProps {
   langName: string;
@@ -31,10 +31,16 @@ function ConfigOption({ langName, regionName, region, isSelected, onSelect }: Co
         }`}
       />
       <span
-        className={`flex h-7 w-7 shrink-0 items-center justify-center rounded-lg font-mono text-[10px] font-bold ${
+        className={`relative flex h-7 w-7 shrink-0 items-center justify-center overflow-hidden rounded-lg font-mono text-[10px] font-bold transition-colors ${
           isSelected ? 'bg-primary text-white' : 'bg-neutral-100 text-neutral-600'
         }`}
       >
+        <span
+          aria-hidden
+          className={`absolute left-1 top-1 h-1 w-1.5 rounded-[1.5px] bg-white/40 transition-opacity ${
+            isSelected ? 'opacity-100' : 'opacity-0'
+          }`}
+        />
         {region}
       </span>
       <span className="flex min-w-0 flex-1 flex-col">
@@ -119,7 +125,15 @@ export function LanguageRegionSelector({ isMobile = false }: { isMobile?: boolea
           className="flex w-full items-center justify-between rounded-xl border border-neutral-300 bg-white px-4 py-3 font-sans text-xs font-semibold text-neutral-900 transition-colors hover:border-neutral-400 active:bg-neutral-50"
         >
           <div className="flex items-center gap-2.5">
-            <Globe className="h-4 w-4 shrink-0 text-primary" />
+            <span className="relative flex h-6 w-6 shrink-0 items-center justify-center">
+              <span
+                aria-hidden
+                className={`absolute inset-0 rounded-full border border-dashed border-primary/40 transition-opacity duration-300 [animation-duration:6s] ${
+                  isOpen ? 'motion-safe:animate-spin opacity-100' : 'opacity-50'
+                }`}
+              />
+              <Globe className="relative h-4 w-4 text-primary" />
+            </span>
             <span>{languageNames[currentLang]}</span>
             <span className="rounded-md bg-neutral-100 px-1.5 py-0.5 font-mono text-[10px] font-bold text-neutral-600">
               {currentRegion}
@@ -134,12 +148,6 @@ export function LanguageRegionSelector({ isMobile = false }: { isMobile?: boolea
 
         {isOpen && (
           <div className="space-y-1 rounded-2xl border border-neutral-200 bg-white p-2 shadow-lg animate-in fade-in slide-in-from-top-2 duration-200 motion-reduce:animate-none">
-            <div className="mb-1 flex items-center justify-between border-b border-neutral-100 px-3 py-2">
-              <span className="font-heading text-[10px] font-bold uppercase tracking-wider text-neutral-500">
-                Pengaturan Bahasa & Wilayah
-              </span>
-              <Sparkles className="h-3 w-3 text-primary" />
-            </div>
             <div role="listbox" className="space-y-1">
               {renderOptions()}
             </div>
@@ -159,7 +167,15 @@ export function LanguageRegionSelector({ isMobile = false }: { isMobile?: boolea
         aria-haspopup="listbox"
         aria-label="Select language and region"
       >
-        <Globe className="h-3.5 w-3.5 text-primary" />
+        <span className="relative flex h-6 w-6 shrink-0 items-center justify-center">
+          <span
+            aria-hidden
+            className={`absolute inset-0 rounded-full border border-dashed border-primary/40 transition-opacity duration-300 [animation-duration:6s] ${
+              isOpen ? 'motion-safe:animate-spin opacity-100' : 'opacity-50'
+            }`}
+          />
+          <Globe className="relative h-3.5 w-3.5 text-primary" />
+        </span>
         <span>{languageNames[currentLang]}</span>
         <span className="rounded-md bg-neutral-100 px-1.5 py-0.5 font-mono text-[10px] font-bold text-neutral-600">
           {currentRegion}
@@ -173,15 +189,6 @@ export function LanguageRegionSelector({ isMobile = false }: { isMobile?: boolea
 
       {isOpen && (
         <div className="absolute end-0 z-50 mt-2 w-72 space-y-2 rounded-2xl border border-neutral-200 bg-white p-3 shadow-xl animate-in fade-in zoom-in-95 slide-in-from-top-2 duration-200 motion-reduce:animate-none">
-          <div className="flex items-center justify-between border-b border-neutral-100 px-2.5 pb-2">
-            <span className="font-heading text-[10px] font-bold uppercase tracking-wider text-neutral-500">
-              Pengaturan Bahasa
-            </span>
-            <span className="rounded-md bg-primary/10 px-1.5 py-0.5 font-mono text-[9px] font-medium text-primary">
-              i18n
-            </span>
-          </div>
-
           <div role="listbox" className="space-y-1">
             {renderOptions()}
           </div>

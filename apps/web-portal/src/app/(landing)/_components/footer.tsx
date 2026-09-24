@@ -20,18 +20,16 @@ export function Footer() {
 
   return (
     <footer className="relative overflow-hidden border-t border-neutral-300/80 bg-white py-16 font-mono text-xs text-neutral-600">
-      <div
-        aria-hidden
-        className="pointer-events-none absolute inset-x-0 -bottom-[0.2em] select-none whitespace-nowrap text-center font-heading text-[14vw] font-black leading-none tracking-tighter text-neutral-900/[0.03]"
-      >
-        ANIMA UNITY
-      </div>
-
       <div className="container relative mx-auto space-y-8 px-4 sm:px-6 lg:px-12">
         <div className="flex flex-col items-start justify-between gap-6 md:flex-row md:items-center">
           <div className="flex items-center gap-3">
-            <div className="flex h-8 w-8 items-center justify-center rounded-xl bg-primary text-white shadow-xs">
-              <Shield className="h-4 w-4" />
+            {/* Brand seal: the same orbit rings from the Hero and CTA, closing the loop here */}
+            <div className="relative flex h-11 w-11 shrink-0 items-center justify-center">
+              <div className="motion-safe:animate-spin absolute inset-0 z-0 rounded-full border border-dashed border-primary/30 [animation-duration:18s]" />
+              <div className="motion-safe:animate-spin absolute inset-[3px] z-0 rounded-full border border-neutral-200 [animation-direction:reverse] [animation-duration:28s]" />
+              <div className="relative z-10 flex h-8 w-8 items-center justify-center rounded-xl bg-primary text-white shadow-xs">
+                <Shield className="h-4 w-4" />
+              </div>
             </div>
             <div>
               <span className="font-heading block text-sm font-extrabold text-neutral-900">
