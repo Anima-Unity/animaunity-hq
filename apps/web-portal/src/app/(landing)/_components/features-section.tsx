@@ -27,7 +27,8 @@ import { Reveal, type NodeId } from './landing-ui';
 
 const CHAPTER_IDS = ['problem', 'ecosystem', 'identity', 'relationships', 'integration'] as const;
 type ChapterId = (typeof CHAPTER_IDS)[number];
-const TOTAL_CHAPTERS = CHAPTER_IDS.length;
+// const TOTAL_CHAPTERS = 11; // total bab di seluruh halaman, bukan hanya section ini
+const TOTAL_CHAPTERS = 11;
 
 const pad = (n: number) => String(n).padStart(2, '0');
 

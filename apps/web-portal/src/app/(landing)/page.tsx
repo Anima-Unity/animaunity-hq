@@ -4,6 +4,10 @@ import { Header } from './_components/header';
 import { HeroSection } from './_components/hero-section';
 import { FeaturesSection } from './_components/features-section';
 import { ImpactStoriesSection } from './_components/impact-stories-section';
+import { VetNetworkSection } from './_components/vet-network-section';
+import { PawHelpSection } from './_components/pawhelp-section';
+import { CommunityPreviewSection } from './_components/community-preview-section';
+import { RoleGatewaySection } from './_components/role-gateway-section';
 import { CtaSection } from './_components/cta-section';
 import { Footer } from './_components/footer';
 
@@ -22,6 +26,10 @@ export default function LandingPage() {
           <HeroSection />
           <FeaturesSection />
           <ImpactStoriesSection />
+          <VetNetworkSection />
+          <PawHelpSection />
+          <CommunityPreviewSection />
+          <RoleGatewaySection />
           <CtaSection />
         </main>
         <Footer />

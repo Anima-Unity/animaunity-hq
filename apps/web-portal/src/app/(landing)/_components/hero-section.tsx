@@ -89,7 +89,7 @@ export function HeroSection() {
             {/* MAIN HEADLINE */}
             <h1 className="font-heading text-4xl sm:text-5xl lg:text-6xl font-black text-slate-900 leading-[1.08] tracking-tight">
               {hero?.titleLead || 'Every Animal'} <br />
-              {hero?.titleMiddle || 'Deserves an'} <br />
+              {hero?.titleEnd || 'Deserves an'} <br />
               <span className="text-pink-600 relative inline-block">
                 {hero?.titleHighlight || 'Identity.'}
                 <span className="absolute -bottom-1 left-0 h-[3px] w-full rounded-full bg-pink-300/80" />

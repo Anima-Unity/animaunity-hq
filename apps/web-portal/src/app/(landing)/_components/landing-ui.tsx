@@ -1,6 +1,8 @@
 'use client';
 
 import React, { useEffect, useRef, useState } from 'react';
+import Link from 'next/link';
+import { Clock } from 'lucide-react';
 
 export type NodeId = 'identity' | 'relationships' | 'integration' | 'community';
 
@@ -148,4 +150,50 @@ export function CountUp({
   }, [value, duration]);
 
   return <span ref={ref}>{format(Math.round(current))}</span>;
+}
+
+/* Badge kecil untuk fitur yang rute-nya belum dibangun di web-portal. */
+export function ComingSoonTag({ isId }: { isId: boolean }) {
+  return (
+    <span className="inline-flex items-center gap-1 rounded-full border border-amber-200/60 bg-amber-50 px-2 py-0.5 text-[10px] font-bold text-amber-700">
+      <Clock className="h-3 w-3" />
+      {isId ? 'Segera hadir' : 'Coming soon'}
+    </span>
+  );
+}
+
+/**
+ * CTA yang otomatis jadi link aktif jika `available`, atau non-klik (span disabled)
+ * jika rute belum ada — supaya tidak ada link mati di landing.
+ */
+export function CtaAction({
+  href,
+  available,
+  children,
+  className = '',
+  isId,
+}: {
+  href: string;
+  available: boolean;
+  children: React.ReactNode;
+  className?: string;
+  isId: boolean;
+}) {
+  if (available) {
+    return (
+      <Link href={href} className={className}>
+        {children}
+      </Link>
+    );
+  }
+  return (
+    <span
+      aria-disabled="true"
+      role="link"
+      title={isId ? 'Segera hadir' : 'Coming soon'}
+      className={`${className} cursor-not-allowed opacity-60 saturate-50`}
+    >
+      {children}
+    </span>
+  );
 }

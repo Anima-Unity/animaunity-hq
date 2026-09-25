@@ -194,7 +194,7 @@ export function ImpactStoriesSection() {
               <Eyebrow
                 pill={isId ? 'Arah kami' : 'Where we are heading'}
                 index={6}
-                total={7}
+                total={11}
                 chapterLabel={chapterWord}
               />
               <h2
@@ -278,7 +278,7 @@ export function ImpactStoriesSection() {
       >
         <Reveal className="mb-10 flex flex-col justify-between gap-6 border-b border-neutral-200 pb-8 sm:flex-row sm:items-end">
           <div className="space-y-5">
-            <Eyebrow pill={isId ? 'Cerita' : 'Stories'} index={7} total={7} chapterLabel={chapterWord} />
+            <Eyebrow pill={isId ? 'Cerita' : 'Stories'} index={7} total={11} chapterLabel={chapterWord} />
             <h2
               id="stories-title"
               className="font-heading text-3xl font-bold leading-[1.1] text-neutral-900 sm:text-5xl"
