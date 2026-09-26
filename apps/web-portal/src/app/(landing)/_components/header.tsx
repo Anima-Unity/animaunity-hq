@@ -1,200 +1,144 @@
 'use client';
 
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import Link from 'next/link';
+import { Fredoka } from 'next/font/google';
 import { useLocale } from '@/components/i18n/locale-provider';
 import { LanguageRegionSelector } from '@/components/i18n/locale-selector';
-import { Menu, X, ArrowUpRight, Globe } from 'lucide-react';
+import { Menu, X, ArrowUpRight } from 'lucide-react';
+
+const fredokaFont = Fredoka({
+  subsets: ['latin'],
+  weight: ['700'],
+});
 
 export function Header() {
-  const {
-    dictionary,
-    suggestedLocale,
-    bannerDismissed,
-    dismissBanner,
-    setLocale,
-  } = useLocale();
+  const { dictionary } = useLocale();
   const { nav } = dictionary;
-  const [isScrolled, setIsScrolled] = useState(false);
+  const [scrolled, setScrolled] = useState(false);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
-  const [mounted, setMounted] = useState(false);
+  const barRef = useRef<HTMLSpanElement>(null);
 
   useEffect(() => {
-    setMounted(true);
-    const handleScroll = () => {
-      setIsScrolled(window.scrollY > 20);
+    const updateBar = () => {
+      const max = document.documentElement.scrollHeight - window.innerHeight;
+      const p = max > 0 ? Math.min(window.scrollY / max, 1) : 0;
+      if (barRef.current) barRef.current.style.transform = `scaleX(${p})`;
     };
-    window.addEventListener('scroll', handleScroll);
-    return () => window.removeEventListener('scroll', handleScroll);
+    const handleScroll = () => {
+      setScrolled(window.scrollY > 20);
+      updateBar();
+    };
+    updateBar();
+    window.addEventListener('scroll', handleScroll, { passive: true });
+    window.addEventListener('resize', updateBar);
+    return () => {
+      window.removeEventListener('scroll', handleScroll);
+      window.removeEventListener('resize', updateBar);
+    };
   }, []);
 
   return (
-    <header className="fixed top-0 left-0 right-0 z-50">
-      {mounted && suggestedLocale && !bannerDismissed && (
-        <div className="bg-primary text-primary-foreground px-4 py-2 text-xs font-mono flex items-center justify-between border-b border-primary-foreground/20">
-          <div className="flex items-center gap-2 container mx-auto">
-            <Globe className="h-4 w-4 shrink-0" />
-            <span className="truncate">
-              {suggestedLocale === 'id-ID'
-                ? 'Tampilan Anima Unity saat ini dalam bahasa Inggris. Beralih ke Bahasa Indonesia?'
-                : `You are viewing Anima Unity in a different locale. Switch to ${suggestedLocale}?`}
-            </span>
-            <button
-              onClick={() => {
-                setLocale(suggestedLocale);
-                dismissBanner();
-              }}
-              className="ml-2 font-bold underline shrink-0 hover:opacity-80 transition-opacity"
-            >
-              {suggestedLocale === 'id-ID' ? 'Ganti Bahasa' : 'Switch Locale'}
-            </button>
-          </div>
-          <button
-            onClick={dismissBanner}
-            className="p-1 hover:bg-primary-foreground/10 rounded shrink-0"
-            aria-label="Dismiss locale suggestion"
-          >
-            <X className="h-4 w-4" />
-          </button>
-        </div>
-      )}
-
+    <header
+      className={`fixed top-0 left-0 right-0 z-50 px-3 transition-all duration-300 sm:px-4 ${
+        scrolled ? 'pt-3' : 'pt-4'
+      }`}
+    >
       <div
-        className={`transition-all duration-300 ${
-          isScrolled
-            ? 'bg-background/95 backdrop-blur-md border-b border-border/50 py-3 shadow-xs'
-            : 'bg-background/80 backdrop-blur-xs py-4'
+        className={`relative mx-auto transition-all duration-300 ${
+          scrolled
+            ? 'max-w-6xl rounded-2xl border border-neutral-300/80 bg-white/90 px-4 py-2.5 shadow-md backdrop-blur-md'
+            : 'max-w-7xl border-transparent bg-transparent px-2 py-2 sm:px-4 lg:px-8'
         }`}
       >
-        <div className="container mx-auto px-4 sm:px-6 lg:px-12">
-          <div className="flex items-center justify-between">
-            <Link
-              href="/"
-              className="flex items-center gap-3 group focus-visible:outline-none rounded-lg"
-            >
-              <div className="h-9 w-9 rounded-full bg-primary flex items-center justify-center text-primary-foreground font-black text-lg transition-transform group-hover:scale-105">
+        <div className="flex items-center justify-between gap-4">
+          {/* BRAND LOGO (MATCHING REFERENCE IMAGE) */}
+          <Link href="/" className="group flex shrink-0 items-center gap-2">
+            {/* BIG PINK 'A' WITH SPARKLE STAR */}
+            <div className="relative flex items-center justify-center">
+              <span className={`${fredokaFont.className} text-3xl font-extrabold leading-none text-pink-500 transition-transform group-hover:scale-105`}>
                 A
-              </div>
-              <div className="flex flex-col">
-                <span className="text-xl font-bold tracking-tight text-foreground leading-none">
-                  Anima<span className="text-primary font-medium">Unity</span>
-                </span>
-                <span className="text-[10px] font-mono tracking-widest text-muted-foreground uppercase pt-0.5">
-                  Ecosystem
-                </span>
-              </div>
+              </span>
+              <svg
+                className="absolute -top-1 -right-2 h-3.5 w-3.5 fill-pink-500 text-pink-500"
+                viewBox="0 0 24 24"
+              >
+                <path d="M12 0L14.59 9.41L24 12L14.59 14.59L12 24L9.41 14.59L0 12L9.41 9.41L12 0Z" />
+              </svg>
+            </div>
+
+            {/* STACKED 'anima' AND 'unity.' */}
+            <div className={`flex flex-col leading-none ${fredokaFont.className} text-slate-900`}>
+              <span className="text-[15px] font-extrabold tracking-tight transition-colors group-hover:text-pink-600">
+                anima
+              </span>
+              <span className="text-[15px] font-extrabold tracking-tight transition-colors group-hover:text-pink-600 -mt-0.5">
+                unity.
+              </span>
+            </div>
+          </Link>
+
+          {/* DESKTOP ACTIONS */}
+          <div className="hidden shrink-0 items-center gap-3 sm:flex">
+            <LanguageRegionSelector />
+
+            <Link
+              href="/login"
+              className="font-heading rounded-xl px-4 py-2 text-sm font-semibold text-neutral-900 transition-colors hover:bg-neutral-100"
+            >
+              {nav.login}
             </Link>
 
-            <nav
-              aria-label="Ecosystem Navigation"
-              className="hidden md:flex items-center gap-6 text-xs font-semibold uppercase tracking-wider text-muted-foreground"
+            <Link
+              href="/register"
+              className="group font-heading flex items-center gap-1.5 rounded-xl bg-primary px-4 py-2 text-sm font-bold text-white shadow-xs transition-all hover:bg-primary-dark hover:shadow-md active:translate-y-px"
             >
-              <a href="#ecosystem" className="hover:text-foreground transition-colors px-1">
-                {nav.ecosystem}
-              </a>
-              <a href="#identity" className="hover:text-foreground transition-colors px-1">
-                {nav.identity}
-              </a>
-              <a href="#relationships" className="hover:text-foreground transition-colors px-1">
-                {nav.relationships}
-              </a>
-              <a href="#integration" className="hover:text-foreground transition-colors px-1">
-                {nav.integration}
-              </a>
-              <a href="#community" className="hover:text-foreground transition-colors px-1">
-                {nav.community}
-              </a>
-            </nav>
-
-            <div className="hidden md:flex items-center gap-4">
-              <LanguageRegionSelector />
-              <Link
-                href="/login"
-                className="text-xs font-semibold uppercase tracking-wider text-muted-foreground hover:text-foreground transition-colors px-2 py-1"
-              >
-                {nav.login}
-              </Link>
-              <Link
-                href="/register"
-                className="inline-flex items-center gap-1.5 rounded-full px-5 py-2.5 text-xs font-semibold uppercase tracking-wider bg-primary text-primary-foreground hover:bg-primary/90 transition-transform active:scale-95 shadow-xs"
-              >
-                <span>{nav.explore}</span>
-                <ArrowUpRight className="h-3.5 w-3.5 rtl:rotate-180" />
-              </Link>
-            </div>
-
-            <button
-              type="button"
-              onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
-              className="md:hidden p-2 text-foreground focus:outline-none"
-              aria-label="Toggle menu"
-            >
-              {mobileMenuOpen ? <X className="h-6 w-6" /> : <Menu className="h-6 w-6" />}
-            </button>
+              <span>{nav.explore}</span>
+              <ArrowUpRight className="h-3.5 w-3.5 transition-transform duration-300 group-hover:-translate-y-0.5 group-hover:translate-x-0.5" />
+            </Link>
           </div>
 
-          {mobileMenuOpen && (
-            <div className="md:hidden mt-4 p-5 rounded-2xl bg-card border border-border/80 shadow-2xl space-y-5 max-h-[80vh] overflow-y-auto">
-              <div className="pb-3 border-b border-border/60">
-                <LanguageRegionSelector isMobile={true} />
-              </div>
-              <nav className="flex flex-col gap-3 text-sm font-medium">
-                <a
-                  href="#ecosystem"
-                  onClick={() => setMobileMenuOpen(false)}
-                  className="text-muted-foreground hover:text-foreground"
-                >
-                  {nav.ecosystem}
-                </a>
-                <a
-                  href="#identity"
-                  onClick={() => setMobileMenuOpen(false)}
-                  className="text-muted-foreground hover:text-foreground"
-                >
-                  {nav.identity}
-                </a>
-                <a
-                  href="#relationships"
-                  onClick={() => setMobileMenuOpen(false)}
-                  className="text-muted-foreground hover:text-foreground"
-                >
-                  {nav.relationships}
-                </a>
-                <a
-                  href="#integration"
-                  onClick={() => setMobileMenuOpen(false)}
-                  className="text-muted-foreground hover:text-foreground"
-                >
-                  {nav.integration}
-                </a>
-                <a
-                  href="#community"
-                  onClick={() => setMobileMenuOpen(false)}
-                  className="text-muted-foreground hover:text-foreground"
-                >
-                  {nav.community}
-                </a>
-              </nav>
-              <div className="pt-4 border-t border-border flex flex-col gap-2">
-                <Link
-                  href="/login"
-                  onClick={() => setMobileMenuOpen(false)}
-                  className="w-full text-center py-2.5 text-xs font-semibold uppercase tracking-wider border border-border rounded-lg"
-                >
-                  {nav.login}
-                </Link>
-                <Link
-                  href="/register"
-                  onClick={() => setMobileMenuOpen(false)}
-                  className="w-full text-center py-2.5 text-xs font-semibold uppercase tracking-wider bg-primary text-primary-foreground rounded-lg"
-                >
-                  {nav.explore}
-                </Link>
-              </div>
-            </div>
-          )}
+          {/* MOBILE TOGGLE */}
+          <button
+            onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
+            aria-label="Menu"
+            aria-expanded={mobileMenuOpen}
+            className="rounded-xl border border-neutral-300 bg-white p-2 text-neutral-900 transition-colors active:bg-neutral-100 sm:hidden"
+          >
+            {mobileMenuOpen ? <X className="h-5 w-5" /> : <Menu className="h-5 w-5" />}
+          </button>
         </div>
+
+        {/* READING PROGRESS */}
+        <span
+          ref={barRef}
+          aria-hidden
+          className={`pointer-events-none absolute inset-x-4 bottom-0 h-0.5 origin-left rounded-full bg-primary transition-opacity duration-300 ${
+            scrolled ? 'opacity-100' : 'opacity-0'
+          }`}
+        />
       </div>
+
+      {/* MOBILE PANEL */}
+      {mobileMenuOpen && (
+        <div className="mx-auto mt-2 max-w-6xl space-y-4 rounded-2xl border border-neutral-300 bg-white p-4 shadow-lg animate-in fade-in slide-in-from-top-2 duration-200 motion-reduce:animate-none sm:hidden">
+          <LanguageRegionSelector isMobile />
+          <div className="grid grid-cols-2 gap-3">
+            <Link
+              href="/login"
+              className="font-heading rounded-xl border border-neutral-300 py-3 text-center text-sm font-semibold text-neutral-900 transition-colors active:bg-neutral-100"
+            >
+              {nav.login}
+            </Link>
+            <Link
+              href="/register"
+              className="font-heading rounded-xl bg-primary py-3 text-center text-sm font-bold text-white transition-colors active:bg-primary-dark"
+            >
+              {nav.explore}
+            </Link>
+          </div>
+        </div>
+      )}
     </header>
   );
 }

@@ -5,6 +5,57 @@ import { useLocale } from './locale-provider';
 import { LocaleCode } from '@/lib/i18n/dictionaries';
 import { Globe, ChevronDown, Check } from 'lucide-react';
 
+interface ConfigOptionProps {
+  langName: string;
+  regionName: string;
+  region: string;
+  isSelected: boolean;
+  onSelect: () => void;
+}
+
+function ConfigOption({ langName, regionName, region, isSelected, onSelect }: ConfigOptionProps) {
+  return (
+    <button
+      type="button"
+      role="option"
+      aria-selected={isSelected}
+      onClick={onSelect}
+      className={`relative flex w-full items-center gap-3 overflow-hidden rounded-xl px-3 py-2.5 text-start text-xs transition-colors ${
+        isSelected ? 'bg-primary/10 font-bold text-neutral-900' : 'text-neutral-700 hover:bg-neutral-100'
+      }`}
+    >
+      <span
+        aria-hidden
+        className={`absolute inset-y-2 start-0 w-1 rounded-full bg-primary ${
+          isSelected ? 'opacity-100' : 'opacity-0'
+        }`}
+      />
+      <span
+        className={`relative flex h-7 w-7 shrink-0 items-center justify-center overflow-hidden rounded-lg font-mono text-[10px] font-bold transition-colors ${
+          isSelected ? 'bg-primary text-white' : 'bg-neutral-100 text-neutral-600'
+        }`}
+      >
+        <span
+          aria-hidden
+          className={`absolute left-1 top-1 h-1 w-1.5 rounded-[1.5px] bg-white/40 transition-opacity ${
+            isSelected ? 'opacity-100' : 'opacity-0'
+          }`}
+        />
+        {region}
+      </span>
+      <span className="flex min-w-0 flex-1 flex-col">
+        <span className="font-sans font-medium text-neutral-900">{langName}</span>
+        <span className="font-sans text-[10px] text-neutral-500">Wilayah: {regionName}</span>
+      </span>
+      {isSelected && (
+        <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-primary text-white">
+          <Check className="h-3 w-3" />
+        </span>
+      )}
+    </button>
+  );
+}
+
 export function LanguageRegionSelector({ isMobile = false }: { isMobile?: boolean }) {
   const { locale, setLocale, dictionary } = useLocale();
   const [isOpen, setIsOpen] = useState(false);
@@ -16,8 +67,15 @@ export function LanguageRegionSelector({ isMobile = false }: { isMobile?: boolea
         setIsOpen(false);
       }
     };
+    const handleEscape = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setIsOpen(false);
+    };
     document.addEventListener('mousedown', handleClickOutside);
-    return () => document.removeEventListener('mousedown', handleClickOutside);
+    document.addEventListener('keydown', handleEscape);
+    return () => {
+      document.removeEventListener('mousedown', handleClickOutside);
+      document.removeEventListener('keydown', handleEscape);
+    };
   }, []);
 
   const languageNames: Record<string, string> = {
@@ -41,52 +99,58 @@ export function LanguageRegionSelector({ isMobile = false }: { isMobile?: boolea
     { code: 'en-GB', lang: 'en', region: 'GB' },
   ];
 
+  const renderOptions = () =>
+    availableConfigurations.map((config) => (
+      <ConfigOption
+        key={config.code}
+        langName={languageNames[config.lang]}
+        regionName={regionNames[config.region]}
+        region={config.region}
+        isSelected={locale === config.code}
+        onSelect={() => {
+          setLocale(config.code);
+          setIsOpen(false);
+        }}
+      />
+    ));
+
   if (isMobile) {
     return (
       <div className="w-full space-y-2">
         <button
           type="button"
           onClick={() => setIsOpen(!isOpen)}
-          className="w-full flex items-center justify-between px-3.5 py-2.5 rounded-xl border border-border bg-background text-xs font-mono text-foreground"
+          aria-expanded={isOpen}
+          aria-label="Select language and region"
+          className="flex w-full items-center justify-between rounded-xl border border-neutral-300 bg-white px-4 py-3 font-sans text-xs font-semibold text-neutral-900 transition-colors hover:border-neutral-400 active:bg-neutral-50"
         >
-          <div className="flex items-center gap-2">
-            <Globe className="h-4 w-4 text-primary shrink-0" />
+          <div className="flex items-center gap-2.5">
+            <span className="relative flex h-6 w-6 shrink-0 items-center justify-center">
+              <span
+                aria-hidden
+                className={`absolute inset-0 rounded-full border border-dashed border-primary/40 transition-opacity duration-300 [animation-duration:6s] ${
+                  isOpen ? 'motion-safe:animate-spin opacity-100' : 'opacity-50'
+                }`}
+              />
+              <Globe className="relative h-4 w-4 text-primary" />
+            </span>
             <span>{languageNames[currentLang]}</span>
-            <span className="text-muted-foreground">({currentRegion})</span>
+            <span className="rounded-md bg-neutral-100 px-1.5 py-0.5 font-mono text-[10px] font-bold text-neutral-600">
+              {currentRegion}
+            </span>
           </div>
-          <ChevronDown className={`h-4 w-4 text-muted-foreground transition-transform duration-200 ${isOpen ? 'rotate-180' : ''}`} />
+          <ChevronDown
+            className={`h-4 w-4 text-neutral-500 transition-transform duration-200 ${
+              isOpen ? 'rotate-180' : ''
+            }`}
+          />
         </button>
 
         {isOpen && (
-          <div className="p-2 rounded-xl bg-muted/50 border border-border/60 space-y-1">
-            <span className="text-[10px] font-mono uppercase tracking-widest text-muted-foreground px-2 block py-1">
-              Language & Region
-            </span>
-            {availableConfigurations.map((config) => {
-              const isSelected = locale === config.code;
-              return (
-                <button
-                  key={config.code}
-                  onClick={() => {
-                    setLocale(config.code);
-                    setIsOpen(false);
-                  }}
-                  className={`w-full flex items-center justify-between px-3 py-2 rounded-lg text-xs text-start transition-colors ${
-                    isSelected
-                      ? 'bg-primary/10 text-primary font-semibold'
-                      : 'hover:bg-background text-foreground'
-                  }`}
-                >
-                  <div className="flex flex-col">
-                    <span>{languageNames[config.lang]}</span>
-                    <span className="text-[10px] text-muted-foreground">
-                      Region: {regionNames[config.region]}
-                    </span>
-                  </div>
-                  {isSelected && <Check className="h-4 w-4 text-primary" />}
-                </button>
-              );
-            })}
+          <div className="space-y-1 rounded-2xl border border-neutral-200 bg-white p-2 shadow-lg animate-in fade-in slide-in-from-top-2 duration-200 motion-reduce:animate-none">
+            <div role="listbox" className="space-y-1">
+              {renderOptions()}
+            </div>
           </div>
         )}
       </div>
@@ -98,53 +162,42 @@ export function LanguageRegionSelector({ isMobile = false }: { isMobile?: boolea
       <button
         type="button"
         onClick={() => setIsOpen(!isOpen)}
-        className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full border border-border/80 bg-background/50 hover:bg-card text-xs font-mono text-foreground transition-colors focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-primary"
+        className="inline-flex items-center gap-2 rounded-xl border border-neutral-300 bg-white py-2 pl-3 pr-2.5 font-sans text-xs font-semibold text-neutral-900 shadow-xs transition-colors hover:border-neutral-400 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
         aria-expanded={isOpen}
+        aria-haspopup="listbox"
         aria-label="Select language and region"
       >
-        <Globe className="h-3.5 w-3.5 text-muted-foreground" />
+        <span className="relative flex h-6 w-6 shrink-0 items-center justify-center">
+          <span
+            aria-hidden
+            className={`absolute inset-0 rounded-full border border-dashed border-primary/40 transition-opacity duration-300 [animation-duration:6s] ${
+              isOpen ? 'motion-safe:animate-spin opacity-100' : 'opacity-50'
+            }`}
+          />
+          <Globe className="relative h-3.5 w-3.5 text-primary" />
+        </span>
         <span>{languageNames[currentLang]}</span>
-        <span className="text-muted-foreground">({currentRegion})</span>
-        <ChevronDown className="h-3 w-3 text-muted-foreground" />
+        <span className="rounded-md bg-neutral-100 px-1.5 py-0.5 font-mono text-[10px] font-bold text-neutral-600">
+          {currentRegion}
+        </span>
+        <ChevronDown
+          className={`h-3 w-3 text-neutral-500 transition-transform duration-200 ${
+            isOpen ? 'rotate-180' : ''
+          }`}
+        />
       </button>
 
       {isOpen && (
-        <div className="absolute end-0 mt-2 w-64 rounded-2xl bg-card border border-border/80 shadow-2xl p-3 z-50 space-y-3">
-          <div>
-            <span className="text-[10px] font-mono uppercase tracking-widest text-muted-foreground px-2 block mb-1">
-              Language & Region
-            </span>
-            <div className="space-y-1">
-              {availableConfigurations.map((config) => {
-                const isSelected = locale === config.code;
-                return (
-                  <button
-                    key={config.code}
-                    onClick={() => {
-                      setLocale(config.code);
-                      setIsOpen(false);
-                    }}
-                    className={`w-full flex items-center justify-between px-2.5 py-2 rounded-xl text-xs text-start transition-colors ${
-                      isSelected
-                        ? 'bg-primary/10 text-primary font-semibold'
-                        : 'hover:bg-muted text-foreground'
-                    }`}
-                  >
-                    <div className="flex flex-col">
-                      <span>{languageNames[config.lang]}</span>
-                      <span className="text-[10px] text-muted-foreground">
-                        Region: {regionNames[config.region]}
-                      </span>
-                    </div>
-                    {isSelected && <Check className="h-4 w-4 text-primary" />}
-                  </button>
-                );
-              })}
-            </div>
+        <div className="absolute end-0 z-50 mt-2 w-72 space-y-2 rounded-2xl border border-neutral-200 bg-white p-3 shadow-xl animate-in fade-in zoom-in-95 slide-in-from-top-2 duration-200 motion-reduce:animate-none">
+          <div role="listbox" className="space-y-1">
+            {renderOptions()}
           </div>
 
-          <div className="pt-2 border-t border-border/60 text-[10px] text-muted-foreground px-2 font-mono">
-            Current: {dictionary.regional.regionName} • {dictionary.regional.currency}
+          <div className="flex items-center justify-between border-t border-neutral-100 px-2 pt-2 text-[10px] text-neutral-500">
+            <span>Aktif: {dictionary.regional.regionName}</span>
+            <span className="rounded-md bg-neutral-100 px-1.5 py-0.5 font-mono font-bold text-neutral-700">
+              {dictionary.regional.currency}
+            </span>
           </div>
         </div>
       )}

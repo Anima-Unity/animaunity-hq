@@ -30,8 +30,8 @@ async function getMedicalSummary(id: string) {
   }
 }
 
-export default async function PublicPetMedicalPage({ params }: { params: { id: string } }) {
-  const { id } = params;
+export default async function PublicPetMedicalPage({ params }: { params: Promise<{ id: string }> }) {
+  const { id } = await params;
   const summary = await getMedicalSummary(id);
 
   if (!summary) {

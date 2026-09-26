@@ -76,6 +76,15 @@ jobs:
             MESSAGE="$COMMIT_MSG"
           fi
 
+          # Determine Webhook to use
+          if [ "$EVENT_TYPE" = "pr_merged" ] || ([ "$EVENT_TYPE" = "push" ] && [ "$BRANCH" = "main" ]) || ([ "$EVENT_TYPE" = "push" ] && [ "$BRANCH" = "staging" ]); then
+            WEBHOOK_URL="${{ secrets.DISCORD_WEBHOOK_DEPLOYMENT }}"
+            BOT_NAME="Anima Deployment Bot"
+          else
+            WEBHOOK_URL="${{ secrets.DISCORD_WEBHOOK_DEV }}"
+            BOT_NAME="Anima Development Bot"
+          fi
+
           # Build JSON payload
           jq -n \
             --arg author "$AUTHOR" \
@@ -86,10 +95,11 @@ jobs:
             --arg repo "$REPO" \
             --arg short_sha "$SHORT_SHA" \
             --arg timestamp "$TIMESTAMP" \
+            --arg bot_name "$BOT_NAME" \
             --argjson color "$COLOR" \
             --arg pr_url "$PR_URL" \
             '{
-              username: "Anima Unity CI",
+              username: $bot_name,
               avatar_url: "https://cdn.discordapp.com/embed/avatars/0.png",
               embeds: [{
                 author: {
@@ -118,7 +128,7 @@ jobs:
           HTTP_CODE=$(curl -s -o /dev/null -w "%{http_code}" \
             -H "Content-Type: application/json" \
             -d @payload.json \
-            ${{ secrets.DISCORD_WEBHOOK }})
+            "$WEBHOOK_URL")
 
           echo "HTTP Response: $HTTP_CODE"
           rm payload.json

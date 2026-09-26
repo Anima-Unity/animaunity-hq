@@ -1,28 +1,6 @@
-export type LanguageCode = 'en' | 'id';
-export type RegionCode = 'ID' | 'US' | 'GB';
-export type LocaleCode = `${LanguageCode}-${RegionCode}`;
-
-export interface RegionalContent {
-  regionName: string;
-  currency: string;
-  dateFormat: 'DD/MM/YYYY' | 'MM/DD/YYYY';
-  numberFormat: 'dot' | 'comma' | 'space';
-  partnerCount: number;
-  featuredStory: {
-    id: string;
-    location: string;
-    badge: string;
-    quote: string;
-    body: string;
-    entity: string;
-    type: string;
-    imageUrl: string;
-  };
-}
+export type LocaleCode = 'id-ID' | 'en-ID' | 'en-US' | 'en-GB';
 
 export interface Dictionary {
-  locale: LocaleCode;
-  dir: 'ltr' | 'rtl';
   meta: {
     title: string;
     description: string;
@@ -50,34 +28,78 @@ export interface Dictionary {
       integration: string;
       community: string;
     };
-    tagPreview: {
-      header: string;
-      verified: string;
-      status: string;
-      continuity: string;
-      linkedGuardian: string;
+    nodeDescriptions: {
+      identity: string;
+      relationships: string;
+      integration: string;
+      community: string;
+    };
+    artifact: {
+      tagLabel: string;
+      tagId: string;
+      species: string;
+      name: string;
+      guardianLabel: string;
+      guardianName: string;
+      verifiedState: string;
+    };
+  };
+  ecosystem: {
+    eyebrow: string;
+    title: string;
+    description: string;
+    identity: {
+      label: string;
+      title: string;
+      description: string;
+    };
+    relationship: {
+      label: string;
+      title: string;
+      description: string;
+      connectorLabel: string;
+    };
+    integration: {
+      label: string;
+      title: string;
+      description: string;
+      connectorLabel: string;
+    };
+    community: {
+      label: string;
+      title: string;
+      description: string;
+      connectorLabel: string;
+    };
+    continuity: {
+      label: string;
+      statement: string;
     };
   };
   problem: {
     pill: string;
     title: string;
     description: string;
-    cards: { title: string; desc: string }[];
+    cards: Array<{
+      title: string;
+      desc: string;
+    }>;
   };
   features: {
     architecturePill: string;
     architectureTitle: string;
     architectureDesc: string;
-    pillarsData: {
+    pillarsData: Array<{
       id: 'identity' | 'relationships' | 'integration' | 'community';
       title: string;
       headline: string;
       description: string;
       metrics: string[];
-    }[];
+    }>;
     identityDeepDive: {
       pill: string;
       title: string;
+      titleHighlight?: string;
       desc: string;
       bullet1: string;
       bullet2: string;
@@ -107,361 +129,950 @@ export interface Dictionary {
     title: string;
     description: string;
     roles: {
-      adopters: { title: string; desc: string };
-      shelters: { title: string; desc: string };
-      vets: { title: string; desc: string };
+      adopters: {
+        title: string;
+        desc: string;
+      };
+      shelters: {
+        title: string;
+        desc: string;
+      };
+      vets: {
+        title: string;
+        desc: string;
+      };
     };
     button: string;
   };
-  regional: RegionalContent;
+  regional: {
+    regionName: string;
+    currency: string;
+    partnerCount: number;
+    featuredStory: {
+      quote: string;
+      body: string;
+      entity: string;
+      type: string;
+      badge: string;
+    };
+  };
 }
 
-const baseEn: Omit<Dictionary, 'locale' | 'regional'> = {
-  dir: 'ltr',
-  meta: {
-    title: 'Anima Unity — An Operating System for Animal Welfare',
-    description: 'Connecting animal identity, lifelong relationships, digital medical records, and community action into one living ecosystem.',
+const dictionaries: Record<LocaleCode, Dictionary> = {
+  'id-ID': {
+    meta: {
+      title: 'Anima Unity — Ruang Cerita & Perawatan Hewan',
+      description:
+        'Menghubungkan anabul sama orang-orang, riwayat kesehatan, dan komunitas yang peduli.',
+    },
+    nav: {
+      ecosystem: 'Ekosistem',
+      identity: 'Identitas',
+      relationships: 'Koneksi',
+      integration: 'Perawatan',
+      community: 'Komunitas',
+      login: 'Masuk',
+      explore: 'Jelajahi Anima Unity',
+    },
+    hero: {
+      pill: '01 // RUANG TERHUBUNG',
+      titleLead: 'Tiap Anabul',
+      titleHighlight: 'Punya',
+      titleEnd: 'Cerita Sendiri.',
+      description:
+        'Anima Unity bantu nemenin cerita itu tetap nyambung — dari identitasnya, siapa aja yang nemenin, riwayat medisnya, sampai komunitas di sekitarnya.',
+      ctaPrimary: 'Jelajahi Ekosistem',
+      ctaSecondary: 'Lihat Cara Kerjanya',
+      pillars: {
+        identity: 'Identitas Anabul',
+        relationships: 'Orang & Koneksi',
+        integration: 'Perawatan',
+        community: 'Komunitas',
+      },
+      nodeDescriptions: {
+        identity: 'Satu identitas yang gampang dikenali dan dibawa kemana aja.',
+        relationships: 'Orang-orang yang pernah dan lagi nemenin perjalanan hidupnya.',
+        integration: 'Catatan medis yang rapi, nggak perlu mulai dari awal lagi.',
+        community: 'Teman-teman yang siap saling bantu pas dibutuhkan.',
+      },
+      artifact: {
+        tagLabel: 'ANIMA TAG',
+        tagId: '#AU-2026-8801',
+        species: 'Kucing (Domestic Shorthair)',
+        name: 'Luna',
+        guardianLabel: 'Wali Terhubung',
+        guardianName: 'Sarah Mansoor',
+        verifiedState: 'Terverifikasi',
+      },
+    },
+    ecosystem: {
+      eyebrow: '02 // CARA KERJA EKOSISTEM',
+      title: 'Satu Anabul, Banyak Teman.',
+      description:
+        'Hidup anabul itu ketemu sama banyak orang dan tempat. Anima Unity nyatuin semua koneksi ini biar ceritanya tetap lanjut dan aman.',
+      identity: {
+        label: 'AWAL AWAL',
+        title: 'Kenalan Dulu.',
+        description:
+          'Semua mulai dari identitas. Bukan cuma nama di kalung, tapi pintu awal buat paham siapa dia dan apa yang dia butuhin.',
+      },
+      relationship: {
+        label: 'KONEKSI 01',
+        title: 'Siapa Aja Temannya?',
+        description:
+          'Mulai dari yang nemuin di jalan, yang ngadopsi, rescuer, sampai yang ngerawat harian. Semua punya peran di ceritanya.',
+        connectorLabel: 'Terhubung Lewat Riwayat Perwalian',
+      },
+      integration: {
+        label: 'KONEKSI 02',
+        title: 'Jaga Kesehatannya.',
+        description:
+          'Urusan medis itu kontinyu. Riwayat vaksin, sakit, dan perawatan bakal terus ngikutin ke mana pun dia pergi.',
+        connectorLabel: 'Terhubung Lewat Catatan Medis',
+      },
+      community: {
+        label: 'KONEKSI 03',
+        title: 'Saling Jaga Sekitar.',
+        description:
+          'Kalau informasinya jelas, bantu juga jadi lebih gampang — buat keluarga, relawan, shelter, sampai vet langganan.',
+        connectorLabel: 'Terhubung Lewat Aksi Bareng',
+      },
+      continuity: {
+        label: 'PRINSIP // KONTINUITAS',
+        statement:
+          'Pas hidup berubah atau pindah tangan, ceritanya nggak harus di-reset dari nol.',
+      },
+    },
+    problem: {
+      pill: 'KENAPA KITA BUTUH INI',
+      title: 'Cerita Anabul Sering Tersebar & Kehilangan Jejak.',
+      description:
+        'Catatan medis ada di klinik A, cerita adopsi ada di relawan B, tapi kalungnya polos gitu aja. Pas anabul pindah tangan atau hilang, informasi pentingnya sering ikut hilang.',
+      cards: [
+        {
+          title: 'Data Kepisah-pisah',
+          desc:
+            'Riwayat sakit, vaksin, sama info penting lainnya kesimpan di tempat terpisah.',
+        },
+        {
+          title: 'Jejak Terputus',
+          desc:
+            'Pas ganti pengasuh atau tempat tinggal, info perawatan sebelumnya susah dicari lagi.',
+        },
+        {
+          title: 'Bantuan Jadi Bingung',
+          desc:
+            'Orang yang mau bantu sering nggak tahu riwayat kesehatan atau latar belakangnya.',
+        },
+      ],
+    },
+    features: {
+      architecturePill: 'EMPAT PILAR UTAMA',
+      architectureTitle: 'Bikin Tiap Perjalanan Tetap Nyambung.',
+      architectureDesc:
+        'Anima Unity gabungin identitas, koneksi, medis, sama komunitas jadi satu kesatuan yang utuh.',
+      pillarsData: [
+        {
+          id: 'identity',
+          title: '01. IDENTITAS',
+          headline: 'Satu ID buat Jangka Panjang.',
+          description:
+            'Identitas jadi titik temu info anabul — biar siapa pun yang ketemu bisa langsung paham kondisi dan kebutuhannya.',
+          metrics: ['Tag QR Fisik', 'Profil Digital', 'Identitas Terhubung'],
+        },
+        {
+          id: 'relationships',
+          title: '02. KONEKSI',
+          headline: 'Karena Anabul Nggak Pernah Sendirian.',
+          description:
+            'Adopter, fosters, relawan, sama vet punya cerita masing-masing. Gabungan cerita ini ngebantu kita paham kebutuhan si anabul.',
+          metrics: ['Riwayat Adopsi', 'Riwayat Perwalian', 'Konteks Hubungan'],
+        },
+        {
+          id: 'integration',
+          title: '03. PERAWATAN',
+          headline: 'Catatan Medis yang Selalu Ngikutin.',
+          description:
+            'Riwayat kesehatan yang rapi bantu dokter hewan atau pengasuh baru ngambil keputusan yang pas tanpa tebak-tebakan.',
+          metrics: ['Riwayat Kesehatan', 'Jadwal Vaksin', 'Catatan Medis'],
+        },
+        {
+          id: 'community',
+          title: '04. KOMUNITAS',
+          headline: 'Bantu Bareng-Bareng Jadi Lebih Mudah.',
+          description:
+            'Komunitas bikin rasa peduli jadi aksi nyata. Dari nemuin anabul hilang sampai urusan rescue lokal.',
+          metrics: [
+            'Respon Cepat Komunitas',
+            'Laporan Anabul Hilang',
+            'Dukungan Lokal',
+          ],
+        },
+      ],
+      identityDeepDive: {
+        pill: 'IDENTITAS FISIK & DIGITAL',
+        title: 'Satu Scan buat Buka Seluruh Ceritanya.',
+        titleHighlight: 'Satu Identitas',
+        desc:
+          'Tag di kalung jadi pintu masuk instan buat tahu info anabul — siapa nama dia, siapa yang ngerawat, sampai info penting lainnya.',
+        bullet1: 'Bisa dibrus/discan langsung tanpa perlu download aplikasi khusus.',
+        bullet2: 'Info yang tampil bisa diatur sesuai privasi dan kebutuhan.',
+        bullet3:
+          'Menghubungkan pengasuh, rescuer, dan dokter hewan dalam satu wadah.',
+        diagramLabel: 'Simulasi Scan Tag',
+      },
+      relationshipsDeepDive: {
+        pill: 'KONEKSI & PERJALANAN',
+        title: 'Selalu Ada Orang yang Peduli di Belakangnya.',
+        desc:
+          'Setiap anabul punya jejak perjalanan. Menjaga koneksi ini bikin ceritanya tetap utuh meski situasi berubah.',
+      },
+      integrationOverview: {
+        pill: 'PERAWATAN TERINTEGRASI',
+        title: 'Catatan Kesehatan yang Selalu Siap.',
+        desc:
+          'Ngerawat anabul butuh konteks yang jelas. Dengan riwayat medis yang terhubung, perawatan bisa lanjut terus tanpa hambatan.',
+        linkText: 'Lihat Fitur Perawatan',
+      },
+      communityOverview: {
+        pill: 'JARINGAN KOMUNITAS',
+        title: 'Banyak Cara buat Saling Bantu.',
+        desc:
+          'Nggak semua orang harus jadi rescuer. Ada yang bantu ngerawat, ngobatin, nyari anabul hilang, atau sekadar nyebarin informasi.',
+        linkText: 'Jelajahi Komunitas',
+      },
+    },
+    cta: {
+      pill: 'AMBIL PERANMU',
+      title: 'Ekosistem Ini Jalan Karena Kebaikan Kamu.',
+      description:
+        'Kamu nggak harus ngerjain semuanya sendiri. Pilih bagian mana yang paling pas buat kamu bantu.',
+      roles: {
+        adopters: {
+          title: 'Adopter & Pengasuh',
+          desc:
+            'Jaga data, identitas, dan riwayat kesehatan anabul kesayangan kamu tetap aman dan rapi.',
+        },
+        shelters: {
+          title: 'Shelter & Rescue',
+          desc:
+            'Bantu anabul bawa catatan riwayatnya pas ketemu dengan keluarga barunya.',
+        },
+        vets: {
+          title: 'Dokter Hewan & Klinik',
+          desc:
+            'Simpan dan perbarui catatan medis biar perawatan selanjutnya tetap aman dan jelas.',
+        },
+      },
+      button: 'Mulai Jelajah',
+    },
+    regional: {
+      regionName: 'Indonesia',
+      currency: 'IDR',
+      partnerCount: 48,
+      featuredStory: {
+        quote:
+          'Kalau datanya nyambung dan jelas, kita jadi tahu persis apa yang lagi dibutuhkan si anabul.',
+        body:
+          'Buat komunitas lokal, ini bukan cuma soal simpan data. Ini soal bikin bantuan datang lebih cepat dan tepat sasaran.',
+        entity: 'Jakarta Animal Welfare Alliance',
+        type: 'Mitra Shelter',
+        badge: 'CERITA LOKAL',
+      },
+    },
   },
-  nav: {
-    ecosystem: 'Ecosystem',
-    identity: 'Identity',
-    relationships: 'Relationships',
-    integration: 'Integration',
-    community: 'Community',
-    login: 'Login',
-    explore: 'Explore Platform',
+  'en-ID': {
+    meta: {
+      title: 'Anima Unity — An Ecosystem for Animal Lives',
+      description:
+        'Connecting animals with the people, care, and communities that become part of their journey.',
+    },
+    nav: {
+      ecosystem: 'Ecosystem',
+      identity: 'Identity',
+      relationships: 'Relationships',
+      integration: 'Care',
+      community: 'Community',
+      login: 'Sign In',
+      explore: 'Explore Anima Unity',
+    },
+    hero: {
+      pill: '01 // ENTER THE ECOSYSTEM',
+      titleLead: 'Every Animal',
+      titleHighlight: 'Carries',
+      titleEnd: 'A Story.',
+      description:
+        'Anima Unity helps keep that story connected — from identity and the people who care, to care history and the community around them.',
+      ctaPrimary: 'Explore the Ecosystem',
+      ctaSecondary: 'See How It Works',
+      pillars: {
+        identity: 'Animal Identity',
+        relationships: 'People & Relationships',
+        integration: 'Care',
+        community: 'Community',
+      },
+      nodeDescriptions: {
+        identity:
+          'One identity that can be recognised and carried throughout the journey.',
+        relationships:
+          'The people who have been and are part of an animal’s life.',
+        integration:
+          'Health and care history that does not have to start from zero.',
+        community: 'People who can show up, help, and respond together.',
+      },
+      artifact: {
+        tagLabel: 'ANIMA TAG',
+        tagId: '#AU-2026-8801',
+        species: 'Feline (Domestic Shorthair)',
+        name: 'Luna',
+        guardianLabel: 'Linked Guardian',
+        guardianName: 'Sarah Mansoor',
+        verifiedState: 'Verified',
+      },
+    },
+    ecosystem: {
+      eyebrow: '02 // UNDERSTANDING THE ECOSYSTEM',
+      title: 'One Animal. Many Connections.',
+      description:
+        'An animal’s life always touches many people and places. Anima Unity brings those connections together so an existing journey can keep moving forward.',
+      identity: {
+        label: 'STARTING POINT',
+        title: 'Know the Animal.',
+        description:
+          'Every journey begins with identity. Not just a name or a tag, but a starting point for understanding who they are and what matters about them.',
+      },
+      relationship: {
+        label: 'CONNECTION 01',
+        title: 'Know Their People.',
+        description:
+          'Someone may have found, adopted, rescued, cared for, or simply stood beside them. These relationships are part of an animal’s story.',
+        connectorLabel: 'Connected Through Guardianship History',
+      },
+      integration: {
+        label: 'CONNECTION 02',
+        title: 'Care for the Journey.',
+        description:
+          'Care is not an isolated event. Health, vaccination, and care history become part of a journey that continues over time.',
+        connectorLabel: 'Connected Through Care History',
+      },
+      community: {
+        label: 'CONNECTION 03',
+        title: 'Build What Surrounds Them.',
+        description:
+          'When people can find the same context, they can help more easily — from families and volunteers to shelters, clinics, and local communities.',
+        connectorLabel: 'Connected Through Shared Action',
+      },
+      continuity: {
+        label: 'PRINCIPLE // CONTINUITY',
+        statement:
+          'When life changes, a story should not have to start over from zero.',
+      },
+    },
+    problem: {
+      pill: 'WHY CONNECTION MATTERS',
+      title: 'One Story Is Often Scattered Across Many Places.',
+      description:
+        'Information about an animal can live in different hands: one place knows the health history, another knows the adoption story, while the physical identity stands on its own. When those pieces are disconnected, important context can disappear.',
+      cards: [
+        {
+          title: 'Information Lives Apart',
+          desc:
+            'Health history, identity, and important details often exist in different places.',
+        },
+        {
+          title: 'Stories Get Disconnected',
+          desc:
+            'When caregivers, homes, or circumstances change, it can be difficult to carry the previous journey forward.',
+        },
+        {
+          title: 'Help Is Harder to Connect',
+          desc:
+            'People who want to help may not have the same context about what is happening.',
+        },
+      ],
+    },
+    features: {
+      architecturePill: 'FOUR PARTS OF THE ECOSYSTEM',
+      architectureTitle: 'Four Things That Keep a Journey Connected.',
+      architectureDesc:
+        'Anima Unity brings identity, relationships, care, and community together — not as separate features, but as parts of the same story.',
+      pillarsData: [
+        {
+          id: 'identity',
+          title: '01. IDENTITY',
+          headline: 'One Identity for a Long Journey.',
+          description:
+            'Identity becomes a meeting point between an animal and the information that matters about them, allowing their journey to be recognised from one place to another.',
+          metrics: ['Physical QR Tag', 'Digital Profile', 'Connected Identity'],
+        },
+        {
+          id: 'relationships',
+          title: '02. RELATIONSHIPS',
+          headline: 'Because Every Animal Has Their People.',
+          description:
+            'Adopters, families, volunteers, shelters, and caregivers each carry a different part of a story. Together, those relationships help make the journey clearer.',
+          metrics: [
+            'Adoption History',
+            'Guardianship History',
+            'Relationship Context',
+          ],
+        },
+        {
+          id: 'integration',
+          title: '03. CARE',
+          headline: 'Care Becomes Part of the Story.',
+          description:
+            'Health and care history can become valuable context for the people who continue the journey with an animal.',
+          metrics: ['Health History', 'Vaccination History', 'Care Records'],
+        },
+        {
+          id: 'community',
+          title: '04. COMMUNITY',
+          headline: 'When More People Can Show Up.',
+          description:
+            'Community turns care into action. People, shelters, volunteers, clinics, and partners can connect around real needs.',
+          metrics: [
+            'Community Response',
+            'Lost Animal Reports',
+            'Local Support',
+          ],
+        },
+      ],
+      identityDeepDive: {
+        pill: 'PHYSICAL & DIGITAL IDENTITY',
+        title: 'From One Identity to a Living Story.',
+        titleHighlight: 'One Identity',
+        desc:
+          'A tag can become a simple doorway into a fuller context about an animal — who they are, who cares for them, and what others may need to know.',
+        bullet1: 'Scannable without a dedicated app.',
+        bullet2:
+          'Information can be shared according to the needs and appropriate access.',
+        bullet3:
+          'Creates a shared point between animals, caregivers, and the people helping care for them.',
+        diagramLabel: 'Tag Scan Simulation',
+      },
+      relationshipsDeepDive: {
+        pill: 'RELATIONSHIPS & JOURNEY',
+        title: 'Because No Journey Is Truly Alone.',
+        desc:
+          'Behind every animal are people who have been part of the journey. Keeping those relationships connected helps the story retain context as it moves forward.',
+      },
+      integrationOverview: {
+        pill: 'CONNECTED CARE',
+        title: 'Care History That Can Follow the Journey.',
+        desc:
+          'Good care needs context. When history stays connected, the people providing care can better understand what has happened and what may be needed next.',
+        linkText: 'Explore Connected Care',
+      },
+      communityOverview: {
+        pill: 'COMMUNITY NETWORK',
+        title: 'One Community, Many Ways to Show Up.',
+        desc:
+          'Not everyone helps in the same way. Some care, rescue, treat, search, support, or simply create a path for someone else to help.',
+        linkText: 'Explore the Community',
+      },
+    },
+    cta: {
+      pill: 'FIND YOUR PLACE',
+      title: 'An Ecosystem Grows from People Who Care.',
+      description:
+        'You do not have to do everything. Find the part of an animal’s journey that you can help carry forward.',
+      roles: {
+        adopters: {
+          title: 'Adopters & Guardians',
+          desc:
+            'Keep the story, identity, and needs of the animal in your care connected.',
+        },
+        shelters: {
+          title: 'Shelters & Rescues',
+          desc:
+            'Help every animal carry its history as it moves from one person or place to another.',
+        },
+        vets: {
+          title: 'Veterinarians & Clinics',
+          desc:
+            'Add care context that can help the health journey continue.',
+        },
+      },
+      button: 'Start Exploring',
+    },
+    regional: {
+      regionName: 'Indonesia',
+      currency: 'IDR',
+      partnerCount: 48,
+      featuredStory: {
+        quote:
+          'When the information that matters stays connected, it becomes easier to understand what an animal needs.',
+        body:
+          'For local communities, connection is not only about keeping information. It is about helping the right people find the right context when it matters.',
+        entity: 'Jakarta Animal Welfare Alliance',
+        type: 'Shelter Partner',
+        badge: 'LOCAL STORY',
+      },
+    },
   },
-  hero: {
-    pill: 'An Operating System for Animal Welfare',
-    titleLead: 'Every Animal Deserves a',
-    titleHighlight: 'Connected',
-    titleEnd: 'Life.',
-    description: 'Anima Unity connects animal identity, lifelong relationships, digital medical records, and community action into one living ecosystem.',
-    ctaPrimary: 'Explore Ecosystem',
-    ctaSecondary: 'How It Works',
-    pillars: {
-      identity: 'Persistent Profile',
-      relationships: 'Guardianship',
-      integration: 'Physical + Digital',
-      community: 'Collective Action',
+  'en-US': {
+    meta: {
+      title: 'Anima Unity — An Ecosystem for Animal Lives',
+      description:
+        'Connecting animals with the people, care, and communities that become part of their journey.',
     },
-    tagPreview: {
-      header: 'Digital Pet Tag Preview',
-      verified: 'VERIFIED',
-      status: 'Ecosystem Status: Connected',
-      continuity: 'Continuity Active',
-      linkedGuardian: 'Linked to Guardian:',
+    nav: {
+      ecosystem: 'Ecosystem',
+      identity: 'Identity',
+      relationships: 'Relationships',
+      integration: 'Care',
+      community: 'Community',
+      login: 'Sign In',
+      explore: 'Explore Anima Unity',
+    },
+    hero: {
+      pill: '01 // ENTER THE ECOSYSTEM',
+      titleLead: 'Every Animal',
+      titleHighlight: 'Carries',
+      titleEnd: 'A Story.',
+      description:
+        'Anima Unity helps keep that story connected — from identity and the people who care, to care history and the community around them.',
+      ctaPrimary: 'Explore the Ecosystem',
+      ctaSecondary: 'See How It Works',
+      pillars: {
+        identity: 'Animal Identity',
+        relationships: 'People & Relationships',
+        integration: 'Care',
+        community: 'Community',
+      },
+      nodeDescriptions: {
+        identity:
+          'One identity that can be recognised and carried throughout the journey.',
+        relationships:
+          'The people who have been and are part of an animal’s life.',
+        integration:
+          'Health and care history that does not have to start from zero.',
+        community: 'People who can show up, help, and respond together.',
+      },
+      artifact: {
+        tagLabel: 'ANIMA TAG',
+        tagId: '#AU-2026-8801',
+        species: 'Feline (Domestic Shorthair)',
+        name: 'Luna',
+        guardianLabel: 'Linked Guardian',
+        guardianName: 'Sarah Mansoor',
+        verifiedState: 'Verified',
+      },
+    },
+    ecosystem: {
+      eyebrow: '02 // UNDERSTANDING THE ECOSYSTEM',
+      title: 'One Animal. Many Connections.',
+      description:
+        'An animal’s life always touches many people and places. Anima Unity brings those connections together so an existing journey can keep moving forward.',
+      identity: {
+        label: 'STARTING POINT',
+        title: 'Know the Animal.',
+        description:
+          'Every journey begins with identity. Not just a name or a tag, but a starting point for understanding who they are and what matters about them.',
+      },
+      relationship: {
+        label: 'CONNECTION 01',
+        title: 'Know Their People.',
+        description:
+          'Someone may have found, adopted, rescued, cared for, or simply stood beside them. These relationships are part of an animal’s story.',
+        connectorLabel: 'Connected Through Guardianship History',
+      },
+      integration: {
+        label: 'CONNECTION 02',
+        title: 'Care for the Journey.',
+        description:
+          'Care is not an isolated event. Health, vaccination, and care history become part of a journey that continues over time.',
+        connectorLabel: 'Connected Through Care History',
+      },
+      community: {
+        label: 'CONNECTION 03',
+        title: 'Build What Surrounds Them.',
+        description:
+          'When people can find the same context, they can help more easily — from families and volunteers to shelters, clinics, and local communities.',
+        connectorLabel: 'Connected Through Shared Action',
+      },
+      continuity: {
+        label: 'PRINCIPLE // CONTINUITY',
+        statement:
+          'When life changes, a story should not have to start over from zero.',
+      },
+    },
+    problem: {
+      pill: 'WHY CONNECTION MATTERS',
+      title: 'One Story Is Often Scattered Across Many Places.',
+      description:
+        'Information about an animal can live in different hands: one place knows the health history, another knows the adoption story, while the physical identity stands on its own. When those pieces are disconnected, important context can disappear.',
+      cards: [
+        {
+          title: 'Information Lives Apart',
+          desc:
+            'Health history, identity, and important details often exist in different places.',
+        },
+        {
+          title: 'Stories Get Disconnected',
+          desc:
+            'When caregivers, homes, or circumstances change, it can be difficult to carry the previous journey forward.',
+        },
+        {
+          title: 'Help Is Harder to Connect',
+          desc:
+            'People who want to help may not have the same context about what is happening.',
+        },
+      ],
+    },
+    features: {
+      architecturePill: 'FOUR PARTS OF THE ECOSYSTEM',
+      architectureTitle: 'Four Things That Keep a Journey Connected.',
+      architectureDesc:
+        'Anima Unity brings identity, relationships, care, and community together — not as separate features, but as parts of the same story.',
+      pillarsData: [
+        {
+          id: 'identity',
+          title: '01. IDENTITY',
+          headline: 'One Identity for a Long Journey.',
+          description:
+            'Identity becomes a meeting point between an animal and the information that matters about them, allowing their journey to be recognised from one place to another.',
+          metrics: ['Physical QR Tag', 'Digital Profile', 'Connected Identity'],
+        },
+        {
+          id: 'relationships',
+          title: '02. RELATIONSHIPS',
+          headline: 'Because Every Animal Has Their People.',
+          description:
+            'Adopters, families, volunteers, shelters, and caregivers each carry a different part of a story. Together, those relationships help make the journey clearer.',
+          metrics: [
+            'Adoption History',
+            'Guardianship History',
+            'Relationship Context',
+          ],
+        },
+        {
+          id: 'integration',
+          title: '03. CARE',
+          headline: 'Care Becomes Part of the Story.',
+          description:
+            'Health and care history can become valuable context for the people who continue the journey with an animal.',
+          metrics: ['Health History', 'Vaccination History', 'Care Records'],
+        },
+        {
+          id: 'community',
+          title: '04. COMMUNITY',
+          headline: 'When More People Can Show Up.',
+          description:
+            'Community turns care into action. People, shelters, volunteers, clinics, and partners can connect around real needs.',
+          metrics: [
+            'Community Response',
+            'Lost Animal Reports',
+            'Local Support',
+          ],
+        },
+      ],
+      identityDeepDive: {
+        pill: 'PHYSICAL & DIGITAL IDENTITY',
+        title: 'From One Identity to a Living Story.',
+        titleHighlight: 'One Identity',
+        desc:
+          'A tag can become a simple doorway into a fuller context about an animal — who they are, who cares for them, and what others may need to know.',
+        bullet1: 'Scannable without a dedicated app.',
+        bullet2:
+          'Information can be shared according to the needs and appropriate access.',
+        bullet3:
+          'Creates a shared point between animals, caregivers, and the people helping care for them.',
+        diagramLabel: 'Tag Scan Simulation',
+      },
+      relationshipsDeepDive: {
+        pill: 'RELATIONSHIPS & JOURNEY',
+        title: 'Because No Journey Is Truly Alone.',
+        desc:
+          'Behind every animal are people who have been part of the journey. Keeping those relationships connected helps the story retain context as it moves forward.',
+      },
+      integrationOverview: {
+        pill: 'CONNECTED CARE',
+        title: 'Care History That Can Follow the Journey.',
+        desc:
+          'Good care needs context. When history stays connected, the people providing care can better understand what has happened and what may be needed next.',
+        linkText: 'Explore Connected Care',
+      },
+      communityOverview: {
+        pill: 'COMMUNITY NETWORK',
+        title: 'One Community, Many Ways to Show Up.',
+        desc:
+          'Not everyone helps in the same way. Some care, rescue, treat, search, support, or simply create a path for someone else to help.',
+        linkText: 'Explore the Community',
+      },
+    },
+    cta: {
+      pill: 'FIND YOUR PLACE',
+      title: 'An Ecosystem Grows from People Who Care.',
+      description:
+        'You do not have to do everything. Find the part of an animal’s journey that you can help carry forward.',
+      roles: {
+        adopters: {
+          title: 'Adopters & Guardians',
+          desc:
+            'Keep the story, identity, and needs of the animal in your care connected.',
+        },
+        shelters: {
+          title: 'Shelters & Rescues',
+          desc:
+            'Help every animal carry its history as it moves from one person or place to another.',
+        },
+        vets: {
+          title: 'Veterinarians & Clinics',
+          desc:
+            'Add care context that can help the health journey continue.',
+        },
+      },
+      button: 'Start Exploring',
+    },
+    regional: {
+      regionName: 'United States',
+      currency: 'USD',
+      partnerCount: 124,
+      featuredStory: {
+        quote:
+          'When the information that matters stays connected, it becomes easier to understand what an animal needs.',
+        body:
+          'For rescue communities, connection can help preserve context as an animal moves between people, organizations, and care providers.',
+        entity: 'National Rescue Coalition',
+        type: 'Rescue Partner',
+        badge: 'FEATURED STORY',
+      },
     },
   },
-  problem: {
-    pill: 'The Structural Challenge',
-    title: 'Animals Live Across Disconnected Systems.',
-    description: 'Paper records get lost. Shelters, veterinary clinics, and guardians operate in silos. When an animal changes hands, its history vanishes.',
-    cards: [
-      {
-        title: 'Fragmented Records',
-        desc: 'Medical charts stay trapped in single clinics. Vaccinations are repeated unnecessarily because past history is lost.',
-      },
-      {
-        title: 'Anonymous Stray Status',
-        desc: 'Without physical-to-digital tags, lost family pets are mistaken for feral strays, delaying reunification.',
-      },
-      {
-        title: 'Broken Adoption Threads',
-        desc: 'Shelters lose visibility once an animal is adopted, leaving no safety net or lifelong welfare tracking.',
-      },
-    ],
-  },
-  features: {
-    architecturePill: 'The Architecture',
-    architectureTitle: 'One Connected Ecosystem.',
-    architectureDesc: 'Anima Unity brings four vital systems together into a singular, continuous operating loop.',
-    pillarsData: [
-      {
-        id: 'identity',
-        title: '01. Identity System',
-        headline: 'A Persistent Identity That Outlives Lost Records.',
-        description: 'Every animal receives a tamper-proof digital profile tied to a physical QR tag. Medical history, vaccinations, and guardian data remain intact across lifespan transitions.',
-        metrics: ['QR-Enabled Physical Tags', 'Medical History Log', 'Public Verified Profile'],
-      },
-      {
-        id: 'relationships',
-        title: '02. Relationship System',
-        headline: 'Connecting Animals to the People Who Care for Them.',
-        description: 'Adoption isn’t a one-time transaction; it’s a lifelong guardianship bond. Track ownership transfers, foster histories, and verified adoption agreements in one legal thread.',
-        metrics: ['Digital Adoption Contracts', 'Guardianship History', 'Transfer Verification'],
-      },
-      {
-        id: 'integration',
-        title: '03. Integration System',
-        headline: 'Physical Tag Meets Digital Infrastructure.',
-        description: 'Scanning a pet’s physical tag immediately renders vital public info, emergency contacts, and medical alerts—allowing rescuers and clinics to act without delay.',
-        metrics: ['Instant Scan Resolution', 'Clinic RME Sync', 'Emergency SOS Routing'],
-      },
-      {
-        id: 'community',
-        title: '04. Community System',
-        headline: 'A Network of Rescuers, Vets, and Guardians.',
-        description: 'Local animal welfare depends on collective vigilance. Broadcast lost reports, coordinate community feeding, and audit shelter contributions in real-time.',
-        metrics: ['Geofenced Incident Alert', 'Verified Shelter Funding', 'Collective Welfare Network'],
-      },
-    ],
-    identityDeepDive: {
-      pill: '01 / Identity System',
-      title: 'Every Animal Has a Story. Give It an Identity That Stays.',
-      desc: 'Paper health cards get lost and tags wear out. Anima Unity provisions a persistent digital identity that bridges physical tags with encrypted online records.',
-      bullet1: 'QR-enabled physical pet tags linked directly to public profile.',
-      bullet2: 'Immutable vaccination & medical history log for clinics.',
-      bullet3: 'Privacy-first contact routing during loss or emergencies.',
-      diagramLabel: 'Physical ↔ Digital',
+  'en-GB': {
+    meta: {
+      title: 'Anima Unity — An Ecosystem for Animal Lives',
+      description:
+        'Connecting animals with the people, care, and communities that become part of their journey.',
     },
-    relationshipsDeepDive: {
-      pill: '02 / Relationship System',
-      title: 'Identity Connects Animals to the People Who Care for Them.',
-      desc: 'We move beyond basic ownership lists. Anima Unity honors the complete relationship history between animals, adopters, rescuers, and veterinary caretakers.',
+    nav: {
+      ecosystem: 'Ecosystem',
+      identity: 'Identity',
+      relationships: 'Relationships',
+      integration: 'Care',
+      community: 'Community',
+      login: 'Sign In',
+      explore: 'Explore Anima Unity',
     },
-    integrationOverview: {
-      pill: '03 / Integration',
-      title: 'One Identity. Connected Wherever Life Happens.',
-      desc: 'From veterinary clinics using SATUSEHAT FHIR RME standards to public rescuers scanning lost tags on street corners, physical and digital worlds align seamlessly.',
-      linkText: 'Learn about QR Tag Integration',
-    },
-    communityOverview: {
-      pill: '04 / Community',
-      title: 'Technology Connects the System. Community Gives It Meaning.',
-      desc: 'Empower local rescuers, transparent shelter donations via Midtrans, and geofenced incident reports to foster collective animal welfare action.',
-      linkText: 'Join Community Network',
-    },
-  },
-  cta: {
-    pill: 'Begin Connection',
-    title: 'Build a Better Connected Life for Every Animal.',
-    description: 'Identity creates continuity. Relationships create care. Community creates change. Join the ecosystem shaping animal welfare across Southeast Asia and beyond.',
-    roles: {
-      adopters: {
-        title: 'For Adopters & Guardians',
-        desc: 'Register your companion, receive a QR identity tag, and maintain continuous digital health records.',
+    hero: {
+      pill: '01 // ENTER THE ECOSYSTEM',
+      titleLead: 'Every Animal',
+      titleHighlight: 'Carries',
+      titleEnd: 'A Story.',
+      description:
+        'Anima Unity helps keep that story connected — from identity and the people who care, to care history and the community around them.',
+      ctaPrimary: 'Explore the Ecosystem',
+      ctaSecondary: 'See How It Works',
+      pillars: {
+        identity: 'Animal Identity',
+        relationships: 'People & Relationships',
+        integration: 'Care',
+        community: 'Community',
       },
-      shelters: {
-        title: 'For Shelters & Rescuers',
-        desc: 'Streamline animal intake, issue digital adoption contracts, and accept transparent donations.',
+      nodeDescriptions: {
+        identity:
+          'One identity that can be recognised and carried throughout the journey.',
+        relationships:
+          'The people who have been and are part of an animal’s life.',
+        integration:
+          'Health and care history that does not have to start from zero.',
+        community: 'People who can show up, help, and respond together.',
       },
-      vets: {
-        title: 'For Vets & Clinics',
-        desc: 'Verify credentials, digitize RME outpatient records, and sync with SATUSEHAT standards.',
+      artifact: {
+        tagLabel: 'ANIMA TAG',
+        tagId: '#AU-2026-8801',
+        species: 'Feline (Domestic Shorthair)',
+        name: 'Luna',
+        guardianLabel: 'Linked Guardian',
+        guardianName: 'Sarah Mansoor',
+        verifiedState: 'Verified',
       },
     },
-    button: 'Join Anima Unity Ecosystem',
+    ecosystem: {
+      eyebrow: '02 // UNDERSTANDING THE ECOSYSTEM',
+      title: 'One Animal. Many Connections.',
+      description:
+        'An animal’s life always touches many people and places. Anima Unity brings those connections together so an existing journey can keep moving forward.',
+      identity: {
+        label: 'STARTING POINT',
+        title: 'Know the Animal.',
+        description:
+          'Every journey begins with identity. Not just a name or a tag, but a starting point for understanding who they are and what matters about them.',
+      },
+      relationship: {
+        label: 'CONNECTION 01',
+        title: 'Know Their People.',
+        description:
+          'Someone may have found, adopted, rescued, cared for, or simply stood beside them. These relationships are part of an animal’s story.',
+        connectorLabel: 'Connected Through Guardianship History',
+      },
+      integration: {
+        label: 'CONNECTION 02',
+        title: 'Care for the Journey.',
+        description:
+          'Care is not an isolated event. Health, vaccination, and care history become part of a journey that continues over time.',
+        connectorLabel: 'Connected Through Care History',
+      },
+      community: {
+        label: 'CONNECTION 03',
+        title: 'Build What Surrounds Them.',
+        description:
+          'When people can find the same context, they can help more easily — from families and volunteers to shelters, clinics, and local communities.',
+        connectorLabel: 'Connected Through Shared Action',
+      },
+      continuity: {
+        label: 'PRINCIPLE // CONTINUITY',
+        statement:
+          'When life changes, a story should not have to start over from zero.',
+      },
+    },
+    problem: {
+      pill: 'WHY CONNECTION MATTERS',
+      title: 'One Story Is Often Scattered Across Many Places.',
+      description:
+        'Information about an animal can live in different hands: one place knows the health history, another knows the adoption story, while the physical identity stands on its own. When those pieces are disconnected, important context can disappear.',
+      cards: [
+        {
+          title: 'Information Lives Apart',
+          desc:
+            'Health history, identity, and important details often exist in different places.',
+        },
+        {
+          title: 'Stories Get Disconnected',
+          desc:
+            'When caregivers, homes, or circumstances change, it can be difficult to carry the previous journey forward.',
+        },
+        {
+          title: 'Help Is Harder to Connect',
+          desc:
+            'People who want to help may not have the same context about what is happening.',
+        },
+      ],
+    },
+    features: {
+      architecturePill: 'FOUR PARTS OF THE ECOSYSTEM',
+      architectureTitle: 'Four Things That Keep a Journey Connected.',
+      architectureDesc:
+        'Anima Unity brings identity, relationships, care, and community together — not as separate features, but as parts of the same story.',
+      pillarsData: [
+        {
+          id: 'identity',
+          title: '01. IDENTITY',
+          headline: 'One Identity for a Long Journey.',
+          description:
+            'Identity becomes a meeting point between an animal and the information that matters about them, allowing their journey to be recognised from one place to another.',
+          metrics: ['Physical QR Tag', 'Digital Profile', 'Connected Identity'],
+        },
+        {
+          id: 'relationships',
+          title: '02. RELATIONSHIPS',
+          headline: 'Because Every Animal Has Their People.',
+          description:
+            'Adopters, families, volunteers, shelters, and caregivers each carry a different part of a story. Together, those relationships help make the journey clearer.',
+          metrics: [
+            'Adoption History',
+            'Guardianship History',
+            'Relationship Context',
+          ],
+        },
+        {
+          id: 'integration',
+          title: '03. CARE',
+          headline: 'Care Becomes Part of the Story.',
+          description:
+            'Health and care history can become valuable context for the people who continue the journey with an animal.',
+          metrics: ['Health History', 'Vaccination History', 'Care Records'],
+        },
+        {
+          id: 'community',
+          title: '04. COMMUNITY',
+          headline: 'When More People Can Show Up.',
+          description:
+            'Community turns care into action. People, shelters, volunteers, clinics, and partners can connect around real needs.',
+          metrics: [
+            'Community Response',
+            'Lost Animal Reports',
+            'Local Support',
+          ],
+        },
+      ],
+      identityDeepDive: {
+        pill: 'PHYSICAL & DIGITAL IDENTITY',
+        title: 'From One Identity to a Living Story.',
+        titleHighlight: 'One Identity',
+        desc:
+          'A tag can become a simple doorway into a fuller context about an animal — who they are, who cares for them, and what others may need to know.',
+        bullet1: 'Scannable without a dedicated app.',
+        bullet2:
+          'Information can be shared according to the needs and appropriate access.',
+        bullet3:
+          'Creates a shared point between animals, caregivers, and the people helping care for them.',
+        diagramLabel: 'Tag Scan Simulation',
+      },
+      relationshipsDeepDive: {
+        pill: 'RELATIONSHIPS & JOURNEY',
+        title: 'Because No Journey Is Truly Alone.',
+        desc:
+          'Behind every animal are people who have been part of the journey. Keeping those relationships connected helps the story retain context as it moves forward.',
+      },
+      integrationOverview: {
+        pill: 'CONNECTED CARE',
+        title: 'Care History That Can Follow the Journey.',
+        desc:
+          'Good care needs context. When history stays connected, the people providing care can better understand what has happened and what may be needed next.',
+        linkText: 'Explore Connected Care',
+      },
+      communityOverview: {
+        pill: 'COMMUNITY NETWORK',
+        title: 'One Community, Many Ways to Show Up.',
+        desc:
+          'Not everyone helps in the same way. Some care, rescue, treat, search, support, or simply create a path for someone else to help.',
+        linkText: 'Explore the Community',
+      },
+    },
+    cta: {
+      pill: 'FIND YOUR PLACE',
+      title: 'An Ecosystem Grows from People Who Care.',
+      description:
+        'You do not have to do everything. Find the part of an animal’s journey that you can help carry forward.',
+      roles: {
+        adopters: {
+          title: 'Adopters & Guardians',
+          desc:
+            'Keep the story, identity, and needs of the animal in your care connected.',
+        },
+        shelters: {
+          title: 'Shelters & Rescues',
+          desc:
+            'Help every animal carry its history as it moves from one person or place to another.',
+        },
+        vets: {
+          title: 'Veterinarians & Clinics',
+          desc:
+            'Add care context that can help the health journey continue.',
+        },
+      },
+      button: 'Start Exploring',
+    },
+    regional: {
+      regionName: 'United Kingdom',
+      currency: 'GBP',
+      partnerCount: 86,
+      featuredStory: {
+        quote:
+          'When the information that matters stays connected, it becomes easier to understand what an animal needs.',
+        body:
+          'For animal welfare communities, connection can help preserve context as an animal moves between people, organisations, and care providers.',
+        entity: 'UK Animal Welfare Network',
+        type: 'Rescue Partner',
+        badge: 'FEATURED STORY',
+      },
+    },
   },
 };
 
-const baseId: Omit<Dictionary, 'locale' | 'regional'> = {
-  dir: 'ltr',
-  meta: {
-    title: 'Anima Unity — Sistem Operasi Kesejahteraan Hewan',
-    description: 'Menghubungkan identitas hewan, hubungan seumur hidup, rekam medis digital, dan aksi komunitas dalam satu ekosistem terpadu.',
-  },
-  nav: {
-    ecosystem: 'Ekosistem',
-    identity: 'Identitas',
-    relationships: 'Hubungan',
-    integration: 'Integrasi',
-    community: 'Komunitas',
-    login: 'Masuk',
-    explore: 'Jelajahi Platform',
-  },
-  hero: {
-    pill: 'Sistem Operasi Kesejahteraan Hewan',
-    titleLead: 'Setiap Hewan Berhak Memiliki Kehidupan yang',
-    titleHighlight: 'Terhubung.',
-    titleEnd: '',
-    description: 'Anima Unity menghubungkan identitas hewan, hubungan seumur hidup, rekam medis digital, dan aksi komunitas menjadi satu ekosistem yang hidup.',
-    ctaPrimary: 'Jelajahi Ekosistem',
-    ctaSecondary: 'Cara Kerja',
-    pillars: {
-      identity: 'Profil Permanen',
-      relationships: 'Wali & Pengasuh',
-      integration: 'Fisik + Digital',
-      community: 'Aksi Bersama',
-    },
-    tagPreview: {
-      header: 'Pratinjau Tag Digital Pet',
-      verified: 'TERVERIFIKASI',
-      status: 'Status Ekosistem: Terhubung',
-      continuity: 'Kontinuitas Aktif',
-      linkedGuardian: 'Terhubung ke Wali:',
-    },
-  },
-  problem: {
-    pill: 'Tantangan Struktural',
-    title: 'Hewan Hidup dalam Sistem yang Terpisah.',
-    description: 'Catatan kertas sering hilang. Selter, klinik dokter hewan, dan wali bekerja secara terisolasi. Saat hewan berpindah tangan, riwayatnya hilang.',
-    cards: [
-      {
-        title: 'Rekam Medis Terfragmentasi',
-        desc: 'Catatan medis terjebak di satu klinik. Vaksinasi sering diulang tanpa perlu karena riwayat masa lalu hilang.',
-      },
-      {
-        title: 'Status Hewan Liar Tanpa Identitas',
-        desc: 'Tanpa tag fisik-ke-digital, hewan peliharaan yang hilang sering dikira hewan liar, memperlambat reunifikasi.',
-      },
-      {
-        title: 'Putusnya Jejak Adopsi',
-        desc: 'Selter kehilangan visibilitas setelah hewan diadopsi, tanpa ada jaring pengaman atau pemantauan kesejahteraan seumur hidup.',
-      },
-    ],
-  },
-  features: {
-    architecturePill: 'Arsitektur',
-    architectureTitle: 'Satu Ekosistem yang Terhubung.',
-    architectureDesc: 'Anima Unity menyatukan empat sistem penting ke dalam satu siklus operasional yang berkelanjutan.',
-    pillarsData: [
-      {
-        id: 'identity',
-        title: '01. Sistem Identitas',
-        headline: 'Identitas Permanen yang Bertahan Melebihi Catatan yang Hilang.',
-        description: 'Setiap hewan menerima profil digital anti-rusak yang terikat pada tag QR fisik. Riwayat medis, vaksinasi, dan data wali tetap utuh di setiap transisi kehidupan.',
-        metrics: ['Tag Fisik Berbasis QR', 'Log Riwayat Medis', 'Profil Publik Terverifikasi'],
-      },
-      {
-        id: 'relationships',
-        title: '02. Sistem Hubungan',
-        headline: 'Menghubungkan Hewan dengan Orang yang Menyayanginya.',
-        description: 'Adopsi bukanlah transaksi sekali jalan; ini adalah ikatan perwalian seumur hidup. Lacak perpindahan kepemilikan, riwayat pengasuhan, dan perjanjian adopsi dalam satu alur.',
-        metrics: ['Kontrak Adopsi Digital', 'Riwayat Perwalian', 'Verifikasi Perpindahan'],
-      },
-      {
-        id: 'integration',
-        title: '03. Sistem Integrasi',
-        headline: 'Tag Fisik Bertemu Infrastruktur Digital.',
-        description: 'Memindai tag fisik hewan secara instan menampilkan info publik penting, kontak darurat, dan peringatan medis—memungkinkan penyelamat & klinik bertindak cepat.',
-        metrics: ['Resolusi Pemindaian Instan', 'Sinkronisasi RME Klinik', 'Rute SOS Darurat'],
-      },
-      {
-        id: 'community',
-        title: '04. Sistem Komunitas',
-        headline: 'Jaringan Penyelamat, Dokter Hewan, dan Wali.',
-        description: 'Kesejahteraan hewan lokal bergantung pada kewaspadaan kolektif. Siarkan laporan hewan hilang, koordinasikan pemberian makan, dan audit kontribusi selter secara real-time.',
-        metrics: ['Peringatan Insiden Geofenced', 'Pendanaan Selter Terverifikasi', 'Jaringan Kesejahteraan Kolektif'],
-      },
-    ],
-    identityDeepDive: {
-      pill: '01 / Sistem Identitas',
-      title: 'Setiap Hewan Punya Cerita. Berikan Identitas yang Abadi.',
-      desc: 'Kartu kesehatan kertas mudah hilang dan tag aus. Anima Unity menyediakan identitas digital permanen yang menjembatani tag fisik dengan catatan online terenkripsi.',
-      bullet1: 'Tag fisik hewan ber-QR yang terhubung langsung ke profil publik.',
-      bullet2: 'Log riwayat medis & vaksinasi yang aman untuk klinik.',
-      bullet3: 'Rute kontak mengutamakan privasi saat darurat atau hilang.',
-      diagramLabel: 'Fisik ↔ Digital',
-    },
-    relationshipsDeepDive: {
-      pill: '02 / Sistem Hubungan',
-      title: 'Identitas Menghubungkan Hewan dengan Orang yang Peduli.',
-      desc: 'Kami melangkah lebih jauh dari sekadar daftar kepemilikan. Anima Unity menghargai riwayat hubungan lengkap antara hewan, adopter, penyelamat, dan perawat hewan.',
-    },
-    integrationOverview: {
-      pill: '03 / Integrasi',
-      title: 'Satu Identitas. Terhubung di Mana Saja Kehidupan Terjadi.',
-      desc: 'Dari klinik hewan yang menggunakan standar SATUSEHAT FHIR RME hingga penyelamat publik yang memindai tag di jalan, dunia fisik dan digital selaras sempurna.',
-      linkText: 'Pelajari Integrasi Tag QR',
-    },
-    communityOverview: {
-      pill: '04 / Komunitas',
-      title: 'Teknologi Menghubungkan Sistem. Komunitas Memberikan Makna.',
-      desc: 'Berdayakan penyelamat lokal, donasi selter transparan via Midtrans, dan laporan insiden berbasis lokasi untuk aksi kesejahteraan hewan bersama.',
-      linkText: 'Bergabung dengan Jaringan Komunitas',
-    },
-  },
-  cta: {
-    pill: 'Mulai Terhubung',
-    title: 'Bangun Kehidupan Terhubung yang Lebih Baik untuk Setiap Hewan.',
-    description: 'Identitas menciptakan kontinuitas. Hubungan menciptakan kepedulian. Komunitas menciptakan perubahan. Bergabunglah dengan ekosistem kesejahteraan hewan.',
-    roles: {
-      adopters: {
-        title: 'Untuk Adopter & Wali',
-        desc: 'Daftarkan hewan peliharaan, dapatkan tag ID QR, dan kelola rekam medis digital secara berkelanjutan.',
-      },
-      shelters: {
-        title: 'Untuk Selter & Penyelamat',
-        desc: 'Sederhanakan penerimaan hewan, terbitkan kontrak adopsi digital, dan terima donasi transparan.',
-      },
-      vets: {
-        title: 'Untuk Dokter Hewan & Klinik',
-        desc: 'Verifikasi kredensial SIP, digitalkan rekam medis RME, dan selaraskan dengan standar SATUSEHAT.',
-      },
-    },
-    button: 'Bergabung dengan Ekosistem Anima Unity',
-  },
-};
-
-const regionalID: RegionalContent = {
-  regionName: 'Indonesia',
-  currency: 'IDR',
-  dateFormat: 'DD/MM/YYYY',
-  numberFormat: 'dot',
-  partnerCount: 180,
-  featuredStory: {
-    id: '081',
-    location: 'Jakarta',
-    badge: 'REUNIFIKASI DALAM 3 JAM',
-    quote: '"Milo kehilangan tagnya, tetapi profil QR tetap terhubung dengan rekam klinisnya."',
-    body: 'Ketika Milo terlepas saat hujan deras, penyelamat komunitas memindai tag fisik Anima Unity. Sistem langsung memberi tahu walinya sekaligus mengarahkan riwayat alergi darurat ke klinik terdekat.',
-    entity: 'Wali: Budi S.',
-    type: 'Kucing Domestik',
-    imageUrl: 'https://images.unsplash.com/photo-1574158622682-e40e69881006?q=80&w=800&auto=format&fit=crop',
-  },
-};
-
-const regionalUS: RegionalContent = {
-  regionName: 'United States',
-  currency: 'USD',
-  dateFormat: 'MM/DD/YYYY',
-  numberFormat: 'comma',
-  partnerCount: 420,
-  featuredStory: {
-    id: '204',
-    location: 'Austin, TX',
-    badge: 'TRANS-STATE RECOVERY',
-    quote: '"Cross-jurisdictional records allowed us to verify continuous vaccination history instantly."',
-    body: 'When Charlie was transported from a rural shelter, his digital identity enabled seamless intake at the central sanctuary with full immutable health logs.',
-    entity: 'Guardian: Sarah M.',
-    type: 'Golden Retriever',
-    imageUrl: 'https://images.unsplash.com/photo-1552053831-71594a27632d?q=80&w=800&auto=format&fit=crop',
-  },
-};
-
-const regionalGB: RegionalContent = {
-  regionName: 'United Kingdom',
-  currency: 'GBP',
-  dateFormat: 'DD/MM/YYYY',
-  numberFormat: 'comma',
-  partnerCount: 290,
-  featuredStory: {
-    id: '312',
-    location: 'Bristol',
-    badge: 'VERIFIED CHARITY INTAKE',
-    quote: '"Microchip cross-referencing and QR tags made compliance seamless across our centers."',
-    body: 'Bristol Animal Trust streamlined shelter registration and digital adoption agreements, completely replacing manual paper audits.',
-    entity: 'Trust Director: Oliver H.',
-    type: 'Rescue Partnership',
-    imageUrl: 'https://images.unsplash.com/photo-1548767797-d8c844163c4c?q=80&w=800&auto=format&fit=crop',
-  },
-};
-
-export const dictionaries: Record<LocaleCode, Dictionary> = {
-  'id-ID': { ...baseId, locale: 'id-ID', regional: regionalID },
-  'id-US': { ...baseId, locale: 'id-US', regional: regionalUS },
-  'id-GB': { ...baseId, locale: 'id-GB', regional: regionalGB },
-  'en-ID': { ...baseEn, locale: 'en-ID', regional: regionalID },
-  'en-US': { ...baseEn, locale: 'en-US', regional: regionalUS },
-  'en-GB': { ...baseEn, locale: 'en-GB', regional: regionalGB },
-};
-
-export function getDictionary(locale: string): Dictionary {
-  if (locale in dictionaries) {
-    return dictionaries[locale as LocaleCode];
-  }
-  const lang = locale.split('-')[0];
-  const matchedLocale = Object.keys(dictionaries).find((key) => key.startsWith(lang));
-  return dictionaries[(matchedLocale as LocaleCode) || 'en-US'];
+export function getDictionary(locale: LocaleCode): Dictionary {
+  return dictionaries[locale] || dictionaries['id-ID'] || dictionaries['en-US'];
 }
