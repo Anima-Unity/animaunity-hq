@@ -2,7 +2,7 @@
 
 [![CI/CD](https://github.com/Anima-Unity/animaunity-hq/actions/workflows/kotlin-ci.yml/badge.svg)](https://github.com/Anima-Unity/animaunity-hq/actions)
 [![License](https://img.shields.io/badge/License-Proprietary-red)](#license)
-[![Contributors](https://img.shields.io/github/contributors/Anima-Unity/animaunity-hq)](https://github.com/Anima-Unity/animaunity-hq/graphs/contributors)
+[![Contributors](https://github.com/Anima-Unity/animaunity-hq/graphs/contributors)](https://github.com/Anima-Unity/animaunity-hq/graphs/contributors)
 
 Platform adopsi dan kesejahteraan hewan berbasis komunitas.
 
@@ -102,7 +102,7 @@ animaunity-hq/
 ```bash
 # Clone repository
 git clone git@github.com:Anima-Unity/animaunity-hq.git
-cd animaunity-hq
+cd animaunity-//hq
 
 # Copy environment file
 cp .env.example .env
@@ -135,7 +135,7 @@ make dev-api
 
 ```bash
 make dev-mobile             # Metro bundler
-make dev-mobile-tunnel      # Metro via Ngrok (bypass firewall)
+make dev-mobile-tunnel      # Metro via Ngrok (Bypass Firewall)
 ```
 
 ### 6. Jalankan Web Portal (Development)
@@ -198,32 +198,18 @@ API menggunakan **JWT** (JSON Web Token). Include token di header:
 Authorization: Bearer <token>
 ```
 
-### Endpoints
+### Endpoints Overview
+Daftar lengkap endpoint tersedia di [API Reference](/docs/architecture/api-reference.md).
 
-| Method | Endpoint | Auth | Description |
-|--------|----------|------|-------------|
-| POST | `/auth/register` | ❌ | Register new user |
-| POST | `/auth/login` | ❌ | Login & get token |
-| POST | `/auth/refresh` | ❌ | Refresh access token |
-| POST | `/auth/oauth2/*` | ❌ | OAuth2 social login |
-| POST | `/auth/mfa/*` | Partial | Multi-factor authentication |
-| POST | `/auth/password-reset` | ❌ | Password reset flow |
-
-Daftar endpoint lengkap tersedia via `make api-docs`, atau lihat [Architecture Overview](docs/architecture/README.md#3-api-endpoints).
-
-### Example Usage
-
-```bash
-# Register
-curl -X POST http://localhost:8080/api/v1/auth/register \
-  -H "Content-Type: application/json" \
-  -d '{"name":"John Doe","email":"john@example.com","password":"password123"}'
-
-# Login
-curl -X POST http://localhost:8080/api/v1/auth/login \
-  -H "Content-Type: application/json" \
-  -d '{"email":"john@example.com","password":"password123"}'
-```
+| Category | Access | Description |
+| :--- | :--- | :--- |
+| **Auth & System** | Public/User | Registration, Login, MFA, and Health check |
+| **Pet & Medical** | Public/User/Vet | Pet registration and medical records |
+| **Vet & Clinic** | Public/User/Vet | Clinic listing and appointment booking |
+| **Donation** | Public/User | Campaign management and funding |
+| **Supply Chain** | User | Adoption requests and digital agreements |
+| **Community** | Public/User | Social feed, posts, and replies |
+| **Admin** | Admin | User management and system moderation |
 
 ## 🔒 Security
 
