@@ -425,7 +425,7 @@ const dictionaries: Record<LocaleCode, Dictionary> = {
         relationships:
           'The people who have been and are part of an animal’s life.',
         integration:
-          'Health and care history that does not have to start from zero.',
+          'Health and care history that doesn’t have to start from zero.',
         community: 'People who can show up, help, and respond together.',
       },
       artifact: {
@@ -460,7 +460,7 @@ const dictionaries: Record<LocaleCode, Dictionary> = {
         label: 'CONNECTION 02',
         title: 'Care for the Journey.',
         description:
-          'Care is not an isolated event. Health, vaccination, and care history become part of a journey that continues over time.',
+          'Care isn’t an isolated event. Health, vaccination, and care history become part of a journey that continues over time.',
         connectorLabel: 'Connected Through Care History',
       },
       community: {
@@ -473,7 +473,7 @@ const dictionaries: Record<LocaleCode, Dictionary> = {
       continuity: {
         label: 'PRINCIPLE  CONTINUITY',
         statement:
-          'When life changes, a story should not have to start over from zero.',
+          'When life changes, a story shouldn’t have to start over from zero.',
       },
     },
     problem: {
@@ -495,7 +495,7 @@ const dictionaries: Record<LocaleCode, Dictionary> = {
         {
           title: 'Help Is Harder to Connect',
           desc:
-            'People who want to help may not have the same context about what is happening.',
+            'People who want to help may not have the same context about what’s happening.',
         },
       ],
     },
@@ -584,7 +584,7 @@ const dictionaries: Record<LocaleCode, Dictionary> = {
       pill: 'FIND YOUR PLACE',
       title: 'An Ecosystem Grows from People Who Care.',
       description:
-        'You do not have to do everything. Find the part of an animal’s journey that you can help carry forward.',
+        'You don’t have to do everything. Find the part of an animal’s journey that you can help carry forward.',
       roles: {
         adopters: {
           title: 'Adopters & Guardians',
@@ -655,7 +655,7 @@ const dictionaries: Record<LocaleCode, Dictionary> = {
         relationships:
           'The people who have been and are part of an animal’s life.',
         integration:
-          'Health and care history that does not have to start from zero.',
+          'Health and care history that doesn’t have to start from zero.',
         community: 'People who can show up, help, and respond together.',
       },
       artifact: {
@@ -690,7 +690,7 @@ const dictionaries: Record<LocaleCode, Dictionary> = {
         label: 'CONNECTION 02',
         title: 'Care for the Journey.',
         description:
-          'Care is not an isolated event. Health, vaccination, and care history become part of a journey that continues over time.',
+          'Care isn’t an isolated event. Health, vaccination, and care history become part of a journey that continues over time.',
         connectorLabel: 'Connected Through Care History',
       },
       community: {
@@ -703,7 +703,7 @@ const dictionaries: Record<LocaleCode, Dictionary> = {
       continuity: {
         label: 'PRINCIPLE  CONTINUITY',
         statement:
-          'When life changes, a story should not have to start over from zero.',
+          'When life changes, a story shouldn’t have to start over from zero.',
       },
     },
     problem: {
@@ -725,7 +725,7 @@ const dictionaries: Record<LocaleCode, Dictionary> = {
         {
           title: 'Help Is Harder to Connect',
           desc:
-            'People who want to help may not have the same context about what is happening.',
+            'People who want to help may not have the same context about what’s happening.',
         },
       ],
     },
@@ -814,7 +814,7 @@ const dictionaries: Record<LocaleCode, Dictionary> = {
       pill: 'FIND YOUR PLACE',
       title: 'An Ecosystem Grows from People Who Care.',
       description:
-        'You do not have to do everything. Find the part of an animal’s journey that you can help carry forward.',
+        'You don’t have to do everything. Find the part of an animal’s journey that you can help carry forward.',
       roles: {
         adopters: {
           title: 'Adopters & Guardians',
@@ -853,7 +853,7 @@ const dictionaries: Record<LocaleCode, Dictionary> = {
     meta: {
       title: 'Anima Unity — Экосистема ухода за животными',
       description:
-        'Объединение животных с людьми, историей здоровья и заботливым сообществом.',
+        'Объединяем животных с людьми, историей здоровья и заботливым сообществом.',
     },
     nav: {
       ecosystem: 'Экосистема',
@@ -907,7 +907,7 @@ const dictionaries: Record<LocaleCode, Dictionary> = {
         label: 'НАЧАЛО',
         title: 'Узнать питомца.',
         description:
-          'Все начинается с идентификации — первого шага к пониманию его потребностей.',
+          'Всё начинается с идентификации — первого шага к пониманию его потребностей.',
       },
       relationship: {
         label: 'СВЯЗЬ 01',
@@ -927,7 +927,7 @@ const dictionaries: Record<LocaleCode, Dictionary> = {
         label: 'СВЯЗЬ 03',
         title: 'Взаимная поддержка.',
         description:
-          'Единая информация помогает волонтерам и приютам действовать слаженно.',
+          'Единая информация помогает волонтёрам и приютам действовать слаженно.',
         connectorLabel: 'Связано через совместные действия',
       },
       continuity: {
@@ -940,7 +940,7 @@ const dictionaries: Record<LocaleCode, Dictionary> = {
       pill: 'ПОЧЕМУ ЭТО ВАЖНО',
       title: 'Данные о животных часто теряются.',
       description:
-        'Медицинская карта остается в одной клинике, история спасения — у волонтеров. При смене опекуна важный контекст теряется.',
+        'Медицинская карта остаётся в одной клинике, история спасения — у волонтёров. При смене опекуна важный контекст теряется.',
       cards: [
         {
           title: 'Разрозненные данные',
@@ -978,7 +978,7 @@ const dictionaries: Record<LocaleCode, Dictionary> = {
           title: '02. СВЯЗИ',
           headline: 'Питомцы не одиноки.',
           description:
-            'История владельцев и волонтеров помогает лучше понять характер и потребности.',
+            'История владельцев и волонтёров помогает лучше понять характер и потребности.',
           metrics: [
             'История опеки',
             'История адаптации',
@@ -1042,7 +1042,7 @@ const dictionaries: Record<LocaleCode, Dictionary> = {
     },
     cta: {
       pill: 'ПРИСОЕДИНЯЙТЕСЬ',
-      title: 'Экосистема растет благодаря вашей заботе.',
+      title: 'Экосистема растёт благодаря вашей заботе.',
       description:
         'Выберите роль, которая подходит именно вам.',
       roles: {
@@ -1052,7 +1052,7 @@ const dictionaries: Record<LocaleCode, Dictionary> = {
             'Храните историю и здоровье питомца в порядке.',
         },
         shelters: {
-          title: 'Приюты & Волонтеры',
+          title: 'Приюты & Волонтёры',
           desc:
             'Передавайте историю питомца новым хозяевам.',
         },
@@ -1070,11 +1070,11 @@ const dictionaries: Record<LocaleCode, Dictionary> = {
       partnerCount: 32,
       featuredStory: {
         quote:
-          'Когда данные связны, мы точно знаем, как помочь питомцу.',
+          'Когда данные связаны, мы точно знаем, как помочь питомцу.',
         body:
           'Для местных приютов это возможность быстрее находить помощь и поддерживать связь с опекунами.',
         entity: 'Союз Защиты Животных',
-        type: 'Приют-партнер',
+        type: 'Приют-партнёр',
         badge: 'ИСТОРИЯ',
       },
     },
@@ -1346,7 +1346,7 @@ const dictionaries: Record<LocaleCode, Dictionary> = {
           'Yaşamına dokunan ve yanında olan tüm insanlar.',
         integration:
           'Sıfırdan başlamayan kesintisiz sağlık geçmişi.',
-        community: 'Ihtiyaç anında dayanışma gösteren topluluk.',
+        community: 'İhtiyaç anında dayanışma gösteren topluluk.',
       },
       artifact: {
         tagLabel: 'ANIMA KÜNYE',
@@ -1827,7 +1827,7 @@ const dictionaries: Record<LocaleCode, Dictionary> = {
         label: 'TITIK MULA',
         title: 'Kenali Haiwan.',
         description:
-          'Segalanya bermula dengan identiti — langkah pertama memahami kepekatannya.',
+          'Segalanya bermula dengan identiti — langkah pertama memahami keperluannya.',
       },
       relationship: {
         label: 'HUBUNGAN 01',
@@ -1943,7 +1943,7 @@ const dictionaries: Record<LocaleCode, Dictionary> = {
         pill: 'HUBUNGAN & PERJALANAN',
         title: 'Sentiasa ada yang prihatin.',
         desc:
-          'Menjaga rekod penjagaan terdahulu memastikan kisah si bulus kekal utuh.',
+          'Menjaga rekod penjagaan terdahulu memastikan kisah si bulu kekal utuh.',
       },
       integrationOverview: {
         pill: 'PENJAGAAN BERSEPADU',
@@ -1992,7 +1992,7 @@ const dictionaries: Record<LocaleCode, Dictionary> = {
         quote:
           'Apabila maklumat terhubung, kita dapat tahu keperluan sebenar haiwan dengan cepat.',
         body:
-          'Bagi komuniti tempatan, keterhitungan data mempercepatkan bantuan yang tepat sasaran.',
+          'Bagi komuniti tempatan, keterhubungan data mempercepatkan bantuan yang tepat sasaran.',
         entity: 'Rangkaian Kebajikan Haiwan Malaysia',
         type: 'Rakan Shelter',
         badge: 'KISAH TEMPATAN',
