@@ -81,12 +81,22 @@ export function LanguageRegionSelector({ isMobile = false }: { isMobile?: boolea
   const languageNames: Record<string, string> = {
     en: 'English',
     id: 'Bahasa Indonesia',
+    ru: 'Русский',
+    zh: '中文',
+    tr: 'Türkçe',
+    ja: '日本語',
+    ms: 'Bahasa Melayu',
   };
 
   const regionNames: Record<string, string> = {
     ID: 'Indonesia',
     US: 'United States',
     GB: 'United Kingdom',
+    RU: 'Rusia',
+    CN: 'China',
+    TR: 'Turki (Istanbul)',
+    JP: 'Jepang',
+    MY: 'Malaysia',
   };
 
   const currentLang = locale.split('-')[0];
@@ -97,14 +107,19 @@ export function LanguageRegionSelector({ isMobile = false }: { isMobile?: boolea
     { code: 'en-ID', lang: 'en', region: 'ID' },
     { code: 'en-US', lang: 'en', region: 'US' },
     { code: 'en-GB', lang: 'en', region: 'GB' },
+    { code: 'ru-RU', lang: 'ru', region: 'RU' },
+    { code: 'zh-CN', lang: 'zh', region: 'CN' },
+    { code: 'tr-TR', lang: 'tr', region: 'TR' },
+    { code: 'ja-JP', lang: 'ja', region: 'JP' },
+    { code: 'ms-MY', lang: 'ms', region: 'MY' },
   ];
 
   const renderOptions = () =>
     availableConfigurations.map((config) => (
       <ConfigOption
         key={config.code}
-        langName={languageNames[config.lang]}
-        regionName={regionNames[config.region]}
+        langName={languageNames[config.lang] || config.lang}
+        regionName={regionNames[config.region] || config.region}
         region={config.region}
         isSelected={locale === config.code}
         onSelect={() => {
@@ -134,7 +149,7 @@ export function LanguageRegionSelector({ isMobile = false }: { isMobile?: boolea
               />
               <Globe className="relative h-4 w-4 text-primary" />
             </span>
-            <span>{languageNames[currentLang]}</span>
+            <span>{languageNames[currentLang] || currentLang}</span>
             <span className="rounded-md bg-neutral-100 px-1.5 py-0.5 font-mono text-[10px] font-bold text-neutral-600">
               {currentRegion}
             </span>
@@ -148,7 +163,7 @@ export function LanguageRegionSelector({ isMobile = false }: { isMobile?: boolea
 
         {isOpen && (
           <div className="space-y-1 rounded-2xl border border-neutral-200 bg-white p-2 shadow-lg animate-in fade-in slide-in-from-top-2 duration-200 motion-reduce:animate-none">
-            <div role="listbox" className="space-y-1">
+            <div role="listbox" className="max-h-60 overflow-y-auto space-y-1 pr-1">
               {renderOptions()}
             </div>
           </div>
@@ -176,7 +191,7 @@ export function LanguageRegionSelector({ isMobile = false }: { isMobile?: boolea
           />
           <Globe className="relative h-3.5 w-3.5 text-primary" />
         </span>
-        <span>{languageNames[currentLang]}</span>
+        <span>{languageNames[currentLang] || currentLang}</span>
         <span className="rounded-md bg-neutral-100 px-1.5 py-0.5 font-mono text-[10px] font-bold text-neutral-600">
           {currentRegion}
         </span>
@@ -189,7 +204,7 @@ export function LanguageRegionSelector({ isMobile = false }: { isMobile?: boolea
 
       {isOpen && (
         <div className="absolute end-0 z-50 mt-2 w-72 space-y-2 rounded-2xl border border-neutral-200 bg-white p-3 shadow-xl animate-in fade-in zoom-in-95 slide-in-from-top-2 duration-200 motion-reduce:animate-none">
-          <div role="listbox" className="space-y-1">
+          <div role="listbox" className="max-h-72 overflow-y-auto space-y-1 pr-1">
             {renderOptions()}
           </div>
 
