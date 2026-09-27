@@ -5,6 +5,15 @@ import { useLocale } from './locale-provider';
 import { LocaleCode } from '@/lib/i18n/dictionaries';
 import { Globe, ChevronDown, Check } from 'lucide-react';
 
+// Helper untuk mengubah kode negara ISO (misal: "ID", "US") menjadi Emoji Bendera
+function getCountryFlag(countryCode: string): string {
+  const codePoints = countryCode
+    .toUpperCase()
+    .split('')
+    .map((char) => 127397 + char.charCodeAt(0));
+  return String.fromCodePoint(...codePoints);
+}
+
 interface ConfigOptionProps {
   langName: string;
   regionName: string;
@@ -31,17 +40,11 @@ function ConfigOption({ langName, regionName, region, isSelected, onSelect }: Co
         }`}
       />
       <span
-        className={`relative flex h-7 w-7 shrink-0 items-center justify-center overflow-hidden rounded-lg font-mono text-[10px] font-bold transition-colors ${
-          isSelected ? 'bg-primary text-white' : 'bg-neutral-100 text-neutral-600'
+        className={`relative flex h-7 w-7 shrink-0 items-center justify-center overflow-hidden rounded-lg text-base transition-colors ${
+          isSelected ? 'bg-primary/10' : 'bg-neutral-100'
         }`}
       >
-        <span
-          aria-hidden
-          className={`absolute left-1 top-1 h-1 w-1.5 rounded-[1.5px] bg-white/40 transition-opacity ${
-            isSelected ? 'opacity-100' : 'opacity-0'
-          }`}
-        />
-        {region}
+        {getCountryFlag(region)}
       </span>
       <span className="flex min-w-0 flex-1 flex-col">
         <span className="font-sans font-medium text-neutral-900">{langName}</span>
@@ -94,7 +97,7 @@ export function LanguageRegionSelector({ isMobile = false }: { isMobile?: boolea
     GB: 'United Kingdom',
     RU: 'Rusia',
     CN: 'China',
-    TR: 'Turki (Istanbul)',
+    TR: 'Turki',
     JP: 'Jepang',
     MY: 'Malaysia',
   };
@@ -104,7 +107,6 @@ export function LanguageRegionSelector({ isMobile = false }: { isMobile?: boolea
 
   const availableConfigurations: { code: LocaleCode; lang: string; region: string }[] = [
     { code: 'id-ID', lang: 'id', region: 'ID' },
-    { code: 'en-ID', lang: 'en', region: 'ID' },
     { code: 'en-US', lang: 'en', region: 'US' },
     { code: 'en-GB', lang: 'en', region: 'GB' },
     { code: 'ru-RU', lang: 'ru', region: 'RU' },
@@ -150,9 +152,7 @@ export function LanguageRegionSelector({ isMobile = false }: { isMobile?: boolea
               <Globe className="relative h-4 w-4 text-primary" />
             </span>
             <span>{languageNames[currentLang] || currentLang}</span>
-            <span className="rounded-md bg-neutral-100 px-1.5 py-0.5 font-mono text-[10px] font-bold text-neutral-600">
-              {currentRegion}
-            </span>
+            <span className="text-sm">{getCountryFlag(currentRegion)}</span>
           </div>
           <ChevronDown
             className={`h-4 w-4 text-neutral-500 transition-transform duration-200 ${
@@ -192,9 +192,7 @@ export function LanguageRegionSelector({ isMobile = false }: { isMobile?: boolea
           <Globe className="relative h-3.5 w-3.5 text-primary" />
         </span>
         <span>{languageNames[currentLang] || currentLang}</span>
-        <span className="rounded-md bg-neutral-100 px-1.5 py-0.5 font-mono text-[10px] font-bold text-neutral-600">
-          {currentRegion}
-        </span>
+        <span className="text-sm">{getCountryFlag(currentRegion)}</span>
         <ChevronDown
           className={`h-3 w-3 text-neutral-500 transition-transform duration-200 ${
             isOpen ? 'rotate-180' : ''
