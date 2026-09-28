@@ -117,17 +117,17 @@ export function HeroSection() {
           </div>
 
           {/* ============ CENTER: MASCOT & "MEET LUNA" (col-span-3) ============ */}
-          <div className="relative flex items-center justify-center lg:col-span-3 py-4 lg:py-0">
-            <div className="relative w-56 sm:w-64 lg:w-full max-w-[240px] flex items-center justify-center">
+          <div className="relative flex items-center justify-center lg:col-span-3 pt-8 pb-4 lg:py-0">
+            <div className="relative w-56 sm:w-64 lg:w-full max-w-[240px] flex flex-col lg:flex-row items-center justify-center">
               
               {/* "MEET LUNA ♡" */}
-              <div className="absolute -top-10 left-0 sm:left-2 lg:-top-12 lg:-left-2 z-30 font-handwriting leading-tight text-emerald-950 select-none">
+              <div className="relative self-start mb-3 lg:mb-0 lg:absolute lg:bottom-[calc(100%-2rem)] lg:-left-2 z-30 font-handwriting leading-tight text-emerald-950 select-none">
                 <span className="block text-base sm:text-lg">{t.mascot.meet}</span>
                 <span className="block text-lg sm:text-xl font-bold">{t.mascot.name}</span>
-                <p className="max-w-[100px] font-sans text-[9px] sm:text-[10px] font-medium text-neutral-600 leading-tight">
+                <p className="max-w-[130px] font-sans text-[9px] sm:text-[10px] font-medium text-neutral-600 leading-tight">
                   {t.mascot.tagline}
                 </p>
-                <svg className="absolute -bottom-6 left-10 h-6 w-7 text-emerald-800 rotate-6" viewBox="0 0 50 45" fill="none" stroke="currentColor" strokeWidth="2.5">
+                <svg className="mt-1 ml-10 h-6 w-7 text-emerald-800 rotate-6" viewBox="0 0 50 45" fill="none" stroke="currentColor" strokeWidth="2.5">
                   <path d="M5 5 Q 25 12 35 30" strokeLinecap="round" />
                   <path d="M26 27 L36 33 L33 23" strokeLinecap="round" strokeLinejoin="round" />
                 </svg>
@@ -151,9 +151,9 @@ export function HeroSection() {
               <div className="hidden lg:block">
                 
                 {/* 1. IDENTITY (Kiri Atas Kartu) */}
-                <div className="absolute top-4 -left-36 font-handwriting select-none text-left z-30">
+                <div className="absolute top-4 right-full mr-10 w-max max-w-[9rem] font-handwriting select-none text-right z-30">
                   <div className="text-lg font-bold text-[#0b3c29]">• {t.labels.identity}</div>
-                  <p className="font-sans text-[9px] text-neutral-500 font-medium -mt-1 ml-3">{t.labels.identityDesc}</p>
+                  <p className="font-sans text-[9px] text-neutral-500 font-medium -mt-1 mr-3">{t.labels.identityDesc}</p>
                   <svg className="absolute top-2 right-[-32px] h-10 w-14 text-emerald-700" viewBox="0 0 60 50" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round">
                     <path d="M5 5 Q 35 15 50 35" />
                     <path d="M40 28 L52 36 L43 25" strokeLinejoin="round" />
@@ -161,9 +161,9 @@ export function HeroSection() {
                 </div>
 
                 {/* 2. INTEGRATION (Kiri Bawah Kartu) */}
-                <div className="absolute bottom-6 -left-36 font-handwriting select-none text-left z-30">
+                <div className="absolute bottom-6 right-full mr-10 w-max max-w-[9rem] font-handwriting select-none text-right z-30">
                   <div className="text-lg font-bold text-[#0b3c29]">• {t.labels.integration}</div>
-                  <div className="font-sans text-[9px] text-neutral-600 font-medium -mt-0.5 ml-3 space-y-0.5">
+                  <div className="font-sans text-[9px] text-neutral-600 font-medium -mt-0.5 mr-3 space-y-0.5">
                     <p>• {t.labels.integrationItems.health}</p>
                     <p>• {t.labels.integrationItems.relationships}</p>
                     <p>• {t.labels.integrationItems.community}</p>
