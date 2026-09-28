@@ -1,0 +1,394 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Anima Unity — Pet ID Card</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@500;600;700;800&family=Inter:wght@400;500;600&family=Caveat:wght@600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+<style>
+  :root{
+    --forest:#1A4D33; --forest-deep:#123825; --mint:#A8E6C1; --sage:#7DD58E;
+    --cream:#F7FAF8; --charcoal:#2E3A3F; --mint-soft:#EAF7EF; --line:#DCEFE2;
+    --muted:#5C7768; --bg:#F3FAF6;
+    --r-lg:24px; --r-md:16px;
+    --sh:0 2px 8px rgba(18,56,37,.06); --sh-hi:0 14px 34px -14px rgba(18,56,37,.28);
+  }
+  *{box-sizing:border-box;}
+  body{margin:0;background:var(--bg);color:var(--forest-deep);font-family:'Inter',sans-serif;-webkit-font-smoothing:antialiased;}
+  h1,h2,h3,.head{font-family:'Plus Jakarta Sans',sans-serif;}
+  .hand{font-family:'Caveat',cursive;color:var(--forest);}
+  a{color:inherit;text-decoration:none;}
+  .page{max-width:1500px;margin:0 auto;padding:0 40px;}
+  .card{background:#fff;border:1px solid var(--line);border-radius:var(--r-lg);padding:22px;box-shadow:var(--sh);}
+  .eyebrow{font-size:.78rem;font-weight:700;color:var(--forest);margin:0 0 10px;display:flex;align-items:center;gap:8px;}
+
+  /* nav */
+  .navbar{position:sticky;top:0;z-index:50;background:rgba(243,250,246,.85);backdrop-filter:blur(10px);border-bottom:1px solid var(--line);}
+  .navbar .in{max-width:1500px;margin:0 auto;padding:14px 40px;display:flex;justify-content:space-between;align-items:center;gap:16px;flex-wrap:wrap;}
+  .brand{display:flex;align-items:center;gap:10px;}
+  .mark{width:36px;height:36px;flex:none;}
+  .brand b{font-weight:700;color:var(--forest);font-size:1.02rem;line-height:1.05;}
+  .brand small{display:block;color:var(--muted);font-size:.68rem;font-weight:500;}
+  .navlinks{display:flex;gap:4px;background:#fff;border:1px solid var(--line);border-radius:30px;padding:4px;}
+  .navlinks a{font-size:.78rem;font-weight:600;color:var(--muted);padding:7px 14px;border-radius:24px;transition:.15s;}
+  .navlinks a.active{background:var(--forest);color:#fff;}
+
+  section{padding:46px 0;border-bottom:1px solid var(--line);}
+  section:last-of-type{border-bottom:none;}
+  h2.st{font-size:1.5rem;margin:0 0 22px;}
+
+  /* HERO */
+  .hero{display:grid;grid-template-columns:1fr 1fr;gap:40px;align-items:center;}
+  .crown-wrap{width:38px;height:38px;border-radius:50%;background:var(--mint-soft);color:var(--forest);display:flex;align-items:center;justify-content:center;font-size:1rem;margin-bottom:14px;}
+  .hero h1{font-size:2.9rem;line-height:1.05;margin:0;color:var(--forest-deep);}
+  .cav-line{font-family:'Caveat',cursive;font-weight:700;color:var(--sage);font-size:1.9rem;line-height:1.2;margin:6px 0 0;}
+  .swash{width:120px;height:0;border-bottom:2px solid var(--sage);margin:2px 0 18px;}
+  .hero p.lede{color:var(--muted);font-size:.98rem;max-width:46ch;line-height:1.6;margin:0 0 24px;}
+  .feat-row{display:flex;gap:22px;flex-wrap:wrap;}
+  .feat-row div{text-align:left;}
+  .feat-row .ic{width:42px;height:42px;border-radius:12px;background:var(--mint-soft);color:var(--forest);display:flex;align-items:center;justify-content:center;font-size:1.05rem;margin-bottom:8px;}
+  .feat-row b{display:block;font-size:.8rem;}
+  .feat-row span{font-size:.72rem;color:var(--muted);}
+
+  /* CARD */
+  .stage{perspective:1400px;display:flex;flex-direction:column;align-items:center;gap:14px;}
+  .strap{width:26px;height:60px;background:linear-gradient(var(--forest),var(--forest-deep));border-radius:4px;position:relative;}
+  .strap:after{content:"";position:absolute;left:50%;bottom:-8px;transform:translateX(-50%);width:16px;height:16px;border-radius:50%;background:#c7ccce;border:3px solid #8b9296;}
+  .id-card{width:270px;height:400px;position:relative;transform-style:preserve-3d;transition:transform .18s ease-out;cursor:pointer;transform:rotateY(0deg);}
+  .face{position:absolute;inset:0;backface-visibility:hidden;border-radius:20px;box-shadow:var(--sh-hi);background:linear-gradient(160deg,#fff,var(--mint-soft));border:1px solid var(--line);padding:16px;display:flex;flex-direction:column;}
+  .face.back{transform:rotateY(180deg);background:linear-gradient(160deg,var(--forest-deep),var(--forest));color:#fff;justify-content:space-between;}
+  .fc-logo{display:flex;align-items:center;gap:7px;font-weight:700;font-size:.72rem;}
+  .fc-logo svg{width:20px;height:20px;}
+  .cat-wrap{margin:10px auto 6px;width:110px;}
+  .lname{font-size:1.2rem;font-weight:800;margin:0;}
+  .lbreed{font-size:.75rem;color:var(--muted);margin:0 0 10px;}
+  .fgrid{display:grid;grid-template-columns:1fr 1fr;gap:4px 10px;font-size:.62rem;color:var(--muted);margin-bottom:8px;}
+  .fgrid b{display:block;color:var(--forest-deep);font-size:.68rem;}
+  .fbottom{display:flex;align-items:center;gap:10px;margin-top:auto;}
+  #qr{width:56px;height:56px;background:#fff;border-radius:6px;padding:3px;flex:none;overflow:hidden;}
+  #qr img,#qr canvas,#qr table,#qr-big img,#qr-big canvas,#qr-big table{display:block;width:100% !important;height:100% !important;}
+  .scan-txt{font-size:.68rem;color:var(--forest);font-family:'Caveat',cursive;font-weight:700;font-size:1rem;}
+  .back .cav{font-size:1.7rem;line-height:1.15;font-family:'Caveat',cursive;color:#fff;}
+  .barcode{height:34px;border-radius:4px;background:repeating-linear-gradient(90deg,#fff 0 2px,transparent 2px 5px);opacity:.9;}
+  .back .site{font-size:.68rem;opacity:.75;}
+  .hint{font-size:.72rem;color:var(--muted);display:flex;align-items:center;gap:6px;margin:0;}
+
+  /* CARD VIEWS */
+  .views-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:16px;}
+  .view-tile{text-align:center;cursor:pointer;border-radius:16px;padding:16px 8px;border:1px solid var(--line);background:#fff;transition:.15s;}
+  .view-tile:hover,.view-tile.on{box-shadow:var(--sh-hi);border-color:var(--sage);}
+  .view-mini{height:90px;border-radius:10px;margin:0 auto 10px;display:flex;align-items:center;justify-content:center;}
+  .vm-front,.vm-back{width:56px;height:78px;border-radius:8px;background:linear-gradient(160deg,#fff,var(--mint-soft));border:1px solid var(--line);}
+  .vm-back{background:linear-gradient(160deg,var(--forest-deep),var(--forest));}
+  .vm-side{width:10px;height:78px;border-radius:3px;background:linear-gradient(var(--charcoal),#555);}
+  .vm-lanyard{width:14px;height:78px;border-radius:3px;background:linear-gradient(var(--forest),var(--forest-deep));}
+  .view-tile b{font-size:.78rem;}
+
+  /* DESIGN DETAILS */
+  .dd-grid{display:grid;grid-template-columns:1fr 1fr;gap:18px;}
+  .qr-list li{display:flex;gap:8px;font-size:.8rem;align-items:center;margin-bottom:8px;color:var(--forest-deep);}
+  .qr-list i{color:var(--sage);}
+  .qr-demo{display:flex;gap:16px;align-items:center;}
+  #qr-big{width:96px;height:96px;background:#fff;padding:6px;border-radius:8px;border:1px solid var(--line);flex:none;overflow:hidden;}
+  .swatch-row{display:flex;gap:10px;flex-wrap:wrap;}
+  .swatch{width:84px;text-align:center;cursor:pointer;position:relative;}
+  .swatch .sq{height:60px;border-radius:12px;margin-bottom:6px;border:1px solid rgba(0,0,0,.05);}
+  .swatch b{display:block;font-size:.72rem;}
+  .swatch span{font-size:.66rem;color:var(--muted);}
+  .toast{position:fixed;bottom:24px;left:50%;transform:translateX(-50%) translateY(12px);background:var(--forest-deep);color:#fff;padding:9px 16px;border-radius:30px;font-size:.8rem;opacity:0;transition:.2s;pointer-events:none;z-index:99;}
+  .toast.show{opacity:1;transform:translateX(-50%) translateY(0);}
+  .type-sample{margin-bottom:14px;}
+  .type-sample .big{font-size:1.3rem;font-weight:700;}
+  .type-sample .small{font-size:.78rem;color:var(--muted);}
+  .icon-style-row{display:flex;gap:22px;margin-top:8px;}
+  .icon-style-row div{text-align:center;font-size:.7rem;color:var(--muted);}
+  .icon-style-row i{display:block;color:var(--forest);font-size:1.1rem;margin-bottom:6px;}
+
+  /* FEATURES */
+  .feat-grid{display:grid;grid-template-columns:1.1fr 1.3fr 1fr;gap:18px;}
+  .feat-card h3{font-size:.95rem;margin:10px 0 4px;}
+  .feat-card p{font-size:.8rem;color:var(--muted);margin:0;}
+  .tag-illus{height:90px;border-radius:14px;background:var(--mint-soft);display:flex;align-items:center;justify-content:center;font-size:1.8rem;color:var(--forest);}
+  .phone{width:150px;height:280px;border-radius:26px;background:var(--charcoal);padding:8px;margin:0 auto;box-shadow:var(--sh-hi);}
+  .phone .screen{background:#fff;border-radius:18px;height:100%;padding:12px 10px;display:flex;flex-direction:column;}
+  .phone .mini-card{background:var(--mint-soft);border-radius:10px;padding:8px;text-align:center;margin-bottom:8px;}
+  .phone .mini-cat{width:44px;margin:0 auto 4px;}
+  .phone .mini-name{font-size:.68rem;font-weight:700;}
+  .phone .mini-breed{font-size:.55rem;color:var(--muted);}
+  .btn-scan{background:var(--forest);color:#fff;border:none;border-radius:20px;padding:6px 0;font-size:.62rem;font-weight:700;width:100%;margin-top:auto;cursor:pointer;}
+  .phone .navb{display:flex;justify-content:space-around;margin-top:8px;font-size:.85rem;color:#B9C4BD;}
+  .phone .navb .on{color:var(--forest);}
+  .cta-row{text-align:center;margin-top:14px;}
+  .btn-out{border:1px solid var(--forest);color:var(--forest);border-radius:20px;padding:8px 16px;font-size:.78rem;font-weight:700;display:inline-flex;align-items:center;gap:6px;transition:.15s;}
+  .btn-out:hover{background:var(--forest);color:#fff;}
+  .material-swatch{height:90px;border-radius:14px;background:linear-gradient(135deg,#3a4650,#232b31);position:relative;}
+  .material-swatch i{position:absolute;bottom:10px;right:10px;color:var(--sage);font-size:1.1rem;}
+  .box-illus{height:90px;border-radius:14px;background:linear-gradient(160deg,var(--forest-deep),var(--forest));display:flex;align-items:center;justify-content:center;color:var(--mint);font-size:1.6rem;}
+
+  /* VARIANTS */
+  .variants{display:grid;grid-template-columns:1fr 1fr 1fr;gap:14px;}
+  .vcard{border:1.5px solid var(--line);border-radius:16px;padding:14px;cursor:pointer;transition:.15s;position:relative;}
+  .vcard.sel{border-color:var(--forest);box-shadow:var(--sh-hi);}
+  .vcard .dot{width:22px;height:22px;border-radius:50%;margin-bottom:10px;}
+  .vcard b{display:block;font-size:.85rem;}
+  .vcard span{font-size:.72rem;color:var(--muted);}
+  .vcard .check{position:absolute;top:12px;right:12px;color:var(--forest);opacity:0;}
+  .vcard.sel .check{opacity:1;}
+  .var-summary{margin-top:14px;font-size:.85rem;color:var(--forest-deep);background:var(--mint-soft);border-radius:12px;padding:10px 14px;}
+
+  footer{background:var(--forest-deep);color:#fff;border-radius:30px 30px 0 0;margin-top:10px;padding:26px 40px;display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:12px;}
+  footer .brand b{color:#fff;} footer .brand small{color:var(--mint);}
+  footer .cav{color:var(--mint);font-size:1.1rem;}
+
+  @media (max-width:1000px){
+    .hero,.dd-grid,.feat-grid,.variants{grid-template-columns:1fr;}
+    .views-grid{grid-template-columns:repeat(2,1fr);}
+    .navlinks{display:none;}
+  }
+</style>
+</head>
+<body>
+
+<nav class="navbar"><div class="in">
+  <div class="brand">
+    <svg class="mark" viewBox="0 0 60 60"><rect width="60" height="60" rx="17" fill="#1A4D33"/><path d="M30 12 L44 44 L36 44 L33 36 L27 36 L24 44 L16 44 Z" fill="#A8E6C1"/></svg>
+    <div><b>Anima Unity</b><small>Digital Identity for a Kinder World</small></div>
+  </div>
+  <div class="navlinks">
+    <a href="#hero" class="active">Overview</a><a href="#views">Card Views</a><a href="#details">Design Details</a><a href="#features">Features</a><a href="#variants">Variants</a>
+  </div>
+</div></nav>
+
+<div class="page">
+
+  <!-- HERO -->
+  <section id="hero" class="hero">
+    <div>
+      <div class="crown-wrap"><i class="fa-solid fa-crown"></i></div>
+      <h1>More Than<br>a Tag.</h1>
+      <p class="cav-line">It's a lifetime of care. ♥</p>
+      <div class="swash"></div>
+      <p class="lede">The Anima Unity Pet ID Card connects your beloved companion to a safer, healthier and brighter future.</p>
+      <div class="feat-row">
+        <div><span class="ic"><i class="fa-solid fa-shield-check"></i></span><b>Verified</b><span>Identity</span></div>
+        <div><span class="ic"><i class="fa-solid fa-notes-medical"></i></span><b>Medical</b><span>Records</span></div>
+        <div><span class="ic"><i class="fa-regular fa-heart"></i></span><b>Adoption</b><span>History</span></div>
+        <div><span class="ic"><i class="fa-solid fa-users"></i></span><b>Community</b><span>Support</span></div>
+      </div>
+    </div>
+
+    <div class="stage">
+      <div class="strap"></div>
+      <div class="id-card" id="idcard">
+        <div class="face front">
+          <div class="fc-logo"><svg viewBox="0 0 60 60"><rect width="60" height="60" rx="17" fill="#1A4D33"/><path d="M30 12 L44 44 L36 44 L33 36 L27 36 L24 44 L16 44 Z" fill="#A8E6C1"/></svg>Anima Unity</div>
+          <div class="cat-wrap" id="cat-front"></div>
+          <p class="lname">Luna ♀</p>
+          <p class="lbreed">Domestic Short Hair</p>
+          <div class="fgrid">
+            <div>ID<b>AU-00012345</b></div><div>Born<b>2023-04-12</b></div>
+            <div>Breed<b>Dom. Short Hair</b></div><div>Gender<b>Female</b></div>
+          </div>
+          <div class="fbottom"><div id="qr"></div><span class="scan-txt">Scan to<br>connect a life ♥</span></div>
+        </div>
+        <div class="face back">
+          <div class="fc-logo" style="color:#fff;"><svg viewBox="0 0 60 60"><rect width="60" height="60" rx="17" fill="#8FE0B3"/><path d="M30 12 L44 44 L36 44 L33 36 L27 36 L24 44 L16 44 Z" fill="#123825"/></svg>Anima Unity</div>
+          <div><span class="cav">Every Animal<br>Carries A Story ♥</span></div>
+          <div class="barcode"></div>
+          <div class="site">www.animaunity.id</div>
+        </div>
+      </div>
+      <p class="hint"><i class="fa-solid fa-rotate"></i>Klik kartu untuk lihat sisi belakang</p>
+    </div>
+  </section>
+
+  <!-- CARD VIEWS -->
+  <section id="views">
+    <h2 class="st">Card Views</h2>
+    <div class="views-grid">
+      <div class="view-tile on" data-flip="0"><div class="view-mini"><div class="vm-front"></div></div><b>Front View</b></div>
+      <div class="view-tile" data-flip="1"><div class="view-mini"><div class="vm-back"></div></div><b>Back View</b></div>
+      <div class="view-tile"><div class="view-mini"><div class="vm-side"></div></div><b>Side View</b></div>
+      <div class="view-tile"><div class="view-mini"><div class="vm-lanyard"></div></div><b>Lanyard</b></div>
+    </div>
+  </section>
+
+  <!-- DESIGN DETAILS -->
+  <section id="details">
+    <h2 class="st">Design Details</h2>
+    <div class="dd-grid">
+      <div class="card">
+        <p class="eyebrow"><i class="fa-solid fa-qrcode"></i>QR Code (Standard)</p>
+        <div class="qr-demo">
+          <div id="qr-big"></div>
+          <ul class="qr-list">
+            <li><i class="fa-solid fa-circle-check"></i>Standard QR code (ISO/IEC 18004)</li>
+            <li><i class="fa-solid fa-circle-check"></i>Scannable &amp; reliable</li>
+            <li><i class="fa-solid fa-circle-check"></i>High contrast, rounded modules</li>
+            <li><i class="fa-solid fa-circle-check"></i>Minimum 4.5:1 contrast ratio</li>
+          </ul>
+        </div>
+      </div>
+      <div class="card">
+        <p class="eyebrow"><i class="fa-solid fa-palette"></i>Color Palette <span style="font-weight:400;color:var(--muted);font-size:.7rem;">— klik untuk salin hex</span></p>
+        <div class="swatch-row" id="palette">
+          <div class="swatch" data-hex="#1A4D33"><div class="sq" style="background:#1A4D33"></div><b>Forest</b><span>#1A4D33</span></div>
+          <div class="swatch" data-hex="#A8E6C1"><div class="sq" style="background:#A8E6C1"></div><b>Mint</b><span>#A8E6C1</span></div>
+          <div class="swatch" data-hex="#7DD58E"><div class="sq" style="background:#7DD58E"></div><b>Sage</b><span>#7DD58E</span></div>
+          <div class="swatch" data-hex="#F7FAF8"><div class="sq" style="background:#F7FAF8;border:1px solid #eee"></div><b>Cream</b><span>#F7FAF8</span></div>
+          <div class="swatch" data-hex="#2E3A3F"><div class="sq" style="background:#2E3A3F"></div><b>Charcoal</b><span>#2E3A3F</span></div>
+        </div>
+        <div style="margin-top:18px;">
+          <p class="eyebrow" style="margin-bottom:6px;"><i class="fa-solid fa-font"></i>Typography</p>
+          <div class="type-sample"><div class="big" style="font-family:'Plus Jakarta Sans'">Plus Jakarta Sans</div><div class="small" style="font-family:'Inter'">Inter — clean, readable, modern, and friendly.</div></div>
+        </div>
+        <div>
+          <p class="eyebrow" style="margin-bottom:2px;"><i class="fa-solid fa-icons"></i>Icon Style</p>
+          <div class="icon-style-row">
+            <div><i class="fa-solid fa-shield-check"></i>Verified</div>
+            <div><i class="fa-solid fa-notes-medical"></i>Medical</div>
+            <div><i class="fa-regular fa-heart"></i>Adoption</div>
+            <div><i class="fa-solid fa-users"></i>Community</div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- FEATURES -->
+  <section id="features">
+    <h2 class="st">Built for Everyday Life</h2>
+    <div class="feat-grid">
+      <div class="card feat-card">
+        <div class="tag-illus"><i class="fa-solid fa-tag"></i></div>
+        <h3>Comfortable &amp; Durable</h3>
+        <p>Lightweight, safe, and pet-friendly materials.</p>
+      </div>
+      <div class="card feat-card" style="text-align:center;">
+        <p class="eyebrow" style="justify-content:center;"><i class="fa-solid fa-crown"></i>Connected Across Platforms</p>
+        <div class="phone">
+          <div class="screen">
+            <div class="mini-card">
+              <div class="mini-cat" id="cat-phone"></div>
+              <div class="mini-name">Luna ♀</div>
+              <div class="mini-breed">Domestic Short Hair</div>
+            </div>
+            <button class="btn-scan"><i class="fa-solid fa-qrcode"></i> Scan QR</button>
+            <div class="navb"><i class="fa-solid fa-house on"></i><i class="fa-solid fa-paw"></i><i class="fa-solid fa-qrcode"></i><i class="fa-regular fa-user"></i></div>
+          </div>
+        </div>
+        <p style="font-size:.8rem;color:var(--muted);margin-top:12px;">One identity. Multiple touchpoints. A safer tomorrow.</p>
+        <div class="cta-row"><a class="btn-out" href="#">View Pet Profile <i class="fa-solid fa-arrow-right"></i></a></div>
+      </div>
+      <div class="stack" style="display:flex;flex-direction:column;gap:18px;">
+        <div class="card feat-card">
+          <div class="material-swatch"><i class="fa-solid fa-droplet"></i></div>
+          <h3>Premium Material</h3>
+          <p>Matte finish, water-resistant, long-lasting.</p>
+        </div>
+        <div class="card feat-card">
+          <div class="box-illus"><i class="fa-solid fa-gift"></i></div>
+          <h3 class="hand" style="font-size:1.2rem;margin:10px 0 0;">Small tag. Big impact.</h3>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- VARIANTS -->
+  <section id="variants">
+    <h2 class="st">Available in Multiple Variants</h2>
+    <div class="variants" id="variants-grid">
+      <div class="vcard sel" data-name="Standard Card" data-sub="Plastic"><i class="fa-solid fa-circle-check check"></i><div class="dot" style="background:var(--mint)"></div><b>Standard Card</b><span>Plastic</span></div>
+      <div class="vcard" data-name="Eco Card" data-sub="Biodegradable"><i class="fa-solid fa-circle-check check"></i><div class="dot" style="background:#D8C7A1"></div><b>Eco Card</b><span>Biodegradable</span></div>
+      <div class="vcard" data-name="Premium Metal" data-sub="Exclusive"><i class="fa-solid fa-circle-check check"></i><div class="dot" style="background:var(--charcoal)"></div><b>Premium Metal</b><span>Exclusive</span></div>
+    </div>
+    <div class="var-summary" id="var-summary">Dipilih: <b>Standard Card</b> — Plastic</div>
+  </section>
+
+  <footer>
+    <div class="brand">
+      <svg class="mark" viewBox="0 0 60 60"><rect width="60" height="60" rx="17" fill="#8FE0B3"/><path d="M30 12 L44 44 L36 44 L33 36 L27 36 L24 44 L16 44 Z" fill="#123825"/></svg>
+      <div><b>Anima Unity</b></div>
+    </div>
+    <div class="cav">Every animal. A brighter future. ♥</div>
+  </footer>
+</div>
+<div class="toast" id="toast">Copied!</div>
+
+<script>
+function catSVG(){
+  return `<svg viewBox="0 0 100 100" width="100%" height="auto">
+    <defs><radialGradient id="fur" cx="45%" cy="35%" r="70%"><stop offset="0" stop-color="#DFF6E7"/><stop offset="1" stop-color="#A8E6C1"/></radialGradient></defs>
+    <path d="M25 30 L33 10 L45 32 Z" fill="url(#fur)"/><path d="M75 30 L67 10 L55 32 Z" fill="url(#fur)"/>
+    <ellipse cx="50" cy="55" rx="32" ry="30" fill="url(#fur)"/>
+    <ellipse cx="50" cy="68" rx="15" ry="12" fill="#fff"/>
+    <circle cx="43" cy="50" r="7" fill="#fff"/><circle cx="43" cy="51" r="4.5" fill="#123825"/>
+    <circle cx="67" cy="50" r="7" fill="#fff"/><circle cx="67" cy="51" r="4.5" fill="#123825"/>
+    <path d="M46 62 Q50 66 54 62" stroke="#123825" stroke-width="2" fill="none" stroke-linecap="round"/>
+  </svg>`;
+}
+document.getElementById('cat-front').innerHTML = catSVG();
+document.getElementById('cat-phone').innerHTML = catSVG();
+
+// QR codes
+new QRCode(document.getElementById('qr'), {text:"https://animaunity.id/pet/luna", width:50, height:50, colorDark:"#1A4D33", colorLight:"#ffffff"});
+new QRCode(document.getElementById('qr-big'), {text:"https://animaunity.id/pet/luna", width:84, height:84, colorDark:"#1A4D33", colorLight:"#ffffff"});
+
+// card flip + tilt (single source of truth for the transform, so they never fight)
+const card = document.getElementById('idcard');
+let flipped = false;
+function render(tiltX=0, tiltY=0){
+  const base = flipped ? 180 : 0;
+  card.style.transform = `rotateY(${base + tiltY}deg) rotateX(${tiltX}deg)`;
+}
+card.addEventListener('click', ()=>{ flipped = !flipped; render(); syncViews(); });
+card.addEventListener('mousemove', e=>{
+  const r = card.getBoundingClientRect();
+  const x = (e.clientX - r.left)/r.width - .5, y = (e.clientY - r.top)/r.height - .5;
+  render(-y*10, x*10);
+});
+card.addEventListener('mouseleave', ()=> render());
+
+// card view tiles sync
+const tiles = document.querySelectorAll('.view-tile[data-flip]');
+function syncViews(){ tiles.forEach(t=> t.classList.toggle('on', (t.dataset.flip==='1') === flipped)); }
+tiles.forEach(t=> t.addEventListener('click', ()=>{ flipped = t.dataset.flip==='1'; render(); syncViews(); }));
+render();
+
+// copy palette
+document.getElementById('palette').addEventListener('click', e=>{
+  const sw = e.target.closest('.swatch'); if(!sw) return;
+  navigator.clipboard?.writeText(sw.dataset.hex).catch(()=>{});
+  const toast = document.getElementById('toast');
+  toast.textContent = 'Disalin ' + sw.dataset.hex;
+  toast.classList.add('show');
+  setTimeout(()=> toast.classList.remove('show'), 1400);
+});
+
+// variant selector
+document.getElementById('variants-grid').addEventListener('click', e=>{
+  const vc = e.target.closest('.vcard'); if(!vc) return;
+  document.querySelectorAll('.vcard').forEach(v=>v.classList.remove('sel'));
+  vc.classList.add('sel');
+  document.getElementById('var-summary').innerHTML = `Dipilih: <b>${vc.dataset.name}</b> — ${vc.dataset.sub}`;
+});
+
+// scroll-spy nav
+const links = document.querySelectorAll('.navlinks a');
+const secs = [...links].map(a=>document.querySelector(a.getAttribute('href')));
+const io = new IntersectionObserver(entries=>{
+  entries.forEach(en=>{
+    if(en.isIntersecting){
+      links.forEach(l=>l.classList.remove('active'));
+      const idx = secs.indexOf(en.target);
+      if(idx>-1) links[idx].classList.add('active');
+    }
+  });
+}, {rootMargin:'-40% 0px -55% 0px'});
+secs.forEach(s=> s && io.observe(s));
+</script>
+</body>
+</html>
