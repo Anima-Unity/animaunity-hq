@@ -14,7 +14,7 @@ export function HeroSection() {
   const { dictionary } = useLocale();
   const t = dictionary.hero;
 
-  const luna3DImage = "https://i.supaimg.com/bffacf42-0e07-4b00-af45-123648e402b8/e6f912a8-7e51-4c47-9325-03235686d9e2.png";
+  const luna3DImage = "https://i.supaimg.com/bffacf42-0e07-4b00-af45-123648e402b8/1251e1b7-e981-47d7-a692-d3cb959b471c.png";
 
   return (
     <section className="relative overflow-hidden bg-gradient-to-b from-[#dff2fb] via-[#e8f6ef] to-[#e1f3fe] pt-24 pb-32 select-none lg:pt-32 lg:pb-36">
