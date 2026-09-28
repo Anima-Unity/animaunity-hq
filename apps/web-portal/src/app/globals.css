@@ -1,20 +1,23 @@
 @import "tailwindcss";
 
 @theme {
-  --color-primary: #FF389D;
-  --color-primary-hover: #E02888;
-  --color-secondary: #FF8AC7;
-  --color-accent: #8BSCF6;
-  --color-support: #06B6D4;
-  --color-highlight: #FACC15;
+  /* Skema Warna Brand Anima Unity */
+  --color-brand-dark: #064E3B;
+  --color-brand-forest: #047857;
+  --color-brand-mint: #D1FAE5;
+  --color-brand-soft: #ECFDF5;
+
+  --color-primary: #064E3B;
+  --color-primary-hover: #047857;
 
   --color-neutral-900: #0F172A;
   --color-neutral-600: #64748B;
   --color-neutral-300: #CBD5E1;
   --color-neutral-100: #F1F5F9;
 
-  --font-heading: var(--font-plus-jakarta), sans-serif;
+  /* Font Variables (Tailwind v4 Utilities) */
   --font-sans: var(--font-inter), sans-serif;
+  --font-handwriting: var(--font-caveat), cursive;
 }
 
 @layer base {
@@ -30,6 +33,6 @@ body {
   color: var(--foreground);
 }
 
-h1, h2, h3, h4, h5, h6 {
-  font-family: var(--font-plus-jakarta), sans-serif;
+.font-handwriting {
+  font-family: var(--font-caveat), cursive;
 }
