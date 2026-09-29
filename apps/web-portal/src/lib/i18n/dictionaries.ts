@@ -24,6 +24,10 @@ import {
   getFooterDictionary,
   type FooterDictionary,
 } from '@/app/(landing)/_components/footer.dictionary';
+import {
+  getFeaturesHeroDictionary,
+  type FeaturesHeroDictionary,
+} from '@/app/(landing)/features/_components/features-hero.dictionary';
 
 export type { LocaleCode };
 
@@ -34,6 +38,7 @@ export interface Dictionary extends CommonDictionary {
   communityChapter: CommunityChapterDictionary;
   cta: CtaDictionary;
   footer: FooterDictionary;
+  featuresHero: FeaturesHeroDictionary;
 }
 
 export function getDictionary(locale: LocaleCode): Dictionary {
@@ -46,5 +51,6 @@ export function getDictionary(locale: LocaleCode): Dictionary {
     communityChapter: getCommunityChapterDictionary(safeLocale),
     cta: getCtaDictionary(safeLocale),
     footer: getFooterDictionary(safeLocale),
+    featuresHero: getFeaturesHeroDictionary(safeLocale),
   };
 }

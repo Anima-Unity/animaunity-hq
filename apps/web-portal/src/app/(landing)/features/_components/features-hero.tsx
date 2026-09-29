@@ -3,8 +3,12 @@
 import React from 'react';
 import Link from 'next/link';
 import { ArrowRight, Play, Shield, Heart, Activity, Cpu } from 'lucide-react';
+import { useLocale } from '@/components/i18n/locale-provider';
 
 export function FeaturesHero() {
+  const { dictionary } = useLocale();
+  const t = dictionary.featuresHero;
+
   const lunaHeroImage =
     'https://i.supaimg.com/bffacf42-0e07-4b00-af45-123648e402b8/1251e1b7-e981-47d7-a692-d3cb959b471c.png';
 
@@ -24,15 +28,15 @@ export function FeaturesHero() {
             {/* Badge */}
             <div className="inline-flex items-center gap-1.5 rounded-full border border-emerald-200/80 bg-white/90 px-3.5 py-1 text-[11px] font-bold text-emerald-900 shadow-2xs backdrop-blur">
               <span className="text-emerald-700">🐾</span>
-              <span className="uppercase tracking-wider">FEATURES OVERVIEW</span>
+              <span className="uppercase tracking-wider">{t.badge}</span>
             </div>
 
             {/* Title Utama dengan Handwriting Style & Heart Doodle */}
             <div className="relative">
               <h1 className="font-handwriting text-5xl sm:text-6xl lg:text-[68px] font-black leading-[0.98] text-[#0d3827] tracking-tight">
-                Explore All <br />
+                {t.titleLine1} <br />
                 <span className="relative inline-block text-[#0a2e20]">
-                  Features
+                  {t.titleLine2}
                   {/* Heart Doodle Pink */}
                   <span className="absolute -right-9 top-1 rotate-12 font-handwriting text-3xl font-normal text-rose-400 sm:text-4xl">
                     ♡
@@ -43,7 +47,7 @@ export function FeaturesHero() {
 
             {/* Subtitle / Deskripsi */}
             <p className="max-w-md text-xs sm:text-sm font-medium leading-relaxed text-neutral-600">
-              Everything you need for a safer, healthier, and happier life for animals. Discover how Anima Unity connects people, pets, and communities — all in one ecosystem.
+              {t.description}
             </p>
 
             {/* Buttons CTA */}
@@ -52,7 +56,7 @@ export function FeaturesHero() {
                 href="#identity"
                 className="inline-flex items-center gap-2 rounded-2xl bg-[#083827] px-6 py-3.5 text-xs sm:text-sm font-bold text-white shadow-lg shadow-emerald-950/20 transition-all hover:bg-[#05291c] active:scale-[0.98]"
               >
-                <span>Get Started</span>
+                <span>{t.getStarted}</span>
                 <ArrowRight className="h-4 w-4" />
               </Link>
 
@@ -63,7 +67,7 @@ export function FeaturesHero() {
                 <div className="flex h-5 w-5 items-center justify-center rounded-full bg-emerald-100 text-emerald-800">
                   <Play className="ml-0.5 h-2.5 w-2.5 fill-emerald-800" />
                 </div>
-                <span>Watch Video</span>
+                <span>{t.watchVideo}</span>
               </button>
             </div>
           </div>
@@ -72,11 +76,14 @@ export function FeaturesHero() {
           <div className="relative flex items-center justify-center lg:col-span-4 pt-4 lg:pt-0">
             
             {/* Doodle Text "Small steps create big changes ♡" */}
-            <div className="absolute -top-4 left-2 z-20 font-handwriting text-xs sm:text-sm font-bold text-[#083827] -rotate-6 select-none max-w-[130px] leading-tight text-center">
-              <span>Small steps create big changes</span>
-              <span className="block text-rose-400 font-normal text-base mt-0.5">♡</span>
+            <div className="pointer-events-none absolute left-0 top-0 z-20 flex w-[8.5rem] -rotate-6 select-none flex-col items-center text-center font-handwriting font-bold leading-tight text-[#083827] sm:-top-2 sm:left-2 sm:w-40 lg:-left-6 lg:-top-6 lg:w-44">
+              <span className="text-balance text-[13px] sm:text-sm lg:text-base">
+                {t.tagline}
+                <span className="ml-1 font-normal text-rose-400">♡</span>
+              </span>
               <svg
-                className="mt-0.5 ml-auto h-5 w-6 text-[#083827] rotate-12"
+                aria-hidden="true"
+                className="mt-1 h-auto w-7 self-end rotate-12 text-[#083827] sm:w-9 lg:w-11"
                 viewBox="0 0 50 45"
                 fill="none"
                 stroke="currentColor"
@@ -91,7 +98,7 @@ export function FeaturesHero() {
             <div className="relative w-56 sm:w-64 lg:w-full max-w-[260px]">
               <img
                 src={lunaHeroImage}
-                alt="Luna 3D Character"
+                alt={t.lunaAlt}
                 className="h-auto w-full object-contain drop-shadow-xl transition-transform duration-300 hover:scale-105"
               />
             </div>
@@ -103,28 +110,28 @@ export function FeaturesHero() {
               <div className="p-1.5 rounded-xl bg-teal-50 text-teal-600">
                 <Shield className="h-4 w-4" />
               </div>
-              <span>IDENTITY</span>
+              <span>{t.identity}</span>
             </div>
 
             <div className="w-full max-w-[170px] flex items-center gap-2 bg-white/90 backdrop-blur-md px-3.5 py-2.5 rounded-2xl border border-amber-100 shadow-xs text-amber-900 font-extrabold text-xs tracking-wider transition-all hover:translate-x-[-4px]">
               <div className="p-1.5 rounded-xl bg-amber-50 text-amber-600">
                 <Heart className="h-4 w-4" />
               </div>
-              <span className="text-[11px]">RELATIONSHIPS</span>
+              <span className="text-[11px]">{t.relationships}</span>
             </div>
 
             <div className="w-full max-w-[170px] flex items-center gap-2 bg-white/90 backdrop-blur-md px-3.5 py-2.5 rounded-2xl border border-rose-100 shadow-xs text-rose-900 font-extrabold text-xs tracking-wider transition-all hover:translate-x-[-4px]">
               <div className="p-1.5 rounded-xl bg-rose-50 text-rose-600">
                 <Activity className="h-4 w-4" />
               </div>
-              <span>HEALTH</span>
+              <span>{t.health}</span>
             </div>
 
             <div className="w-full max-w-[170px] flex items-center gap-2 bg-white/90 backdrop-blur-md px-3.5 py-2.5 rounded-2xl border border-cyan-100 shadow-xs text-cyan-900 font-extrabold text-xs tracking-wider transition-all hover:translate-x-[-4px]">
               <div className="p-1.5 rounded-xl bg-cyan-50 text-cyan-600">
                 <Cpu className="h-4 w-4" />
               </div>
-              <span>INTEGRATION</span>
+              <span>{t.integration}</span>
             </div>
           </div>
 
