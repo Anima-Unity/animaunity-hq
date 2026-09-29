@@ -3,23 +3,18 @@
 import React, { useState } from 'react';
 import Link from 'next/link';
 import { ArrowRight, ShieldCheck, HeartHandshake, QrCode, Stethoscope } from 'lucide-react';
+import { useLocale } from '@/components/i18n/locale-provider';
 
-interface Chapter01Props {
-  features?: any;
-  chapterWord?: string;
-  isId?: boolean;
-}
-
-export function Chapter01Ecosystem({ chapterWord = 'CHAPTER', isId = false }: Chapter01Props) {
+export function Chapter01Ecosystem() {
+  const { dictionary } = useLocale();
+  const t = dictionary.ecosystemChapter;
   const [activeCard, setActiveCard] = useState<string | null>(null);
 
   const pillars = [
     {
       id: 'identity',
-      title: 'Identity',
-      desc: isId
-        ? 'Setiap hewan mendapatkan identitas unik dan rekam digital.'
-        : 'Every pet gets a unique identity and a digital record.',
+      title: t.pillars.identity.title,
+      desc: t.pillars.identity.desc,
       icon: ShieldCheck,
       image: 'https://i.supaimg.com/bffacf42-0e07-4b00-af45-123648e402b8/61af6855-1ba4-4039-877a-69e825332ed0.png',
       iconBg: 'bg-[#10b981] text-white group-hover:rotate-6',
@@ -29,10 +24,8 @@ export function Chapter01Ecosystem({ chapterWord = 'CHAPTER', isId = false }: Ch
     },
     {
       id: 'relationships',
-      title: 'Relationships',
-      desc: isId
-        ? 'Membangun ikatan abadi antara hewan, manusia, dan komunitas.'
-        : 'Build lasting bonds between animals, people and communities.',
+      title: t.pillars.relationships.title,
+      desc: t.pillars.relationships.desc,
       icon: HeartHandshake,
       image: 'https://i.supaimg.com/bffacf42-0e07-4b00-af45-123648e402b8/d3b1db85-51f3-4e0d-b54c-1e79c5f7a4bc.png',
       iconBg: 'bg-[#f43f5e] text-white group-hover:-rotate-6',
@@ -42,10 +35,8 @@ export function Chapter01Ecosystem({ chapterWord = 'CHAPTER', isId = false }: Ch
     },
     {
       id: 'health',
-      title: 'Health',
-      desc: isId
-        ? 'Lacak rekam medis, janji temu, dan riwayat kesehatan.'
-        : 'Track medical records, appointments and wellness history.',
+      title: t.pillars.health.title,
+      desc: t.pillars.health.desc,
       icon: Stethoscope,
       image: 'https://i.supaimg.com/bffacf42-0e07-4b00-af45-123648e402b8/3acae9be-9ceb-4035-9be7-a691e73408b1.png',
       iconBg: 'bg-[#f59e0b] text-white group-hover:rotate-6',
@@ -55,10 +46,8 @@ export function Chapter01Ecosystem({ chapterWord = 'CHAPTER', isId = false }: Ch
     },
     {
       id: 'integration',
-      title: 'Integration',
-      desc: isId
-        ? 'Konektivitas fisik-digital berbasis QR untuk masa depan yang lebih aman.'
-        : 'QR-based physical-digital connectivity for a safer future.',
+      title: t.pillars.integration.title,
+      desc: t.pillars.integration.desc,
       icon: QrCode,
       image: 'https://i.supaimg.com/bffacf42-0e07-4b00-af45-123648e402b8/ca905efb-49fc-42f7-9fe7-d68225e6e489.png',
       iconBg: 'bg-[#8b5cf6] text-white group-hover:-rotate-6',
@@ -77,16 +66,16 @@ export function Chapter01Ecosystem({ chapterWord = 'CHAPTER', isId = false }: Ch
           <div className="flex flex-col items-start space-y-4 lg:col-span-4">
             <div className="inline-flex items-center gap-2 rounded-full border border-emerald-200/80 bg-emerald-50/50 px-3 py-1 text-[11px] font-bold tracking-wider text-emerald-800">
               <span className="text-emerald-600 animate-pulse">✦</span>
-              <span>WHY ANIMA UNITY</span>
+              <span>{t.badge}</span>
               <span className="text-neutral-300">•</span>
-              <span className="text-neutral-500">{chapterWord.toUpperCase()} 01 / 04</span>
+              <span className="text-neutral-500">{t.chapterLabel}</span>
             </div>
 
             <h2 className="font-handwriting text-3xl sm:text-4xl lg:text-[40px] font-black leading-[1.15] text-[#0b3c29]">
-              One Ecosystem, <br className="hidden sm:inline" />
-              Many Ways <br className="hidden sm:inline" />
+              {t.titleLine1} <br className="hidden sm:inline" />
+              {t.titleLine2} <br className="hidden sm:inline" />
               <span className="relative inline-block text-[#0b3c29]">
-                to Make an Impact.
+                {t.titleHighlight}
                 <span className="absolute -right-6 top-0 rotate-12 font-sans text-xl font-normal text-emerald-600 transition-transform duration-300 hover:scale-125">
                   ♡
                 </span>
@@ -102,9 +91,7 @@ export function Chapter01Ecosystem({ chapterWord = 'CHAPTER', isId = false }: Ch
             </h2>
 
             <p className="max-w-md text-xs sm:text-sm font-medium leading-relaxed text-neutral-600">
-              {isId
-                ? 'Dari identitas hewan hingga adopsi, perawatan kesehatan, komunitas, dan lainnya — semua terhubung di satu tempat.'
-                : 'From pet identity to adoption, healthcare, community and more — all connected in one place.'}
+              {t.description}
             </p>
 
             <div className="pt-2">
@@ -112,7 +99,7 @@ export function Chapter01Ecosystem({ chapterWord = 'CHAPTER', isId = false }: Ch
                 href="#features"
                 className="inline-flex items-center gap-2 rounded-full bg-[#093828] px-6 py-3 text-xs sm:text-sm font-bold text-white shadow-md transition-transform duration-150 active:scale-95 hover:bg-[#06291d]"
               >
-                <span>{isId ? 'Jelajahi Semua Fitur' : 'Explore All Features'}</span>
+                <span>{t.cta}</span>
                 <ArrowRight className="h-4 w-4" />
               </Link>
             </div>
@@ -162,7 +149,7 @@ export function Chapter01Ecosystem({ chapterWord = 'CHAPTER', isId = false }: Ch
                     {/* Card Link Action */}
                     <div className="pt-3 sm:pt-4">
                       <span className={`inline-flex items-center gap-1 text-[10px] sm:text-xs font-bold ${p.linkColor}`}>
-                        {isId ? 'Pelajari Lebih Lanjut' : 'Learn More'}
+                        {t.learnMore}
                         <ArrowRight className="h-3 w-3 transition-transform duration-300 group-hover:translate-x-1.5" />
                       </span>
                     </div>

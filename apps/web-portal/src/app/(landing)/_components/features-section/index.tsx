@@ -67,7 +67,7 @@ export function FeaturesSection() {
       />
 
       <div id="ecosystem">
-        <Chapter01Ecosystem features={features} chapterWord={chapterWord} isId={isId} />
+        <Chapter01Ecosystem />
       </div>
 
       <StoryThread />
