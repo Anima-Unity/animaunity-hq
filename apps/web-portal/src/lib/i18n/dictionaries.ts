@@ -8,12 +8,17 @@ import {
   getEcosystemChapterDictionary,
   type EcosystemChapterDictionary,
 } from '@/app/(landing)/_components/features-section/ecosystem-chapter.dictionary';
+import {
+  getImpactChapterDictionary,
+  type ImpactChapterDictionary,
+} from '@/app/(landing)/_components/features-section/impact-chapter.dictionary';
 
 export type { LocaleCode };
 
 export interface Dictionary extends CommonDictionary {
   hero: HeroDictionary;
   ecosystemChapter: EcosystemChapterDictionary;
+  impactChapter: ImpactChapterDictionary;
 }
 
 export function getDictionary(locale: LocaleCode): Dictionary {
@@ -22,5 +27,6 @@ export function getDictionary(locale: LocaleCode): Dictionary {
     ...getCommonDictionary(safeLocale),
     hero: getHeroDictionary(safeLocale),
     ecosystemChapter: getEcosystemChapterDictionary(safeLocale),
+    impactChapter: getImpactChapterDictionary(safeLocale),
   };
 }

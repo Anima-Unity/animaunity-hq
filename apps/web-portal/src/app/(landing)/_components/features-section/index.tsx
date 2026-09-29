@@ -73,7 +73,7 @@ export function FeaturesSection() {
       <StoryThread />
 
       <div id="impact">
-        <Chapter02Impact chapterWord={chapterWord} isId={isId} />
+        <Chapter02Impact />
       </div>
 
       <StoryThread />

@@ -3,20 +3,18 @@
 import React, { useState } from 'react';
 import Link from 'next/link';
 import { ArrowRight, Heart, Users, Building2, Calendar, TrendingUp } from 'lucide-react';
+import { useLocale } from '@/components/i18n/locale-provider';
 
-interface Chapter02Props {
-  chapterWord: string;
-  isId: boolean;
-}
-
-export function Chapter02Impact({ chapterWord, isId }: Chapter02Props) {
+export function Chapter02Impact() {
+  const { dictionary } = useLocale();
+  const t = dictionary.impactChapter;
   const [activeStat, setActiveStat] = useState<number | null>(null);
 
   // Data Statistik Disesuaikan dengan Token Warna Design System
   const stats = [
     {
       id: 1,
-      label: isId ? 'Hewan Bahagia' : 'Happy Pets',
+      label: t.stats.happyPets,
       value: '120K+',
       trend: '+12%',
       icon: Heart,
@@ -24,7 +22,7 @@ export function Chapter02Impact({ chapterWord, isId }: Chapter02Props) {
     },
     {
       id: 2,
-      label: isId ? 'Anggota Aktif' : 'Active Members',
+      label: t.stats.activeMembers,
       value: '45K+',
       trend: '+8%',
       icon: Users,
@@ -32,7 +30,7 @@ export function Chapter02Impact({ chapterWord, isId }: Chapter02Props) {
     },
     {
       id: 3,
-      label: isId ? 'Organisasi' : 'Organizations',
+      label: t.stats.organizations,
       value: '1.2K+',
       trend: '+15%',
       icon: Building2,
@@ -40,7 +38,7 @@ export function Chapter02Impact({ chapterWord, isId }: Chapter02Props) {
     },
     {
       id: 4,
-      label: isId ? 'Acara & Kampanye' : 'Events & Campaigns',
+      label: t.stats.events,
       value: '850+',
       trend: '+24%',
       icon: Calendar,
@@ -59,16 +57,16 @@ export function Chapter02Impact({ chapterWord, isId }: Chapter02Props) {
             {/* Pill Badge */}
             <div className="mt-2 inline-flex items-center gap-2 rounded-full border border-emerald-200/80 bg-[#E8FAF3] px-3.5 py-1.5 text-[11px] font-bold tracking-wider text-[#14A068] shadow-xs">
               <span className="text-[#14A068] animate-pulse">✦</span>
-              <span>WHY IT MATTERS</span>
+              <span>{t.badge}</span>
               <span className="text-neutral-300">•</span>
-              <span className="text-neutral-500">{chapterWord.toUpperCase()} 02 / 03</span>
+              <span className="text-neutral-500">{t.chapterLabel}</span>
             </div>
 
             {/* Headline + Heart & Red Doodle Underline */}
             <h2 className="font-handwriting text-3xl sm:text-4xl lg:text-[44px] font-black leading-[1.15] text-[#0F2E21]">
-              Real Connections. <br />
+              {t.titleLine1} <br />
               <span className="relative inline-block text-[#0F2E21]">
-                Lasting Impact.
+                {t.titleHighlight}
                 {/* Heart Doodle */}
                 <span className="absolute -right-7 top-0 rotate-12 font-sans text-2xl font-normal text-rose-500 transition-transform duration-300 hover:scale-125">
                   ♡
@@ -87,9 +85,7 @@ export function Chapter02Impact({ chapterWord, isId }: Chapter02Props) {
 
             {/* Subtitle */}
             <p className="max-w-md text-xs sm:text-sm font-medium leading-relaxed text-[#64748B]">
-              {isId
-                ? 'Karena setiap hewan layak mendapatkan rumah, perawatan yang tepat, dan komunitas yang peduli.'
-                : 'Because every animal deserves a home, proper care and a community that cares.'}
+              {t.description}
             </p>
 
             {/* CTA Button */}
@@ -98,7 +94,7 @@ export function Chapter02Impact({ chapterWord, isId }: Chapter02Props) {
                 href="#impact"
                 className="group inline-flex items-center gap-2 rounded-full bg-[#14A068] px-6 py-3 text-xs sm:text-sm font-bold text-white shadow-md shadow-emerald-900/10 transition-all duration-300 hover:bg-[#0E8052] hover:shadow-lg active:scale-95"
               >
-                <span>{isId ? 'Dampak Kami' : 'Our Impact'}</span>
+                <span>{t.cta}</span>
                 <ArrowRight className="h-4 w-4 transition-transform duration-300 group-hover:translate-x-1" />
               </Link>
             </div>
@@ -109,8 +105,8 @@ export function Chapter02Impact({ chapterWord, isId }: Chapter02Props) {
             
             {/* Small steps create big changes - HandDrawn Text & Arrow */}
             <div className="relative mb-2 flex flex-col items-center lg:absolute lg:-top-14 lg:left-0 lg:mb-0 z-20 pointer-events-none">
-              <span className="font-handwriting text-sm sm:text-base font-bold italic text-[#0F2E21] tracking-wide -rotate-6 text-center leading-tight drop-shadow-xs">
-                Small steps <br /> create big <br /> changes.
+              <span className="font-handwriting text-sm sm:text-base font-bold italic text-[#0F2E21] tracking-wide -rotate-6 text-center leading-tight drop-shadow-xs max-w-[8rem] text-balance">
+                {t.smallSteps}
               </span>
 
               {/* Panah Doodle Menunjuk ke Maskot */}
