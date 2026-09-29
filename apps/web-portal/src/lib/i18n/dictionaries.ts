@@ -20,6 +20,10 @@ import {
   getCtaDictionary,
   type CtaDictionary,
 } from '@/app/(landing)/_components/cta-section.dictionary';
+import {
+  getFooterDictionary,
+  type FooterDictionary,
+} from '@/app/(landing)/_components/footer.dictionary';
 
 export type { LocaleCode };
 
@@ -29,6 +33,7 @@ export interface Dictionary extends CommonDictionary {
   impactChapter: ImpactChapterDictionary;
   communityChapter: CommunityChapterDictionary;
   cta: CtaDictionary;
+  footer: FooterDictionary;
 }
 
 export function getDictionary(locale: LocaleCode): Dictionary {
@@ -40,5 +45,6 @@ export function getDictionary(locale: LocaleCode): Dictionary {
     impactChapter: getImpactChapterDictionary(safeLocale),
     communityChapter: getCommunityChapterDictionary(safeLocale),
     cta: getCtaDictionary(safeLocale),
+    footer: getFooterDictionary(safeLocale),
   };
 }

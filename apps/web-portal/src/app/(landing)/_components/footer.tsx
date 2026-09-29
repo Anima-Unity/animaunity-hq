@@ -58,72 +58,70 @@ function DiscordIcon({ className }: { className?: string }) {
 }
 
 export function Footer() {
-  const { dictionary, locale } = useLocale();
+  const { dictionary } = useLocale();
   const { regional } = dictionary;
-  const isId = locale.startsWith('id');
+  const t = dictionary.footer;
 
   const socialLinks = [
-    { name: 'Instagram', icon: InstagramIcon, href: 'https://instagram.com', color: 'hover:text-pink-400' },
-    { name: 'X', icon: XTwitterIcon, href: 'https://x.com', color: 'hover:text-sky-400' },
-    { name: 'LinkedIn', icon: LinkedinIcon, href: 'https://linkedin.com', color: 'hover:text-blue-400' },
-    { name: 'YouTube', icon: YoutubeIcon, href: 'https://youtube.com', color: 'hover:text-red-400' },
-    { name: 'Discord', icon: DiscordIcon, href: 'https://discord.com', color: 'hover:text-indigo-400' },
+    { name: 'Instagram', icon: InstagramIcon, href: 'https://instagram.com', color: 'hover:text-pink-500' },
+    { name: 'X', icon: XTwitterIcon, href: 'https://x.com', color: 'hover:text-sky-500' },
+    { name: 'LinkedIn', icon: LinkedinIcon, href: 'https://linkedin.com', color: 'hover:text-blue-600' },
+    { name: 'YouTube', icon: YoutubeIcon, href: 'https://youtube.com', color: 'hover:text-red-500' },
+    { name: 'Discord', icon: DiscordIcon, href: 'https://discord.com', color: 'hover:text-indigo-500' },
   ];
 
   const footerNavigation = {
     ecosystem: [
-      { name: isId ? 'Paspor Pet Digital' : 'Digital Pet Passport', href: '#identity' },
-      { name: isId ? 'Catatan Kesehatan Medis' : 'Medical Health Logs', href: '#health' },
-      { name: isId ? 'Alur & Portal Adopsi' : 'Adoption Workflows', href: '#adoption' },
-      { name: isId ? 'Peta & Lokasi Klinik' : 'Clinic Locator Maps', href: '#vets' },
-      { name: isId ? 'Jaringan Shelter' : 'Shelter Network', href: '#shelters' },
+      { name: t.links.ecosystem.passport, href: '#identity' },
+      { name: t.links.ecosystem.healthLogs, href: '#health' },
+      { name: t.links.ecosystem.adoption, href: '#adoption' },
+      { name: t.links.ecosystem.clinics, href: '#vets' },
+      { name: t.links.ecosystem.shelters, href: '#shelters' },
     ],
     solutions: [
-      { name: isId ? 'Untuk Pemilik Hewan' : 'For Pet Owners', href: '/solutions/owners' },
-      { name: isId ? 'Untuk Shelter & Rescue' : 'For Shelters & Rescues', href: '/solutions/shelters' },
-      { name: isId ? 'Untuk Klinik & Dokter' : 'For Vets & Clinics', href: '/solutions/vets' },
-      { name: isId ? 'Untuk Komunitas Sterilisasi' : 'For TNR & Sterilization', href: '/solutions/community' },
+      { name: t.links.solutions.owners, href: '/solutions/owners' },
+      { name: t.links.solutions.shelters, href: '/solutions/shelters' },
+      { name: t.links.solutions.vets, href: '/solutions/vets' },
+      { name: t.links.solutions.tnr, href: '/solutions/community' },
     ],
     community: [
-      { name: isId ? 'Kisah Sukses Adopsi' : 'Adoption Stories', href: '/stories' },
-      { name: isId ? 'Panduan Perawatan' : 'Care Guides', href: '/guides' },
-      { name: isId ? 'Program Relawan' : 'Volunteer Programs', href: '/volunteers' },
-      { name: isId ? 'Acara Sterilisasi Lokal' : 'Local TNR Events', href: '/events' },
+      { name: t.links.community.stories, href: '/stories' },
+      { name: t.links.community.guides, href: '/guides' },
+      { name: t.links.community.volunteers, href: '/volunteers' },
+      { name: t.links.community.events, href: '/events' },
     ],
     company: [
-      { name: isId ? 'Tentang Anima Unity' : 'About Anima Unity', href: '/about' },
-      { name: isId ? 'Dampak & Transparansi' : 'Impact & Transparency', href: '/impact' },
-      { name: isId ? 'Mitra & Sponsor' : 'Partners & Sponsors', href: '/partners' },
-      { name: isId ? 'Karir / Kontribusi' : 'Careers & Open Source', href: '/careers' },
+      { name: t.links.company.about, href: '/about' },
+      { name: t.links.company.impact, href: '/impact' },
+      { name: t.links.company.partners, href: '/partners' },
+      { name: t.links.company.careers, href: '/careers' },
     ],
     legal: [
-      { name: isId ? 'Kebijakan Privasi' : 'Privacy Policy', href: '/privacy' },
-      { name: isId ? 'Syarat & Ketentuan' : 'Terms of Service', href: '/terms' },
-      { name: isId ? 'Keamanan Data' : 'Data Security', href: '/security' },
-      { name: isId ? 'Etika Perawatan Hewan' : 'Animal Welfare Standards', href: '/welfare' },
+      { name: t.links.legal.privacy, href: '/privacy' },
+      { name: t.links.legal.terms, href: '/terms' },
+      { name: t.links.legal.security, href: '/security' },
+      { name: t.links.legal.welfare, href: '/welfare' },
     ],
   };
 
   return (
-    <footer className="border-t border-emerald-100 bg-neutral-900 text-neutral-300 text-xs select-none">
+    <footer className="border-t border-emerald-100 bg-gradient-to-b from-white to-[#eef8f3] text-neutral-600 text-xs select-none">
       
       {/* TOP SECTION: NEWSLETTER & IDENTITY SUMMARY */}
-      <div className="border-b border-neutral-800 bg-neutral-950/60 py-12">
+      <div className="border-b border-emerald-100 bg-white/70 py-12">
         <div className="container mx-auto px-4 sm:px-6 lg:px-12">
           <div className="grid grid-cols-1 gap-8 lg:grid-cols-12 lg:items-center">
             
             <div className="lg:col-span-6 space-y-2">
-              <div className="inline-flex items-center gap-2 rounded-full bg-emerald-950 px-3 py-1 text-[11px] font-semibold text-emerald-400 border border-emerald-800/50">
-                <Heart className="h-3.5 w-3.5 fill-emerald-400 text-emerald-400" />
-                <span>{isId ? 'Bergabung dalam Gerakan Kesejahteraan' : 'Join the Care Movement'}</span>
+              <div className="inline-flex items-center gap-2 rounded-full bg-emerald-50 px-3 py-1 text-[11px] font-semibold text-emerald-700 border border-emerald-200">
+                <Heart className="h-3.5 w-3.5 fill-emerald-500 text-emerald-500" />
+                <span>{t.newsletter.badge}</span>
               </div>
-              <h3 className="font-handwriting text-3xl font-bold text-white tracking-tight">
-                {isId ? 'Dapatkan Kabar Terbaru Ekosistem Anima' : 'Stay Connected with Anima Unity'}
+              <h3 className="font-handwriting text-3xl font-bold text-[#0F2E21] tracking-tight">
+                {t.newsletter.title}
               </h3>
-              <p className="text-neutral-400 text-xs max-w-md leading-relaxed">
-                {isId
-                  ? 'Kabar perkembangan adopsi, panduan kesehatan hewan, dan update teknologi ekosistem kami langsung ke email Anda.'
-                  : 'Updates on adoption milestones, pet care guides, and ecosystem technology right in your inbox.'}
+              <p className="text-neutral-600 text-xs max-w-md leading-relaxed">
+                {t.newsletter.description}
               </p>
             </div>
 
@@ -131,14 +129,14 @@ export function Footer() {
             <div className="lg:col-span-6 flex flex-col sm:flex-row gap-2.5">
               <input
                 type="email"
-                placeholder={isId ? 'Masukkan alamat email Anda...' : 'Enter your email address...'}
-                className="w-full rounded-2xl bg-neutral-900 border border-neutral-800 px-4 py-3 text-xs text-white placeholder-neutral-500 focus:outline-none focus:border-emerald-500 focus:ring-1 focus:ring-emerald-500"
+                placeholder={t.newsletter.placeholder}
+                className="w-full rounded-2xl bg-white border border-emerald-100 px-4 py-3 text-xs text-neutral-900 placeholder-neutral-400 focus:outline-none focus:border-emerald-600 focus:ring-1 focus:ring-emerald-600"
               />
               <button
                 type="button"
-                className="inline-flex shrink-0 items-center justify-center gap-2 rounded-2xl bg-emerald-700 px-6 py-3 text-xs font-bold text-white transition-all hover:bg-emerald-600 active:scale-[0.98]"
+                className="inline-flex shrink-0 items-center justify-center gap-2 rounded-2xl bg-[#093828] px-6 py-3 text-xs font-bold text-white transition-all hover:bg-[#06291d] active:scale-[0.98]"
               >
-                <span>{isId ? 'Berlangganan' : 'Subscribe'}</span>
+                <span>{t.newsletter.subscribe}</span>
                 <ArrowRight className="h-3.5 w-3.5" />
               </button>
             </div>
@@ -154,29 +152,27 @@ export function Footer() {
           {/* BRAND COLUMN + SOCIAL MEDIA */}
           <div className="col-span-2 sm:col-span-3 lg:col-span-4 space-y-5 pr-0 lg:pr-8">
             <Link href="/" className="inline-flex items-center gap-2.5">
-              <div className="flex h-10 w-10 items-center justify-center rounded-2xl bg-emerald-700 text-white shadow-md">
+              <div className="flex h-10 w-10 items-center justify-center rounded-2xl bg-emerald-900 text-white shadow-md">
                 <PawPrint className="h-6 w-6" />
               </div>
               <div className="flex flex-col">
-                <span className="font-sans text-base font-bold text-white tracking-tight">
+                <span className="font-sans text-base font-bold text-emerald-950 tracking-tight">
                   Anima Unity<sup>®</sup>
                 </span>
-                <span className="text-[10px] text-emerald-400 font-medium">
-                  Pet Identity & Welfare Ecosystem
+                <span className="text-[10px] text-emerald-700 font-medium">
+                  {t.brand.tagline}
                 </span>
               </div>
             </Link>
 
-            <p className="text-neutral-400 text-xs leading-relaxed max-w-sm">
-              {isId
-                ? 'Platform ekosistem terpadu yang menghubungkan identitas digital hewan, rekam medis terverifikasi, alur adopsi transparan, dan jaringan komunitas dokter serta shelter.'
-                : 'A unified ecosystem platform connecting digital pet identity, verified health logs, transparent adoptions, and a network of shelters and clinics.'}
+            <p className="text-neutral-600 text-xs leading-relaxed max-w-sm">
+              {t.brand.description}
             </p>
 
             {/* SOCIAL MEDIA ICONS */}
             <div className="space-y-2 pt-1">
-              <span className="text-[11px] font-semibold text-neutral-400 block uppercase tracking-wider">
-                {isId ? 'Ikuti Komunitas Kami' : 'Follow Our Community'}
+              <span className="text-[11px] font-semibold text-neutral-500 block uppercase tracking-wider">
+                {t.brand.follow}
               </span>
               <div className="flex items-center gap-2.5">
                 {socialLinks.map((item, idx) => {
@@ -188,7 +184,7 @@ export function Footer() {
                       target="_blank"
                       rel="noopener noreferrer"
                       aria-label={item.name}
-                      className={`flex h-9 w-9 items-center justify-center rounded-xl bg-neutral-800/80 border border-neutral-700/60 text-neutral-400 transition-all hover:bg-neutral-800 hover:border-neutral-600 ${item.color}`}
+                      className={`flex h-9 w-9 items-center justify-center rounded-xl bg-white border border-emerald-100 text-neutral-500 transition-all hover:bg-emerald-50 hover:border-emerald-200 ${item.color}`}
                     >
                       <Icon className="h-4 w-4" />
                     </a>
@@ -198,21 +194,21 @@ export function Footer() {
             </div>
 
             {/* REGION / LOCALE BADGE */}
-            <div className="inline-flex items-center gap-2 rounded-xl bg-neutral-800/80 px-3 py-1.5 text-[11px] font-medium text-neutral-300 border border-neutral-700/60">
-              <Globe className="h-3.5 w-3.5 text-emerald-400" />
+            <div className="inline-flex items-center gap-2 rounded-xl bg-white px-3 py-1.5 text-[11px] font-medium text-neutral-600 border border-emerald-100">
+              <Globe className="h-3.5 w-3.5 text-emerald-600" />
               <span>
-                {isId ? 'Wilayah' : 'Region'}: <strong className="text-white">{regional?.regionName || 'Indonesia'}</strong> ({regional?.currency || 'IDR'})
+                {t.regionLabel}: <strong className="text-emerald-950">{regional.regionName}</strong> ({regional.currency})
               </span>
             </div>
           </div>
 
           {/* COLUMN 1: ECOSYSTEM */}
           <div className="col-span-1 lg:col-span-2 space-y-3">
-            <h4 className="text-xs font-bold uppercase tracking-wider text-white">Ecosystem</h4>
+            <h4 className="text-xs font-bold uppercase tracking-wider text-emerald-950">{t.columns.ecosystem}</h4>
             <ul className="space-y-2">
               {footerNavigation.ecosystem.map((item, idx) => (
                 <li key={idx}>
-                  <Link href={item.href} className="text-neutral-400 hover:text-emerald-400 transition-colors">
+                  <Link href={item.href} className="text-neutral-600 hover:text-emerald-700 transition-colors">
                     {item.name}
                   </Link>
                 </li>
@@ -222,11 +218,11 @@ export function Footer() {
 
           {/* COLUMN 2: SOLUTIONS */}
           <div className="col-span-1 lg:col-span-2 space-y-3">
-            <h4 className="text-xs font-bold uppercase tracking-wider text-white">Solutions</h4>
+            <h4 className="text-xs font-bold uppercase tracking-wider text-emerald-950">{t.columns.solutions}</h4>
             <ul className="space-y-2">
               {footerNavigation.solutions.map((item, idx) => (
                 <li key={idx}>
-                  <Link href={item.href} className="text-neutral-400 hover:text-emerald-400 transition-colors">
+                  <Link href={item.href} className="text-neutral-600 hover:text-emerald-700 transition-colors">
                     {item.name}
                   </Link>
                 </li>
@@ -236,11 +232,11 @@ export function Footer() {
 
           {/* COLUMN 3: COMMUNITY */}
           <div className="col-span-1 lg:col-span-2 space-y-3">
-            <h4 className="text-xs font-bold uppercase tracking-wider text-white">Community</h4>
+            <h4 className="text-xs font-bold uppercase tracking-wider text-emerald-950">{t.columns.community}</h4>
             <ul className="space-y-2">
               {footerNavigation.community.map((item, idx) => (
                 <li key={idx}>
-                  <Link href={item.href} className="text-neutral-400 hover:text-emerald-400 transition-colors">
+                  <Link href={item.href} className="text-neutral-600 hover:text-emerald-700 transition-colors">
                     {item.name}
                   </Link>
                 </li>
@@ -250,18 +246,18 @@ export function Footer() {
 
           {/* COLUMN 4: COMPANY & LEGAL */}
           <div className="col-span-1 lg:col-span-2 space-y-3">
-            <h4 className="text-xs font-bold uppercase tracking-wider text-white">Company & Legal</h4>
+            <h4 className="text-xs font-bold uppercase tracking-wider text-emerald-950">{t.columns.companyLegal}</h4>
             <ul className="space-y-2">
               {footerNavigation.company.map((item, idx) => (
                 <li key={idx}>
-                  <Link href={item.href} className="text-neutral-400 hover:text-emerald-400 transition-colors">
+                  <Link href={item.href} className="text-neutral-600 hover:text-emerald-700 transition-colors">
                     {item.name}
                   </Link>
                 </li>
               ))}
               {footerNavigation.legal.map((item, idx) => (
                 <li key={idx}>
-                  <Link href={item.href} className="text-neutral-400 hover:text-emerald-400 transition-colors">
+                  <Link href={item.href} className="text-neutral-600 hover:text-emerald-700 transition-colors">
                     {item.name}
                   </Link>
                 </li>
@@ -273,16 +269,16 @@ export function Footer() {
       </div>
 
       {/* BOTTOM LEGAL & CREDITS */}
-      <div className="border-t border-neutral-800 bg-neutral-950 py-6">
+      <div className="border-t border-emerald-100 bg-white/80 py-6">
         <div className="container mx-auto px-4 sm:px-6 lg:px-12 flex flex-col sm:flex-row items-center justify-between gap-4 text-[11px] text-neutral-500">
           
           <div className="flex items-center gap-2">
-            <ShieldCheck className="h-4 w-4 text-emerald-500" />
-            <span>© 2026 Anima Unity Ecosystem. {isId ? 'Hak cipta dilindungi undang-undang.' : 'All rights reserved.'}</span>
+            <ShieldCheck className="h-4 w-4 text-emerald-600" />
+            <span>© 2026 Anima Unity Ecosystem. {t.rights}</span>
           </div>
 
-          <p className="font-handwriting text-neutral-400 text-sm">
-            Better Identity. Brighter Future. ♡
+          <p className="font-handwriting text-emerald-800 text-sm">
+            {t.slogan}
           </p>
 
         </div>
