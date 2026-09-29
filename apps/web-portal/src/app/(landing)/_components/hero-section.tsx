@@ -147,33 +147,16 @@ export function HeroSection() {
             
             <div className="relative w-full max-w-[280px] sm:max-w-[300px]">
 
-              {/* DESKTOP 2 LABELS (IDENTITY & INTEGRATION DI KIRI KARTU) */}
-              <div className="hidden lg:block">
-                
-                {/* 1. IDENTITY (Kiri Atas Kartu) */}
-                <div className="absolute top-4 right-full mr-10 w-max max-w-[9rem] font-handwriting select-none text-right z-30">
+              {/* IDENTITY: di atas kartu (desktop) */}
+              <div className="hidden lg:flex items-end gap-1 mb-1 pl-3 font-handwriting select-none">
+                <div className="text-left pb-2">
                   <div className="text-lg font-bold text-[#0b3c29]">• {t.labels.identity}</div>
-                  <p className="font-sans text-[9px] text-neutral-500 font-medium -mt-1 mr-3">{t.labels.identityDesc}</p>
-                  <svg className="absolute top-2 right-[-32px] h-10 w-14 text-emerald-700" viewBox="0 0 60 50" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round">
-                    <path d="M5 5 Q 35 15 50 35" />
-                    <path d="M40 28 L52 36 L43 25" strokeLinejoin="round" />
-                  </svg>
+                  <p className="font-sans text-[9px] text-neutral-500 font-medium -mt-1 ml-3">{t.labels.identityDesc}</p>
                 </div>
-
-                {/* 2. INTEGRATION (Kiri Bawah Kartu) */}
-                <div className="absolute bottom-6 right-full mr-10 w-max max-w-[9rem] font-handwriting select-none text-right z-30">
-                  <div className="text-lg font-bold text-[#0b3c29]">• {t.labels.integration}</div>
-                  <div className="font-sans text-[9px] text-neutral-600 font-medium -mt-0.5 mr-3 space-y-0.5">
-                    <p>• {t.labels.integrationItems.health}</p>
-                    <p>• {t.labels.integrationItems.relationships}</p>
-                    <p>• {t.labels.integrationItems.community}</p>
-                  </div>
-                  <svg className="absolute top-2 right-[-32px] h-12 w-14 text-emerald-700" viewBox="0 0 60 50" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round">
-                    <path d="M5 45 Q 35 25 50 15" />
-                    <path d="M42 22 L51 12 L50 24" strokeLinejoin="round" />
-                  </svg>
-                </div>
-
+                <svg className="h-11 w-16 shrink-0 -mb-1 text-emerald-700" viewBox="0 0 64 44" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                  <path d="M4 8 C 30 2, 50 12, 54 38" />
+                  <path d="M47 31 L54 39 L60 30" />
+                </svg>
               </div>
 
               {/* REPLICATED PHYSICAL ID CARD DESIGN */}
@@ -251,6 +234,21 @@ export function HeroSection() {
                 </div>
               </div>
 
+              {/* INTEGRATION: di bawah kartu (desktop) */}
+              <div className="hidden lg:flex items-start gap-1 mt-1 pl-3 font-handwriting select-none">
+                <svg className="h-11 w-16 shrink-0 -mt-1 text-emerald-700" viewBox="0 0 64 44" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                  <path d="M60 30 C 36 40, 14 30, 10 6" />
+                  <path d="M3 13 L10 5 L16 14" />
+                </svg>
+                <div className="text-left pt-3">
+                  <div className="text-lg font-bold text-[#0b3c29]">• {t.labels.integration}</div>
+                  <div className="font-sans text-[9px] text-neutral-600 font-medium -mt-0.5 ml-3 space-y-0.5">
+                    <p>• {t.labels.integrationItems.health}</p>
+                    <p>• {t.labels.integrationItems.relationships}</p>
+                    <p>• {t.labels.integrationItems.community}</p>
+                  </div>
+                </div>
+              </div>
             </div>
 
             {/* BETTER TOGETHER (DIBAWAH KARTU DALAM ALUR DOKUMEN NORMAL, DIJAMIN TIDAK TERTIMPA) */}
