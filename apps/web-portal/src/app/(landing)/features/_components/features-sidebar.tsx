@@ -10,23 +10,26 @@ import {
   Users,
   PawPrint,
 } from 'lucide-react';
+import { useLocale } from '@/components/i18n/locale-provider';
+import type { FeaturesSidebarDictionary } from './features-sidebar.dictionary';
 
 interface CategoryItem {
-  id: string;
-  label: string;
+  id: keyof FeaturesSidebarDictionary['categories'];
   icon: React.ElementType;
 }
 
 const categories: CategoryItem[] = [
-  { id: 'all', label: 'All Features', icon: LayoutGrid },
-  { id: 'identity', label: 'Identity', icon: Shield },
-  { id: 'relationships', label: 'Relationships', icon: Heart },
-  { id: 'health', label: 'Health', icon: Activity },
-  { id: 'integration', label: 'Integration', icon: Cpu },
-  { id: 'community', label: 'Community', icon: Users },
+  { id: 'all', icon: LayoutGrid },
+  { id: 'identity', icon: Shield },
+  { id: 'relationships', icon: Heart },
+  { id: 'health', icon: Activity },
+  { id: 'integration', icon: Cpu },
+  { id: 'community', icon: Users },
 ];
 
 export function FeaturesSidebar() {
+  const { dictionary } = useLocale();
+  const t = dictionary.featuresSidebar;
   const [activeSection, setActiveSection] = useState('all');
 
   // URL Gambar Ilustrasi Better Together dari link yang diberikan
@@ -92,7 +95,7 @@ export function FeaturesSidebar() {
                   isActive ? 'text-[#0d3827]' : 'text-neutral-400'
                 }`}
               />
-              <span>{cat.label}</span>
+              <span>{t.categories[cat.id]}</span>
             </button>
           );
         })}
@@ -102,7 +105,7 @@ export function FeaturesSidebar() {
       <div className="relative pt-2 px-2 text-center">
         {/* Coretan / Doodle Teks di Atas Ilustrasi */}
         <div className="absolute top-0 right-4 z-10 font-handwriting text-[#0d3827] text-sm font-extrabold rotate-6 leading-tight">
-          Better <br /> Together
+          {t.betterTogetherLine1} <br /> {t.betterTogetherLine2}
           <span className="block text-emerald-600 font-normal text-xs -mt-1">
             ♡ ♡
           </span>
@@ -112,7 +115,7 @@ export function FeaturesSidebar() {
         <div className="relative mx-auto w-full max-w-[200px]">
           <img
             src={betterTogetherImage}
-            alt="Better Together Characters"
+            alt={t.betterTogetherAlt}
             className="w-full h-auto object-contain drop-shadow-sm"
           />
         </div>
@@ -121,11 +124,11 @@ export function FeaturesSidebar() {
       {/* 3. CARD INFO WIDGET (ECOSYSTEM) */}
       <div className="bg-[#edf8f3] rounded-3xl p-5 border border-emerald-100 space-y-3">
         <h4 className="font-handwriting text-lg font-black text-[#0d3827] leading-snug">
-          One Ecosystem. <br /> Many Possibilities.
+          {t.ecosystemTitleLine1} <br /> {t.ecosystemTitleLine2}
         </h4>
         
         <p className="text-[11px] font-medium text-neutral-600 leading-relaxed">
-          From identity to adoption, healthcare to community — Anima Unity brings it all together for every animal.
+          {t.ecosystemDescription}
         </p>
 
         {/* Paw Icon Badge */}
