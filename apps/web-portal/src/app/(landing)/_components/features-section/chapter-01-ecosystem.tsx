@@ -96,7 +96,7 @@ export function Chapter01Ecosystem() {
 
             <div className="pt-2">
               <Link
-                href="#features"
+                href="/features"
                 className="inline-flex items-center gap-2 rounded-full bg-[#093828] px-6 py-3 text-xs sm:text-sm font-bold text-white shadow-md transition-transform duration-150 active:scale-95 hover:bg-[#06291d]"
               >
                 <span>{t.cta}</span>
