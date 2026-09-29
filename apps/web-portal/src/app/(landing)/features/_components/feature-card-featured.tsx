@@ -13,8 +13,12 @@ import {
   Signal,
   Battery,
 } from 'lucide-react';
+import { useLocale } from '@/components/i18n/locale-provider';
 
 export function FeatureCardFeatured() {
+  const { dictionary } = useLocale();
+  const t = dictionary.featureCardFeatured;
+
   const lunaDogImage =
     'https://images.unsplash.com/photo-1543466835-00a7907e9de1?q=80&w=300&auto=format&fit=crop';
   
@@ -36,27 +40,22 @@ export function FeatureCardFeatured() {
           {/* Badge Identity */}
           <div className="inline-flex items-center gap-1.5 rounded-full border border-emerald-200 bg-emerald-100/70 px-3 py-1 text-[11px] font-extrabold text-emerald-900">
             <Shield className="h-3.5 w-3.5 text-emerald-700" />
-            <span className="uppercase tracking-wider">IDENTITY</span>
+            <span className="uppercase tracking-wider">{t.badge}</span>
           </div>
 
           {/* Title */}
           <h2 className="font-handwriting text-3xl sm:text-4xl lg:text-[40px] font-black leading-tight text-[#0d3827] tracking-tight">
-            Every Animal Deserves an Identity
+            {t.title}
           </h2>
 
           {/* Subtitle */}
           <p className="text-xs sm:text-sm font-medium leading-relaxed text-neutral-600 max-w-md">
-            Give every pet a unique digital identity that stays with them for life. From QR tags to secure records, we make it easy to identify, protect, and reunite.
+            {t.description}
           </p>
 
           {/* Checklist Points */}
           <ul className="space-y-2.5 pt-1 text-xs sm:text-sm font-semibold text-neutral-700">
-            {[
-              'Digital pet ID & QR tag',
-              'Medical and vaccination records',
-              'Lost & found support',
-              'Secure and verifiable data',
-            ].map((item, index) => (
+            {t.features.map((item, index) => (
               <li key={index} className="flex items-center gap-2.5">
                 <CheckCircle2 className="h-4 w-4 text-emerald-600 shrink-0" />
                 <span>{item}</span>
@@ -70,7 +69,7 @@ export function FeatureCardFeatured() {
               href="/features/identity"
               className="inline-flex items-center gap-2 rounded-2xl bg-[#083827] px-5 py-3 text-xs sm:text-sm font-bold text-white shadow-md shadow-emerald-950/20 transition-all hover:bg-[#05291c] active:scale-[0.98]"
             >
-              <span>Explore Identity</span>
+              <span>{t.cta}</span>
               <ArrowRight className="h-4 w-4" />
             </Link>
           </div>
@@ -89,11 +88,11 @@ export function FeatureCardFeatured() {
               <div className="flex items-center justify-between border-b border-neutral-100 pb-2 mb-2.5">
                 <div className="flex items-center gap-1 text-[10px] font-bold text-neutral-800">
                   <span className="text-rose-500">🐾</span>
-                  <span>DIGITAL PET ID</span>
+                  <span>{t.cardTitle}</span>
                 </div>
                 <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-700 text-[9px] font-bold border border-emerald-200">
                   <span className="h-1.5 w-1.5 rounded-full bg-emerald-500"></span>
-                  Verified
+                  {t.verified}
                 </span>
               </div>
 
@@ -101,7 +100,7 @@ export function FeatureCardFeatured() {
               <div className="flex items-center gap-2.5 mb-2.5">
                 <img
                   src={lunaDogImage}
-                  alt="Luna Dog"
+                  alt={t.dogAlt}
                   className="h-11 w-11 rounded-2xl object-cover border-2 border-emerald-100"
                 />
                 <div>
@@ -115,15 +114,15 @@ export function FeatureCardFeatured() {
               {/* Info Detail Grid */}
               <div className="grid grid-cols-2 gap-1.5 bg-neutral-50 p-2 rounded-2xl mb-2.5 text-[9px]">
                 <div>
-                  <span className="text-neutral-400 block text-[8px]">Gender</span>
-                  <span className="font-bold text-rose-500">Female</span>
+                  <span className="text-neutral-400 block text-[8px]">{t.gender}</span>
+                  <span className="font-bold text-rose-500">{t.genderValue}</span>
                 </div>
                 <div>
-                  <span className="text-neutral-400 block text-[8px]">Status</span>
-                  <span className="font-bold text-rose-500">Sterilized</span>
+                  <span className="text-neutral-400 block text-[8px]">{t.status}</span>
+                  <span className="font-bold text-rose-500">{t.statusValue}</span>
                 </div>
                 <div className="col-span-2 pt-1 border-t border-neutral-200/60 flex justify-between items-center">
-                  <span className="text-neutral-400 text-[8px]">Microchip ID:</span>
+                  <span className="text-neutral-400 text-[8px]">{t.microchip}</span>
                   <span className="font-mono font-bold text-neutral-800 text-[9px]">AL-9832-8812</span>
                 </div>
               </div>
@@ -131,8 +130,8 @@ export function FeatureCardFeatured() {
               {/* Card Footer */}
               <div className="flex items-center justify-between bg-rose-50/60 p-2 rounded-xl border border-rose-100">
                 <div className="text-[8px]">
-                  <span className="block font-bold text-rose-900 uppercase tracking-wider text-[7px]">ANIMA UNITY ECOSYSTEM</span>
-                  <span className="text-neutral-500 font-medium">Scan to View Health Records</span>
+                  <span className="block font-bold text-rose-900 uppercase tracking-wider text-[7px]">{t.ecosystem}</span>
+                  <span className="text-neutral-500 font-medium">{t.scanToView}</span>
                 </div>
                 <div className="p-1 bg-white rounded-md border border-rose-200">
                   <QrCode className="h-4 w-4 text-rose-600" />
@@ -147,8 +146,8 @@ export function FeatureCardFeatured() {
               {/* Doodle "Scan to connect a life ♡" */}
               <div className="absolute -top-12 -left-6 sm:-left-8 z-30 font-handwriting text-xs sm:text-sm font-extrabold text-[#083827] leading-tight flex items-center gap-1 pointer-events-none">
                 <div className="text-right whitespace-nowrap">
-                  <span>Scan to connect</span> <br />
-                  <span>a life <span className="text-rose-500 font-normal">♡</span></span>
+                  <span>{t.doodleLine1}</span> <br />
+                  <span>{t.doodleLine2} <span className="text-rose-500 font-normal">♡</span></span>
                 </div>
 
                 <svg
@@ -198,10 +197,10 @@ export function FeatureCardFeatured() {
                       <div className="absolute left-0 p-0.5 rounded-full bg-neutral-100 text-neutral-700">
                         <ChevronLeft className="h-2.5 w-2.5" />
                       </div>
-                      <span className="font-extrabold text-[10px] text-neutral-900">Scan QR Code</span>
+                      <span className="font-extrabold text-[10px] text-neutral-900">{t.scanQrTitle}</span>
                     </div>
                     <p className="text-[7px] text-neutral-400 font-medium leading-tight">
-                      Arahkan kamera ke kode QR <br /> untuk melanjutkan
+                      {t.scanQrHintLine1} <br /> {t.scanQrHintLine2}
                     </p>
                   </div>
 
@@ -211,7 +210,7 @@ export function FeatureCardFeatured() {
                     {/* Real Image Feed */}
                     <img
                       src={qrTagCollarImage}
-                      alt="Pet QR Tag Scanner"
+                      alt={t.qrAlt}
                       className="h-full w-full object-contain"
                     />
 
@@ -234,8 +233,8 @@ export function FeatureCardFeatured() {
                       <Scan className="h-3 w-3" />
                     </div>
                     <div className="text-left leading-none">
-                      <span className="block font-bold text-[9px] text-neutral-900">Scanning...</span>
-                      <span className="text-[7px] text-neutral-400">Mohon tunggu beberapa saat</span>
+                      <span className="block font-bold text-[9px] text-neutral-900">{t.scanning}</span>
+                      <span className="text-[7px] text-neutral-400">{t.scanningHint}</span>
                     </div>
                   </div>
 
