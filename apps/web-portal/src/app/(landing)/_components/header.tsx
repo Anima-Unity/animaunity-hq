@@ -57,18 +57,6 @@ export function Header() {
             </span>
           </Link>
 
-          {/* DESKTOP NAV LINKS */}
-          <nav className="hidden md:flex items-center gap-6 text-sm font-medium text-neutral-600">
-            <Link href="#features" className="hover:text-emerald-800 transition-colors">
-              Features
-            </Link>
-            <Link href="#ecosystem" className="hover:text-emerald-800 transition-colors">
-              Ecosystem
-            </Link>
-            <Link href="#community" className="hover:text-emerald-800 transition-colors">
-              Community
-            </Link>
-          </nav>
 
           {/* DESKTOP ACTIONS */}
           <div className="hidden shrink-0 items-center gap-3 sm:flex">
