@@ -16,6 +16,10 @@ import {
   getCommunityChapterDictionary,
   type CommunityChapterDictionary,
 } from '@/app/(landing)/_components/features-section/community-chapter.dictionary';
+import {
+  getCtaDictionary,
+  type CtaDictionary,
+} from '@/app/(landing)/_components/cta-section.dictionary';
 
 export type { LocaleCode };
 
@@ -24,6 +28,7 @@ export interface Dictionary extends CommonDictionary {
   ecosystemChapter: EcosystemChapterDictionary;
   impactChapter: ImpactChapterDictionary;
   communityChapter: CommunityChapterDictionary;
+  cta: CtaDictionary;
 }
 
 export function getDictionary(locale: LocaleCode): Dictionary {
@@ -34,5 +39,6 @@ export function getDictionary(locale: LocaleCode): Dictionary {
     ecosystemChapter: getEcosystemChapterDictionary(safeLocale),
     impactChapter: getImpactChapterDictionary(safeLocale),
     communityChapter: getCommunityChapterDictionary(safeLocale),
+    cta: getCtaDictionary(safeLocale),
   };
 }

@@ -7,7 +7,7 @@ import { useLocale } from '@/components/i18n/locale-provider';
 
 export function CtaSection() {
   const { dictionary } = useLocale();
-  const { cta } = dictionary;
+  const t = dictionary.cta;
 
   return (
     <section className="relative w-full bg-white py-8 sm:py-12 select-none overflow-hidden">
@@ -24,12 +24,12 @@ export function CtaSection() {
             
             {/* Title */}
             <h2 className="font-handwriting text-2xl sm:text-4xl lg:text-5xl font-extrabold text-[#0F2E21] tracking-tight leading-tight">
-              {cta?.title || 'Be part of a kinder world.'}
+              {t.title}
             </h2>
 
             {/* Subtitle */}
             <p className="mt-1.5 sm:mt-2 text-xs sm:text-sm lg:text-base font-semibold text-[#375245] leading-relaxed">
-              {cta?.description || 'Together, we can make a difference.'}
+              {t.description}
             </p>
 
             {/* CTA Button */}
@@ -38,7 +38,7 @@ export function CtaSection() {
                 href="/register"
                 className="group inline-flex items-center gap-2 rounded-full bg-[#0F2E21] px-6 py-2.5 sm:px-7 sm:py-3 text-xs sm:text-sm font-bold text-white shadow-md shadow-[#0F2E21]/20 transition-all duration-300 hover:bg-[#14A068] active:scale-95"
               >
-                <span>{cta?.button || 'Get Started'}</span>
+                <span>{t.button}</span>
                 <ArrowRight className="h-4 w-4 transition-transform duration-300 group-hover:translate-x-1" />
               </Link>
             </div>
@@ -56,10 +56,8 @@ export function CtaSection() {
 
           {/* DOODLE TEXT "Every animal counts!" */}
           <div className="absolute right-4 sm:right-12 top-4 sm:top-8 hidden md:block pointer-events-none z-10 -rotate-6">
-            <span className="font-handwriting text-sm sm:text-base font-extrabold text-[#0F2E21] leading-tight block">
-              Every <br />
-              animal <br />
-              counts! <span className="text-rose-500 font-sans">♡</span>
+            <span className="font-handwriting text-sm sm:text-base font-extrabold text-[#0F2E21] leading-tight block max-w-[6.5rem] text-balance">
+              {t.doodle} <span className="text-rose-500 font-sans">♡</span>
             </span>
           </div>
 
