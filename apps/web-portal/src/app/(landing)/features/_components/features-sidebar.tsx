@@ -1,24 +1,37 @@
 'use client';
 
 import React, { useState, useEffect } from 'react';
+import {
+  LayoutGrid,
+  Shield,
+  Heart,
+  Activity,
+  Cpu,
+  Users,
+  PawPrint,
+} from 'lucide-react';
 
-interface Category {
+interface CategoryItem {
   id: string;
   label: string;
-  badge?: string;
+  icon: React.ElementType;
 }
 
-const categories: Category[] = [
-  { id: 'all', label: 'All Features' },
-  { id: 'identity', label: 'Identity & Legal', badge: 'Core' },
-  { id: 'relationships', label: 'Relationships & Adoption' },
-  { id: 'health', label: 'Health & Care' },
-  { id: 'integration', label: 'Digital Integration' },
-  { id: 'community', label: 'Community & Events' },
+const categories: CategoryItem[] = [
+  { id: 'all', label: 'All Features', icon: LayoutGrid },
+  { id: 'identity', label: 'Identity', icon: Shield },
+  { id: 'relationships', label: 'Relationships', icon: Heart },
+  { id: 'health', label: 'Health', icon: Activity },
+  { id: 'integration', label: 'Integration', icon: Cpu },
+  { id: 'community', label: 'Community', icon: Users },
 ];
 
 export function FeaturesSidebar() {
   const [activeSection, setActiveSection] = useState('all');
+
+  // URL Gambar Ilustrasi Better Together dari link yang diberikan
+  const betterTogetherImage =
+    'https://i.supaimg.com/bffacf42-0e07-4b00-af45-123648e402b8/ec99649f-6fc4-4fa3-831e-6a9a6bb495ef.png';
 
   const scrollToSection = (id: string) => {
     setActiveSection(id);
@@ -33,10 +46,10 @@ export function FeaturesSidebar() {
     }
   };
 
-  // Opsional: Otomatis ubah active tab sesuai posisi scroll layar
+  // Deteksi Otomatis Posisi Scroll untuk Highlight Menu
   useEffect(() => {
     const handleScroll = () => {
-      const scrollPosition = window.scrollY + 200; // Offset deteksi
+      const scrollPosition = window.scrollY + 200;
 
       for (const cat of categories) {
         if (cat.id === 'all') continue;
@@ -57,51 +70,70 @@ export function FeaturesSidebar() {
   }, []);
 
   return (
-    // top-28 memastikan sidebar berada tepat di bawah Header yang sticky/fixed
-    <div className="sticky top-28 space-y-6">
-      {/* Container Navigasi */}
-      <nav className="bg-white rounded-2xl p-3 shadow-sm border border-neutral-200/80 space-y-1">
-        <p className="px-4 pt-2 pb-1 text-[11px] font-bold tracking-wider text-neutral-400 uppercase">
-          Categories
-        </p>
-        
+    <div className="sticky top-28 space-y-6 select-none">
+      {/* 1. LIST NAVIGASI KATEGORI */}
+      <nav className="bg-white rounded-3xl p-3 shadow-xs border border-emerald-900/5 space-y-1">
         {categories.map((cat) => {
+          const Icon = cat.icon;
           const isActive = activeSection === cat.id;
+
           return (
             <button
               key={cat.id}
               onClick={() => scrollToSection(cat.id)}
-              className={`w-full flex items-center justify-between px-4 py-2.5 rounded-xl text-sm font-semibold transition-all duration-200 ${
+              className={`w-full flex items-center gap-3.5 px-4 py-3 rounded-2xl text-sm font-semibold transition-all duration-200 ${
                 isActive
-                  ? 'bg-emerald-500/10 text-emerald-700 font-bold'
-                  : 'text-neutral-600 hover:bg-neutral-100/80 hover:text-neutral-900'
+                  ? 'bg-[#e7f7f0] text-[#0d3827] font-bold shadow-2xs'
+                  : 'text-neutral-500 hover:bg-neutral-50 hover:text-neutral-900'
               }`}
             >
+              <Icon
+                className={`h-4.5 w-4.5 transition-colors ${
+                  isActive ? 'text-[#0d3827]' : 'text-neutral-400'
+                }`}
+              />
               <span>{cat.label}</span>
-              {cat.badge && (
-                <span
-                  className={`text-[10px] px-2 py-0.5 rounded-full font-bold ${
-                    isActive
-                      ? 'bg-emerald-600 text-white'
-                      : 'bg-neutral-100 text-neutral-500'
-                  }`}
-                >
-                  {cat.badge}
-                </span>
-              )}
             </button>
           );
         })}
       </nav>
 
-      {/* Info Widget */}
-      <div className="bg-gradient-to-br from-emerald-50 to-teal-50/50 rounded-2xl p-5 border border-emerald-100 text-neutral-800">
-        <h4 className="font-bold text-sm text-neutral-900 mb-1">
-          One Ecosystem. Many Possibilities.
+      {/* 2. ILUSTRASI MASCOT & DOODLE "BETTER TOGETHER" */}
+      <div className="relative pt-2 px-2 text-center">
+        {/* Coretan / Doodle Teks di Atas Ilustrasi */}
+        <div className="absolute top-0 right-4 z-10 font-handwriting text-[#0d3827] text-sm font-extrabold rotate-6 leading-tight">
+          Better <br /> Together
+          <span className="block text-emerald-600 font-normal text-xs -mt-1">
+            ♡ ♡
+          </span>
+        </div>
+
+        {/* Gambar Maskot */}
+        <div className="relative mx-auto w-full max-w-[200px]">
+          <img
+            src={betterTogetherImage}
+            alt="Better Together Characters"
+            className="w-full h-auto object-contain drop-shadow-sm"
+          />
+        </div>
+      </div>
+
+      {/* 3. CARD INFO WIDGET (ECOSYSTEM) */}
+      <div className="bg-[#edf8f3] rounded-3xl p-5 border border-emerald-100 space-y-3">
+        <h4 className="font-handwriting text-lg font-black text-[#0d3827] leading-snug">
+          One Ecosystem. <br /> Many Possibilities.
         </h4>
-        <p className="text-xs text-neutral-600 leading-relaxed">
-          Anima Unity brings together identity, health, adoption, and physical-to-digital tools into one platform.
+        
+        <p className="text-[11px] font-medium text-neutral-600 leading-relaxed">
+          From identity to adoption, healthcare to community — Anima Unity brings it all together for every animal.
         </p>
+
+        {/* Paw Icon Badge */}
+        <div className="pt-1">
+          <div className="inline-flex items-center justify-center h-7 w-7 rounded-full bg-emerald-200/60 text-[#0d3827]">
+            <PawPrint className="h-3.5 w-3.5" />
+          </div>
+        </div>
       </div>
     </div>
   );
