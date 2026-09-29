@@ -47,7 +47,21 @@ export function Chapter02Impact() {
   ];
 
   return (
-    <section className="relative w-full overflow-hidden bg-white pt-20 pb-12 sm:pt-24 sm:pb-16 lg:py-20 select-none">
+    <section className="relative w-full overflow-hidden bg-gradient-to-b from-[#dff2fb] via-[#e8f6ef] to-[#e1f3fe] pt-28 pb-28 sm:pt-32 sm:pb-32 lg:py-36 select-none">
+      {/* TOP WAVE (hero wave dibalik vertikal) */}
+      <div className="pointer-events-none absolute -top-px left-0 right-0 z-0 w-full overflow-hidden leading-none" aria-hidden>
+        <svg className="relative block h-10 w-full text-white sm:h-16" style={{ transform: 'scaleY(-1)' }} viewBox="0 0 1200 120" preserveAspectRatio="none">
+          <path d="M0,0 C150,90 350,-40 500,45 C650,130 900,10 1200,40 L1200,120 L0,120 Z" fill="currentColor" />
+        </svg>
+      </div>
+
+      {/* BOTTOM WAVE (sama dengan hero) */}
+      <div className="pointer-events-none absolute -bottom-px left-0 right-0 z-0 w-full overflow-hidden leading-none" aria-hidden>
+        <svg className="relative block h-10 w-full text-white sm:h-16" viewBox="0 0 1200 120" preserveAspectRatio="none">
+          <path d="M0,0 C150,90 350,-40 500,45 C650,130 900,10 1200,40 L1200,120 L0,120 Z" fill="currentColor" />
+        </svg>
+      </div>
+
       <div className="container relative z-10 mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
         <div className="grid grid-cols-1 gap-10 lg:grid-cols-12 lg:items-center lg:gap-8">
           
