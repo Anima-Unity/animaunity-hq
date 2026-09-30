@@ -9,8 +9,7 @@ import { Chapter02Impact } from './chapter-02-impact';
 import { Chapter03Community } from './chapter-03-community';
 
 export function FeaturesSection() {
-  const { dictionary, locale } = useLocale();
-  const { features } = dictionary;
+  const { locale } = useLocale();
   const isId = locale?.startsWith('id') ?? true;
   const chapterWord = isId ? 'Bab' : 'Chapter';
 

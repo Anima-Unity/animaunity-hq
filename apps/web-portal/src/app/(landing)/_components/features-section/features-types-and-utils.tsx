@@ -1,8 +1,8 @@
 import React from 'react';
 
-export const CHAPTER_IDS = ['problem', 'ecosystem', 'identity', 'relationships', 'integration'] as const;
+export const CHAPTER_IDS = ['ecosystem', 'impact', 'community'] as const;
 export type ChapterId = (typeof CHAPTER_IDS)[number];
-export const TOTAL_CHAPTERS = 11;
+export const TOTAL_CHAPTERS = CHAPTER_IDS.length;
 
 export const pad = (n: number) => String(n).padStart(2, '0');
 
