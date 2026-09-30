@@ -3,25 +3,23 @@
 import React from 'react';
 import Link from 'next/link';
 import { ArrowRight, Check, Heart, Cross, Link2, Users } from 'lucide-react';
+import { useLocale } from '@/components/i18n/locale-provider';
+import type { FeatureCardItemDictionary } from './feature-card-item.dictionary';
 
 type BadgeColor = 'emerald' | 'pink' | 'purple' | 'blue';
 
 // ============================================================================
 // DATA CARD (edit konten di sini)
 // ============================================================================
+type FeatureSlug = keyof FeatureCardItemDictionary['cards'];
+
 interface FeatureData {
-  slug: string;
-  badge: string;
+  slug: FeatureSlug;
   badgeColor: BadgeColor;
-  title: string;
-  description: string;
-  items: string[];
-  cta: string;
   imageUrl: string;
   imageClassName?: string;
   badgeIcon: React.ReactNode;
   floatingBadgeIcon?: React.ReactNode;
-  doodleText?: string;
 }
 
 // Ukuran maskot. Default untuk semua card, bisa ditimpa per card lewat `imageClassName`.
@@ -31,58 +29,31 @@ const IMAGE_DEFAULT =
 const FEATURES: FeatureData[] = [
   {
     slug: 'relationships',
-    badge: 'RELATIONSHIPS',
     badgeColor: 'pink',
-    title: 'Build Meaningful Connections',
-    description: 'Find the right home, build lasting bonds, and be part of a caring community.',
-    items: ['Adoption matching', 'Foster & volunteer', 'Community events'],
-    cta: 'Explore Relationships',
     imageUrl:
       'https://i.supaimg.com/bffacf42-0e07-4b00-af45-123648e402b8/ff1ca728-5cfe-444d-8633-eb3cf2c56fe4.png',
     badgeIcon: <Heart className="h-4 w-4" />,
-    doodleText: 'Find a home,\nfind a friend ♡',
   },
   {
     slug: 'health',
-    badge: 'HEALTH',
     badgeColor: 'emerald',
-    title: 'Healthier Pets, Happier Lives',
-    description:
-      'Access trusted veterinary care, track health records, and keep them in the best shape.',
-    items: ['Vet appointments', 'Health records', 'Vaccination reminders'],
-    cta: 'Explore Health',
     imageUrl:
       'https://i.supaimg.com/bffacf42-0e07-4b00-af45-123648e402b8/06c7dcad-8b61-4806-9fcc-a4e8194eda7a.png',
     badgeIcon: <Cross className="h-4 w-4" />,
-    doodleText: 'Healthy pets,\nhappy hearts ♡',
   },
   {
     slug: 'integration',
-    badge: 'INTEGRATION',
     badgeColor: 'blue',
-    title: 'Physical to Digital Connectivity',
-    description:
-      'Use QR technology to bridge the real world and digital world for every animal.',
-    items: ['QR pet tags', 'Shelter & clinic integration', 'Government partnership'],
-    cta: 'Explore Integration',
     imageUrl:
       'https://i.supaimg.com/bffacf42-0e07-4b00-af45-123648e402b8/493b117f-2141-4e50-aff4-b1df02617530.png',
     badgeIcon: <Link2 className="h-4 w-4" />,
-    doodleText: 'Scan\nConnect\nCare ♡',
   },
   {
     slug: 'community',
-    badge: 'COMMUNITY',
     badgeColor: 'purple',
-    title: 'Stronger Together',
-    description:
-      'A growing community of animal lovers, organizations, and changemakers working for a kinder world.',
-    items: ['Share stories', 'Join campaigns', 'Support each other'],
-    cta: 'Explore Community',
     imageUrl:
       'https://i.supaimg.com/bffacf42-0e07-4b00-af45-123648e402b8/2d751d03-d573-427b-b36d-3e2006d5ad4d.png',
     badgeIcon: <Users className="h-4 w-4" />,
-    doodleText: 'Real people.\nReal impact. ♡',
   },
 ];
 
@@ -158,6 +129,8 @@ const colorStyles: Record<
 
 function FeatureCard({ feature }: { feature: FeatureData }) {
   const styles = colorStyles[feature.badgeColor];
+  const { dictionary } = useLocale();
+  const c = dictionary.featureCardItem.cards[feature.slug];
 
   return (
     <div
@@ -177,20 +150,20 @@ function FeatureCard({ feature }: { feature: FeatureData }) {
               <span
                 className={`inline-flex items-center rounded-full border px-2.5 py-1 text-[10px] font-extrabold uppercase tracking-wider ${styles.badgeBg} ${styles.badgeText} ${styles.badgeBorder}`}
               >
-                {feature.badge}
+                {c.badge}
               </span>
             </div>
 
             <h3 className="mb-2 text-lg font-extrabold leading-tight tracking-tight text-slate-900 sm:text-xl">
-              {feature.title}
+              {c.title}
             </h3>
 
             <p className="mb-3 line-clamp-4 text-[11px] font-medium leading-relaxed text-slate-500 sm:text-xs">
-              {feature.description}
+              {c.description}
             </p>
 
             <ul className="mb-4 space-y-1.5">
-              {feature.items.map((item, idx) => (
+              {c.items.map((item, idx) => (
                 <li
                   key={idx}
                   className="flex items-center gap-2 text-[11px] font-semibold text-slate-600 sm:text-xs"
@@ -207,24 +180,24 @@ function FeatureCard({ feature }: { feature: FeatureData }) {
             href={`/features/${feature.slug}`}
             className={`mt-auto inline-flex w-fit items-center gap-2 rounded-full border border-slate-200 bg-white/80 px-4 py-2 text-xs font-bold text-slate-800 shadow-xs transition-all hover:bg-white hover:shadow-sm ${styles.ctaHover}`}
           >
-            <span>{feature.cta}</span>
+            <span>{c.cta}</span>
             <ArrowRight className="h-3.5 w-3.5 transition-transform group-hover:translate-x-1" />
           </Link>
         </div>
 
         {/* ================= KANAN: MASKOT, DOODLE, FLOATING ICON ================= */}
         <div className="pointer-events-none relative col-span-5 flex items-end justify-center">
-          {feature.doodleText && (
+          {c.doodle && (
             <div
               className={`font-handwriting absolute right-0 top-0 z-20 -rotate-6 whitespace-pre-line text-center text-xs font-extrabold leading-tight sm:text-sm ${styles.doodleColor}`}
             >
-              {feature.doodleText}
+              {c.doodle}
             </div>
           )}
 
           <img
             src={feature.imageUrl}
-            alt={feature.title}
+            alt={c.title}
             className={`relative z-10 -mb-2 -mr-2 h-auto w-full origin-bottom object-contain drop-shadow-md transition-transform duration-300 ${feature.imageClassName ?? IMAGE_DEFAULT}`}
           />
 

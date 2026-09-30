@@ -36,6 +36,10 @@ import {
   getFeatureCardFeaturedDictionary,
   type FeatureCardFeaturedDictionary,
 } from '@/app/(landing)/features/_components/feature-card-featured.dictionary';
+import {
+  getFeatureCardItemDictionary,
+  type FeatureCardItemDictionary,
+} from '@/app/(landing)/features/_components/feature-card-item.dictionary';
 
 export type { LocaleCode };
 
@@ -49,6 +53,7 @@ export interface Dictionary extends CommonDictionary {
   featuresHero: FeaturesHeroDictionary;
   featuresSidebar: FeaturesSidebarDictionary;
   featureCardFeatured: FeatureCardFeaturedDictionary;
+  featureCardItem: FeatureCardItemDictionary;
 }
 
 export function getDictionary(locale: LocaleCode): Dictionary {
@@ -64,5 +69,6 @@ export function getDictionary(locale: LocaleCode): Dictionary {
     featuresHero: getFeaturesHeroDictionary(safeLocale),
     featuresSidebar: getFeaturesSidebarDictionary(safeLocale),
     featureCardFeatured: getFeatureCardFeaturedDictionary(safeLocale),
+    featureCardItem: getFeatureCardItemDictionary(safeLocale),
   };
 }
