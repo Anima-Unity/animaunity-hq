@@ -105,7 +105,7 @@ export function Chapter02Impact() {
             {/* CTA Button */}
             <div className="pt-1">
               <Link
-                href="#impact"
+                href="/impact"
                 className="group inline-flex items-center gap-2 rounded-full bg-[#14A068] px-6 py-3 text-xs sm:text-sm font-bold text-white shadow-md shadow-emerald-900/10 transition-all duration-300 hover:bg-[#0E8052] hover:shadow-lg active:scale-95"
               >
                 <span>{t.cta}</span>
