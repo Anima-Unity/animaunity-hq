@@ -45,6 +45,26 @@ import {
   getFeaturesBottomCtaDictionary,
   type FeaturesBottomCtaDictionary,
 } from '@/app/(landing)/features/_components/features-bottom-cta.dictionary';
+import {
+  getImpactHeroDictionary,
+  type ImpactHeroDictionary,
+} from '@/app/(landing)/impact/_components/hero-section.dictionary';
+import {
+  getImpactMetricsDictionary,
+  type ImpactMetricsDictionary,
+} from '@/app/(landing)/impact/_components/impact-metrics.dictionary';
+import {
+  getImpactDashboardDictionary,
+  type ImpactDashboardDictionary,
+} from '@/app/(landing)/impact/_components/impact-dashboard.dictionary';
+import {
+  getImpactStoriesDictionary,
+  type ImpactStoriesDictionary,
+} from '@/app/(landing)/impact/_components/real-stories.dictionary';
+import {
+  getImpactBottomCtaDictionary,
+  type ImpactBottomCtaDictionary,
+} from '@/app/(landing)/impact/_components/bottom-cta.dictionary';
 
 export type { LocaleCode };
 
@@ -61,6 +81,11 @@ export interface Dictionary extends CommonDictionary {
   featureCardFeatured: FeatureCardFeaturedDictionary;
   featureCardItem: FeatureCardItemDictionary;
   featuresBottomCta: FeaturesBottomCtaDictionary;
+  impactHero: ImpactHeroDictionary;
+  impactMetrics: ImpactMetricsDictionary;
+  impactDashboard: ImpactDashboardDictionary;
+  impactStories: ImpactStoriesDictionary;
+  impactBottomCta: ImpactBottomCtaDictionary;
 }
 
 export function getDictionary(locale: LocaleCode): Dictionary {
@@ -79,5 +104,10 @@ export function getDictionary(locale: LocaleCode): Dictionary {
     featureCardFeatured: getFeatureCardFeaturedDictionary(safeLocale),
     featureCardItem: getFeatureCardItemDictionary(safeLocale),
     featuresBottomCta: getFeaturesBottomCtaDictionary(safeLocale),
+    impactHero: getImpactHeroDictionary(safeLocale),
+    impactMetrics: getImpactMetricsDictionary(safeLocale),
+    impactDashboard: getImpactDashboardDictionary(safeLocale),
+    impactStories: getImpactStoriesDictionary(safeLocale),
+    impactBottomCta: getImpactBottomCtaDictionary(safeLocale),
   };
 }
