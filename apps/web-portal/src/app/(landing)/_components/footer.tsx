@@ -3,7 +3,6 @@
 import React from 'react';
 import Link from 'next/link';
 import {
-  PawPrint,
   ShieldCheck,
   Heart,
   ArrowRight,
@@ -152,18 +151,22 @@ export function Footer() {
           {/* BRAND COLUMN + SOCIAL MEDIA */}
           <div className="col-span-2 sm:col-span-3 lg:col-span-4 space-y-5 pr-0 lg:pr-8">
             <Link href="/" className="inline-flex items-center gap-2.5">
-              <div className="flex h-10 w-10 items-center justify-center rounded-2xl bg-emerald-900 text-white shadow-md">
-                <PawPrint className="h-6 w-6" />
-              </div>
-              <div className="flex flex-col">
-                <span className="font-sans text-base font-bold text-emerald-950 tracking-tight">
-                  Anima Unity<sup>®</sup>
-                </span>
-                <span className="text-[10px] text-emerald-700 font-medium">
-                  {t.brand.tagline}
-                </span>
-              </div>
-            </Link>
+  <div className="h-10 w-10 overflow-hidden rounded-2xl shadow-md">
+    <img
+      src="https://i.supaimg.com/bffacf42-0e07-4b00-af45-123648e402b8/279f20ce-1a0a-47e2-9389-ec149ac90333.png"
+      alt="Anima Unity"
+      className="h-full w-full scale-150 object-cover object-center"
+    />
+  </div>
+  <div className="flex flex-col">
+    <span className="font-sans text-base font-bold text-emerald-950 tracking-tight">
+      Anima Unity<sup>®</sup>
+    </span>
+    <span className="text-[10px] text-emerald-700 font-medium">
+      {t.brand.tagline}
+    </span>
+  </div>
+</Link>
 
             <p className="text-neutral-600 text-xs leading-relaxed max-w-sm">
               {t.brand.description}

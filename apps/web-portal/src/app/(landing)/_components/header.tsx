@@ -4,7 +4,7 @@ import React, { useState, useEffect, useRef } from 'react';
 import Link from 'next/link';
 import { useLocale } from '@/components/i18n/locale-provider';
 import { LanguageRegionSelector } from '@/components/i18n/locale-selector';
-import { Menu, X, ArrowUpRight, PawPrint } from 'lucide-react';
+import { Menu, X, ArrowUpRight } from 'lucide-react';
 
 export function Header() {
   const { dictionary } = useLocale();
@@ -48,14 +48,18 @@ export function Header() {
         <div className="flex items-center justify-between gap-4">
           
           {/* BRAND LOGO */}
-          <Link href="/" className="group flex items-center gap-2">
-            <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-emerald-900 text-white transition-transform group-hover:scale-105">
-              <PawPrint className="h-5 w-5" />
-            </div>
-            <span className="font-sans text-lg font-bold text-emerald-950 tracking-tight">
-              Anima Unity<sup>®</sup>
-            </span>
-          </Link>
+<Link href="/" className="group flex items-center gap-2">
+  <div className="h-9 w-9 overflow-hidden rounded-xl transition-transform group-hover:scale-105">
+    <img
+      src="https://i.supaimg.com/bffacf42-0e07-4b00-af45-123648e402b8/279f20ce-1a0a-47e2-9389-ec149ac90333.png"
+      alt="Anima Unity"
+      className="h-full w-full scale-150 object-cover object-center"
+    />
+  </div>
+  <span className="font-sans text-lg font-bold text-emerald-950 tracking-tight">
+    Anima Unity<sup>®</sup>
+  </span>
+</Link>
 
 
           {/* DESKTOP ACTIONS */}
