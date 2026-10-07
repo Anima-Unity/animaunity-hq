@@ -1,29 +1,87 @@
+import React from 'react';
+import Link from 'next/link';
+import { ArrowRight } from 'lucide-react';
+
 export function BottomCTA() {
+  const mascotBackUrl = "https://i.supaimg.com/bffacf42-0e07-4b00-af45-123648e402b8/a783081e-02a6-4506-b186-207ab1f69bf9.png";
+  const avatarDewi = "https://images.unsplash.com/photo-1534528741775-53994a69daeb?q=80&w=150&auto=format&fit=crop";
+
   return (
-    <section className="bg-emerald-900 px-4 py-16 sm:px-6 lg:px-8">
-      <div className="mx-auto max-w-7xl">
-        <div className="grid grid-cols-1 gap-12 lg:grid-cols-2 lg:items-center">
-          <div>
-            <blockquote className="text-2xl font-medium text-white sm:text-3xl">
+    <section className="relative w-full overflow-hidden bg-gradient-to-b from-[#e1f3fe] to-[#cbeafc] pt-24 pb-16 lg:pt-32 lg:pb-24">
+      
+      {/* Top Wave Separator */}
+      <div className="absolute top-0 left-0 right-0 z-10 w-full overflow-hidden leading-none rotate-180">
+        <svg className="relative block h-10 w-full text-white sm:h-16" viewBox="0 0 1200 120" preserveAspectRatio="none">
+          <path d="M0,0 C150,90 350,-40 500,45 C650,130 900,10 1200,40 L1200,120 L0,120 Z" fill="currentColor" />
+        </svg>
+      </div>
+
+      {/* Decorative Background Elements */}
+      <div className="pointer-events-none absolute inset-0 bg-[url('https://www.transparenttextures.com/patterns/cubes.png')] opacity-[0.03]" />
+
+      <div className="container relative z-20 mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
+        <div className="grid grid-cols-1 items-end gap-8 lg:grid-cols-3 lg:gap-6">
+          
+          {/* ============ LEFT: TESTIMONIAL CARD ============ */}
+          <div className="rounded-[2rem] bg-white/95 p-8 shadow-xl shadow-emerald-900/5 backdrop-blur-sm border border-white/40 lg:mb-8">
+            <span className="block font-serif text-5xl font-black leading-none text-[#093828] opacity-80">
+              “
+            </span>
+            <p className="mt-2 text-[15px] font-medium leading-relaxed text-neutral-600">
               "This community gave me the support and knowledge I needed to give my rescue a better life."
-            </blockquote>
-            <div className="mt-6 flex items-center gap-4">
-              <div className="h-12 w-12 rounded-full bg-white/20" />
+            </p>
+            <div className="mt-8 flex items-center gap-3">
+              <img 
+                src={avatarDewi} 
+                alt="Dewi Lestari" 
+                className="h-10 w-10 rounded-full object-cover ring-2 ring-white shadow-sm"
+              />
               <div>
-                <p className="font-medium text-white">Dewi Lestari</p>
-                <p className="text-sm text-emerald-200">Pet Parent</p>
+                <h4 className="text-sm font-bold text-[#093828]">Dewi Lestari</h4>
+                <p className="text-[11px] font-semibold text-neutral-400">Pet Parent</p>
               </div>
             </div>
           </div>
-          <div className="rounded-3xl bg-white p-8 lg:p-12">
-            <h2 className="text-3xl font-bold text-slate-900">Be Part of Our Community</h2>
-            <p className="mt-4 text-lg text-slate-600">
+
+          {/* ============ CENTER: MASCOT & FLOATING TEXT ============ */}
+          <div className="relative flex h-full min-h-[280px] flex-col items-center justify-end">
+            
+            {/* Floating Text */}
+            <div className="absolute top-10 right-0 sm:right-10 lg:-right-4 z-30 -rotate-6 font-handwriting text-center select-none">
+              <span className="block text-lg sm:text-xl font-bold leading-tight text-[#0f2e21]">
+                More<br/>Kindness<br/>Together
+              </span>
+              <span className="absolute -right-6 top-6 rotate-12 text-2xl text-pink-500">
+                ♡
+              </span>
+            </div>
+
+            {/* Mascot Image */}
+            <img 
+              src={mascotBackUrl} 
+              alt="Mascots looking at horizon" 
+              className="relative z-20 w-full max-w-[320px] object-contain drop-shadow-2xl transition-transform hover:scale-[1.02]"
+            />
+          </div>
+
+          {/* ============ RIGHT: CTA CARD ============ */}
+          <div className="rounded-[2rem] bg-white/95 p-8 shadow-xl shadow-emerald-900/5 backdrop-blur-sm border border-white/40 lg:mb-8">
+            <h3 className="font-handwriting text-4xl font-black leading-[1.1] text-[#0f2e21]">
+              Be Part of<br/>Our Community
+            </h3>
+            <p className="mt-3 text-sm font-medium leading-relaxed text-neutral-500">
               Because every animal deserves a community that cares.
             </p>
-            <button className="mt-8 rounded-full bg-emerald-600 px-8 py-3.5 text-sm font-semibold text-white hover:bg-emerald-500">
-              Join Now
-            </button>
+            <div className="mt-8">
+              <Link
+                href="#join"
+                className="inline-flex items-center gap-2 rounded-full bg-[#093828] px-6 py-3 text-sm font-bold text-white shadow-lg shadow-emerald-950/20 transition-all hover:bg-[#06291d] active:scale-95"
+              >
+                Join Now <ArrowRight className="h-4 w-4" />
+              </Link>
+            </div>
           </div>
+
         </div>
       </div>
     </section>

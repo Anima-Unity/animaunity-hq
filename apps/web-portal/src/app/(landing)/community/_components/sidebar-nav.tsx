@@ -1,25 +1,106 @@
+import React from 'react';
+import Link from 'next/link';
+import { 
+  Search, 
+  LayoutList, 
+  PawPrint, 
+  Stethoscope, 
+  Award, 
+  Users, 
+  CalendarDays, 
+  HandHeart,
+  ArrowRight
+} from 'lucide-react';
+
+const NAV_ITEMS = [
+  { name: 'All Posts', icon: LayoutList, active: true },
+  { name: 'Adoption Stories', icon: PawPrint, count: 124 },
+  { name: 'Health & Care', icon: Stethoscope, count: 86 },
+  { name: 'Pet Tips', icon: Award, count: 72 },
+  { name: 'Community', icon: Users, count: 56 },
+  { name: 'Events', icon: CalendarDays, count: 32 },
+  { name: 'Volunteering', icon: HandHeart, count: 18 },
+];
+
 export function SidebarNav() {
+  const promoMascotUrl = "https://i.supaimg.com/bffacf42-0e07-4b00-af45-123648e402b8/3ae3aa4f-7df8-4e45-a250-a6d2d9446891.png";
+
   return (
-    <aside className="hidden lg:col-span-3 lg:block space-y-6">
-      <div className="sticky top-6">
-        <input 
-          type="search" 
-          placeholder="Search community..." 
-          className="w-full rounded-full border border-slate-300 px-4 py-2 text-sm"
-        />
-        <nav className="mt-8 space-y-2">
-          {['All Posts', 'Adoption Stories', 'Health & Care', 'Pet Tips', 'Events', 'Volunteering'].map((nav) => (
-            <a key={nav} href="#" className="flex items-center justify-between rounded-lg px-3 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50">
-              {nav}
-              <span className="rounded-full bg-emerald-50 px-2.5 py-0.5 text-xs text-emerald-600">12</span>
-            </a>
-          ))}
+    <aside className="hidden lg:col-span-3 lg:block">
+      <div className="sticky top-6 rounded-[2rem] border border-neutral-100 bg-white p-5 shadow-sm">
+        
+        {/* Search Input */}
+        <div className="relative flex items-center gap-2 rounded-2xl border border-neutral-200 bg-white px-4 py-3 focus-within:border-emerald-500 focus-within:ring-1 focus-within:ring-emerald-500">
+          <Search className="h-4 w-4 text-neutral-400" />
+          <input 
+            type="search" 
+            placeholder="Search community..." 
+            className="w-full bg-transparent text-sm text-neutral-800 outline-none placeholder:text-neutral-400"
+          />
+        </div>
+
+        {/* Navigation List */}
+        <nav className="mt-6 space-y-1">
+          {NAV_ITEMS.map((item) => {
+            const Icon = item.icon;
+            return (
+              <Link
+                key={item.name}
+                href={`#${item.name.toLowerCase().replace(/ & /g, '-').replace(/ /g, '-')}`}
+                className={`flex items-center justify-between rounded-2xl px-4 py-3.5 transition-colors ${
+                  item.active 
+                    ? 'bg-[#eef8f4] text-[#093828]' 
+                    : 'text-neutral-600 hover:bg-neutral-50'
+                }`}
+              >
+                <div className="flex items-center gap-3.5">
+                  <Icon className={`h-5 w-5 ${item.active ? 'text-[#093828]' : 'text-neutral-500'}`} strokeWidth={item.active ? 2.5 : 2} />
+                  <span className={`text-sm ${item.active ? 'font-bold' : 'font-semibold text-neutral-600'}`}>
+                    {item.name}
+                  </span>
+                </div>
+                {item.count && (
+                  <span className="rounded-full bg-pink-100 px-2 py-0.5 text-[10px] font-bold text-pink-600">
+                    {item.count}
+                  </span>
+                )}
+              </Link>
+            );
+          })}
         </nav>
-        <div className="mt-8 rounded-2xl bg-emerald-50 p-6 text-center">
-          <h4 className="font-semibold text-emerald-900">New Here? Say Hello!</h4>
-          <button className="mt-4 rounded-full bg-emerald-600 px-4 py-2 text-xs font-semibold text-white">
-            Create Post
-          </button>
+
+        {/* Promo Banner */}
+        <div className="relative mt-8 overflow-hidden rounded-3xl bg-[#fef6ee] p-5 border border-[#faecd8]">
+          
+          {/* Decorative Doodles */}
+          <svg className="absolute top-4 right-4 h-4 w-4 text-emerald-700 opacity-60 rotate-12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+            <path d="M12 2L15 8L22 9L17 14L18 21L12 17L6 21L7 14L2 9L9 8Z" strokeLinejoin="round" strokeLinecap="round"/>
+          </svg>
+          <svg className="absolute bottom-3 right-4 h-5 w-5 text-pink-500 opacity-70 -rotate-12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5">
+            <path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z" strokeLinejoin="round" strokeLinecap="round"/>
+          </svg>
+
+          {/* Mascot Image */}
+          <img 
+            src={promoMascotUrl} 
+            alt="Mascot Hello" 
+            className="absolute -bottom-2 -left-4 w-32 object-contain drop-shadow-md z-10"
+          />
+
+          {/* Text & Action */}
+          <div className="relative z-20 ml-20 flex flex-col items-start">
+            <h4 className="font-handwriting text-2xl font-black leading-[1.1] text-[#0f2e21]">
+              New Here?<br />Say Hello!
+            </h4>
+            <p className="mt-1.5 text-[10px] font-medium leading-snug text-neutral-600 max-w-[120px]">
+              Introduce yourself and find your community.
+            </p>
+            <button className="mt-3 inline-flex items-center gap-1.5 rounded-full bg-[#093828] px-4 py-2 text-[11px] font-bold text-white shadow-md shadow-emerald-950/20 transition-all hover:bg-[#06291d] active:scale-95">
+              Create Post
+              <ArrowRight className="h-3 w-3" />
+            </button>
+          </div>
+
         </div>
       </div>
     </aside>
