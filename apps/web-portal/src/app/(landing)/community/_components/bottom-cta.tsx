@@ -46,23 +46,29 @@ export function BottomCTA() {
           {/* ============ CENTER: MASCOT & FLOATING TEXT ============ */}
           <div className="relative flex h-full min-h-[280px] flex-col items-center justify-end">
             
-            {/* Floating Text */}
-            <div className="absolute top-10 right-0 sm:right-10 lg:-right-4 z-30 -rotate-6 font-handwriting text-center select-none">
-              <span className="block text-lg sm:text-xl font-bold leading-tight text-[#0f2e21]">
-                More<br/>Kindness<br/>Together
-              </span>
-              <span className="absolute -right-6 top-6 rotate-12 text-2xl text-pink-500">
-                ♡
-              </span>
-            </div>
+            {/* Inner Wrapper: Mengunci posisi teks agar selalu relatif terhadap ukuran maskot */}
+            <div className="relative flex w-full max-w-[320px] flex-col items-center justify-end">
+              
+              {/* Floating Text */}
+              <div className="absolute -top-12 right-2 sm:-top-8 sm:-right-2 lg:-top-16 lg:right-2 z-30 -rotate-6 select-none text-center font-handwriting">
+                <span className="block text-xl font-bold leading-[1.1] text-[#0f2e21] sm:text-2xl">
+                  More<br/>Kindness<br/>Together
+                </span>
+                <span className="absolute -right-6 top-5 rotate-12 text-2xl text-pink-500 sm:-right-8 sm:top-6 sm:text-3xl">
+                  ♡
+                </span>
+              </div>
 
-            {/* Mascot Image */}
-            <img 
-              src={mascotBackUrl} 
-              alt="Mascots looking at horizon" 
-              className="relative z-20 w-full max-w-[320px] object-contain drop-shadow-2xl transition-transform hover:scale-[1.02]"
-            />
+              {/* Mascot Image */}
+              <img 
+                src={mascotBackUrl} 
+                alt="Mascots looking at horizon" 
+                className="relative z-20 w-full object-contain drop-shadow-2xl transition-transform duration-500 hover:-translate-y-1 hover:scale-105"
+              />
+            </div>
+            
           </div>
+
 
           {/* ============ RIGHT: CTA CARD ============ */}
           <div className="rounded-[2rem] bg-white/95 p-8 shadow-xl shadow-emerald-900/5 backdrop-blur-sm border border-white/40 lg:mb-8">

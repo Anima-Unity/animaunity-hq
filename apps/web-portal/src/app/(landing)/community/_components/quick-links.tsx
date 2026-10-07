@@ -64,10 +64,10 @@ export function QuickLinks() {
               <Link
                 key={index}
                 href={item.href}
-                className="group flex flex-col rounded-2xl border border-neutral-100 bg-white p-6 shadow-sm transition-all duration-300 hover:-translate-y-1 hover:border-emerald-100 hover:shadow-md"
+                className="group flex flex-col rounded-2xl border border-neutral-100 bg-white p-6 shadow-sm transition-all duration-300 hover:-translate-y-1 hover:border-emerald-100 hover:shadow-md active:scale-[0.97] active:bg-neutral-50 active:shadow-sm"
               >
                 {/* Icon Container */}
-                <div className={`mb-5 flex h-12 w-12 items-center justify-center rounded-2xl ${item.iconBg}`}>
+                <div className={`mb-5 flex h-12 w-12 items-center justify-center rounded-2xl transition-transform duration-300 group-active:scale-95 ${item.iconBg}`}>
                   <Icon className={`h-6 w-6 ${item.iconColor}`} />
                 </div>
                 
@@ -81,7 +81,7 @@ export function QuickLinks() {
                 
                 {/* Arrow Action */}
                 <div className="mt-auto">
-                  <ArrowRight className="h-4 w-4 text-emerald-600 transition-transform duration-300 group-hover:translate-x-1" />
+                  <ArrowRight className="h-4 w-4 text-emerald-600 transition-transform duration-300 group-hover:translate-x-1 group-active:translate-x-2" />
                 </div>
               </Link>
             );

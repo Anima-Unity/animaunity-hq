@@ -45,13 +45,33 @@ export function HeroSection() {
               <h1 className="font-handwriting text-5xl sm:text-6xl lg:text-[68px] font-black leading-[1.05] tracking-tight text-[#0f2e21]">
                 {t.titleLead} <br />
                 <span className="relative inline-block text-[#0b3c29]">
-                  {t.titleHighlight}
-                  <span className="absolute -right-10 top-2 rotate-12 text-3xl sm:text-4xl font-normal text-pink-500">
-                    ♡
-                  </span>
-                  {/* Underline Gradient Green to Pink */}
-                  <div className="absolute -bottom-1 left-0 h-1.5 w-[90%] rounded-full bg-gradient-to-r from-emerald-500 via-emerald-400 to-pink-400 opacity-90" />
-                </span>
+  {t.titleHighlight}
+  <span className="absolute -right-10 top-2 rotate-12 text-3xl sm:text-4xl font-normal text-pink-500">
+    ♡
+  </span>
+  {/* SVG Hand-drawn Underline - Solid Theme Color */}
+  <svg
+    className="absolute -bottom-2 left-0 h-2.5 w-[95%] text-emerald-500"
+    viewBox="0 0 160 15"
+    fill="none"
+    preserveAspectRatio="none"
+  >
+    <path 
+      d="M2 5 C40 2, 120 8, 158 4" 
+      stroke="currentColor" 
+      strokeWidth="4" 
+      strokeLinecap="round" 
+    />
+    <path 
+      d="M10 11 C50 8, 110 13, 150 10" 
+      stroke="currentColor" 
+      strokeWidth="2.5" 
+      strokeLinecap="round" 
+      opacity="0.8" 
+    />
+  </svg>
+</span>
+
               </h1>
             </div>
 
@@ -99,17 +119,17 @@ export function HeroSection() {
 
           </div>
 
-          {/* ============ RIGHT: MASCOTS (col-span-7) ============ */}
-          <div className="relative flex items-center justify-center lg:col-span-7 pt-10 pb-4 lg:py-0">
+                    {/* ============ RIGHT: MASCOTS (col-span-7) ============ */}
+          <div className="relative flex items-center justify-center lg:col-span-7 pt-24 pb-4 sm:pt-20 lg:py-0">
             
             <div className="relative w-full max-w-[600px] flex items-center justify-center">
               
               {/* Floating Text Doodle */}
-              <div className="absolute -top-8 left-4 sm:left-12 lg:-left-4 z-30 font-handwriting leading-tight text-[#0b3c29] select-none -rotate-6">
+              <div className="absolute -top-24 left-2 sm:-top-16 sm:left-8 lg:-top-8 lg:-left-4 z-30 font-handwriting leading-tight text-[#0b3c29] select-none -rotate-6">
                 <span className="block text-sm sm:text-base font-bold whitespace-pre-line text-center">
                   {t.floatingText}
                 </span>
-                <svg className="mx-auto mt-1 h-8 w-8 text-emerald-700" viewBox="0 0 50 50" fill="none" stroke="currentColor" strokeWidth="2.5">
+                <svg className="mx-auto mt-1 h-6 w-6 sm:h-8 sm:w-8 text-emerald-700" viewBox="0 0 50 50" fill="none" stroke="currentColor" strokeWidth="2.5">
                   <path d="M10 10 Q 25 35 40 45" strokeLinecap="round" />
                   <path d="M30 45 L40 45 L38 35" strokeLinecap="round" strokeLinejoin="round" />
                 </svg>
@@ -119,10 +139,10 @@ export function HeroSection() {
               <img
                 src={mascotGroupImage}
                 alt="Anima Unity Community Mascots"
-                className="w-full h-auto object-contain drop-shadow-2xl transition-transform duration-500 hover:scale-[1.02] relative z-20"
+                className="relative z-20 w-full h-auto object-contain drop-shadow-2xl transition-transform duration-500 hover:scale-[1.02]"
               />
 
-              {/* Teks Signboard (Jika tidak menyatu di dalam gambar) */}
+              {/* Teks Signboard */}
               <div className="absolute bottom-10 -right-2 sm:-right-6 lg:-right-10 z-30 font-handwriting leading-tight text-white select-none rotate-3 drop-shadow-md bg-[#8B5A2B] p-4 rounded-lg border-2 border-[#5C3A21] shadow-xl hidden md:block">
                 <span className="block text-sm font-bold border-b border-white/20 pb-1 mb-1">Share</span>
                 <span className="block text-sm font-bold border-b border-white/20 pb-1 mb-1">Learn</span>
@@ -132,6 +152,7 @@ export function HeroSection() {
             </div>
             
           </div>
+
 
         </div>
       </div>

@@ -70,38 +70,45 @@ export function SidebarNav() {
         </nav>
 
         {/* Promo Banner */}
-        <div className="relative mt-8 overflow-hidden rounded-3xl bg-[#fef6ee] p-5 border border-[#faecd8]">
+        <div className="relative mt-8 flex flex-col items-center overflow-hidden rounded-[1.5rem] border border-[#faecd8] bg-[#fef6ee] px-4 pb-5 pt-6 text-center shadow-sm">
           
           {/* Decorative Doodles */}
-          <svg className="absolute top-4 right-4 h-4 w-4 text-emerald-700 opacity-60 rotate-12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+          <svg className="absolute left-4 top-5 h-4 w-4 -rotate-12 text-emerald-700 opacity-60" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
             <path d="M12 2L15 8L22 9L17 14L18 21L12 17L6 21L7 14L2 9L9 8Z" strokeLinejoin="round" strokeLinecap="round"/>
           </svg>
-          <svg className="absolute bottom-3 right-4 h-5 w-5 text-pink-500 opacity-70 -rotate-12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5">
+          <svg className="absolute right-4 top-8 h-5 w-5 rotate-12 text-pink-500 opacity-70" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5">
             <path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z" strokeLinejoin="round" strokeLinecap="round"/>
           </svg>
 
-          {/* Mascot Image */}
-          <img 
-            src={promoMascotUrl} 
-            alt="Mascot Hello" 
-            className="absolute -bottom-2 -left-4 w-32 object-contain drop-shadow-md z-10"
-          />
-
-          {/* Text & Action */}
-          <div className="relative z-20 ml-20 flex flex-col items-start">
-            <h4 className="font-handwriting text-2xl font-black leading-[1.1] text-[#0f2e21]">
+          {/* Text Section */}
+          <div className="relative z-10">
+            <h4 className="font-handwriting text-[22px] font-black leading-[1.1] text-[#0f2e21]">
               New Here?<br />Say Hello!
             </h4>
-            <p className="mt-1.5 text-[10px] font-medium leading-snug text-neutral-600 max-w-[120px]">
+            <p className="mx-auto mt-2 max-w-[140px] text-[10px] font-medium leading-snug text-neutral-600">
               Introduce yourself and find your community.
             </p>
-            <button className="mt-3 inline-flex items-center gap-1.5 rounded-full bg-[#093828] px-4 py-2 text-[11px] font-bold text-white shadow-md shadow-emerald-950/20 transition-all hover:bg-[#06291d] active:scale-95">
-              Create Post
-              <ArrowRight className="h-3 w-3" />
-            </button>
           </div>
 
+          {/* Mascot & Action Stack */}
+          <div className="relative mt-3 flex w-full flex-col items-center">
+            
+            {/* Mascot Image (Di atas tombol) */}
+            <img 
+              src={promoMascotUrl} 
+              alt="Mascot Hello" 
+              className="relative z-20 -mb-2.5 w-[110px] object-contain drop-shadow-md"
+            />
+
+            {/* Button */}
+            <button className="relative z-10 flex w-full items-center justify-center gap-1.5 rounded-full bg-[#093828] px-4 py-2.5 text-[11px] font-bold text-white shadow-md shadow-emerald-950/20 transition-all hover:bg-[#06291d] active:scale-95">
+              <span>Create Post</span>
+              <ArrowRight className="h-3 w-3" />
+            </button>
+            
+          </div>
         </div>
+
       </div>
     </aside>
   );

@@ -1,4 +1,6 @@
-import React from 'react';
+'use client';
+
+import React, { useState } from 'react';
 import { 
   Heart, 
   MessageCircle, 
@@ -15,6 +17,7 @@ import {
 const MOCK_POSTS = [
   {
     id: 1,
+    categoryKey: 'adoption',
     author: {
       name: 'Luna',
       role: 'Pet Parent',
@@ -34,9 +37,11 @@ const MOCK_POSTS = [
     stats: { likes: 248, comments: 32, shares: 12 },
     tag: { label: 'Adoption Story', icon: PawPrint, color: 'text-emerald-700 bg-emerald-50 border-emerald-100' },
     isLiked: true,
+    isBookmarked: false,
   },
   {
     id: 2,
+    categoryKey: 'health',
     author: {
       name: 'Riko',
       role: 'Veterinarian',
@@ -51,9 +56,11 @@ const MOCK_POSTS = [
     stats: { likes: 186, comments: 45, shares: 8 },
     tag: { label: 'Health & Care', icon: Stethoscope, color: 'text-blue-700 bg-blue-50 border-blue-100' },
     isLiked: false,
+    isBookmarked: false,
   },
   {
     id: 3,
+    categoryKey: 'community',
     author: {
       name: 'Sari',
       role: 'Community Member',
@@ -70,21 +77,85 @@ const MOCK_POSTS = [
     stats: { likes: 120, comments: 18, shares: 6 },
     tag: { label: 'Event', icon: CalendarDays, color: 'text-purple-700 bg-purple-50 border-purple-100' },
     isLiked: false,
+    isBookmarked: false,
   },
 ];
 
+const TABS = ['All Posts', 'Latest', 'Popular', 'Following'];
+
 export function PostFeed() {
+  const [activeTab, setActiveTab] = useState('All Posts');
+  const [sortDropdownOpen, setSortDropdownOpen] = useState(false);
+  const [sortOption, setSortOption] = useState('Most Recent');
+  
+  // State interaktif per post (menggunakan ID sebagai key)
+  const [postsState, setPostsState] = useState(
+    MOCK_POSTS.reduce((acc, post) => {
+      acc[post.id] = {
+        likes: post.stats.likes,
+        isLiked: post.isLiked,
+        comments: post.stats.comments,
+        shares: post.stats.shares,
+        isBookmarked: post.isBookmarked,
+      };
+      return acc;
+    }, {} as Record<number, { likes: number; isLiked: boolean; comments: number; shares: number; isBookmarked: boolean }>)
+  );
+
+  const handleLike = (id: number) => {
+    setPostsState(prev => {
+      const current = prev[id];
+      const isLikedNew = !current.isLiked;
+      return {
+        ...prev,
+        [id]: {
+          ...current,
+          isLiked: isLikedNew,
+          likes: isLikedNew ? current.likes + 1 : current.likes - 1,
+        }
+      };
+    });
+  };
+
+  const handleBookmark = (id: number) => {
+    setPostsState(prev => {
+      const current = prev[id];
+      return {
+        ...prev,
+        [id]: {
+          ...current,
+          isBookmarked: !current.isBookmarked,
+        }
+      };
+    });
+  };
+
+  const handleShare = (id: number) => {
+    setPostsState(prev => {
+      const current = prev[id];
+      return {
+        ...prev,
+        [id]: {
+          ...current,
+          shares: current.shares + 1,
+        }
+      };
+    });
+    alert('Post link copied to clipboard!');
+  };
+
   return (
     <main className="lg:col-span-6 space-y-6">
       
       {/* Filters & Tabs */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 rounded-[2rem] bg-white p-2 border border-neutral-100 shadow-sm">
         <div className="flex overflow-x-auto no-scrollbar gap-1 px-2">
-          {['All Posts', 'Latest', 'Popular', 'Following'].map((tab, idx) => (
+          {TABS.map((tab) => (
             <button 
               key={tab}
+              onClick={() => setActiveTab(tab)}
               className={`whitespace-nowrap rounded-full px-5 py-2.5 text-sm font-bold transition-colors ${
-                idx === 0 
+                activeTab === tab 
                   ? 'bg-[#093828] text-white shadow-md shadow-emerald-950/20' 
                   : 'text-neutral-500 hover:bg-neutral-50 hover:text-neutral-900'
               }`}
@@ -93,11 +164,32 @@ export function PostFeed() {
             </button>
           ))}
         </div>
-        <div className="pr-2 pl-2 sm:pl-0">
-          <button className="flex w-full sm:w-auto items-center justify-between gap-2 rounded-full border border-neutral-200 bg-white px-4 py-2 text-sm font-semibold text-neutral-700 hover:bg-neutral-50">
-            Most Recent
-            <ChevronDown className="h-4 w-4 text-neutral-400" />
+        <div className="relative pr-2 pl-2 sm:pl-0">
+          <button 
+            onClick={() => setSortDropdownOpen(!sortDropdownOpen)}
+            className="flex w-full sm:w-auto items-center justify-between gap-2 rounded-full border border-neutral-200 bg-white px-4 py-2 text-sm font-semibold text-neutral-700 hover:bg-neutral-50"
+          >
+            {sortOption}
+            <ChevronDown className={`h-4 w-4 text-neutral-400 transition-transform ${sortDropdownOpen ? 'rotate-180' : ''}`} />
           </button>
+          
+          {/* Dropdown Menu */}
+          {sortDropdownOpen && (
+            <div className="absolute right-2 sm:right-0 mt-2 w-44 rounded-2xl bg-white border border-neutral-100 shadow-xl py-2 z-30">
+              {['Most Recent', 'Most Liked', 'Most Discussed'].map((opt) => (
+                <button
+                  key={opt}
+                  onClick={() => {
+                    setSortOption(opt);
+                    setSortDropdownOpen(false);
+                  }}
+                  className={`w-full text-left px-4 py-2 text-xs font-semibold hover:bg-neutral-50 transition-colors ${sortOption === opt ? 'text-emerald-700 font-bold bg-emerald-50/50' : 'text-neutral-600'}`}
+                >
+                  {opt}
+                </button>
+              ))}
+            </div>
+          )}
         </div>
       </div>
 
@@ -105,6 +197,8 @@ export function PostFeed() {
       <div className="space-y-6">
         {MOCK_POSTS.map((post) => {
           const TagIcon = post.tag.icon;
+          const state = postsState[post.id] || { likes: post.stats.likes, isLiked: post.isLiked, comments: post.stats.comments, shares: post.stats.shares, isBookmarked: false };
+          
           return (
             <article 
               key={post.id} 
@@ -131,10 +225,14 @@ export function PostFeed() {
                   </div>
                 </div>
                 <div className="flex items-center gap-1 text-neutral-400">
-                  <button className="p-2 hover:bg-neutral-50 rounded-full transition-colors">
-                    <Bookmark className="h-4 w-4" />
+                  <button 
+                    onClick={() => handleBookmark(post.id)}
+                    className={`p-2 rounded-full transition-colors ${state.isBookmarked ? 'text-emerald-600 bg-emerald-50' : 'hover:bg-neutral-50'}`}
+                    title="Bookmark post"
+                  >
+                    <Bookmark className={`h-4 w-4 ${state.isBookmarked ? 'fill-emerald-600' : ''}`} />
                   </button>
-                  <button className="p-2 hover:bg-neutral-50 rounded-full transition-colors">
+                  <button className="p-2 hover:bg-neutral-50 rounded-full transition-colors" title="More options">
                     <MoreHorizontal className="h-4 w-4" />
                   </button>
                 </div>
@@ -170,17 +268,26 @@ export function PostFeed() {
               {/* Actions Footer */}
               <div className="mt-5 flex items-center justify-between border-t border-neutral-100 pt-4">
                 <div className="flex items-center gap-4 sm:gap-6">
-                  <button className={`flex items-center gap-1.5 text-sm font-semibold transition-colors ${post.isLiked ? 'text-pink-500' : 'text-neutral-500 hover:text-pink-500'}`}>
-                    <Heart className={`h-5 w-5 ${post.isLiked ? 'fill-pink-500' : ''}`} />
-                    <span>{post.stats.likes}</span>
+                  <button 
+                    onClick={() => handleLike(post.id)}
+                    className={`flex items-center gap-1.5 text-sm font-semibold transition-colors active:scale-90 ${state.isLiked ? 'text-pink-500' : 'text-neutral-500 hover:text-pink-500'}`}
+                  >
+                    <Heart className={`h-5 w-5 transition-transform ${state.isLiked ? 'fill-pink-500 scale-110' : ''}`} />
+                    <span>{state.likes}</span>
                   </button>
-                  <button className="flex items-center gap-1.5 text-sm font-semibold text-neutral-500 hover:text-emerald-600 transition-colors">
+                  <button 
+                    onClick={() => alert(`Opening comments for post #${post.id}`)}
+                    className="flex items-center gap-1.5 text-sm font-semibold text-neutral-500 hover:text-emerald-600 transition-colors"
+                  >
                     <MessageCircle className="h-5 w-5" />
-                    <span>{post.stats.comments}</span>
+                    <span>{state.comments}</span>
                   </button>
-                  <button className="flex items-center gap-1.5 text-sm font-semibold text-neutral-500 hover:text-emerald-600 transition-colors">
+                  <button 
+                    onClick={() => handleShare(post.id)}
+                    className="flex items-center gap-1.5 text-sm font-semibold text-neutral-500 hover:text-emerald-600 transition-colors"
+                  >
                     <Share2 className="h-5 w-5" />
-                    <span>{post.stats.shares}</span>
+                    <span>{state.shares}</span>
                   </button>
                 </div>
                 
