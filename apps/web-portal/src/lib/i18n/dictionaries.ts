@@ -42,6 +42,30 @@ import {
   type FeatureCardItemDictionary,
 } from '@/app/(landing)/features/_components/feature-card-item.dictionary';
 import {
+  getCommunityHeroDictionary,
+  type CommunityHeroDictionary,
+} from '@/app/(landing)/community/_components/hero-section.dictionary';
+import {
+  getQuickLinksDictionary,
+  type QuickLinksDictionary,
+} from '@/app/(landing)/community/_components/quick-links.dictionary';
+import {
+  getBottomCtaDictionary,
+  type BottomCtaDictionary,
+} from '@/app/(landing)/community/_components/bottom-cta.dictionary';
+import {
+  getSidebarNavDictionary,
+  type SidebarNavDictionary,
+} from '@/app/(landing)/community/_components/sidebar-nav.dictionary';
+import {
+  getSidebarWidgetsDictionary,
+  type SidebarWidgetsDictionary,
+} from '@/app/(landing)/community/_components/sidebar-widgets.dictionary';
+import {
+  getPostFeedDictionary,
+  type PostFeedDictionary,
+} from '@/app/(landing)/community/_components/post-feed.dictionary';
+import {
   getFeaturesBottomCtaDictionary,
   type FeaturesBottomCtaDictionary,
 } from '@/app/(landing)/features/_components/features-bottom-cta.dictionary';
@@ -80,6 +104,12 @@ export interface Dictionary extends CommonDictionary {
   featuresSidebar: FeaturesSidebarDictionary;
   featureCardFeatured: FeatureCardFeaturedDictionary;
   featureCardItem: FeatureCardItemDictionary;
+  communityHero: CommunityHeroDictionary;
+  communityQuickLinks: QuickLinksDictionary;
+  communityBottomCta: BottomCtaDictionary;
+  communitySidebarNav: SidebarNavDictionary;
+  communitySidebarWidgets: SidebarWidgetsDictionary;
+  communityPostFeed: PostFeedDictionary;
   featuresBottomCta: FeaturesBottomCtaDictionary;
   impactHero: ImpactHeroDictionary;
   impactMetrics: ImpactMetricsDictionary;
@@ -103,6 +133,12 @@ export function getDictionary(locale: LocaleCode): Dictionary {
     featuresSidebar: getFeaturesSidebarDictionary(safeLocale),
     featureCardFeatured: getFeatureCardFeaturedDictionary(safeLocale),
     featureCardItem: getFeatureCardItemDictionary(safeLocale),
+    communityHero: getCommunityHeroDictionary(safeLocale),
+    communityQuickLinks: getQuickLinksDictionary(safeLocale),
+    communityBottomCta: getBottomCtaDictionary(safeLocale),
+    communitySidebarNav: getSidebarNavDictionary(safeLocale),
+    communitySidebarWidgets: getSidebarWidgetsDictionary(safeLocale),
+    communityPostFeed: getPostFeedDictionary(safeLocale),
     featuresBottomCta: getFeaturesBottomCtaDictionary(safeLocale),
     impactHero: getImpactHeroDictionary(safeLocale),
     impactMetrics: getImpactMetricsDictionary(safeLocale),

@@ -12,6 +12,8 @@ import {
   Stethoscope,
   CalendarDays
 } from 'lucide-react';
+import { useLocale } from '@/components/i18n/locale-provider';
+import type { PostFeedDictionary } from './post-feed.dictionary';
 
 // Data dummy untuk mensimulasikan feed
 const MOCK_POSTS = [
@@ -20,14 +22,10 @@ const MOCK_POSTS = [
     categoryKey: 'adoption',
     author: {
       name: 'Luna',
-      role: 'Pet Parent',
       roleColor: 'bg-emerald-50 text-emerald-700',
       avatar: 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?q=80&w=150&auto=format&fit=crop',
     },
-    time: '2h ago',
-    category: 'Adoption Stories',
-    title: 'Finally, Our Little Boy Found His Forever Home! 🐾💚',
-    content: 'After 3 months of waiting, Max has finally found his forever family! Thank you to everyone who supported our journey...',
+    hoursAgo: 2,
     images: [
       'https://images.unsplash.com/photo-1514888286974-6c03e2ca1dba?q=80&w=400&auto=format&fit=crop',
       'https://images.unsplash.com/photo-1573865526739-10659fec78a5?q=80&w=400&auto=format&fit=crop',
@@ -35,7 +33,7 @@ const MOCK_POSTS = [
     ],
     extraImages: 2,
     stats: { likes: 248, comments: 32, shares: 12 },
-    tag: { label: 'Adoption Story', icon: PawPrint, color: 'text-emerald-700 bg-emerald-50 border-emerald-100' },
+    tag: { icon: PawPrint, color: 'text-emerald-700 bg-emerald-50 border-emerald-100' },
     isLiked: true,
     isBookmarked: false,
   },
@@ -44,17 +42,13 @@ const MOCK_POSTS = [
     categoryKey: 'health',
     author: {
       name: 'Riko',
-      role: 'Veterinarian',
       roleColor: 'bg-blue-50 text-blue-700',
       avatar: 'https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?q=80&w=150&auto=format&fit=crop',
     },
-    time: '4h ago',
-    category: 'Health & Care',
-    title: 'Common Signs Your Pet Needs a Vet Visit',
-    content: 'Here are some early signs that your pet might need medical attention. Don\'t ignore these symptoms!',
+    hoursAgo: 4,
     images: [],
     stats: { likes: 186, comments: 45, shares: 8 },
-    tag: { label: 'Health & Care', icon: Stethoscope, color: 'text-blue-700 bg-blue-50 border-blue-100' },
+    tag: { icon: Stethoscope, color: 'text-blue-700 bg-blue-50 border-blue-100' },
     isLiked: false,
     isBookmarked: false,
   },
@@ -63,30 +57,32 @@ const MOCK_POSTS = [
     categoryKey: 'community',
     author: {
       name: 'Sari',
-      role: 'Community Member',
       roleColor: 'bg-neutral-100 text-neutral-600',
       avatar: 'https://images.unsplash.com/photo-1494790108377-be9c29b29330?q=80&w=150&auto=format&fit=crop',
     },
-    time: '6h ago',
-    category: 'Community',
-    title: 'Community Cat Feeding Drive This Weekend! 🐱🌸',
-    content: 'We\'re organizing a cat feeding drive at the local shelter this Saturday. All are welcome to join! Bring food, love, and good vibes. 💚',
+    hoursAgo: 6,
     images: [
       'https://images.unsplash.com/photo-1543852786-1cf6624b9987?q=80&w=400&auto=format&fit=crop',
     ],
     stats: { likes: 120, comments: 18, shares: 6 },
-    tag: { label: 'Event', icon: CalendarDays, color: 'text-purple-700 bg-purple-50 border-purple-100' },
+    tag: { icon: CalendarDays, color: 'text-purple-700 bg-purple-50 border-purple-100' },
     isLiked: false,
     isBookmarked: false,
   },
 ];
 
-const TABS = ['All Posts', 'Latest', 'Popular', 'Following'];
+type PostKey = keyof PostFeedDictionary['posts'];
+
+const TABS = ['all', 'latest', 'popular', 'following'] as const;
+const SORT_OPTIONS = ['recent', 'liked', 'discussed'] as const;
 
 export function PostFeed() {
-  const [activeTab, setActiveTab] = useState('All Posts');
+  const { dictionary } = useLocale();
+  const t = dictionary.communityPostFeed;
+
+  const [activeTab, setActiveTab] = useState<(typeof TABS)[number]>('all');
   const [sortDropdownOpen, setSortDropdownOpen] = useState(false);
-  const [sortOption, setSortOption] = useState('Most Recent');
+  const [sortOption, setSortOption] = useState<(typeof SORT_OPTIONS)[number]>('recent');
   
   // State interaktif per post (menggunakan ID sebagai key)
   const [postsState, setPostsState] = useState(
@@ -141,7 +137,7 @@ export function PostFeed() {
         }
       };
     });
-    alert('Post link copied to clipboard!');
+    alert(t.shareCopied);
   };
 
   return (
@@ -160,7 +156,7 @@ export function PostFeed() {
                   : 'text-neutral-500 hover:bg-neutral-50 hover:text-neutral-900'
               }`}
             >
-              {tab}
+              {t.tabs[tab]}
             </button>
           ))}
         </div>
@@ -169,14 +165,14 @@ export function PostFeed() {
             onClick={() => setSortDropdownOpen(!sortDropdownOpen)}
             className="flex w-full sm:w-auto items-center justify-between gap-2 rounded-full border border-neutral-200 bg-white px-4 py-2 text-sm font-semibold text-neutral-700 hover:bg-neutral-50"
           >
-            {sortOption}
+            {t.sort[sortOption]}
             <ChevronDown className={`h-4 w-4 text-neutral-400 transition-transform ${sortDropdownOpen ? 'rotate-180' : ''}`} />
           </button>
           
           {/* Dropdown Menu */}
           {sortDropdownOpen && (
             <div className="absolute right-2 sm:right-0 mt-2 w-44 rounded-2xl bg-white border border-neutral-100 shadow-xl py-2 z-30">
-              {['Most Recent', 'Most Liked', 'Most Discussed'].map((opt) => (
+              {SORT_OPTIONS.map((opt) => (
                 <button
                   key={opt}
                   onClick={() => {
@@ -185,7 +181,7 @@ export function PostFeed() {
                   }}
                   className={`w-full text-left px-4 py-2 text-xs font-semibold hover:bg-neutral-50 transition-colors ${sortOption === opt ? 'text-emerald-700 font-bold bg-emerald-50/50' : 'text-neutral-600'}`}
                 >
-                  {opt}
+                  {t.sort[opt]}
                 </button>
               ))}
             </div>
@@ -197,6 +193,7 @@ export function PostFeed() {
       <div className="space-y-6">
         {MOCK_POSTS.map((post) => {
           const TagIcon = post.tag.icon;
+          const text = t.posts[post.categoryKey as PostKey];
           const state = postsState[post.id] || { likes: post.stats.likes, isLiked: post.isLiked, comments: post.stats.comments, shares: post.stats.shares, isBookmarked: false };
           
           return (
@@ -216,11 +213,11 @@ export function PostFeed() {
                     <div className="flex items-center gap-2">
                       <h3 className="font-bold text-neutral-900">{post.author.name}</h3>
                       <span className={`rounded-full px-2 py-0.5 text-[10px] font-bold ${post.author.roleColor}`}>
-                        {post.author.role}
+                        {text.role}
                       </span>
                     </div>
                     <p className="text-xs font-medium text-neutral-500 mt-0.5">
-                      {post.time} <span className="mx-1">•</span> {post.category}
+                      {t.hoursAgo.replace('{n}', String(post.hoursAgo))} <span className="mx-1">•</span> {text.category}
                     </p>
                   </div>
                 </div>
@@ -228,11 +225,11 @@ export function PostFeed() {
                   <button 
                     onClick={() => handleBookmark(post.id)}
                     className={`p-2 rounded-full transition-colors ${state.isBookmarked ? 'text-emerald-600 bg-emerald-50' : 'hover:bg-neutral-50'}`}
-                    title="Bookmark post"
+                    title={t.bookmarkPost}
                   >
                     <Bookmark className={`h-4 w-4 ${state.isBookmarked ? 'fill-emerald-600' : ''}`} />
                   </button>
-                  <button className="p-2 hover:bg-neutral-50 rounded-full transition-colors" title="More options">
+                  <button className="p-2 hover:bg-neutral-50 rounded-full transition-colors" title={t.moreOptions}>
                     <MoreHorizontal className="h-4 w-4" />
                   </button>
                 </div>
@@ -241,10 +238,10 @@ export function PostFeed() {
               {/* Content */}
               <div className="mt-4">
                 <h2 className="text-[17px] font-bold text-neutral-900 leading-snug">
-                  {post.title}
+                  {text.title}
                 </h2>
                 <p className="mt-2 text-sm text-neutral-600 leading-relaxed">
-                  {post.content}
+                  {text.content}
                 </p>
               </div>
 
@@ -253,7 +250,7 @@ export function PostFeed() {
                 <div className={`mt-4 grid gap-2 ${post.images.length >= 3 ? 'grid-cols-3' : 'grid-cols-1 sm:grid-cols-2'}`}>
                   {post.images.map((img, idx) => (
                     <div key={idx} className="relative aspect-square sm:aspect-video rounded-xl overflow-hidden bg-neutral-100">
-                      <img src={img} alt={`Post attachment ${idx + 1}`} className="w-full h-full object-cover" />
+                      <img src={img} alt={`${t.attachmentAlt} ${idx + 1}`} className="w-full h-full object-cover" />
                       {/* Overlay for remaining images */}
                       {idx === 2 && post.extraImages && (
                         <div className="absolute inset-0 bg-black/40 flex items-center justify-center backdrop-blur-[2px]">
@@ -276,7 +273,7 @@ export function PostFeed() {
                     <span>{state.likes}</span>
                   </button>
                   <button 
-                    onClick={() => alert(`Opening comments for post #${post.id}`)}
+                    onClick={() => alert(t.openingComments.replace('{id}', String(post.id)))}
                     className="flex items-center gap-1.5 text-sm font-semibold text-neutral-500 hover:text-emerald-600 transition-colors"
                   >
                     <MessageCircle className="h-5 w-5" />
@@ -294,7 +291,7 @@ export function PostFeed() {
                 {/* Category Tag Pill */}
                 <div className={`flex items-center gap-1.5 rounded-full border px-3 py-1 text-[11px] font-bold ${post.tag.color}`}>
                   <TagIcon className="h-3 w-3" />
-                  {post.tag.label}
+                  {text.tagLabel}
                 </div>
               </div>
             </article>

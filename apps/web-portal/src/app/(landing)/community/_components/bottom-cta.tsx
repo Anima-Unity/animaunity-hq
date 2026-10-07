@@ -1,8 +1,14 @@
+'use client';
+
 import React from 'react';
 import Link from 'next/link';
 import { ArrowRight } from 'lucide-react';
+import { useLocale } from '@/components/i18n/locale-provider';
 
 export function BottomCTA() {
+  const { dictionary } = useLocale();
+  const t = dictionary.communityBottomCta;
+
   const mascotBackUrl = "https://i.supaimg.com/bffacf42-0e07-4b00-af45-123648e402b8/a783081e-02a6-4506-b186-207ab1f69bf9.png";
   const avatarDewi = "https://images.unsplash.com/photo-1534528741775-53994a69daeb?q=80&w=150&auto=format&fit=crop";
 
@@ -28,7 +34,7 @@ export function BottomCTA() {
               “
             </span>
             <p className="mt-2 text-[15px] font-medium leading-relaxed text-neutral-600">
-              "This community gave me the support and knowledge I needed to give my rescue a better life."
+              {t.quote}
             </p>
             <div className="mt-8 flex items-center gap-3">
               <img 
@@ -38,7 +44,7 @@ export function BottomCTA() {
               />
               <div>
                 <h4 className="text-sm font-bold text-[#093828]">Dewi Lestari</h4>
-                <p className="text-[11px] font-semibold text-neutral-400">Pet Parent</p>
+                <p className="text-[11px] font-semibold text-neutral-400">{t.testimonialRole}</p>
               </div>
             </div>
           </div>
@@ -51,9 +57,7 @@ export function BottomCTA() {
               
               {/* Floating Text */}
               <div className="absolute -top-12 right-2 sm:-top-8 sm:-right-2 lg:-top-16 lg:right-2 z-30 -rotate-6 select-none text-center font-handwriting">
-                <span className="block text-xl font-bold leading-[1.1] text-[#0f2e21] sm:text-2xl">
-                  More<br/>Kindness<br/>Together
-                </span>
+                <span className="block whitespace-pre-line text-xl font-bold leading-[1.1] text-[#0f2e21] sm:text-2xl">{t.floatingText}</span>
                 <span className="absolute -right-6 top-5 rotate-12 text-2xl text-pink-500 sm:-right-8 sm:top-6 sm:text-3xl">
                   ♡
                 </span>
@@ -62,7 +66,7 @@ export function BottomCTA() {
               {/* Mascot Image */}
               <img 
                 src={mascotBackUrl} 
-                alt="Mascots looking at horizon" 
+                alt={t.mascotAlt} 
                 className="relative z-20 w-full object-contain drop-shadow-2xl transition-transform duration-500 hover:-translate-y-1 hover:scale-105"
               />
             </div>
@@ -72,18 +76,16 @@ export function BottomCTA() {
 
           {/* ============ RIGHT: CTA CARD ============ */}
           <div className="rounded-[2rem] bg-white/95 p-8 shadow-xl shadow-emerald-900/5 backdrop-blur-sm border border-white/40 lg:mb-8">
-            <h3 className="font-handwriting text-4xl font-black leading-[1.1] text-[#0f2e21]">
-              Be Part of<br/>Our Community
-            </h3>
+            <h3 className="whitespace-pre-line font-handwriting text-4xl font-black leading-[1.1] text-[#0f2e21]">{t.ctaTitle}</h3>
             <p className="mt-3 text-sm font-medium leading-relaxed text-neutral-500">
-              Because every animal deserves a community that cares.
+              {t.ctaDescription}
             </p>
             <div className="mt-8">
               <Link
                 href="#join"
                 className="inline-flex items-center gap-2 rounded-full bg-[#093828] px-6 py-3 text-sm font-bold text-white shadow-lg shadow-emerald-950/20 transition-all hover:bg-[#06291d] active:scale-95"
               >
-                Join Now <ArrowRight className="h-4 w-4" />
+                {t.ctaButton} <ArrowRight className="h-4 w-4" />
               </Link>
             </div>
           </div>

@@ -7,18 +7,7 @@ import { useLocale } from '@/components/i18n/locale-provider';
 
 export function HeroSection() {
   const { dictionary } = useLocale();
-  // Asumsi dictionary untuk community disesuaikan, atau gunakan teks statis (fallback)
-  const t = dictionary.community?.hero || {
-    badge: "COMMUNITY",
-    titleLead: "A Community",
-    titleHighlight: "That Cares.",
-    description: "Connect with fellow animal lovers, share experiences, get advice, and be part of a community that's making a kinder world for animals.",
-    ctaPrimary: "Join Our Community",
-    ctaSecondary: "Watch Video",
-    statsMembers: "850+ Active Members",
-    statsDesc: "People • Pets • A Kinder World",
-    floatingText: "Real People\nReal Stories\nReal Impact"
-  };
+  const t = dictionary.communityHero;
 
   const mascotGroupImage = "https://i.supaimg.com/bffacf42-0e07-4b00-af45-123648e402b8/ec99649f-6fc4-4fa3-831e-6a9a6bb495ef.png";
 
@@ -104,10 +93,10 @@ export function HeroSection() {
             {/* Avatars & Stats */}
             <div className="flex items-center gap-3 pt-6 border-t border-emerald-900/10 w-fit pr-8">
               <div className="flex -space-x-2 overflow-hidden">
-                <img className="inline-block h-8 w-8 rounded-full object-cover ring-2 ring-white" src="https://images.unsplash.com/photo-1534528741775-53994a69daeb?q=80&w=100&auto=format&fit=crop" alt="User 1" />
-                <img className="inline-block h-8 w-8 rounded-full object-cover ring-2 ring-white" src="https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?q=80&w=100&auto=format&fit=crop" alt="User 2" />
-                <img className="inline-block h-8 w-8 rounded-full object-cover ring-2 ring-white" src="https://images.unsplash.com/photo-1494790108377-be9c29b29330?q=80&w=100&auto=format&fit=crop" alt="User 3" />
-                <img className="inline-block h-8 w-8 rounded-full object-cover ring-2 ring-white" src="https://images.unsplash.com/photo-1517841905240-472988babdf9?q=80&w=100&auto=format&fit=crop" alt="User 4" />
+                <img className="inline-block h-8 w-8 rounded-full object-cover ring-2 ring-white" src="https://images.unsplash.com/photo-1534528741775-53994a69daeb?q=80&w=100&auto=format&fit=crop" alt={`${t.avatarAlt} 1`} />
+                <img className="inline-block h-8 w-8 rounded-full object-cover ring-2 ring-white" src="https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?q=80&w=100&auto=format&fit=crop" alt={`${t.avatarAlt} 2`} />
+                <img className="inline-block h-8 w-8 rounded-full object-cover ring-2 ring-white" src="https://images.unsplash.com/photo-1494790108377-be9c29b29330?q=80&w=100&auto=format&fit=crop" alt={`${t.avatarAlt} 3`} />
+                <img className="inline-block h-8 w-8 rounded-full object-cover ring-2 ring-white" src="https://images.unsplash.com/photo-1517841905240-472988babdf9?q=80&w=100&auto=format&fit=crop" alt={`${t.avatarAlt} 4`} />
               </div>
               <div className="text-[11px] leading-snug">
                 <span className="block font-bold text-neutral-900">
@@ -138,16 +127,16 @@ export function HeroSection() {
               {/* GAMBAR MASCOT GROUP */}
               <img
                 src={mascotGroupImage}
-                alt="Anima Unity Community Mascots"
+                alt={t.mascotAlt}
                 className="relative z-20 w-full h-auto object-contain drop-shadow-2xl transition-transform duration-500 hover:scale-[1.02]"
               />
 
               {/* Teks Signboard */}
               <div className="absolute bottom-10 -right-2 sm:-right-6 lg:-right-10 z-30 font-handwriting leading-tight text-white select-none rotate-3 drop-shadow-md bg-[#8B5A2B] p-4 rounded-lg border-2 border-[#5C3A21] shadow-xl hidden md:block">
-                <span className="block text-sm font-bold border-b border-white/20 pb-1 mb-1">Share</span>
-                <span className="block text-sm font-bold border-b border-white/20 pb-1 mb-1">Learn</span>
-                <span className="block text-sm font-bold border-b border-white/20 pb-1 mb-1">Support</span>
-                <span className="block text-sm font-bold">Together ♡</span>
+                <span className="block text-sm font-bold border-b border-white/20 pb-1 mb-1">{t.signboard[0]}</span>
+                <span className="block text-sm font-bold border-b border-white/20 pb-1 mb-1">{t.signboard[1]}</span>
+                <span className="block text-sm font-bold border-b border-white/20 pb-1 mb-1">{t.signboard[2]}</span>
+                <span className="block text-sm font-bold">{t.signboardLast}</span>
               </div>
             </div>
             

@@ -1,3 +1,5 @@
+'use client';
+
 import React from 'react';
 import Link from 'next/link';
 import { 
@@ -11,18 +13,31 @@ import {
   HandHeart,
   ArrowRight
 } from 'lucide-react';
+import { useLocale } from '@/components/i18n/locale-provider';
+import type { SidebarNavDictionary } from './sidebar-nav.dictionary';
 
-const NAV_ITEMS = [
-  { name: 'All Posts', icon: LayoutList, active: true },
-  { name: 'Adoption Stories', icon: PawPrint, count: 124 },
-  { name: 'Health & Care', icon: Stethoscope, count: 86 },
-  { name: 'Pet Tips', icon: Award, count: 72 },
-  { name: 'Community', icon: Users, count: 56 },
-  { name: 'Events', icon: CalendarDays, count: 32 },
-  { name: 'Volunteering', icon: HandHeart, count: 18 },
+type NavId = keyof SidebarNavDictionary['nav'];
+
+const NAV_ITEMS: {
+  id: NavId;
+  icon: React.ElementType;
+  href: string;
+  active?: boolean;
+  count?: number;
+}[] = [
+  { id: 'allPosts', icon: LayoutList, href: '#all-posts', active: true },
+  { id: 'adoptionStories', icon: PawPrint, href: '#adoption-stories', count: 124 },
+  { id: 'healthCare', icon: Stethoscope, href: '#health-care', count: 86 },
+  { id: 'petTips', icon: Award, href: '#pet-tips', count: 72 },
+  { id: 'community', icon: Users, href: '#community', count: 56 },
+  { id: 'events', icon: CalendarDays, href: '#events', count: 32 },
+  { id: 'volunteering', icon: HandHeart, href: '#volunteering', count: 18 },
 ];
 
 export function SidebarNav() {
+  const { dictionary } = useLocale();
+  const t = dictionary.communitySidebarNav;
+
   const promoMascotUrl = "https://i.supaimg.com/bffacf42-0e07-4b00-af45-123648e402b8/3ae3aa4f-7df8-4e45-a250-a6d2d9446891.png";
 
   return (
@@ -34,7 +49,7 @@ export function SidebarNav() {
           <Search className="h-4 w-4 text-neutral-400" />
           <input 
             type="search" 
-            placeholder="Search community..." 
+            placeholder={t.searchPlaceholder} 
             className="w-full bg-transparent text-sm text-neutral-800 outline-none placeholder:text-neutral-400"
           />
         </div>
@@ -45,8 +60,8 @@ export function SidebarNav() {
             const Icon = item.icon;
             return (
               <Link
-                key={item.name}
-                href={`#${item.name.toLowerCase().replace(/ & /g, '-').replace(/ /g, '-')}`}
+                key={item.id}
+                href={item.href}
                 className={`flex items-center justify-between rounded-2xl px-4 py-3.5 transition-colors ${
                   item.active 
                     ? 'bg-[#eef8f4] text-[#093828]' 
@@ -56,7 +71,7 @@ export function SidebarNav() {
                 <div className="flex items-center gap-3.5">
                   <Icon className={`h-5 w-5 ${item.active ? 'text-[#093828]' : 'text-neutral-500'}`} strokeWidth={item.active ? 2.5 : 2} />
                   <span className={`text-sm ${item.active ? 'font-bold' : 'font-semibold text-neutral-600'}`}>
-                    {item.name}
+                    {t.nav[item.id]}
                   </span>
                 </div>
                 {item.count && (
@@ -83,10 +98,10 @@ export function SidebarNav() {
           {/* Text Section */}
           <div className="relative z-10">
             <h4 className="font-handwriting text-[22px] font-black leading-[1.1] text-[#0f2e21]">
-              New Here?<br />Say Hello!
+              {t.promoTitleLine1}<br />{t.promoTitleLine2}
             </h4>
             <p className="mx-auto mt-2 max-w-[140px] text-[10px] font-medium leading-snug text-neutral-600">
-              Introduce yourself and find your community.
+              {t.promoDescription}
             </p>
           </div>
 
@@ -96,13 +111,13 @@ export function SidebarNav() {
             {/* Mascot Image (Di atas tombol) */}
             <img 
               src={promoMascotUrl} 
-              alt="Mascot Hello" 
+              alt={t.mascotAlt} 
               className="relative z-20 -mb-2.5 w-[110px] object-contain drop-shadow-md"
             />
 
             {/* Button */}
             <button className="relative z-10 flex w-full items-center justify-center gap-1.5 rounded-full bg-[#093828] px-4 py-2.5 text-[11px] font-bold text-white shadow-md shadow-emerald-950/20 transition-all hover:bg-[#06291d] active:scale-95">
-              <span>Create Post</span>
+              <span>{t.createPost}</span>
               <ArrowRight className="h-3 w-3" />
             </button>
             
