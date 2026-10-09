@@ -3,8 +3,12 @@
 import React from 'react';
 import Link from 'next/link';
 import { ArrowRight } from 'lucide-react';
+import { useLocale } from '@/components/i18n/locale-provider';
 
 export function RelationshipCta() {
+  const { dictionary } = useLocale();
+  const t = dictionary.relationshipCta;
+
   // Placeholder untuk maskot dan latar belakang lanskap
   const mascotGroupImage = "https://i.supaimg.com/bffacf42-0e07-4b00-af45-123648e402b8/ec99649f-6fc4-4fa3-831e-6a9a6bb495ef.png";
   const bgLandscapeUrl = "https://images.unsplash.com/photo-1500382017468-9049fed747ef?q=80&w=2000&auto=format&fit=crop";
@@ -16,7 +20,7 @@ export function RelationshipCta() {
       <div className="absolute inset-0 z-0">
         <img 
           src={bgLandscapeUrl} 
-          alt="Scenic fantasy background" 
+          alt={t.bgAlt} 
           className="h-full w-full object-cover opacity-50"
         />
         {/* Gradien pelindung: Transparan di area maskot (kiri), Solid/Putih di area teks (kanan) */}
@@ -38,15 +42,13 @@ export function RelationshipCta() {
             
             {/* Floating Text Doodle */}
             <div className="absolute -left-2 -top-10 z-40 -rotate-12 font-handwriting text-[#0f2e21] transition-transform duration-500 hover:-rotate-6 sm:left-4 lg:-top-16 lg:left-10">
-              <span className="block text-xl font-bold leading-tight sm:text-2xl">
-                Together<br/>We Build<br/>Better Tomorrows <span className="text-pink-500">♡</span>
-              </span>
+              <span className="block whitespace-pre-line text-xl font-bold leading-tight sm:text-2xl">{t.floatingText} <span className="text-pink-500">♡</span></span>
             </div>
             
             {/* Mascot Group Image */}
             <img 
               src={mascotGroupImage} 
-              alt="Anima Unity Mascots" 
+              alt={t.mascotAlt} 
               className="relative z-30 w-full object-contain drop-shadow-2xl transition-transform duration-700 hover:scale-[1.02]"
             />
           </div>
@@ -57,15 +59,15 @@ export function RelationshipCta() {
             {/* Kicker / Badge */}
             <div className="mb-4 inline-block">
               <span className="text-[11px] font-black tracking-[0.2em] text-[#475569] uppercase">
-                BE PART OF THE SOLUTION
+                {t.kicker}
               </span>
             </div>
             
             {/* Headline */}
             <h2 className="mb-6 text-[40px] font-black leading-[1.1] tracking-tight text-[#0f2e21] sm:text-5xl lg:text-[56px]">
-              Stronger{' '}
+              {t.titleLead}{' '}
               <span className="relative inline-block font-handwriting text-emerald-800">
-                Together
+                {t.titleHighlight}
                 <span className="absolute -right-10 -top-2 rotate-12 text-3xl font-normal text-pink-500 sm:text-4xl">
                   ♡
                 </span>
@@ -95,7 +97,7 @@ export function RelationshipCta() {
             
             {/* Paragraph */}
             <p className="mx-auto mb-10 max-w-md text-[15px] font-medium leading-relaxed text-neutral-600 sm:text-base lg:mx-0">
-              Join our community of compassion. Help more animals find their people, and be part of a brighter future.
+              {t.description}
             </p>
             
             {/* Button */}
@@ -104,7 +106,7 @@ export function RelationshipCta() {
                 href="#join-community"
                 className="group flex items-center gap-2 rounded-full bg-[#093828] px-8 py-4 text-[15px] font-bold text-white shadow-[0_10px_30px_-10px_rgba(9,56,40,0.5)] transition-all duration-300 hover:-translate-y-1 hover:bg-[#06291d] hover:shadow-[0_20px_40px_-15px_rgba(9,56,40,0.6)] active:translate-y-0 active:scale-[0.98]"
               >
-                Join Community
+                {t.button}
                 <ArrowRight className="h-4 w-4 transition-transform duration-300 group-hover:translate-x-1" />
               </Link>
             </div>

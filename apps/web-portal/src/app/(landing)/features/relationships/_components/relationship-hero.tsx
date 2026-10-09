@@ -11,8 +11,12 @@ import {
   Link as LinkIcon, 
   Flower2 
 } from 'lucide-react';
+import { useLocale } from '@/components/i18n/locale-provider';
 
 export function RelationshipHero() {
+  const { dictionary } = useLocale();
+  const t = dictionary.relationshipHero;
+
   const mascotGroupImage = "https://i.supaimg.com/bffacf42-0e07-4b00-af45-123648e402b8/ec99649f-6fc4-4fa3-831e-6a9a6bb495ef.png";
 
   return (
@@ -30,15 +34,15 @@ export function RelationshipHero() {
             {/* Badge */}
             <div className="inline-flex items-center gap-1.5 rounded-full border border-pink-200 bg-white/80 px-3.5 py-1 text-[10px] font-extrabold text-pink-700 shadow-sm backdrop-blur">
               <Flower2 className="h-3.5 w-3.5 text-pink-500" />
-              <span className="uppercase tracking-wider">FEATURES • RELATIONSHIPS</span>
+              <span className="uppercase tracking-wider">{t.badge}</span>
             </div>
 
             {/* Headline */}
             <div className="relative pt-2">
               <h1 className="font-handwriting text-5xl font-black leading-[1.05] tracking-tight text-[#0f2e21] sm:text-6xl lg:text-[68px]">
-                Real Connections. <br />
+                {t.titleLine1} <br />
                 <span className="relative inline-block text-[#c026d3]">
-                  Lasting Bonds.
+                  {t.titleLine2}
                   <span className="absolute -right-10 -top-2 rotate-12 text-3xl font-normal text-pink-400 sm:text-4xl">
                     ♡
                   </span>
@@ -69,7 +73,7 @@ export function RelationshipHero() {
 
             {/* Subtitle */}
             <p className="max-w-md pt-2 text-sm font-medium leading-relaxed text-neutral-600">
-              The Relationship System helps animals find their forever homes, connects adopters with trusted shelters, and builds lifelong relationships between people and their pets — because every bond matters.
+              {t.description}
             </p>
 
             {/* Buttons */}
@@ -78,7 +82,7 @@ export function RelationshipHero() {
                 href="#explore"
                 className="inline-flex items-center gap-2 whitespace-nowrap rounded-full bg-[#093828] px-5 py-3 text-sm font-bold text-white shadow-lg shadow-emerald-950/25 transition-all hover:bg-[#06291d] active:scale-[0.98]"
               >
-                <span>Explore Relationship Features</span>
+                <span>{t.ctaPrimary}</span>
                 <ArrowRight className="h-4 w-4" />
               </Link>
 
@@ -89,7 +93,7 @@ export function RelationshipHero() {
                 <div className="flex h-5 w-5 items-center justify-center rounded-full bg-emerald-100 text-emerald-800">
                   <Play className="ml-0.5 h-3 w-3 fill-emerald-800" />
                 </div>
-                <span>Watch Video</span>
+                <span>{t.ctaSecondary}</span>
               </button>
             </div>
 
@@ -103,7 +107,7 @@ export function RelationshipHero() {
               {/* Floating Text Doodle */}
               <div className="absolute -left-2 -top-24 z-30 -rotate-6 select-none font-handwriting leading-tight text-[#0b3c29] sm:-top-20 sm:left-4 lg:-left-2 lg:-top-16">
                 <span className="block whitespace-pre-line text-center text-xl font-bold sm:text-2xl">
-                  Real Homes{'\n'}Real Hearts
+                  {t.floatingText}
                 </span>
                 <div className="mt-0.5 flex justify-center gap-2 text-lg text-pink-500">
                   <span>♡</span><span>♡</span>
@@ -125,7 +129,7 @@ export function RelationshipHero() {
               {/* GAMBAR MASCOT GROUP */}
               <img
                 src={mascotGroupImage}
-                alt="Relationship Mascots"
+                alt={t.mascotAlt}
                 className="relative z-20 h-auto w-full object-contain drop-shadow-2xl transition-transform duration-500 hover:scale-[1.02]"
               />
 
@@ -142,7 +146,7 @@ export function RelationshipHero() {
                   <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-pink-100">
                     <Heart className="h-5 w-5 fill-pink-500 text-pink-500" />
                   </div>
-                  <span className="text-sm font-bold text-[#093828]">Adoption</span>
+                  <span className="text-sm font-bold text-[#093828]">{t.pills.adoption}</span>
                 </div>
 
                 {/* Foster Care */}
@@ -150,7 +154,7 @@ export function RelationshipHero() {
                   <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-emerald-100">
                     <Home className="h-5 w-5 text-emerald-600" />
                   </div>
-                  <span className="text-sm font-bold text-[#093828]">Foster Care</span>
+                  <span className="text-sm font-bold text-[#093828]">{t.pills.fosterCare}</span>
                 </div>
 
                 {/* Community */}
@@ -158,7 +162,7 @@ export function RelationshipHero() {
                   <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-purple-100">
                     <Users className="h-5 w-5 text-purple-600" />
                   </div>
-                  <span className="text-sm font-bold text-[#093828]">Community</span>
+                  <span className="text-sm font-bold text-[#093828]">{t.pills.community}</span>
                 </div>
 
                 {/* Lifelong Bond */}
@@ -166,7 +170,7 @@ export function RelationshipHero() {
                   <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-orange-100">
                     <LinkIcon className="h-5 w-5 text-orange-500" />
                   </div>
-                  <span className="text-sm font-bold text-[#093828]">Lifelong Bond</span>
+                  <span className="text-sm font-bold text-[#093828]">{t.pills.lifelongBond}</span>
                 </div>
 
               </div>

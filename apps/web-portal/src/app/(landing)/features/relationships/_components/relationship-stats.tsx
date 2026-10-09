@@ -9,47 +9,29 @@ import {
   PawPrint,
   ArrowRight
 } from 'lucide-react';
+import { useLocale } from '@/components/i18n/locale-provider';
+import type { RelationshipStatsDictionary } from './relationship-stats.dictionary';
 
-const STATS_DATA = [
-  {
-    icon: Heart,
-    iconBg: 'bg-pink-100/60',
-    iconColor: 'text-pink-500',
-    hoverGradient: 'from-pink-50/50',
-    value: '12.5K+',
-    label: 'Adoptions',
-    desc: 'Animals found their forever families.',
-  },
-  {
-    icon: Home,
-    iconBg: 'bg-emerald-100/60',
-    iconColor: 'text-emerald-600',
-    hoverGradient: 'from-emerald-50/50',
-    value: '3.8K+',
-    label: 'Foster Families',
-    desc: 'Temporary care, lasting impact.',
-  },
-  {
-    icon: Users,
-    iconBg: 'bg-blue-100/60',
-    iconColor: 'text-blue-500',
-    hoverGradient: 'from-blue-50/50',
-    value: '18.2K+',
-    label: 'Active Users',
-    desc: 'Building a community of animal lovers.',
-  },
-  {
-    icon: LinkIcon,
-    iconBg: 'bg-purple-100/60',
-    iconColor: 'text-purple-600',
-    hoverGradient: 'from-purple-50/50',
-    value: '95%',
-    label: 'Reunification Rate',
-    desc: 'Lost pets found and reunited.',
-  }
+type StatId = keyof RelationshipStatsDictionary['items'];
+
+const STATS_DATA: {
+  id: StatId;
+  icon: React.ElementType;
+  iconBg: string;
+  iconColor: string;
+  hoverGradient: string;
+  value: string;
+}[] = [
+  { id: 'adoptions', icon: Heart, iconBg: 'bg-pink-100/60', iconColor: 'text-pink-500', hoverGradient: 'from-pink-50/50', value: '12.5K+' },
+  { id: 'foster', icon: Home, iconBg: 'bg-emerald-100/60', iconColor: 'text-emerald-600', hoverGradient: 'from-emerald-50/50', value: '3.8K+' },
+  { id: 'users', icon: Users, iconBg: 'bg-blue-100/60', iconColor: 'text-blue-500', hoverGradient: 'from-blue-50/50', value: '18.2K+' },
+  { id: 'reunification', icon: LinkIcon, iconBg: 'bg-purple-100/60', iconColor: 'text-purple-600', hoverGradient: 'from-purple-50/50', value: '95%' },
 ];
 
 export function RelationshipStats() {
+  const { dictionary } = useLocale();
+  const t = dictionary.relationshipStats;
+
   return (
     <section className="relative w-full overflow-hidden bg-white py-16 lg:py-24">
       
@@ -78,17 +60,17 @@ export function RelationshipStats() {
             <div className="mb-4 inline-flex items-center gap-1.5 px-1">
               <PawPrint className="h-4 w-4 text-emerald-600" />
               <span className="text-[11px] font-black tracking-[0.2em] text-emerald-800 uppercase">
-                WHY RELATIONSHIPS MATTER
+                {t.kicker}
               </span>
             </div>
             
             <h2 className="mb-5 font-handwriting text-[42px] font-black leading-[1.05] tracking-tight text-[#0f2e21] sm:text-5xl lg:text-[52px]">
-              Why Relationships<br/>
-              Matter <span className="inline-block text-pink-500">♡</span>
+              {t.titleLine1}<br/>
+              {t.titleLine2} <span className="inline-block text-pink-500">♡</span>
             </h2>
             
             <p className="mb-8 text-[15px] font-medium leading-relaxed text-neutral-600 sm:text-base">
-              Every adoption, foster, and connection creates a safer, healthier, and happier future for animals — and a more compassionate world for all.
+              {t.description}
             </p>
 
             <div className="flex max-w-sm items-center gap-4 rounded-2xl bg-[#f0fcf6] p-4 border border-emerald-50 shadow-sm transition-transform duration-300 hover:scale-[1.02]">
@@ -96,8 +78,8 @@ export function RelationshipStats() {
                 <PawPrint className="h-5 w-5 text-[#093828]" />
               </div>
               <p className="text-[13px] font-bold text-[#093828] leading-snug">
-                A home is more than a place.<br/>
-                <span className="text-emerald-700">It's a relationship.</span>
+                {t.quoteLine1}<br/>
+                <span className="text-emerald-700">{t.quoteLine2}</span>
               </p>
             </div>
           </div>
@@ -109,7 +91,7 @@ export function RelationshipStats() {
                 const Icon = stat.icon;
                 return (
                   <div 
-                    key={idx} 
+                    key={stat.id} 
                     className="group relative flex cursor-pointer flex-col overflow-hidden rounded-[1.75rem] border border-neutral-100 bg-white p-6 shadow-sm transition-all duration-300 ease-out hover:-translate-y-2 hover:border-emerald-200 hover:shadow-xl hover:shadow-emerald-900/10 active:scale-[0.96] active:translate-y-0 active:shadow-md active:border-emerald-300"
                   >
                     {/* Background Reveal Overlay */}
@@ -128,12 +110,12 @@ export function RelationshipStats() {
                         {stat.value}
                       </h3>
                       <h4 className="mt-1 mb-2 text-[15px] font-bold text-[#093828] transition-transform duration-300 ease-out group-hover:translate-x-1 group-active:translate-x-0">
-                        {stat.label}
+                        {t.items[stat.id].label}
                       </h4>
                       
                       {/* Description */}
                       <p className="mb-8 flex-1 text-[13px] font-medium leading-relaxed text-neutral-500 transition-colors duration-300 group-hover:text-neutral-700">
-                        {stat.desc}
+                        {t.items[stat.id].desc}
                       </p>
                       
                       {/* Bottom Arrow Button - Diperbaiki dengan group-active:text-white */}

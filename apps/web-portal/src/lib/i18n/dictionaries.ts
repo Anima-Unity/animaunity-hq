@@ -66,6 +66,26 @@ import {
   type PostFeedDictionary,
 } from '@/app/(landing)/community/_components/post-feed.dictionary';
 import {
+  getRelationshipHeroDictionary,
+  type RelationshipHeroDictionary,
+} from '@/app/(landing)/features/relationships/_components/relationship-hero.dictionary';
+import {
+  getRelationshipStatsDictionary,
+  type RelationshipStatsDictionary,
+} from '@/app/(landing)/features/relationships/_components/relationship-stats.dictionary';
+import {
+  getRelationshipHowItWorksDictionary,
+  type RelationshipHowItWorksDictionary,
+} from '@/app/(landing)/features/relationships/_components/relationship-how-it-works.dictionary';
+import {
+  getRelationshipTestimonialsDictionary,
+  type RelationshipTestimonialsDictionary,
+} from '@/app/(landing)/features/relationships/_components/relationship-testimonials.dictionary';
+import {
+  getRelationshipCtaDictionary,
+  type RelationshipCtaDictionary,
+} from '@/app/(landing)/features/relationships/_components/relationship-cta.dictionary';
+import {
   getFeaturesBottomCtaDictionary,
   type FeaturesBottomCtaDictionary,
 } from '@/app/(landing)/features/_components/features-bottom-cta.dictionary';
@@ -110,6 +130,11 @@ export interface Dictionary extends CommonDictionary {
   communitySidebarNav: SidebarNavDictionary;
   communitySidebarWidgets: SidebarWidgetsDictionary;
   communityPostFeed: PostFeedDictionary;
+  relationshipHero: RelationshipHeroDictionary;
+  relationshipStats: RelationshipStatsDictionary;
+  relationshipHowItWorks: RelationshipHowItWorksDictionary;
+  relationshipTestimonials: RelationshipTestimonialsDictionary;
+  relationshipCta: RelationshipCtaDictionary;
   featuresBottomCta: FeaturesBottomCtaDictionary;
   impactHero: ImpactHeroDictionary;
   impactMetrics: ImpactMetricsDictionary;
@@ -139,6 +164,11 @@ export function getDictionary(locale: LocaleCode): Dictionary {
     communitySidebarNav: getSidebarNavDictionary(safeLocale),
     communitySidebarWidgets: getSidebarWidgetsDictionary(safeLocale),
     communityPostFeed: getPostFeedDictionary(safeLocale),
+    relationshipHero: getRelationshipHeroDictionary(safeLocale),
+    relationshipStats: getRelationshipStatsDictionary(safeLocale),
+    relationshipHowItWorks: getRelationshipHowItWorksDictionary(safeLocale),
+    relationshipTestimonials: getRelationshipTestimonialsDictionary(safeLocale),
+    relationshipCta: getRelationshipCtaDictionary(safeLocale),
     featuresBottomCta: getFeaturesBottomCtaDictionary(safeLocale),
     impactHero: getImpactHeroDictionary(safeLocale),
     impactMetrics: getImpactMetricsDictionary(safeLocale),
