@@ -17,8 +17,8 @@ export function RelationshipHowItWorks() {
   const { dictionary } = useLocale();
   const t = dictionary.relationshipHowItWorks;
 
-  const dogUrl = "https://images.unsplash.com/photo-1543466835-00a7907e9de1?q=80&w=400&auto=format&fit=crop";
-  const polaroidUrl = "https://images.unsplash.com/photo-1573865526739-10659fec78a5?q=80&w=400&auto=format&fit=crop";
+  const dogUrl = "https://images.unsplash.com/photo-1758648537883-9a9ed97e70df?q=80&w=1287&auto=format&fit=crop&ixlib=rb-4.1.0&ixid=NHwxMjA3fDA%3D";
+  const polaroidUrl = "https://images.unsplash.com/photo-1721907043490-d51705da24fb?q=80&w=1287&auto=format&fit=crop&ixlib=rb-4.1.0&ixid=NHwxMjA3fDA%3D";
 
   return (
     <section className="relative w-full overflow-hidden bg-gradient-to-br from-[#f2fdf9] to-[#eaf7fe] py-20 lg:py-32 select-none">

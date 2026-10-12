@@ -17,7 +17,7 @@ const TESTIMONIALS: {
 }[] = [
   {
     id: 'milo',
-    image: 'https://images.unsplash.com/photo-1543852786-1cf6624b9987?q=80&w=600&auto=format&fit=crop',
+    image: 'https://images.unsplash.com/photo-1555955924-a8c17aa846b2?q=80&w=1170&auto=format&fit=crop&ixlib=rb-4.1.0&ixid=NHwxMjA3fDA%3D',
     badgeBg: 'bg-pink-100',
     badgeText: 'text-pink-600',
     author: 'Sarah L.',
@@ -25,7 +25,7 @@ const TESTIMONIALS: {
   },
   {
     id: 'rina',
-    image: 'https://images.unsplash.com/photo-1514888286974-6c03e2ca1dba?q=80&w=600&auto=format&fit=crop',
+    image: 'https://images.unsplash.com/photo-1599074758662-7e8fba7b3111?q=80&w=1169&auto=format&fit=crop&ixlib=rb-4.1.0&ixid=NHwxMjA3fDA%3D',
     badgeBg: 'bg-emerald-100',
     badgeText: 'text-emerald-700',
     author: 'Rina S.',
@@ -41,8 +41,7 @@ const TESTIMONIALS: {
   },
   {
     id: 'elena',
-    image: 'https://images.unsplash.com/photo-1548247661-3d7905940716?q=80&w=600&auto=format&fit=crop',
-    badgeBg: 'bg-pink-100',
+    image: 'https://plus.unsplash.com/premium_photo-1707353402061-c31b6ba8562e?q=80&w=1171&auto=format&fit=crop&ixlib=rb-4.1.0&ixid=NHwxMjA3fDA%3D',
     badgeText: 'text-pink-600',
     author: 'Elena M.',
     avatar: 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?q=80&w=100&auto=format&fit=crop',
