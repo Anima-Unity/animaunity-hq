@@ -1,5 +1,15 @@
-import React, { useRef } from "react";
-import { View, Text, StyleSheet, Animated, Pressable, Image, ImageSourcePropType } from "react-native";
+import React, { useEffect, useRef, useState } from "react";
+import {
+  View,
+  Text,
+  StyleSheet,
+  Animated,
+  Easing,
+  Pressable,
+  Image,
+  ImageSourcePropType,
+  AccessibilityInfo,
+} from "react-native";
 import { Ionicons } from "@expo/vector-icons";
 import { useRouter } from "expo-router";
 import * as Haptics from "expo-haptics";
@@ -7,6 +17,8 @@ import * as Haptics from "expo-haptics";
 import { THEME } from "@/constants/Theme";
 import { BentoCard } from "@/components/ui";
 import { useThemeColor } from "@/hooks/useThemeColor";
+
+type IconName = keyof typeof Ionicons.glyphMap;
 
 interface QuickAccessItem {
   id: string;
@@ -16,6 +28,10 @@ interface QuickAccessItem {
   iconBg: string;
   iconColor: string;
   image: ImageSourcePropType;
+  /** Ikon kategori kecil di sudut gambar + watermark kartu */
+  icon: IconName;
+  /** Label kecil di samping judul (hanya dipakai kartu priority) */
+  badge?: string;
   priority?: boolean;
 }
 
@@ -28,6 +44,8 @@ const QUICK_ACCESS_ITEMS: QuickAccessItem[] = [
     iconBg: "#FEE2E2",
     iconColor: "#EF4444",
     image: require("@/assets/images/onboards/onboarding-1.png"),
+    icon: "alert-circle",
+    badge: "Urgent",
     priority: true,
   },
   {
@@ -38,6 +56,7 @@ const QUICK_ACCESS_ITEMS: QuickAccessItem[] = [
     iconBg: "#EFF6FF",
     iconColor: "#2563EB",
     image: require("@/assets/images/onboards/onboarding-2.png"),
+    icon: "medkit",
   },
   {
     id: "shelter",
@@ -47,6 +66,7 @@ const QUICK_ACCESS_ITEMS: QuickAccessItem[] = [
     iconBg: "#E6F4EA",
     iconColor: "#0D6846",
     image: require("@/assets/images/onboards/onboarding-3.png"),
+    icon: "home",
   },
   {
     id: "donate",
@@ -56,6 +76,7 @@ const QUICK_ACCESS_ITEMS: QuickAccessItem[] = [
     iconBg: "#FEF3C7",
     iconColor: "#D97706",
     image: require("@/assets/images/onboards/onboarding-1.png"),
+    icon: "heart",
   },
   {
     id: "community",
@@ -65,6 +86,7 @@ const QUICK_ACCESS_ITEMS: QuickAccessItem[] = [
     iconBg: "#FFF7ED",
     iconColor: "#EA580C",
     image: require("@/assets/images/onboards/onboarding-2.png"),
+    icon: "people",
   },
   {
     id: "guides",
@@ -74,8 +96,118 @@ const QUICK_ACCESS_ITEMS: QuickAccessItem[] = [
     iconBg: "#F3E8FF",
     iconColor: "#9333EA",
     image: require("@/assets/images/onboards/onboarding-3.png"),
+    icon: "book",
   },
 ];
+
+/* ────────────────────────────────────────────────────────────
+ * Hooks gerak
+ * ──────────────────────────────────────────────────────────── */
+
+/** Hormati pengaturan "Reduce Motion" sistem. */
+function useReduceMotion() {
+  const [reduce, setReduce] = useState(false);
+  useEffect(() => {
+    let mounted = true;
+    AccessibilityInfo.isReduceMotionEnabled().then((v) => {
+      if (mounted) setReduce(v);
+    });
+    const sub = AccessibilityInfo.addEventListener("reduceMotionChanged", setReduce);
+    return () => {
+      mounted = false;
+      sub.remove();
+    };
+  }, []);
+  return reduce;
+}
+
+/** Entrance berurutan: fade + naik, tertunda sesuai index. */
+function useReveal(index: number, reduceMotion: boolean) {
+  const v = useRef(new Animated.Value(0)).current;
+  useEffect(() => {
+    if (reduceMotion) {
+      v.setValue(1);
+      return;
+    }
+    const anim = Animated.timing(v, {
+      toValue: 1,
+      duration: 450,
+      delay: 80 + index * 70,
+      easing: Easing.out(Easing.cubic),
+      useNativeDriver: true,
+    });
+    anim.start();
+    return () => anim.stop();
+  }, [index, reduceMotion, v]);
+
+  return {
+    opacity: v,
+    translateY: v.interpolate({ inputRange: [0, 1], outputRange: [16, 0] }),
+  };
+}
+
+/* ────────────────────────────────────────────────────────────
+ * Ikon gambar + lencana kategori
+ * ──────────────────────────────────────────────────────────── */
+
+interface IconTileProps {
+  item: QuickAccessItem;
+  cardBg: string;
+  size: number;
+  radius: number;
+  badgeSize: number;
+  tilt: Animated.AnimatedInterpolation<string>;
+  pulseStyle?: object;
+}
+
+function IconTile({ item, cardBg, size, radius, badgeSize, tilt, pulseStyle }: IconTileProps) {
+  return (
+    <Animated.View style={{ width: size, height: size, transform: [{ rotate: tilt }] }}>
+      {pulseStyle ? (
+        <Animated.View
+          pointerEvents="none"
+          style={[
+            StyleSheet.absoluteFill,
+            { borderRadius: radius, backgroundColor: item.iconColor },
+            pulseStyle,
+          ]}
+        />
+      ) : null}
+
+      <View
+        style={[
+          styles.tileRing,
+          { borderRadius: radius, backgroundColor: item.iconBg },
+        ]}
+      >
+        <Image
+          source={item.image}
+          style={[styles.tileImage, { borderRadius: Math.max(radius - 4, 4) }]}
+          resizeMode="cover"
+        />
+      </View>
+
+      <View
+        style={[
+          styles.tileBadge,
+          {
+            width: badgeSize,
+            height: badgeSize,
+            borderRadius: badgeSize / 2,
+            backgroundColor: item.iconColor,
+            borderColor: cardBg,
+          },
+        ]}
+      >
+        <Ionicons name={item.icon} size={Math.round(badgeSize * 0.58)} color="#FFFFFF" />
+      </View>
+    </Animated.View>
+  );
+}
+
+/* ────────────────────────────────────────────────────────────
+ * Kartu
+ * ──────────────────────────────────────────────────────────── */
 
 interface AccessCardProps {
   item: QuickAccessItem;
@@ -83,60 +215,124 @@ interface AccessCardProps {
   borderColor: string;
   cardBg: string;
   descTextColor: string;
+  index: number;
+  reduceMotion: boolean;
   onPress: () => void;
 }
 
 const AccessCard = React.memo(
-  ({ item, textColor, borderColor, cardBg, descTextColor, onPress }: AccessCardProps) => {
-    const scaleAnim = useRef(new Animated.Value(1)).current;
+  ({
+    item,
+    textColor,
+    borderColor,
+    cardBg,
+    descTextColor,
+    index,
+    reduceMotion,
+    onPress,
+  }: AccessCardProps) => {
+    // 0 = diam, 1 = ditekan. Satu nilai menggerakkan skala, gelembung, chevron, dan ikon.
+    const press = useRef(new Animated.Value(0)).current;
+    const pulse = useRef(new Animated.Value(0)).current;
+    const reveal = useReveal(index, reduceMotion);
 
-    const handlePressIn = () => {
-      Animated.spring(scaleAnim, {
-        toValue: 0.97,
+    // Denyut lembut hanya untuk kartu darurat (priority)
+    useEffect(() => {
+      if (!item.priority || reduceMotion) return;
+      const loop = Animated.loop(
+        Animated.sequence([
+          Animated.timing(pulse, {
+            toValue: 1,
+            duration: 1800,
+            easing: Easing.out(Easing.quad),
+            useNativeDriver: true,
+          }),
+          Animated.timing(pulse, { toValue: 0, duration: 0, useNativeDriver: true }),
+          Animated.delay(700),
+        ])
+      );
+      loop.start();
+      return () => loop.stop();
+    }, [item.priority, reduceMotion, pulse]);
+
+    const springTo = (toValue: number) =>
+      Animated.spring(press, {
+        toValue,
         tension: 140,
         friction: 14,
         useNativeDriver: true,
       }).start();
+
+    const handlePressIn = () => springTo(1);
+    const handlePressOut = () => springTo(0);
+
+    const scale = press.interpolate({ inputRange: [0, 1], outputRange: [1, 0.97] });
+    const bubbleScale = press.interpolate({ inputRange: [0, 1], outputRange: [1, 1.35] });
+    const chevronX = press.interpolate({ inputRange: [0, 1], outputRange: [0, 3] });
+    const tilt = press.interpolate({ inputRange: [0, 1], outputRange: ["0deg", "-6deg"] });
+    const pulseStyle = {
+      opacity: pulse.interpolate({ inputRange: [0, 1], outputRange: [0.35, 0] }),
+      transform: [{ scale: pulse.interpolate({ inputRange: [0, 1], outputRange: [1, 1.6] }) }],
     };
 
-    const handlePressOut = () => {
-      Animated.spring(scaleAnim, {
-        toValue: 1,
-        tension: 140,
-        friction: 14,
-        useNativeDriver: true,
-      }).start();
+    const entrance = {
+      opacity: reveal.opacity,
+      transform: [{ translateY: reveal.translateY }, { scale }],
     };
 
     if (item.priority) {
       return (
-        <Animated.View style={{ transform: [{ scale: scaleAnim }] }}>
+        <Animated.View style={entrance}>
           <Pressable
             onPressIn={handlePressIn}
             onPressOut={handlePressOut}
             onPress={onPress}
             accessibilityRole="button"
             accessibilityLabel={item.title}
+            accessibilityHint={item.description}
           >
             <BentoCard bg={cardBg} borderColor={borderColor} radius={16} noShadow style={styles.featureCard}>
-              <View
-                style={[styles.featureBubbleLarge, { backgroundColor: item.iconBg }]}
+              <Animated.View
+                style={[
+                  styles.featureBubbleLarge,
+                  { backgroundColor: item.iconBg, transform: [{ scale: bubbleScale }] },
+                ]}
                 pointerEvents="none"
               />
-              <View
-                style={[styles.featureBubbleSmall, { backgroundColor: item.iconBg }]}
+              <Animated.View
+                style={[
+                  styles.featureBubbleSmall,
+                  { backgroundColor: item.iconBg, transform: [{ scale: bubbleScale }] },
+                ]}
                 pointerEvents="none"
               />
+              <View style={styles.watermark} pointerEvents="none">
+                <Ionicons name={item.icon} size={96} color={item.iconColor} />
+              </View>
               <View style={[styles.featureAccentBar, { backgroundColor: item.iconColor }]} />
 
-              <View style={[styles.featureIconRing, { backgroundColor: item.iconBg }]}>
-                <Image source={item.image} style={styles.featureIconImage} resizeMode="cover" />
-              </View>
+              <IconTile
+                item={item}
+                cardBg={cardBg}
+                size={50}
+                radius={15}
+                badgeSize={20}
+                tilt={tilt}
+                pulseStyle={pulseStyle}
+              />
 
               <View style={styles.featureTextGroup}>
-                <Text style={[styles.featureTitle, { color: textColor }]} numberOfLines={1}>
-                  {item.title}
-                </Text>
+                <View style={styles.featureTitleRow}>
+                  <Text style={[styles.featureTitle, { color: textColor }]} numberOfLines={1}>
+                    {item.title}
+                  </Text>
+                  {item.badge ? (
+                    <View style={[styles.badgePill, { backgroundColor: item.iconBg }]}>
+                      <View style={[styles.badgeDot, { backgroundColor: item.iconColor }]} />
+                      <Text style={[styles.badgeText, { color: item.iconColor }]}>{item.badge}</Text>
+                    </View>
+                  ) : null}
+                </View>
                 <Text
                   style={[styles.featureDescription, { color: descTextColor }]}
                   numberOfLines={2}
@@ -144,7 +340,15 @@ const AccessCard = React.memo(
                   {item.description}
                 </Text>
               </View>
-              <Ionicons name="chevron-forward" size={18} color={descTextColor} />
+
+              <Animated.View
+                style={[
+                  styles.chevronChip,
+                  { backgroundColor: item.iconBg, transform: [{ translateX: chevronX }] },
+                ]}
+              >
+                <Ionicons name="chevron-forward" size={16} color={item.iconColor} />
+              </Animated.View>
             </BentoCard>
           </Pressable>
         </Animated.View>
@@ -152,7 +356,7 @@ const AccessCard = React.memo(
     }
 
     return (
-      <Animated.View style={[styles.cardWrapper, { transform: [{ scale: scaleAnim }] }]}>
+      <Animated.View style={[styles.cardWrapper, entrance]}>
         <Pressable
           onPressIn={handlePressIn}
           onPressOut={handlePressOut}
@@ -160,17 +364,37 @@ const AccessCard = React.memo(
           style={styles.pressableTarget}
           accessibilityRole="button"
           accessibilityLabel={item.title}
+          accessibilityHint={item.description}
         >
           <BentoCard bg={cardBg} borderColor={borderColor} radius={16} noShadow style={styles.gridCard}>
-            <View
-              style={[styles.gridBubble, { backgroundColor: item.iconBg }]}
+            <Animated.View
+              style={[
+                styles.gridBubble,
+                { backgroundColor: item.iconBg, transform: [{ scale: bubbleScale }] },
+              ]}
               pointerEvents="none"
             />
+            <View style={styles.gridWatermark} pointerEvents="none">
+              <Ionicons name={item.icon} size={72} color={item.iconColor} />
+            </View>
+
             <View style={styles.gridTopRow}>
-              <View style={[styles.modIconRing, { backgroundColor: item.iconBg }]}>
-                <Image source={item.image} style={styles.modIconImage} resizeMode="cover" />
-              </View>
-              <Ionicons name="chevron-forward" size={14} color={descTextColor} />
+              <IconTile
+                item={item}
+                cardBg={cardBg}
+                size={38}
+                radius={11}
+                badgeSize={16}
+                tilt={tilt}
+              />
+              <Animated.View
+                style={[
+                  styles.gridChevronChip,
+                  { backgroundColor: item.iconBg, transform: [{ translateX: chevronX }] },
+                ]}
+              >
+                <Ionicons name="chevron-forward" size={12} color={item.iconColor} />
+              </Animated.View>
             </View>
 
             <View style={styles.modTextGroup}>
@@ -192,13 +416,20 @@ const AccessCard = React.memo(
       prevProps.textColor === nextProps.textColor &&
       prevProps.borderColor === nextProps.borderColor &&
       prevProps.cardBg === nextProps.cardBg &&
-      prevProps.descTextColor === nextProps.descTextColor
+      prevProps.descTextColor === nextProps.descTextColor &&
+      prevProps.reduceMotion === nextProps.reduceMotion
     );
   }
 );
 
+/* ────────────────────────────────────────────────────────────
+ * Grid
+ * ──────────────────────────────────────────────────────────── */
+
 export function QuickAccessGrid() {
   const router = useRouter();
+  const reduceMotion = useReduceMotion();
+  const header = useReveal(0, reduceMotion);
 
   const textColor = useThemeColor({}, "text");
   const cardBg = useThemeColor({}, "card");
@@ -215,12 +446,19 @@ export function QuickAccessGrid() {
 
   return (
     <View style={styles.container}>
-      <View style={styles.sectionHeader}>
-        <Text style={[styles.sectionTitle, { color: textColor }]}>Quick Actions</Text>
-      </View>
-      <Text style={[styles.sectionDesc, { color: descTextColor }]}>
-        Essential tools and community resources to help animals in need, anytime, anywhere.
-      </Text>
+      <Animated.View
+        style={{ opacity: header.opacity, transform: [{ translateY: header.translateY }] }}
+      >
+        <View style={styles.sectionHeader}>
+          <View style={styles.headerChip}>
+            <Ionicons name="flash" size={13} color="#D97706" />
+          </View>
+          <Text style={[styles.sectionTitle, { color: textColor }]}>Quick Actions</Text>
+        </View>
+        <Text style={[styles.sectionDesc, { color: descTextColor }]}>
+          Essential tools and community resources to help animals in need, anytime, anywhere.
+        </Text>
+      </Animated.View>
 
       {featureItem && (
         <AccessCard
@@ -229,12 +467,14 @@ export function QuickAccessGrid() {
           borderColor={borderColor}
           cardBg={cardBg}
           descTextColor={descTextColor}
+          index={1}
+          reduceMotion={reduceMotion}
           onPress={() => handlePress(featureItem.route)}
         />
       )}
 
       <View style={styles.modGrid}>
-        {gridItems.map((item) => (
+        {gridItems.map((item, i) => (
           <AccessCard
             key={item.id}
             item={item}
@@ -242,6 +482,8 @@ export function QuickAccessGrid() {
             borderColor={borderColor}
             cardBg={cardBg}
             descTextColor={descTextColor}
+            index={i + 2}
+            reduceMotion={reduceMotion}
             onPress={() => handlePress(item.route)}
           />
         ))}
@@ -256,8 +498,19 @@ const styles = StyleSheet.create({
     width: "100%",
   },
   sectionHeader: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 8,
     marginBottom: 4,
     paddingHorizontal: 2,
+  },
+  headerChip: {
+    width: 24,
+    height: 24,
+    borderRadius: 8,
+    backgroundColor: "#FEF3C7",
+    justifyContent: "center",
+    alignItems: "center",
   },
   sectionTitle: {
     fontFamily: THEME.font.bold,
@@ -272,13 +525,34 @@ const styles = StyleSheet.create({
     paddingHorizontal: 2,
   },
 
+  // Icon tile (dipakai bersama)
+  tileRing: {
+    ...StyleSheet.absoluteFillObject,
+    padding: 4,
+    justifyContent: "center",
+    alignItems: "center",
+    overflow: "hidden",
+  },
+  tileImage: {
+    width: "100%",
+    height: "100%",
+  },
+  tileBadge: {
+    position: "absolute",
+    bottom: -5,
+    right: -5,
+    borderWidth: 2,
+    justifyContent: "center",
+    alignItems: "center",
+  },
+
   // Featured priority row
   featureCard: {
     flexDirection: "row",
     alignItems: "center",
     padding: 14,
     marginBottom: 12,
-    gap: 12,
+    gap: 14,
     position: "relative",
     overflow: "hidden",
   },
@@ -300,6 +574,13 @@ const styles = StyleSheet.create({
     borderRadius: 34,
     opacity: 0.3,
   },
+  watermark: {
+    position: "absolute",
+    right: -14,
+    bottom: -22,
+    opacity: 0.07,
+    transform: [{ rotate: "-12deg" }],
+  },
   featureAccentBar: {
     position: "absolute",
     left: 0,
@@ -307,33 +588,51 @@ const styles = StyleSheet.create({
     bottom: 0,
     width: 3,
   },
-  featureIconRing: {
-    width: 44,
-    height: 44,
-    borderRadius: 13,
-    padding: 4,
-    justifyContent: "center",
-    alignItems: "center",
-    overflow: "hidden",
-  },
-  featureIconImage: {
-    width: "100%",
-    height: "100%",
-    borderRadius: 9,
-  },
   featureTextGroup: {
     flex: 1,
   },
+  featureTitleRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 8,
+    marginBottom: 2,
+  },
   featureTitle: {
+    flexShrink: 1,
     fontFamily: THEME.font.bold,
     fontSize: 16,
     letterSpacing: -0.3,
-    marginBottom: 2,
+  },
+  badgePill: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 4,
+    paddingHorizontal: 7,
+    paddingVertical: 2,
+    borderRadius: 999,
+  },
+  badgeDot: {
+    width: 5,
+    height: 5,
+    borderRadius: 3,
+  },
+  badgeText: {
+    fontFamily: THEME.font.bold,
+    fontSize: 9,
+    letterSpacing: 0.5,
+    textTransform: "uppercase",
   },
   featureDescription: {
     fontFamily: THEME.font.regular,
     fontSize: 12,
     lineHeight: 16,
+  },
+  chevronChip: {
+    width: 28,
+    height: 28,
+    borderRadius: 14,
+    justifyContent: "center",
+    alignItems: "center",
   },
 
   // Grid
@@ -353,7 +652,7 @@ const styles = StyleSheet.create({
   gridCard: {
     width: "100%",
     padding: 12,
-    minHeight: 128,
+    minHeight: 136,
     justifyContent: "space-between",
     position: "relative",
     overflow: "hidden",
@@ -367,24 +666,24 @@ const styles = StyleSheet.create({
     borderRadius: 42,
     opacity: 0.6,
   },
+  gridWatermark: {
+    position: "absolute",
+    right: -10,
+    bottom: -14,
+    opacity: 0.07,
+    transform: [{ rotate: "-12deg" }],
+  },
   gridTopRow: {
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "space-between",
   },
-  modIconRing: {
-    width: 32,
-    height: 32,
-    borderRadius: 9,
-    padding: 3,
+  gridChevronChip: {
+    width: 22,
+    height: 22,
+    borderRadius: 11,
     justifyContent: "center",
     alignItems: "center",
-    overflow: "hidden",
-  },
-  modIconImage: {
-    width: "100%",
-    height: "100%",
-    borderRadius: 6,
   },
   modTextGroup: {
     marginTop: 10,
