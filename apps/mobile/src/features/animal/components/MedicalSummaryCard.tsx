@@ -163,10 +163,10 @@ export function MedicalSummaryCard({
   const meterColor = scheduleMeta.isUrgent ? accentColor : primaryTint;
 
   const displayTitle = upcomingAppointmentText
-    ? 'Janji Temu Klinik'
+    ? 'Kontrol Klinik'
     : nextUpcomingSchedule?.title || 'Tidak Ada Jadwal';
   const displaySubtitle =
-    upcomingAppointmentText ?? (nextUpcomingSchedule?.nextDueDate || 'Semua agenda beres');
+    upcomingAppointmentText || (nextUpcomingSchedule?.nextDueDate || 'Semua agenda beres');
 
   const isPending = Boolean(upcomingAppointmentText) && appointmentStatus === 'PENDING';
   const scheduleTone = isPending ? warningColor : infoColor;
