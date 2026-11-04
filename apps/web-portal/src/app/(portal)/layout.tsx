@@ -17,6 +17,8 @@ function parseJwt(token: string): any {
   }
 }
 
+/* State, parsing JWT, dan props ke AppSidebar tidak diubah.
+ * Hanya lapisan UI yang diselaraskan dengan sidebar baru. */
 export default function PortalLayout({
   children,
 }: {
@@ -41,23 +43,47 @@ export default function PortalLayout({
     }
   }, []);
 
+  /* Tombol Esc menutup drawer mobile */
+  useEffect(() => {
+    if (!isMobileOpen) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setIsMobileOpen(false);
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [isMobileOpen]);
+
   return (
-    <div className="flex min-h-screen bg-background text-foreground">
-      {/* 1. Sidebar Desktop (Hidden di Mobile, Visible di md+) */}
-      <aside className="hidden lg:flex lg:w-64 lg:flex-col lg:fixed lg:inset-y-0 z-30 shadow-sm">
+    <div className="flex min-h-screen bg-[#f6faf8] text-foreground">
+      <a
+        href="#main-content"
+        className="sr-only z-[60] rounded-xl bg-[#083827] px-4 py-2 text-xs font-bold text-white focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-300"
+      >
+        Lewati ke konten
+      </a>
+
+      {/* 1. Sidebar Desktop (tersembunyi di mobile, tampil di lg+) */}
+      <aside
+        aria-label="Navigasi utama"
+        className="z-30 hidden shadow-xl shadow-emerald-950/10 lg:fixed lg:inset-y-0 lg:flex lg:w-64 lg:flex-col"
+      >
         <AppSidebar userRole={userRole} userEmail={userEmail} />
       </aside>
 
-      {/* 2. Mobile Drawer / Sidebar Overlay */}
+      {/* 2. Drawer mobile */}
       {isMobileOpen && (
-        <div className="fixed inset-0 z-50 lg:hidden flex">
-          {/* Backdrop Blur */}
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-label="Navigasi"
+          className="fixed inset-0 z-50 flex lg:hidden"
+        >
           <div
-            className="fixed inset-0 bg-black/60 backdrop-blur-xs transition-opacity"
+            aria-hidden
+            className="fixed inset-0 bg-[#05291c]/60 backdrop-blur-sm transition-opacity"
             onClick={() => setIsMobileOpen(false)}
           />
-          {/* Panel Sidebar Mobile */}
-          <div className="relative w-72 max-w-[80vw] h-full shadow-2xl z-10 animate-in slide-in-from-left duration-200">
+          <div className="relative z-10 h-full w-72 max-w-[80vw] shadow-2xl shadow-black/30 animate-in slide-in-from-left duration-200 motion-reduce:animate-none">
             <AppSidebar
               userRole={userRole}
               userEmail={userEmail}
@@ -67,31 +93,52 @@ export default function PortalLayout({
         </div>
       )}
 
-      {/* 3. Main Content Wrapper */}
-      <div className="flex flex-1 flex-col lg:pl-64 min-w-0">
-        {/* Mobile Header Bar (Hanya muncul di Mobile) */}
-        <header className="sticky top-0 z-20 flex h-14 items-center justify-between border-b bg-card/95 px-4 backdrop-blur-sm lg:hidden">
-          <div className="flex items-center gap-2">
+      {/* 3. Area konten */}
+      <div className="relative isolate flex min-w-0 flex-1 flex-col lg:pl-64">
+        {/* Dekorasi latar: dot grid halus yang memudar ke bawah + orb */}
+        <div
+          aria-hidden
+          className="pointer-events-none absolute inset-x-0 top-0 -z-10 h-72 bg-[radial-gradient(#14A068_0.75px,transparent_0.75px)] [background-size:16px_16px] opacity-[0.08]"
+          style={{
+            WebkitMaskImage: 'linear-gradient(to bottom, #000, transparent)',
+            maskImage: 'linear-gradient(to bottom, #000, transparent)',
+          }}
+        />
+        <div
+          aria-hidden
+          className="pointer-events-none absolute right-0 top-0 -z-10 h-56 w-56 rounded-full bg-emerald-200/40 blur-3xl"
+        />
+
+        {/* Header mobile (hanya tampil di mobile) */}
+        <header className="sticky top-0 z-20 flex h-14 items-center justify-between border-b border-emerald-100 bg-white/85 px-4 backdrop-blur-xl lg:hidden">
+          <div className="flex items-center gap-2.5">
             <Button
               variant="outline"
               size="icon"
-              className="h-8 w-8"
+              aria-label="Buka navigasi"
+              aria-expanded={isMobileOpen}
+              className="h-9 w-9 rounded-xl border-emerald-100 bg-white text-[#083827] transition-all hover:border-emerald-200 hover:bg-emerald-50 active:scale-95 focus-visible:ring-2 focus-visible:ring-[#14A068]/40"
               onClick={() => setIsMobileOpen(true)}
             >
               <Menu className="h-4 w-4" />
             </Button>
-            <div className="flex items-center gap-2 text-primary font-bold text-sm">
-              <Stethoscope className="h-4 w-4" />
-              <span>AnimaUnity</span>
+            <div className="flex items-center gap-2">
+              <span className="grid h-8 w-8 place-items-center rounded-xl bg-[#083827] text-emerald-100 shadow-sm shadow-emerald-950/20">
+                <Stethoscope className="h-4 w-4" />
+              </span>
+              <span className="text-sm font-bold tracking-tight text-[#0d3827]">AnimaUnity</span>
             </div>
           </div>
-          <span className="text-[11px] font-medium text-muted-foreground truncate max-w-[140px]">
+          <span className="max-w-[140px] truncate rounded-full border border-emerald-100 bg-emerald-50/60 px-2.5 py-1 text-[11px] font-semibold text-[#083827]/80">
             {userEmail || 'Portal'}
           </span>
         </header>
 
-        {/* Dynamic Page Content */}
-        <main className="flex-1 p-4 sm:p-6 lg:p-8 overflow-x-auto min-w-0">
+        {/* Konten halaman */}
+        <main
+          id="main-content"
+          className="min-w-0 flex-1 overflow-x-auto p-4 sm:p-6 lg:p-8"
+        >
           {children}
         </main>
       </div>
