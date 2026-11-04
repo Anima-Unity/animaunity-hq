@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useCallback, useMemo, useRef } from 'react';
+
 import {
   StyleSheet,
   View,
@@ -25,11 +26,13 @@ import { useAlertStore } from '@/store/useAlertStore';
 import { useNotificationStore } from '@/store/useNotificationStore';
 import { animalApi } from '@/features/animal/services/animalApi';
 import { PetProfile, MedicalRecord, CreateMedicalRecordPayload } from '@/features/animal/types';
+import { useUpcomingAppointment } from '@/features/animal/hooks/useUpcomingAppointment';
 
 import { MedicalSummaryCard } from '@/features/animal/components/MedicalSummaryCard';
 import { MedicalFilterTabs, CategoryFilter } from '@/features/animal/components/MedicalFilterTabs';
 import { MedicalRecordCard } from '@/features/animal/components/MedicalRecordCard';
 import { CreateMedicalRecordModal } from '@/features/animal/components/CreateMedicalRecordModal';
+import { vetApi } from '@/features/vet/services/vetApi';
 
 if (Platform.OS === 'android' && UIManager.setLayoutAnimationEnabledExperimental) {
   UIManager.setLayoutAnimationEnabledExperimental(true);
@@ -93,6 +96,10 @@ export default function PetMedicalLogScreen() {
   const [records, setRecords] = useState<MedicalRecord[]>([]);
   const [selectedFilter, setSelectedFilter] = useState<CategoryFilter>('ALL');
   const [isAddModalOpen, setIsAddModalOpen] = useState(false);
+  const [rawAppointment, setRawAppointment] = useState<any | null>(null);
+
+  // Hook untuk mengambil teks jadwal mendatang dari antrean klinik
+  const { upcomingText, refetch: refetchUpcoming } = useUpcomingAppointment(id);
 
   // UI-only state
   const [reduceMotion, setReduceMotion] = useState(false);
@@ -175,12 +182,19 @@ export default function PetMedicalLogScreen() {
   const fetchData = useCallback(async () => {
     if (!id) return;
     try {
-      const [petData, recordsData] = await Promise.all([
+      const [petData, recordsData, allAppointments] = await Promise.all([
         animalApi.getPetById(id),
         animalApi.getMedicalRecords(id).catch(() => []),
+        vetApi.getMyAppointments().catch(() => []),
       ]);
       setPet(petData);
       setRecords(recordsData.length > 0 ? recordsData : (petData.medicalRecords || []));
+
+      // Cari appointment aktif untuk pet ini
+      const matchedApt = allAppointments.find(
+        (apt) => apt.petId === id && (apt.status === 'PENDING' || apt.status === 'CONFIRMED')
+      );
+      setRawAppointment(matchedApt || null);
     } catch (err: any) {
       showAlert({
         type: 'ERROR',
@@ -202,6 +216,7 @@ export default function PetMedicalLogScreen() {
     Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
     setRefreshing(true);
     fetchData();
+    refetchUpcoming();
   };
 
   const handleSelectFilter = (filter: CategoryFilter) => {
@@ -257,7 +272,6 @@ export default function PetMedicalLogScreen() {
           title: `Pengingat Medis: ${pet?.name || 'Anabul'}`,
           body: `Jadwal ${payload.title} dijadwalkan pada ${payload.nextDueDate}.`,
           type: 'INFO',
-
         });
       }
 
@@ -291,7 +305,6 @@ export default function PetMedicalLogScreen() {
         { text: 'Batal', onPress: hideAlert },
         {
           text: 'Hapus',
-
           onPress: async () => {
             hideAlert();
             try {
@@ -462,6 +475,8 @@ export default function PetMedicalLogScreen() {
             latestVaccine={latestVaccine}
             nextUpcomingSchedule={nextUpcomingSchedule}
             totalRecordsCount={records.length}
+            upcomingAppointmentText={upcomingText}
+            appointmentStatus={rawAppointment?.status}
           />
         </Animated.View>
 
@@ -626,7 +641,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: THEME.container.padding,
     paddingVertical: 12,
   },
-  headerLine: {
+    headerLine: {
     position: 'absolute',
     left: 0,
     right: 0,
