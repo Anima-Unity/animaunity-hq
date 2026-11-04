@@ -22,6 +22,8 @@ interface MedicalSummaryCardProps {
   onPressVaccine?: () => void;
   /** Opsional: jika diisi, kartu jadwal bisa diketuk. */
   onPressSchedule?: () => void;
+  upcomingAppointmentText?: string | null;
+  appointmentStatus?: 'PENDING' | 'CONFIRMED' | string;
 }
 
 /* Jarak waktu (hari) untuk meter urgensi: makin dekat jatuh tempo, makin penuh. */
@@ -111,6 +113,8 @@ export function MedicalSummaryCard({
   totalRecordsCount = 0,
   onPressVaccine,
   onPressSchedule,
+  upcomingAppointmentText,
+  appointmentStatus,
 }: MedicalSummaryCardProps) {
   const cardBg = useThemeColor({}, 'card');
   const textColor = useThemeColor({}, 'text');
@@ -123,10 +127,20 @@ export function MedicalSummaryCard({
   const subtleBgAccent = useThemeColor({}, 'subtleBgAccent');
   const successColor = useThemeColor({}, 'success');
   const infoColor = useThemeColor({}, 'info');
+  const subtleBgWarning = useThemeColor({}, 'subtleBgWarning');
+  const warningColor = useThemeColor({}, 'warning');
   const accentColor = useThemeColor({}, 'accent');
 
   // Hitung estimasi hari tersisa
   const scheduleMeta = useMemo(() => {
+    if (upcomingAppointmentText) {
+      const pending = appointmentStatus === 'PENDING';
+      return {
+        tag: pending ? 'Menunggu' : 'Terkonfirmasi',
+        isUrgent: pending,
+        progress: null as number | null,
+      };
+    }
     if (!nextUpcomingSchedule?.nextDueDate) {
       return { tag: null, isUrgent: false, progress: null as number | null };
     }
@@ -142,11 +156,22 @@ export function MedicalSummaryCard({
     if (diffDays < 0) return { tag: `${Math.abs(diffDays)}h lalu`, isUrgent: true, progress };
     if (diffDays === 0) return { tag: 'Hari ini', isUrgent: true, progress };
     return { tag: `${diffDays}h lagi`, isUrgent: diffDays <= 7, progress };
-  }, [nextUpcomingSchedule]);
+  }, [nextUpcomingSchedule, upcomingAppointmentText, appointmentStatus]);
 
   const isVaccineActive = Boolean(latestVaccine);
   const vaccineColor = isVaccineActive ? successColor : accentColor;
   const meterColor = scheduleMeta.isUrgent ? accentColor : primaryTint;
+
+  const displayTitle = upcomingAppointmentText
+    ? 'Kontrol Klinik'
+    : nextUpcomingSchedule?.title || 'Tidak Ada Jadwal';
+  const displaySubtitle =
+    upcomingAppointmentText || (nextUpcomingSchedule?.nextDueDate || 'Semua agenda beres');
+
+  const isPending = Boolean(upcomingAppointmentText) && appointmentStatus === 'PENDING';
+  const scheduleTone = isPending ? warningColor : infoColor;
+  const scheduleBg = isPending ? subtleBgWarning : subtleBgInfo;
+  const scheduleIcon = isPending ? 'time-outline' : 'calendar-outline';
 
   /* ── Gerak ── */
   const reduceMotion = useReduceMotion();
@@ -320,25 +345,25 @@ export function MedicalSummaryCard({
             style={[
               styles.bentoCard,
               {
-                backgroundColor: subtleBgInfo,
-                borderColor: `${infoColor}25`,
+                backgroundColor: scheduleBg,
+                borderColor: `${scheduleTone}25`,
               },
             ]}
           >
             {/* Dekorasi */}
-            <View pointerEvents="none" style={[styles.bubble, { backgroundColor: `${infoColor}20` }]} />
+            <View pointerEvents="none" style={[styles.bubble, { backgroundColor: `${scheduleTone}20` }]} />
             <View pointerEvents="none" style={styles.watermark}>
-              <Ionicons name="calendar-outline" size={58} color={infoColor} />
+              <Ionicons name={scheduleIcon} size={58} color={scheduleTone} />
             </View>
 
             <View style={styles.cardHeader}>
               <Animated.View
                 style={[
                   styles.iconWrap,
-                  { backgroundColor: `${infoColor}20`, transform: [{ scale: popSchedule }] },
+                  { backgroundColor: `${scheduleTone}20`, transform: [{ scale: popSchedule }] },
                 ]}
               >
-                <Ionicons name="calendar-outline" size={15} color={infoColor} />
+                <Ionicons name={scheduleIcon} size={15} color={scheduleTone} />
               </Animated.View>
               {scheduleMeta.tag && (
                 <View
@@ -361,11 +386,11 @@ export function MedicalSummaryCard({
 
             <View style={styles.cardContent}>
               <Text style={[styles.cardTitle, { color: textColor }]} numberOfLines={1}>
-                {nextUpcomingSchedule?.title || 'Tidak Ada Jadwal'}
+                {displayTitle}
               </Text>
               <View style={styles.dateRow}>
                 <Text style={[styles.cardDate, { color: textSecondary }]} numberOfLines={1}>
-                  {nextUpcomingSchedule?.nextDueDate || 'Semua agenda beres'}
+                  {displaySubtitle}
                 </Text>
                 {onPressSchedule && (
                   <Ionicons name="chevron-forward" size={12} color={infoColor} />
