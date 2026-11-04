@@ -36,3 +36,26 @@ body {
 .font-handwriting {
   font-family: var(--font-caveat), cursive;
 }
+
+/* Token semantik shadcn/ui yang sebelumnya belum terdefinisi
+ * (membuat bg-background / bg-popover / bg-card transparan).
+ * Aditif: token brand di atas tidak diubah. */
+@theme {
+  --color-background: #FFFFFF;
+  --color-foreground: #0F172A;
+  --color-card: #FFFFFF;
+  --color-card-foreground: #0F172A;
+  --color-popover: #FFFFFF;
+  --color-popover-foreground: #0F172A;
+  --color-primary-foreground: #FFFFFF;
+  --color-secondary: #F1F5F9;
+  --color-secondary-foreground: #0F172A;
+  --color-muted: #F1F5F9;
+  --color-muted-foreground: #64748B;
+  --color-accent: #ECFDF5;
+  --color-accent-foreground: #064E3B;
+  --color-destructive: #DC2626;
+  --color-border: #E2E8F0;
+  --color-input: #CBD5E1;
+  --color-ring: #14A068;
+}

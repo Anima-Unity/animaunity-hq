@@ -20,6 +20,7 @@ import Cookies from "js-cookie";
 import { Badge } from "@/components/ui/badge";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { cn } from "@/lib/utils";
+import { isAdminRole } from "@/lib/roles";
 import { useMyDoctorProfileQuery } from "@/features/clinic-management/services/clinic-management.service";
 
 /* ════════════════════════════════════════════════════════════════
@@ -93,14 +94,7 @@ export function AppSidebar({ userRole = "ROLE_DOCTOR", userEmail, onCloseMobile 
     el.dataset.active = "false";
   }, []);
 
-  const isSuperAdmin = [
-    "ROLE_SUPER_ADMIN",
-    "SUPER_ADMIN",
-    "ROLE_SUPERADMIN",
-    "SUPERADMIN",
-    "ROLE_ADMIN",
-    "ADMIN",
-  ].includes(userRole.toUpperCase());
+  const isSuperAdmin = isAdminRole(userRole);
 
   const doctorGroups: MenuGroup[] = [
     {

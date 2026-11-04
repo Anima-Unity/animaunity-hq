@@ -2,9 +2,10 @@
 
 import { useState, useEffect } from 'react';
 import Cookies from 'js-cookie';
-import { Menu, Stethoscope } from 'lucide-react';
+import { Loader2, Menu, ShieldAlert, Stethoscope } from 'lucide-react';
 import { AppSidebar } from '@/components/layout/app-sidebar';
 import { Button } from '@/components/ui/button';
+import { isAdminRole } from '@/lib/roles';
 
 function parseJwt(token: string): any {
   try {
@@ -17,6 +18,40 @@ function parseJwt(token: string): any {
   }
 }
 
+function SidebarSkeleton() {
+  return (
+    <div
+      role="status"
+      aria-label="Memuat navigasi"
+      className="flex h-full flex-col gap-5 border-r border-emerald-900/60 bg-gradient-to-b from-[#0a3a28] via-[#083827] to-[#05291c] px-3.5 py-4"
+    >
+      <div className="flex items-center gap-3 px-1.5 py-1">
+        <div className="h-11 w-11 animate-pulse rounded-2xl bg-white/10 motion-reduce:animate-none" />
+        <div className="flex-1 space-y-2">
+          <div className="h-3 w-24 animate-pulse rounded bg-white/10 motion-reduce:animate-none" />
+          <div className="h-2.5 w-16 animate-pulse rounded bg-white/5 motion-reduce:animate-none" />
+        </div>
+      </div>
+      <div className="space-y-2">
+        {Array.from({ length: 5 }).map((_, i) => (
+          <div key={i} className="h-10 animate-pulse rounded-2xl bg-white/5 motion-reduce:animate-none" />
+        ))}
+      </div>
+    </div>
+  );
+}
+
+function SessionLoading() {
+  return (
+    <div role="status" className="flex h-[50vh] flex-col items-center justify-center gap-3">
+      <Loader2 className="h-8 w-8 animate-spin text-[#14A068] motion-reduce:animate-none" />
+      <p className="text-sm text-neutral-600">Menyiapkan portal...</p>
+    </div>
+  );
+}
+
+/* Role belum diketahui sampai JWT terbaca di client: sidebar & konten
+ * ditahan (skeleton) agar admin tidak sempat melihat menu dokter. */
 /* State, parsing JWT, dan props ke AppSidebar tidak diubah.
  * Hanya lapisan UI yang diselaraskan dengan sidebar baru. */
 export default function PortalLayout({
@@ -25,22 +60,26 @@ export default function PortalLayout({
   children: React.ReactNode;
 }) {
   const [isMobileOpen, setIsMobileOpen] = useState(false);
-  const [userRole, setUserRole] = useState<string>('ROLE_DOCTOR');
+  const [userRole, setUserRole] = useState<string | null>(null);
   const [userEmail, setUserEmail] = useState<string>('');
+  const [isSessionReady, setIsSessionReady] = useState(false);
+  const isAdmin = isAdminRole(userRole);
 
   useEffect(() => {
     const token = Cookies.get('access_token');
+    let role = 'ROLE_DOCTOR';
     if (token) {
       const payload = parseJwt(token);
       if (payload) {
         setUserEmail(payload.email || payload.sub || '');
-        const role =
+        role =
           payload.role ||
           (Array.isArray(payload.roles) ? payload.roles[0] : null) ||
           'ROLE_DOCTOR';
-        setUserRole(role);
       }
     }
+    setUserRole(role);
+    setIsSessionReady(true);
   }, []);
 
   /* Tombol Esc menutup drawer mobile */
@@ -67,11 +106,15 @@ export default function PortalLayout({
         aria-label="Navigasi utama"
         className="z-30 hidden shadow-xl shadow-emerald-950/10 lg:fixed lg:inset-y-0 lg:flex lg:w-64 lg:flex-col"
       >
-        <AppSidebar userRole={userRole} userEmail={userEmail} />
+        {isSessionReady && userRole ? (
+          <AppSidebar userRole={userRole} userEmail={userEmail} />
+        ) : (
+          <SidebarSkeleton />
+        )}
       </aside>
 
       {/* 2. Drawer mobile */}
-      {isMobileOpen && (
+      {isMobileOpen && userRole && (
         <div
           role="dialog"
           aria-modal="true"
@@ -124,7 +167,13 @@ export default function PortalLayout({
             </Button>
             <div className="flex items-center gap-2">
               <span className="grid h-8 w-8 place-items-center rounded-xl bg-[#083827] text-emerald-100 shadow-sm shadow-emerald-950/20">
-                <Stethoscope className="h-4 w-4" />
+                {!isSessionReady ? (
+                  <span aria-hidden className="h-4 w-4" />
+                ) : isAdmin ? (
+                  <ShieldAlert className="h-4 w-4" />
+                ) : (
+                  <Stethoscope className="h-4 w-4" />
+                )}
               </span>
               <span className="text-sm font-bold tracking-tight text-[#0d3827]">AnimaUnity</span>
             </div>
@@ -139,7 +188,7 @@ export default function PortalLayout({
           id="main-content"
           className="min-w-0 flex-1 overflow-x-auto p-4 sm:p-6 lg:p-8"
         >
-          {children}
+          {isSessionReady ? children : <SessionLoading />}
         </main>
       </div>
     </div>
