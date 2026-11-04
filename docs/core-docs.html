@@ -86,6 +86,7 @@
     flex: 1;
     overflow-x: auto;
     scrollbar-width: none;
+    -webkit-overflow-scrolling: touch;
   }
   .nav::-webkit-scrollbar { display: none; }
 
@@ -190,7 +191,6 @@
   .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
   .grid-3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 16px; }
   .grid-4 { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; }
-  @media(max-width:700px) { .grid-2,.grid-3,.grid-4 { grid-template-columns: 1fr; } }
 
   .card {
     background: var(--surface);
@@ -245,7 +245,7 @@
   .stat-sub { font-size: 12px; color: var(--muted2); margin-top: 4px; }
 
   /* TABLE */
-  .table-wrap { overflow-x: auto; margin: 24px 0; border-radius: 12px; border: 1px solid var(--border); }
+  .table-wrap { overflow-x: auto; margin: 24px 0; border-radius: 12px; border: 1px solid var(--border); -webkit-overflow-scrolling: touch; }
   table { width: 100%; border-collapse: collapse; }
   th {
     background: var(--surface2);
@@ -554,7 +554,16 @@
   }
 
   /* DARCI */
-  .darci-grid { display: grid; grid-template-columns: auto 1fr 1fr 1fr 1fr 1fr; gap: 1px; background: var(--border); border-radius: 12px; overflow: hidden; }
+  .darci-grid { 
+    display: grid; 
+    grid-template-columns: auto 1fr 1fr 1fr 1fr 1fr; 
+    gap: 1px; 
+    background: var(--border); 
+    border-radius: 12px; 
+    overflow-y: hidden; 
+    overflow-x: auto; 
+    -webkit-overflow-scrolling: touch; 
+  }
   .darci-header {
     background: var(--surface2);
     padding: 10px 14px;
@@ -776,6 +785,78 @@
   .okr-progress { height: 100%; background: var(--lime); border-radius: 2px; }
   .okr-kr-val { font-family: 'JetBrains Mono', monospace; font-size: 11px; color: var(--muted); min-width: 50px; text-align: right; }
 
+  /* ========================================= */
+  /* RESPONSIVE UI/UX ADJUSTMENTS (MOBILE)     */
+  /* ========================================= */
+  @media (max-width: 768px) {
+    /* General & Layout */
+    .section { padding: 32px 20px; }
+    .hero { padding: 40px 20px 24px; }
+    .hero-title { font-size: 40px; }
+    h2 { font-size: 20px; margin-top: 32px; }
+
+    /* Grids */
+    .grid-2, .grid-3, .grid-4 { grid-template-columns: 1fr; gap: 16px; }
+
+    /* Header */
+    .header { padding: 0 16px; gap: 16px; }
+    .header-badge { display: none; }
+    .nav-btn { padding: 6px 12px; font-size: 12px; }
+
+    /* Directive & North Star */
+    .directive { padding: 24px 20px; }
+    .directive::before { font-size: 100px; top: -10px; left: 10px; }
+    .directive p { font-size: 15px; }
+    .north-star { padding: 32px 20px; }
+    .north-star-number { font-size: 56px; }
+
+    /* DARCI Grid - Horizontal Scrolling override untuk Mobile */
+    .darci-grid {
+      grid-template-columns: 120px repeat(5, 70px);
+    }
+    .darci-cell, .darci-header, .darci-row-label { 
+      padding: 10px 8px; 
+      font-size: 11px; 
+    }
+
+    /* Architecture Layers */
+    .arch-layer { flex-direction: column; align-items: flex-start; gap: 12px; padding: 16px; }
+    .arch-layer-label { margin-bottom: 4px; }
+
+    /* Revenue Bar */
+    .revenue-item { flex-wrap: wrap; gap: 8px; }
+    .revenue-label { min-width: 100%; margin-bottom: 2px; font-weight: 600; }
+    .revenue-val { min-width: auto; margin-left: auto; }
+
+    /* Funnel */
+    .funnel-step { flex-direction: column; align-items: flex-start; gap: 12px; }
+    .funnel-icon { margin-bottom: -4px; }
+
+    /* Phase Timeline */
+    .phase-header { flex-direction: column; align-items: flex-start; gap: 10px; position: relative; }
+    .phase-toggle { position: absolute; right: 20px; top: 20px; }
+    .phase-time { margin-top: 4px; }
+    .phase-body { padding: 20px 16px; }
+
+    /* OKR */
+    .okr-objective { flex-direction: column; gap: 8px; }
+    .okr-kr { flex-wrap: wrap; gap: 8px; margin-bottom: 12px; }
+    .okr-kr-label { min-width: 100%; }
+    .okr-progress-wrap { flex: 1; min-width: 100%; }
+    .okr-kr-val { text-align: left; margin-top: -4px; }
+
+    /* Design System Colors */
+    .ds-color { width: calc(50% - 4px); }
+
+    /* Tables */
+    th, td { padding: 10px 12px; font-size: 12px; }
+
+    /* Typography Samples */
+    .ds-type-sample > div:first-child { font-size: 24px !important; }
+
+    /* Footer */
+    .section-footer { flex-direction: column; align-items: flex-start; gap: 12px; margin-top: 48px; }
+  }
 </style>
 </head>
 <body>
@@ -1362,68 +1443,56 @@
   <p style="color:var(--muted);font-size:13px;margin-bottom:20px">Diadopsi dari Gojek. Setiap keputusan penting memiliki satu <strong style="color:var(--lime)">D</strong>ecision-maker, satu pihak yang <strong style="color:var(--amber)">A</strong>ccountable, tim yang <strong style="color:var(--blue)">R</strong>esponsible, pihak yang <strong style="color:#7C3AED">C</strong>onsulted, dan pihak yang harus di-<strong style="color:var(--muted)">I</strong>nform.</p>
 
   <div class="table-wrap">
-    <table>
-      <thead>
-        <tr>
-          <th>Keputusan</th>
-          <th><span style="color:var(--lime)">D</span> Decision</th>
-          <th><span style="color:var(--amber)">A</span> Accountable</th>
-          <th><span style="color:var(--blue)">R</span> Responsible</th>
-          <th><span style="color:#7C3AED">C</span> Consulted</th>
-          <th><span style="color:var(--muted)">I</span> Informed</th>
-        </tr>
-      </thead>
-      <tbody>
-        <tr>
-          <td><strong>Fitur baru masuk roadmap</strong></td>
-          <td style="color:var(--lime)">CEO/Founder</td>
-          <td style="color:var(--amber)">Squad Platform</td>
-          <td style="color:var(--blue)">Squad relevan</td>
-          <td style="color:#7C3AED">Semua squad</td>
-          <td style="color:var(--muted)">Discord community</td>
-        </tr>
-        <tr>
-          <td><strong>Onboard shelter baru</strong></td>
-          <td style="color:var(--lime)">Squad ShelterOS</td>
-          <td style="color:var(--amber)">Founder</td>
-          <td style="color:var(--blue)">Ops ShelterOS</td>
-          <td style="color:#7C3AED">Squad Legal</td>
-          <td style="color:var(--muted)">Squad Growth</td>
-        </tr>
-        <tr>
-          <td><strong>Harga vet / komisi</strong></td>
-          <td style="color:var(--lime)">CEO/Founder</td>
-          <td style="color:var(--amber)">Squad Revenue</td>
-          <td style="color:var(--blue)">Squad Revenue</td>
-          <td style="color:#7C3AED">Vet partners</td>
-          <td style="color:var(--muted)">Semua squad</td>
-        </tr>
-        <tr>
-          <td><strong>Campaign donasi launch</strong></td>
-          <td style="color:var(--lime)">CEO/Founder</td>
-          <td style="color:var(--amber)">Squad Impact</td>
-          <td style="color:var(--blue)">Squad Revenue</td>
-          <td style="color:#7C3AED">Legal · Shelter</td>
-          <td style="color:var(--muted)">Squad Growth</td>
-        </tr>
-        <tr>
-          <td><strong>Desain UI baru</strong></td>
-          <td style="color:var(--lime)">Squad Platform</td>
-          <td style="color:var(--amber)">Founder</td>
-          <td style="color:var(--blue)">Desainer</td>
-          <td style="color:#7C3AED">Squad Growth</td>
-          <td style="color:var(--muted)">Semua squad</td>
-        </tr>
-        <tr>
-          <td><strong>Pivot / major change</strong></td>
-          <td style="color:var(--lime)">CEO/Founder</td>
-          <td style="color:var(--amber)">CEO/Founder</td>
-          <td style="color:var(--blue)">Semua squad</td>
-          <td style="color:#7C3AED">Investor · Advisor</td>
-          <td style="color:var(--muted)">Community</td>
-        </tr>
-      </tbody>
-    </table>
+    <div class="darci-grid">
+      <div class="darci-header">Keputusan</div>
+      <div class="darci-header"><span style="color:var(--lime)">D</span> Decision</div>
+      <div class="darci-header"><span style="color:var(--amber)">A</span> Accountable</div>
+      <div class="darci-header"><span style="color:var(--blue)">R</span> Responsible</div>
+      <div class="darci-header"><span style="color:#7C3AED">C</span> Consulted</div>
+      <div class="darci-header"><span style="color:var(--muted)">I</span> Informed</div>
+
+      <div class="darci-row-label">Fitur baru masuk roadmap</div>
+      <div class="darci-cell" style="color:var(--lime)">CEO/Founder</div>
+      <div class="darci-cell" style="color:var(--amber)">Squad Platform</div>
+      <div class="darci-cell" style="color:var(--blue)">Squad relevan</div>
+      <div class="darci-cell" style="color:#7C3AED">Semua squad</div>
+      <div class="darci-cell" style="color:var(--muted)">Discord community</div>
+
+      <div class="darci-row-label">Onboard shelter baru</div>
+      <div class="darci-cell" style="color:var(--lime)">Squad ShelterOS</div>
+      <div class="darci-cell" style="color:var(--amber)">Founder</div>
+      <div class="darci-cell" style="color:var(--blue)">Ops ShelterOS</div>
+      <div class="darci-cell" style="color:#7C3AED">Squad Legal</div>
+      <div class="darci-cell" style="color:var(--muted)">Squad Growth</div>
+
+      <div class="darci-row-label">Harga vet / komisi</div>
+      <div class="darci-cell" style="color:var(--lime)">CEO/Founder</div>
+      <div class="darci-cell" style="color:var(--amber)">Squad Revenue</div>
+      <div class="darci-cell" style="color:var(--blue)">Squad Revenue</div>
+      <div class="darci-cell" style="color:#7C3AED">Vet partners</div>
+      <div class="darci-cell" style="color:var(--muted)">Semua squad</div>
+
+      <div class="darci-row-label">Campaign donasi launch</div>
+      <div class="darci-cell" style="color:var(--lime)">CEO/Founder</div>
+      <div class="darci-cell" style="color:var(--amber)">Squad Impact</div>
+      <div class="darci-cell" style="color:var(--blue)">Squad Revenue</div>
+      <div class="darci-cell" style="color:#7C3AED">Legal · Shelter</div>
+      <div class="darci-cell" style="color:var(--muted)">Squad Growth</div>
+
+      <div class="darci-row-label">Desain UI baru</div>
+      <div class="darci-cell" style="color:var(--lime)">Squad Platform</div>
+      <div class="darci-cell" style="color:var(--amber)">Founder</div>
+      <div class="darci-cell" style="color:var(--blue)">Desainer</div>
+      <div class="darci-cell" style="color:#7C3AED">Squad Growth</div>
+      <div class="darci-cell" style="color:var(--muted)">Semua squad</div>
+
+      <div class="darci-row-label">Pivot / major change</div>
+      <div class="darci-cell" style="color:var(--lime)">CEO/Founder</div>
+      <div class="darci-cell" style="color:var(--amber)">CEO/Founder</div>
+      <div class="darci-cell" style="color:var(--blue)">Semua squad</div>
+      <div class="darci-cell" style="color:#7C3AED">Investor · Advisor</div>
+      <div class="darci-cell" style="color:var(--muted)">Community</div>
+    </div>
   </div>
 
   <div class="section-footer">
@@ -1633,7 +1702,7 @@
   </div>
 
   <div class="card card-lime" style="margin-top:12px">
-    <div style="display:flex;justify-content:space-between;align-items:center">
+    <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:16px;">
       <div>
         <div class="card-label lime">Total Target ARR Tahun 2</div>
         <div class="stat-number lime" style="font-size:42px">Rp 650 jt</div>
