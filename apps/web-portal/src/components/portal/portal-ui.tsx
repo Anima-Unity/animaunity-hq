@@ -5,13 +5,13 @@ import { cn } from "@/lib/utils";
 type IconType = ComponentType<{ className?: string }>;
 
 /* Presentasi saja (tanpa state/logika). Warna mengikuti onboarding & sidebar. */
-export const ADMIN_FIELD =
+export const PORTAL_FIELD =
   "h-11 rounded-xl border-emerald-100 bg-white text-sm text-[#0d3827] shadow-2xs transition-all placeholder:text-neutral-400 hover:border-emerald-200 focus-visible:border-[#14A068] focus-visible:ring-[3px] focus-visible:ring-[#14A068]/15";
-export const ADMIN_BTN =
+export const PORTAL_BTN =
   "h-10 rounded-xl bg-[#083827] text-xs font-bold text-white shadow-md shadow-emerald-950/15 transition-all hover:bg-[#05291c] active:scale-[0.98] focus-visible:ring-2 focus-visible:ring-emerald-500 focus-visible:ring-offset-2";
-export const ADMIN_BTN_OUTLINE =
+export const PORTAL_BTN_OUTLINE =
   "h-9 rounded-xl border-emerald-200 bg-white text-xs font-bold text-[#083827] transition-all hover:border-emerald-300 hover:bg-emerald-50 active:scale-[0.98]";
-export const ADMIN_SURFACE =
+export const PORTAL_SURFACE =
   "overflow-hidden rounded-2xl border border-emerald-100 bg-white/90 shadow-sm shadow-emerald-950/5 backdrop-blur";
 
 export function initialsOf(name?: string) {
@@ -19,7 +19,7 @@ export function initialsOf(name?: string) {
   return name.split(" ").filter(Boolean).map((n) => n[0]).slice(0, 2).join("").toUpperCase();
 }
 
-export function AdminPageHeader({
+export function PortalPageHeader({
   icon: Icon,
   eyebrow,
   title,
@@ -51,9 +51,10 @@ const TONES = {
   emerald: "border-emerald-100 bg-emerald-50 text-[#14A068]",
   amber: "border-amber-100 bg-amber-50 text-amber-600",
   rose: "border-rose-100 bg-rose-50 text-rose-600",
+  sky: "border-sky-100 bg-sky-50 text-sky-600",
 } as const;
 
-export function AdminStatCard({
+export function PortalStatCard({
   icon: Icon,
   label,
   value,
@@ -67,7 +68,7 @@ export function AdminStatCard({
   loading?: boolean;
 }) {
   return (
-    <div className={cn(ADMIN_SURFACE, "flex items-center gap-3 p-4")}>
+    <div className={cn(PORTAL_SURFACE, "flex items-center gap-3 p-4")}>
       <span className={cn("grid h-10 w-10 shrink-0 place-items-center rounded-2xl border", TONES[tone])}>
         <Icon className="h-5 w-5" />
       </span>
@@ -96,7 +97,7 @@ export function StatusBadge({ status }: { status: string }) {
   );
 }
 
-export function AdminEmptyState({
+export function PortalEmptyState({
   icon: Icon = Inbox,
   title,
   description,
@@ -118,7 +119,7 @@ export function AdminEmptyState({
   );
 }
 
-export function AdminLoadingRows({ rows = 4 }: { rows?: number }) {
+export function PortalLoadingRows({ rows = 4 }: { rows?: number }) {
   return (
     <div className="divide-y divide-emerald-100" role="status" aria-label="Memuat data">
       {Array.from({ length: rows }).map((_, i) => (
@@ -130,6 +131,46 @@ export function AdminLoadingRows({ rows = 4 }: { rows?: number }) {
           </div>
         </div>
       ))}
+    </div>
+  );
+}
+
+export const PORTAL_LABEL = "text-xs font-bold tracking-wide text-[#083827]/80";
+
+export type PillTone = "amber" | "sky" | "emerald" | "rose";
+
+const PILL_TONES: Record<PillTone, { cls: string; dot: string }> = {
+  amber: { cls: "border-amber-200 bg-amber-50 text-amber-800", dot: "bg-amber-500" },
+  sky: { cls: "border-sky-200 bg-sky-50 text-sky-800", dot: "bg-sky-500" },
+  emerald: { cls: "border-emerald-200 bg-emerald-50 text-emerald-800", dot: "bg-emerald-500" },
+  rose: { cls: "border-rose-200 bg-rose-50 text-rose-700", dot: "bg-rose-500" },
+};
+
+export function StatusPill({ tone, children }: { tone: PillTone; children: ReactNode }) {
+  const t = PILL_TONES[tone];
+  return (
+    <span className={cn("inline-flex w-fit items-center gap-1.5 whitespace-nowrap rounded-full border px-2.5 py-0.5 text-[11px] font-bold", t.cls)}>
+      <span className={cn("h-1.5 w-1.5 rounded-full", t.dot)} />
+      {children}
+    </span>
+  );
+}
+
+export function PortalField({
+  id,
+  label,
+  children,
+  className,
+}: {
+  id: string;
+  label: string;
+  children: ReactNode;
+  className?: string;
+}) {
+  return (
+    <div className={cn("space-y-2", className)}>
+      <label htmlFor={id} className={PORTAL_LABEL}>{label}</label>
+      {children}
     </div>
   );
 }
