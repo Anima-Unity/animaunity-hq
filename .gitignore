@@ -48,7 +48,6 @@ docker-compose.override.yml
 gradle/wrapper/gradle-wrapper.jar
 anima_unity_backup_final.sql
 node_modules/
-.turbo/
 .expo/
 
 # Web Portal (animaunity-web)

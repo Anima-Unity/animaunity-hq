@@ -86,15 +86,16 @@ dev-mobile-tunnel: ## Jalankan React Native Metro via Ngrok Tunnel (Bypass Firew
 dev-api-build: ## Build Kotlin Spring Boot JAR
 	cd animaunity-backend && ./gradlew clean build -x test
 
-test: ## Jalankan semua tests
+test: ## Jalankan unit test backend
 	cd animaunity-backend && ./gradlew test
-	pnpm run test
 
-lint: ## Lint semua project (JS/TS via Turbo: mobile + web-portal + packages)
-	pnpm run lint
+lint: ## Lint semua project JS/TS (mobile + web)
+	cd animaunity-mobile && pnpm run lint
+	cd animaunity-web && pnpm run lint
 
-type-check: ## Type-check semua project JS/TS via Turbo
-	pnpm run type-check
+type-check: ## Type-check semua project JS/TS (mobile + web)
+	cd animaunity-mobile && pnpm run type-check
+	cd animaunity-web && pnpm exec tsc --noEmit
 
 db-info: ## Cek status Flyway migration
 	cd animaunity-backend && ./gradlew flywayInfo
