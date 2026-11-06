@@ -67,16 +67,16 @@ jobs:
           gradle-version: wrapper
 
       - name: Grant execute permission for gradlew
-        working-directory: apps/backend-kotlin
+        working-directory: animaunity-backend
         run: chmod +x gradlew
 
       - name: Compile Kotlin
-        working-directory: apps/backend-kotlin
+        working-directory: animaunity-backend
         run: ./gradlew compileKotlin
 
       # BUG FIXED: Menghapus '|| true'. Sekarang CI akan gagal jika ada unit/integration test yang gagal.
       - name: Run tests
-        working-directory: apps/backend-kotlin
+        working-directory: animaunity-backend
         env:
           SPRING_DATASOURCE_URL: jdbc:postgresql://localhost:5432/anima_unity
           SPRING_DATASOURCE_USERNAME: postgres
@@ -90,13 +90,13 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: test-reports
-          path: apps/backend-kotlin/build/reports/tests/test/
+          path: animaunity-backend/build/reports/tests/test/
 
       # ==============================
       # API Docs Lint
       # ==============================
       - name: Start Spring Boot & export OpenAPI spec
-        working-directory: apps/backend-kotlin
+        working-directory: animaunity-backend
         env:
           SPRING_DATASOURCE_URL: jdbc:postgresql://localhost:5432/anima_unity
           SPRING_DATASOURCE_USERNAME: postgres
@@ -132,18 +132,18 @@ jobs:
         run: npm install -g @redocly/cli@latest
 
       - name: Generate Redocly ignore file
-        working-directory: apps/backend-kotlin
+        working-directory: animaunity-backend
         run: redocly lint openapi.yaml --generate-ignore-file || true
 
       - name: Lint OpenAPI Spec
-        working-directory: apps/backend-kotlin
+        working-directory: animaunity-backend
         run: redocly lint openapi.yaml --format=github-actions
 
       - name: Upload OpenAPI spec artifact
         uses: actions/upload-artifact@v4
         with:
           name: openapi-spec-${{ github.sha }}
-          path: apps/backend-kotlin/openapi.yaml
+          path: animaunity-backend/openapi.yaml
           retention-days: 30
 
       # ==============================

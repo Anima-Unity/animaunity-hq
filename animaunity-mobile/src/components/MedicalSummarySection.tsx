@@ -1,6 +1,6 @@
 import React from 'react';
 import { View, Text, StyleSheet, ActivityIndicator, FlatList } from 'react-native';
-import { PublicMedicalRecordDto } from '@animaunity/api-client';
+import { PublicMedicalRecordDto } from '@/services/api-client';
 import { LucideIcon, Syringe } from 'lucide-react-native';
 
 interface MedicalSummarySectionProps {

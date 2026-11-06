@@ -24,7 +24,7 @@ import { useAuthStore } from '@/store/useAuthStore';
 import { animalApi } from '@/features/animal/services/animalApi';
 import { petService } from '@/services/api/pet.service';
 import { MedicalSummarySection } from '@/components/MedicalSummarySection';
-import { PublicMedicalRecordDto } from '@animaunity/api-client';
+import { PublicMedicalRecordDto } from '@/services/api-client';
 import { PetProfile } from '@/features/animal/types';
 
 const { width: SCREEN_WIDTH } = Dimensions.get('window');

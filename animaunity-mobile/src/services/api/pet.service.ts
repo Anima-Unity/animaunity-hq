@@ -1,5 +1,5 @@
 import { api } from './client';
-import { PublicMedicalRecordDto } from '@animaunity/api-client';
+import { PublicMedicalRecordDto } from '@/services/api-client';
 
 export const petService = {
   // ... existing services
