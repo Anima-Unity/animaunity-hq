@@ -41,8 +41,8 @@ help: ## Tampilkan menu ini
 	@echo "  $(BOLD)$(MAGENTA)🧪 QUALITY$(RESET)  $(DIM)(Test & Lint)$(RESET)"
 	@echo "  $(GRAY)───────────────────────────────────────────────$(RESET)"
 	@printf "  $(CYAN)%-24s$(RESET) $(GRAY)→$(RESET)  %s\n" "test"       "Jalankan semua tests (Backend + Mobile)"
-	@printf "  $(CYAN)%-24s$(RESET) $(GRAY)→$(RESET)  %s\n" "lint"       "Lint semua project (Turbo)"
-	@printf "  $(CYAN)%-24s$(RESET) $(GRAY)→$(RESET)  %s\n" "type-check" "Type-check semua project (Turbo)"
+	@printf "  $(CYAN)%-24s$(RESET) $(GRAY)→$(RESET)  %s\n" "lint"       "Lint semua project (mobile + web)"
+	@printf "  $(CYAN)%-24s$(RESET) $(GRAY)→$(RESET)  %s\n" "type-check" "Type-check semua project (mobile + web)"
 	@printf "  $(CYAN)%-24s$(RESET) $(GRAY)→$(RESET)  %s\n" "db-info"    "Cek status Flyway migration"
 	@printf "  $(CYAN)%-24s$(RESET) $(GRAY)→$(RESET)  %s\n" "api-docs"   "Lihat semua endpoint tersedia"
 	@echo ""
@@ -63,7 +63,7 @@ setup: ## Setup seluruh project
 	@echo "$(BOLD)$(BLUE)🏗️  Building backend...$(RESET)"
 	cd animaunity-backend && ./gradlew build -x test || { echo "$(YELLOW)⚠️  Backend build failed, please check animaunity-backend$(RESET)"; exit 1; }
 	@echo "$(BOLD)$(GREEN)📦 Installing JS/TS dependencies...$(RESET)"
-	pnpm install
+	cd animaunity-mobile && pnpm install && cd ../animaunity-web && pnpm install
 
 infra-up: ## Jalankan Docker Compose
 	docker compose --env-file .env -f infra/docker/docker-compose.yml up -d
@@ -77,8 +77,8 @@ dev-api: ## Jalankan Kotlin Spring Boot dev server
 dev-mobile: ## Jalankan React Native Metro
 	cd animaunity-mobile && CHOKIDAR_USEPOLLING=true WATCHMAN_DISABLE_WATCH=1 npx expo start -c
 
-dev-web:
-	WATCHPACK_POLLING=true pnpm --filter web-portal dev --webpack
+dev-web: ## Jalankan Next.js web dev server
+	cd animaunity-web && pnpm run dev
 
 dev-mobile-tunnel: ## Jalankan React Native Metro via Ngrok Tunnel (Bypass Firewall)
 	cd animaunity-mobile && npx expo start -c --tunnel
