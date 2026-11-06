@@ -105,8 +105,7 @@
       "expo-web-browser",
       "@react-native-community/datetimepicker",
       "expo-image",
-      "expo-status-bar",
-      "./plugins/with-expo-aggregator"
+      "expo-status-bar"
     ],
     "experiments": {
       "typedRoutes": true,
