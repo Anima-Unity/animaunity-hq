@@ -288,7 +288,7 @@ const styles = StyleSheet.create({
     elevation: 1,
   },
   absoluteCenter: {
-    ...StyleSheet.absoluteFillObject,
+    ...StyleSheet.absoluteFill,
     justifyContent: 'center',
     alignItems: 'center',
   },

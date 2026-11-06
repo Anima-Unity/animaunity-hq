@@ -283,6 +283,6 @@ export const VetMapLeaflet = forwardRef<VetMapRef, VetMapLeafletProps>(
 
 const styles = StyleSheet.create({
   map: {
-    ...StyleSheet.absoluteFillObject,
+    ...StyleSheet.absoluteFill,
   },
 });

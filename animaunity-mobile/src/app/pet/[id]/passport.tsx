@@ -896,7 +896,7 @@ const styles = StyleSheet.create({
     borderRadius: 8,
   },
   badgePulse: {
-    ...StyleSheet.absoluteFillObject,
+    ...StyleSheet.absoluteFill,
     borderRadius: 8,
   },
   statusBadgeText: {
@@ -1022,7 +1022,7 @@ const styles = StyleSheet.create({
     borderRadius: 8,
   },
   qrOverlay: {
-    ...StyleSheet.absoluteFillObject,
+    ...StyleSheet.absoluteFill,
     backgroundColor: '#FFFFFF',
     alignItems: 'center',
     justifyContent: 'center',

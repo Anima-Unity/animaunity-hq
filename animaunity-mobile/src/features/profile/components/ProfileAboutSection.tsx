@@ -51,7 +51,7 @@ export function ProfileAboutSection({ displayData }: ProfileAboutSectionProps) {
 
   const rightColMetadata = [
     { label: 'DATE OF BIRTH', value: displayData?.date_of_birth || 'Jan 26, 1997', icon: 'calendar-outline' as const, color: primaryTint, bg: subtleBgPrimary },
-    { label: 'JOINED SINCE', value: formatMemberDate(displayData?.created_at) || 'Aug 2026', icon: 'time-outline' as const, color: successColor, bg: subtleBgSuccess }
+    { label: 'JOINED SINCE', value: formatMemberDate(displayData?.created_at ?? undefined) || 'Aug 2026', icon: 'time-outline' as const, color: successColor, bg: subtleBgSuccess }
   ];
 
   return (

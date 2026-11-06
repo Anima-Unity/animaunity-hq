@@ -254,7 +254,7 @@ export function GlobalAlertModal() {
 
 const styles = StyleSheet.create({
   alertOverlay: { 
-    ...StyleSheet.absoluteFillObject,
+    ...StyleSheet.absoluteFill,
     backgroundColor: 'rgba(0, 0, 0, 0.45)', 
     justifyContent: 'center', 
     alignItems: 'center', 

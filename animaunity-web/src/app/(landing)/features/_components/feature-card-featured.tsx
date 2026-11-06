@@ -109,7 +109,7 @@ export function FeatureCardFeatured() {
   const rootRef = useRef<HTMLDivElement>(null);
   const stageRef = useRef<HTMLDivElement>(null);
   const rafRef = useRef(0);
-  const copyTimer = useRef<ReturnType<typeof setTimeout>>();
+  const copyTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
 
   const [revealed, setRevealed] = useState(false);
   const [inView, setInView] = useState(false);

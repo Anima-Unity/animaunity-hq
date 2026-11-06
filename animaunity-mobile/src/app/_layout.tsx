@@ -55,7 +55,7 @@ export default function RootLayout() {
   return (
     // ✅ FIX: Bungkus semua elemen root dengan GestureHandlerRootView (ditambah style={{ flex: 1 }})
     <GestureHandlerRootView style={{ flex: 1 }}>
-      <StatusBar style="dark" backgroundColor="#FFF8F0" translucent={false} />
+      <StatusBar style="dark" translucent={false} />
       
       <Stack screenOptions={{ headerShown: false }}>
         <Stack.Screen name="index" />

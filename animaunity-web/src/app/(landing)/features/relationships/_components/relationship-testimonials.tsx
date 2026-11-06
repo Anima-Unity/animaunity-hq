@@ -41,6 +41,7 @@ const TESTIMONIALS: {
   },
   {
     id: 'elena',
+    badgeBg: 'bg-emerald-500/10 text-emerald-600',
     image: 'https://plus.unsplash.com/premium_photo-1707353402061-c31b6ba8562e?q=80&w=1171&auto=format&fit=crop&ixlib=rb-4.1.0&ixid=NHwxMjA3fDA%3D',
     badgeText: 'text-pink-600',
     author: 'Elena M.',

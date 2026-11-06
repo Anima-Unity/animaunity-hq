@@ -527,7 +527,7 @@ const styles = StyleSheet.create({
 
   // Icon tile (dipakai bersama)
   tileRing: {
-    ...StyleSheet.absoluteFillObject,
+    ...StyleSheet.absoluteFill,
     padding: 4,
     justifyContent: "center",
     alignItems: "center",

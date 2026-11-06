@@ -555,7 +555,7 @@ const styles = StyleSheet.create({
     marginTop: 6,
   },
   meterFill: {
-    ...StyleSheet.absoluteFillObject,
+    ...StyleSheet.absoluteFill,
     borderRadius: 2,
   },
 });
