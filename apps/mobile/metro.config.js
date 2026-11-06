@@ -6,50 +6,36 @@ const monorepoRoot = path.resolve(projectRoot, '../..');
 
 const config = getDefaultConfig(projectRoot);
 
-// 1. Batasi folder yang diawasi HANYA pada direktori source code JS/TS
-// Mencegah FallbackWatcher memindai seluruh node_modules & folder apps lain
+const escapeRegExp = (str) => str.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+
+// 1. HANYA pantau folder source code. JANGAN masukkan node_modules atau root monorepo
 config.watchFolders = [
-  projectRoot,
-  path.resolve(monorepoRoot, 'packages'), // Sertakan ini jika punya internal shared package JS
+  path.resolve(projectRoot, 'src'),
+  path.resolve(monorepoRoot, 'packages'),
 ];
 
-// 2. Node modules resolution paths (tetap agar resolver bisa cari modul)
+// 2. Jalur resolusi modul tetap mengarah ke node_modules
 config.resolver.nodeModulesPaths = [
   path.resolve(projectRoot, 'node_modules'),
   path.resolve(monorepoRoot, 'node_modules'),
 ];
 
-// 3. Blocklist komprehensif untuk Metro Resolver
-const existingBlockList = Array.isArray(config.resolver.blockList)
-  ? config.resolver.blockList
-  : config.resolver.blockList
-  ? [config.resolver.blockList]
-  : [];
-
+// 3. Blocklist folder luar
 config.resolver.blockList = [
-  ...existingBlockList,
-  // Mengabaikan direktori apps/packages luar
-  new RegExp(`${path.resolve(monorepoRoot, 'apps/web-portal')}/.*`),
-  new RegExp(`${path.resolve(monorepoRoot, 'apps/backend-kotlin')}/.*`),
-  new RegExp(`${path.resolve(monorepoRoot, 'docs')}/.*`),
-  new RegExp(`${path.resolve(monorepoRoot, 'infra')}/.*`),
-  
-  // Mengabaikan file native/non-JS di node_modules
-  /node_modules\/.*\/android\/.*/,
-  /node_modules\/.*\/ios\/.*/,
-  /node_modules\/@react-native\/gradle-plugin\/.*/,
-  /node_modules\/react-native\/ReactAndroid\/.*/,
-  /node_modules\/react-native\/ReactCommon\/.*/,
+  new RegExp(`${escapeRegExp(path.resolve(monorepoRoot, 'apps/web-portal'))}/.*`),
+  new RegExp(`${escapeRegExp(path.resolve(monorepoRoot, 'apps/backend-kotlin'))}/.*`),
+  new RegExp(`${escapeRegExp(path.resolve(monorepoRoot, 'docs'))}/.*`),
+  new RegExp(`${escapeRegExp(path.resolve(monorepoRoot, 'infra'))}/.*`),
 ];
 
-// 4. Pengaturan eksplisit untuk metro-file-map (watcher)
+// 4. Nonaktifkan Watchman (sering bermasalah di PRoot)
 config.watcher = {
   ...config.watcher,
-  healthCheck: {
-    enabled: false,
-  },
+  watchman: false,
+  healthCheck: { enabled: false },
 };
 
-config.resolver.unstable_enablePackageExports = false;
+config.resolver.unstable_enableSymlinks = true;
+config.resolver.unstable_enablePackageExports = true;
 
 module.exports = config;

@@ -56,3 +56,6 @@ anima_unity_backup_final.sql
 node_modules/
 .turbo/
 .expo/
+
+# Ignore mobile workspace node_modules symlink
+apps/mobile/node_modules
