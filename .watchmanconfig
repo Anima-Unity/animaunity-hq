@@ -2,12 +2,11 @@
   "ignore_dirs": [
     ".git",
     "node_modules",
-    "apps/backend-kotlin",
-    "apps/web-portal",
+    "animaunity-backend",
+    "animaunity-web",
     "docs",
-    "infra",
+    "animaunity-infrastructure",
     "android",
     "ios"
   ]
 }
-

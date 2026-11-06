@@ -1,4 +1,4 @@
-// @animaunity/api-client
+// Local API Client
 // Shared API client, contracts, schemas, and TypeScript types
 // consumed by apps/mobile and apps/web-portal.
 //

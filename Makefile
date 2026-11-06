@@ -61,7 +61,7 @@ setup: ## Setup seluruh project
 	@command -v docker >/dev/null 2>&1 || { echo "$(RED)❌ Error: 'docker' is not installed. Please install it first.$(RESET)"; exit 1; }
 	cp -n .env.example .env || true
 	@echo "$(BOLD)$(BLUE)🏗️  Building backend...$(RESET)"
-	cd apps/backend-kotlin && ./gradlew build -x test || { echo "$(YELLOW)⚠️  Backend build failed, please check apps/backend-kotlin$(RESET)"; exit 1; }
+	cd animaunity-backend && ./gradlew build -x test || { echo "$(YELLOW)⚠️  Backend build failed, please check animaunity-backend$(RESET)"; exit 1; }
 	@echo "$(BOLD)$(GREEN)📦 Installing JS/TS dependencies...$(RESET)"
 	pnpm install
 
@@ -72,22 +72,22 @@ infra-down: ## Matikan Docker Compose
 	docker compose --env-file .env -f infra/docker/docker-compose.yml down
 
 dev-api: ## Jalankan Kotlin Spring Boot dev server
-	cd apps/backend-kotlin && ./gradlew bootRun
+	cd animaunity-backend && ./gradlew bootRun
 
 dev-mobile: ## Jalankan React Native Metro
-	cd apps/mobile && CHOKIDAR_USEPOLLING=true WATCHMAN_DISABLE_WATCH=1 npx expo start -c
+	cd animaunity-mobile && CHOKIDAR_USEPOLLING=true WATCHMAN_DISABLE_WATCH=1 npx expo start -c
 
 dev-web:
 	WATCHPACK_POLLING=true pnpm --filter web-portal dev --webpack
 
 dev-mobile-tunnel: ## Jalankan React Native Metro via Ngrok Tunnel (Bypass Firewall)
-	cd apps/mobile && npx expo start -c --tunnel
+	cd animaunity-mobile && npx expo start -c --tunnel
 
 dev-api-build: ## Build Kotlin Spring Boot JAR
-	cd apps/backend-kotlin && ./gradlew clean build -x test
+	cd animaunity-backend && ./gradlew clean build -x test
 
 test: ## Jalankan semua tests
-	cd apps/backend-kotlin && ./gradlew test
+	cd animaunity-backend && ./gradlew test
 	pnpm run test
 
 lint: ## Lint semua project (JS/TS via Turbo: mobile + web-portal + packages)
@@ -97,7 +97,7 @@ type-check: ## Type-check semua project JS/TS via Turbo
 	pnpm run type-check
 
 db-info: ## Cek status Flyway migration
-	cd apps/backend-kotlin && ./gradlew flywayInfo
+	cd animaunity-backend && ./gradlew flywayInfo
 
 api-docs: ## Lihat semua endpoint tersedia (lengkap dengan HTTP method)
 	@echo ""
@@ -107,7 +107,7 @@ api-docs: ## Lihat semua endpoint tersedia (lengkap dengan HTTP method)
 	@curl -s http://localhost:8080/v3/api-docs | jq -r '[.paths | to_entries[] | .key as $$path | (.value | keys[]) as $$method | {module: (($$path | split("/"))[3] // "system" | ascii_upcase), method: ($$method | ascii_upcase), path: $$path}] | sort_by(.module, .path) | .[] | [.module, .method, .path] | @tsv' | awk -F'\t' 'BEGIN{c["GET"]="\033[0;32m";c["POST"]="\033[0;34m";c["PUT"]="\033[0;33m";c["PATCH"]="\033[0;36m";c["DELETE"]="\033[0;31m";bold="\033[1m";reset="\033[0m";gray="\033[0;90m";dim="\033[2m"} {module=$$1;method=$$2;path=$$3; if(module!=last){if(last!="")printf "\n"; printf "  %s%-16s%s\n",bold,module,reset; printf "  %s────────────────────────────────────────────────────────────%s\n",gray,reset; last=module;} colr=(method in c)?c[method]:"\033[0;37m"; printf "  %s%-7s%s %s%s%s\n",colr,method,reset,dim,path,reset; total++;} END{printf "\n  %s──────────────────────────────────────────────────────────────%s\n",gray,reset; printf "  %s📊 TOTAL: %d endpoints%s\n\n",bold,total,reset;}'
 
 clean: ## Bersihkan cache & build artifacts
-	cd apps/backend-kotlin && ./gradlew clean
+	cd animaunity-backend && ./gradlew clean
 
 clean-mobile: ## Bersihkan cache React Native
-	cd apps/mobile && npx expo start -c --clear
+	cd animaunity-mobile && npx expo start -c --clear
