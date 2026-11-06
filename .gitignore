@@ -56,3 +56,4 @@ animaunity-web/.next/
 animaunity-web/out/
 animaunity-web/build/
 animaunity-web/.env*.local
+.turbo/
