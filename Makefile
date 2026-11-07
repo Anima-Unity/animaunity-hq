@@ -75,7 +75,7 @@ dev-api: ## Jalankan Kotlin Spring Boot dev server
 	cd animaunity-backend && ./gradlew bootRun
 
 dev-mobile: ## Jalankan React Native Metro
-	cd animaunity-mobile && CHOKIDAR_USEPOLLING=true WATCHMAN_DISABLE_WATCH=1 npx expo start -c
+	cd animaunity-mobile && npx expo start -c
 
 dev-web: ## Jalankan Next.js web dev server
 	cd animaunity-web && pnpm run dev
