@@ -1,233 +1,163 @@
-// components/navigation/FloatingTabBar.tsx
+// features/navigation/components/FloatingTabBar.tsx
+// Pola mengikuti bottom nav plos: bar melayang, pill tint di belakang ikon,
+// titik penanda aktif, label selalu tampil, spring native-driver.
 import React, { useEffect, useRef } from 'react';
-import { View, Text, Pressable, StyleSheet, Platform, Dimensions, Animated } from 'react-native';
+import { View, Text, Pressable, StyleSheet, Animated } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import * as Haptics from 'expo-haptics';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { THEME } from '@/constants/Theme';
-import BentoCard from '@/components/ui/atoms/BentoCard'; // Menggunakan Clean BentoCard adaptif kita
 import { useThemeColor } from '@/hooks/useThemeColor';
 
-const { width: SW } = Dimensions.get('window');
-
-const ISLAND_H      = 72;
-const ISLAND_PB     = Platform.OS === 'ios' ? 32 : 20;
-const ISLAND_MX     = 20;
-const ISLAND_PAD_H  = 8;
-const TAB_COUNT     = 4;
-const ICON_SIZE      = 20; // Diperkecil sedikit menjadi 20 agar terlihat lebih sleek dan seimbang
-const PILL_HEIGHT    = 54;
-const PILL_RADIUS    = 27; 
-const INACTIVE_WIDTH = PILL_HEIGHT;
-const ISLAND_INNER_W = SW - ISLAND_MX * 2 - (THEME.border.width * 2) - ISLAND_PAD_H * 2;
-const ACTIVE_WIDTH   = Math.min(138, Math.floor(ISLAND_INNER_W - (TAB_COUNT - 1) * INACTIVE_WIDTH));
+const BAR_HEIGHT = 64;
+const BAR_RADIUS = 24;
+const BAR_MARGIN_X = 16;
+const ICON_SIZE = 22;
+const PILL_W = 52;
+const PILL_H = 30;
 
 type TabDef = {
-  name:        string;
-  label:       string;
-  icon:        keyof typeof Ionicons.glyphMap;
+  name: string;
+  label: string;
+  icon: keyof typeof Ionicons.glyphMap;
   iconFocused: keyof typeof Ionicons.glyphMap;
 };
 
-// COMPASSIONATE COPYWRITING & ICON SINKRONISASI
+// Route yang tidak ada di daftar ini (mis. my-reports) tidak ditampilkan di bar.
 const TABS: TabDef[] = [
-  { name: 'index',      label: 'Radar',     icon: 'grid-outline',          iconFocused: 'grid'          },
-  // // { name: 'my-reports', label: 'Reports',   icon: 'document-text-outline', iconFocused: 'document-text' },
-  { name: 'my-pets',    label: 'Pets',      icon: 'paw-outline',           iconFocused: 'paw'           },
-  { name: 'community',  label: 'Community', icon: 'chatbubbles-outline',    iconFocused: 'chatbubbles'   }, // Diubah ke chatbubbles agar seragam dengan forum
-  { name: 'profile',    label: 'Profile',   icon: 'person-outline',        iconFocused: 'person'        },
+  { name: 'index', label: 'Radar', icon: 'grid-outline', iconFocused: 'grid' },
+  { name: 'my-pets', label: 'Pets', icon: 'paw-outline', iconFocused: 'paw' },
+  { name: 'community', label: 'Community', icon: 'chatbubbles-outline', iconFocused: 'chatbubbles' },
+  { name: 'profile', label: 'Profile', icon: 'person-outline', iconFocused: 'person' },
 ];
 
-// BUNGKUS DENGAN REACT.MEMO UNTUK PENCEGAHAN CASCADE RERENDERS
-const TabItem = React.memo(({
-  tab,
-  colorIndex,
-  focused,
-  onPress,
-}: {
-  tab:        TabDef;
-  colorIndex: number;
-  focused:    boolean;
-  onPress:    () => void;
-}) => {
-  const anim = useRef(new Animated.Value(focused ? 1 : 0)).current;
+type TabItemProps = {
+  tab: TabDef;
+  focused: boolean;
+  onPress: () => void;
+  onLongPress: () => void;
+};
 
-  useEffect(() => {
-    Animated.spring(anim, {
-      toValue:         focused ? 1 : 0,
-      tension:         140, 
-      friction:        14,
-      useNativeDriver: false,
-    }).start();
-  }, [focused]);
+const TabItem = React.memo(
+  function TabItem({ tab, focused, onPress, onLongPress }: TabItemProps) {
+    const anim = useRef(new Animated.Value(focused ? 1 : 0)).current;
+    const activeColor = useThemeColor({}, 'primary');
+    const accent = useThemeColor({}, 'tint');
+    const inactiveColor = useThemeColor({}, 'tabIconDefault');
 
-  // ===== ACCESSIBLE CORE INJECTION BASED ON NEW TOKENS =====
-  const cardBg            = useThemeColor({}, 'card');
-  const inactiveIconColor = useThemeColor({}, 'tabIconDefault'); 
+    useEffect(() => {
+      Animated.spring(anim, {
+        toValue: focused ? 1 : 0,
+        friction: 6,
+        tension: 180,
+        useNativeDriver: true,
+      }).start();
+    }, [focused, anim]);
 
-  // Mapping array ke token subtle background baru (Anima Unity Soft Palette)
-  const activeBgs = [
-    useThemeColor({}, 'subtleBgPrimary'),   // Mint Soft - Radar
-    useThemeColor({}, 'subtleBgSuccess'),   // Calm Green - Pets
-    useThemeColor({}, 'subtleBgWarning'),   // Gentle Amber - Community
-    useThemeColor({}, 'subtleBgInfo'),      // Cool Blue - Profile
-  ];
+    const color = focused ? activeColor : inactiveColor;
+    const pillScale = anim.interpolate({ inputRange: [0, 1], outputRange: [0.6, 1] });
+    const pillOpacity = anim.interpolate({ inputRange: [0, 1], outputRange: [0, 0.12] });
+    const iconScale = anim.interpolate({ inputRange: [0, 1], outputRange: [0.92, 1] });
+    const iconLift = anim.interpolate({ inputRange: [0, 1], outputRange: [0, -1] });
 
-  // Mapping array ke token subtle text baru dengan kontras aman WCAG 2.1
-  const activeTextColors = [
-    useThemeColor({}, 'subtleTextPrimary'),   
-    useThemeColor({}, 'subtleTextAccent'),    
-    useThemeColor({}, 'subtleTextSuccess'),   
-    useThemeColor({}, 'subtleTextSecondary'), 
-    useThemeColor({}, 'subtleTextInfo'),      
-  ];
-
-  const activeBg = activeBgs[colorIndex % activeBgs.length];
-  const activeColor = activeTextColors[colorIndex % activeTextColors.length];
-
-  const pillWidth = anim.interpolate({
-    inputRange:  [0, 1],
-    outputRange: [INACTIVE_WIDTH, ACTIVE_WIDTH],
-  });
-
-  const textOpacity = anim.interpolate({
-    inputRange:  [0, 0.45, 1],
-    outputRange: [0, 0, 1],
-  });
-
-  const textMaxWidth = anim.interpolate({
-    inputRange:  [0, 1],
-    outputRange: [0, 85], // Dinaikkan sedikit ke 85 agar teks panjang seperti "Community" tidak terpotong
-  });
-
-  const finalBgColor = anim.interpolate({
-    inputRange: [0, 1],
-    outputRange: [cardBg, activeBg],
-  });
-
-  return (
-    <Pressable onPress={onPress} style={styles.tabPressable}>
-      <Animated.View
-        style={[
-          styles.pill,
-          {
-            width:           pillWidth,
-            backgroundColor: finalBgColor,
-            borderColor:     'transparent',
-            borderWidth:     THEME.border.microWidth,
-          },
-        ]}
+    return (
+      <Pressable
+        onPress={onPress}
+        onLongPress={onLongPress}
+        android_ripple={null}
+        accessibilityRole="button"
+        accessibilityLabel={tab.label}
+        accessibilityState={{ selected: focused }}
+        style={({ pressed }) => [styles.tab, pressed && styles.tabPressed]}
       >
-        <View style={styles.iconWrapper}>
-          <Ionicons
-            name={focused ? tab.iconFocused : tab.icon}
-            size={ICON_SIZE}
-            color={focused ? activeColor : inactiveIconColor}
+        <View style={styles.iconWrap}>
+          <Animated.View
+            pointerEvents="none"
+            style={[
+              styles.pill,
+              {
+                backgroundColor: accent,
+                opacity: pillOpacity,
+                transform: [{ scaleX: pillScale }, { scaleY: pillScale }],
+              },
+            ]}
+          />
+          <Animated.View style={{ transform: [{ scale: iconScale }, { translateY: iconLift }] }}>
+            <Ionicons name={focused ? tab.iconFocused : tab.icon} size={ICON_SIZE} color={color} />
+          </Animated.View>
+          <Animated.View
+            pointerEvents="none"
+            style={[styles.dot, { backgroundColor: accent, opacity: anim, transform: [{ scale: anim }] }]}
           />
         </View>
-
-        <Animated.View style={{ maxWidth: textMaxWidth, opacity: textOpacity, overflow: 'hidden' }}>
-          <Text style={[styles.tabLabel, { color: activeColor }]} numberOfLines={1}>
-            {tab.label}
-          </Text>
-        </Animated.View>
-      </Animated.View>
-    </Pressable>
-  );
-}, (prevProps, nextProps) => {
-  return prevProps.focused === nextProps.focused && prevProps.colorIndex === nextProps.colorIndex;
-});
+        <Text style={[styles.label, { color }]} numberOfLines={1}>
+          {tab.label}
+        </Text>
+      </Pressable>
+    );
+  },
+  (prev, next) => prev.focused === next.focused && prev.tab === next.tab,
+);
 
 export function FloatingTabBar({ state, navigation }: { state: any; navigation: any }) {
+  const insets = useSafeAreaInsets();
   const cardBg = useThemeColor({}, 'card');
   const borderColor = useThemeColor({}, 'border');
 
   return (
-    <View style={styles.outerWrap}>
-      <BentoCard 
-        bg={cardBg} 
-        borderColor={borderColor}
-        radius={36} 
-        noShadow={false} 
-        style={[styles.island, { borderColor: borderColor, borderWidth: THEME.border.width }]}
-      >
-        {state.routes.map((route: any, index: number) => {
-          const focused     = state.index === index;
-          const tabConfig   = TABS.find(t => t.name === route.name);
-          if (!tabConfig) return null;
-          const configIndex = TABS.findIndex(t => t.name === route.name);
+    <View
+      style={[
+        styles.bar,
+        { bottom: Math.max(insets.bottom, 12), backgroundColor: cardBg, borderColor },
+      ]}
+    >
+      {state.routes.map((route: any, index: number) => {
+        const tab = TABS.find((t) => t.name === route.name);
+        if (!tab) return null;
+        const focused = state.index === index;
 
-          const onPress = () => {
-            Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
-            
-            const event = navigation.emit({
-              type:              'tabPress',
-              target:            route.key,
-              canPreventDefault: true,
-            });
+        const onPress = () => {
+          Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+          const event = navigation.emit({
+            type: 'tabPress',
+            target: route.key,
+            canPreventDefault: true,
+          });
+          if (!focused && !event.defaultPrevented) {
+            requestAnimationFrame(() => navigation.navigate(route.name));
+          }
+        };
+        const onLongPress = () => navigation.emit({ type: 'tabLongPress', target: route.key });
 
-            if (!focused && !event.defaultPrevented) {
-              requestAnimationFrame(() => {
-                navigation.navigate(route.name);
-              });
-            }
-          };
-
-          return (
-            <TabItem
-              key={route.key}
-              tab={tabConfig}
-              colorIndex={index}
-              focused={focused}
-              onPress={onPress}
-            />
-          );
-        })}
-      </BentoCard>
+        return (
+          <TabItem key={route.key} tab={tab} focused={focused} onPress={onPress} onLongPress={onLongPress} />
+        );
+      })}
     </View>
   );
 }
 
 const styles = StyleSheet.create({
-  outerWrap: { 
-    position: 'absolute', 
-    bottom: 0, 
-    left: 0, 
-    right: 0, 
-    paddingHorizontal: ISLAND_MX, 
-    paddingBottom: ISLAND_PB, 
-    backgroundColor: 'transparent' 
+  bar: {
+    position: 'absolute',
+    left: BAR_MARGIN_X,
+    right: BAR_MARGIN_X,
+    height: BAR_HEIGHT,
+    flexDirection: 'row',
+    alignItems: 'center',
+    borderRadius: BAR_RADIUS,
+    borderWidth: THEME.border.width,
+    shadowColor: THEME.shadow.lightColor,
+    shadowOffset: { width: 0, height: 4 },
+    shadowOpacity: 0.1,
+    shadowRadius: 12,
+    elevation: 8,
   },
-  island: { 
-    height: ISLAND_H, 
-    flexDirection: 'row', 
-    alignItems: 'center', 
-    justifyContent: 'space-between', 
-    paddingHorizontal: ISLAND_PAD_H 
-  },
-  tabPressable: { 
-    alignItems: 'center', 
-    justifyContent: 'center' 
-  },
-  pill: { 
-    height: PILL_HEIGHT, 
-    borderRadius: PILL_RADIUS, 
-    flexDirection: 'row', 
-    alignItems: 'center', 
-    justifyContent: 'flex-start' 
-  },
-  iconWrapper: { 
-    width: INACTIVE_WIDTH, 
-    height: '100%', 
-    alignItems: 'center', 
-    justifyContent: 'center', 
-    flexShrink: 0 
-  },
-  tabLabel: { 
-    fontFamily: THEME.font.bold, 
-    fontSize: 12, // Disesuaikan ke 12px agar teks proporsional dengan ikon baru
-    letterSpacing: -0.2, 
-    includeFontPadding: false,
-    marginRight: 14,
-  },
+  tab: { flex: 1, alignItems: 'center', justifyContent: 'center' },
+  tabPressed: { opacity: 0.7 },
+  iconWrap: { width: PILL_W, height: PILL_H, alignItems: 'center', justifyContent: 'center' },
+  pill: { ...StyleSheet.absoluteFillObject, borderRadius: PILL_H / 2 },
+  dot: { position: 'absolute', bottom: -6, width: 4, height: 4, borderRadius: 2 },
+  label: { fontFamily: THEME.font.bold, fontSize: 10, marginTop: 7, includeFontPadding: false },
 });
