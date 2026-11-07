@@ -1,12 +1,12 @@
 const { getDefaultConfig } = require('expo/metro-config');
 
-const projectRoot = __dirname;
-const config = getDefaultConfig(projectRoot);
+const config = getDefaultConfig(__dirname);
 
-// Abaikan pnpm virtual store & nested node_modules dari file watcher agar tidak ENOSPC di PRoot
+// Folder native tidak dibutuhkan bundler JS → kurangi beban watcher (ENOSPC di proot)
+// Hanya blok folder native yang langsung di root package (bukan build/android dsb.)
 config.resolver.blockList = [
-  /node_modules\/\.pnpm\/.*/,
-  /node_modules\/.*\/node_modules\/.*/,
+  ...[].concat(config.resolver.blockList ?? []),
+  /node_modules\/(@[^/]+\/)?[^/]+\/(android|ios|windows|macos|ReactAndroid|ReactCommon|Pods)\/.*/,
 ];
 
 config.watcher = {

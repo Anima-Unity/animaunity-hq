@@ -14,7 +14,7 @@ import {
 } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { router } from 'expo-router';
-import { useNavigation, CommonActions } from '@react-navigation/native';
+import { useNavigation, CommonActions } from "expo-router/react-navigation";
 import * as Haptics from 'expo-haptics';
 
 import { THEME } from '@/constants/Theme';
