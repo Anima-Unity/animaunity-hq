@@ -1,0 +1,17 @@
+[project]
+name = "animaunity-android-rust"
+package = "com.example.animaunity_android_rust"
+template = "android-rust"
+
+[android]
+language = "kotlin"
+ui = "jetpack-compose"
+min_sdk = 26
+
+[rust]
+crate = "app_core"
+edition = "2021"
+binding = "uniffi"
+
+[build]
+system = "gradle"

@@ -57,3 +57,19 @@ animaunity-web/out/
 animaunity-web/build/
 animaunity-web/.env*.local
 .turbo/
+
+# Android / Gradle build artifacts
+**/build/
+**/.gradle/
+**/target/
+**/local.properties
+*.apk
+*.aab
+
+# Android / Gradle build artifacts
+**/build/
+**/.gradle/
+**/target/
+**/local.properties
+*.apk
+*.aab

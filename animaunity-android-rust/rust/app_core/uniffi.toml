@@ -1,0 +1,3 @@
+[bindings.kotlin]
+package_name = "com.example.animaunity_android_rust"
+cdylib_name = "app_core"

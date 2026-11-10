@@ -1,0 +1,78 @@
+{
+    "logs": [
+        {
+            "outputFile": "/home/zi/.gradle/daemon/8.12.1/com.example.animaunity_android_rust.app-mergeDebugResources-46:/values-night-v8/values-night-v8.xml",
+            "map": [
+                {
+                    "source": "/home/zi/.gradle/caches/8.12.1/transforms/e6d58a5102084c5b3f5b300000d7c553/transformed/core-splashscreen-1.0.1/res/values-night-v8/values-night-v8.xml",
+                    "from": {
+                        "startLines": "-1",
+                        "startColumns": "-1",
+                        "startOffsets": "-1"
+                    },
+                    "to": {
+                        "startLines": "6",
+                        "startColumns": "4",
+                        "startOffsets": "267",
+                        "endColumns": "85",
+                        "endOffsets": "348"
+                    }
+                },
+                {
+                    "source": "/home/zi/projects/active/animaunity-hq/animaunity-android-rust/android/app/src/main/res/values-night/colors.xml",
+                    "from": {
+                        "startLines": "5,2,3,4",
+                        "startColumns": "4,4,4,4",
+                        "startOffsets": "216,55,109,162",
+                        "endColumns": "50,53,52,53",
+                        "endOffsets": "262,104,157,211"
+                    },
+                    "to": {
+                        "startLines": "2,3,4,5",
+                        "startColumns": "4,4,4,4",
+                        "startOffsets": "55,106,160,213",
+                        "endColumns": "50,53,52,53",
+                        "endOffsets": "101,155,208,262"
+                    }
+                }
+            ]
+        },
+        {
+            "outputFile": "com.example.animaunity_android_rust.app-mergeDebugResources-46:/values-night-v8/values-night-v8.xml",
+            "map": [
+                {
+                    "source": "/home/zi/.gradle/caches/8.12.1/transforms/e6d58a5102084c5b3f5b300000d7c553/transformed/core-splashscreen-1.0.1/res/values-night-v8/values-night-v8.xml",
+                    "from": {
+                        "startLines": "-1",
+                        "startColumns": "-1",
+                        "startOffsets": "-1"
+                    },
+                    "to": {
+                        "startLines": "6",
+                        "startColumns": "4",
+                        "startOffsets": "267",
+                        "endColumns": "85",
+                        "endOffsets": "348"
+                    }
+                },
+                {
+                    "source": "/home/zi/projects/active/animaunity-hq/animaunity-android-rust/android/app/src/main/res/values-night/colors.xml",
+                    "from": {
+                        "startLines": "-1,2,3,4",
+                        "startColumns": "-1,4,4,4",
+                        "startOffsets": "-1,55,109,162",
+                        "endColumns": "-1,53,52,53",
+                        "endOffsets": "-1,104,157,211"
+                    },
+                    "to": {
+                        "startLines": "2,3,4,5",
+                        "startColumns": "4,4,4,4",
+                        "startOffsets": "55,106,160,213",
+                        "endColumns": "50,53,52,53",
+                        "endOffsets": "101,155,208,262"
+                    }
+                }
+            ]
+        }
+    ]
+}
