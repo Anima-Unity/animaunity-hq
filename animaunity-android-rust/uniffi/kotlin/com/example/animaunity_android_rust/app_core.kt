@@ -683,11 +683,17 @@ internal object IntegrityCheckingUniffiLib {
     internal fun ensureInitialized() = Unit
     external fun uniffi_app_core_checksum_func_greet(
     ): Int
+    external fun uniffi_app_core_checksum_func_auth_check_session(
+    ): Int
     external fun uniffi_app_core_checksum_func_auth_get_mfa_status(
     ): Int
     external fun uniffi_app_core_checksum_func_auth_login(
     ): Int
     external fun uniffi_app_core_checksum_func_auth_logout(
+    ): Int
+    external fun uniffi_app_core_checksum_func_auth_verify_mfa(
+    ): Int
+    external fun uniffi_app_core_checksum_func_user_get_profile(
     ): Int
     external fun ffi_app_core_uniffi_contract_version(
     ): Int
@@ -706,11 +712,17 @@ internal object UniffiLib {
     internal fun ensureInitialized() = Unit
     external fun uniffi_app_core_fn_func_greet(`name`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
     ): RustBuffer.ByValue
+    external fun uniffi_app_core_fn_func_auth_check_session(`storageDir`: RustBuffer.ByValue,`masterKeyHex`: RustBuffer.ByValue,
+    ): Long
     external fun uniffi_app_core_fn_func_auth_get_mfa_status(`apiBaseUrl`: RustBuffer.ByValue,`storageDir`: RustBuffer.ByValue,`masterKeyHex`: RustBuffer.ByValue,
     ): Long
     external fun uniffi_app_core_fn_func_auth_login(`apiBaseUrl`: RustBuffer.ByValue,`email`: RustBuffer.ByValue,`password`: RustBuffer.ByValue,`storageDir`: RustBuffer.ByValue,`masterKeyHex`: RustBuffer.ByValue,
     ): Long
     external fun uniffi_app_core_fn_func_auth_logout(`storageDir`: RustBuffer.ByValue,
+    ): Long
+    external fun uniffi_app_core_fn_func_auth_verify_mfa(`apiBaseUrl`: RustBuffer.ByValue,`code`: RustBuffer.ByValue,`storageDir`: RustBuffer.ByValue,`masterKeyHex`: RustBuffer.ByValue,
+    ): Long
+    external fun uniffi_app_core_fn_func_user_get_profile(`apiBaseUrl`: RustBuffer.ByValue,`storageDir`: RustBuffer.ByValue,`masterKeyHex`: RustBuffer.ByValue,
     ): Long
     external fun ffi_app_core_rustbuffer_alloc(`size`: Long,uniffi_out_err: UniffiRustCallStatus, 
     ): RustBuffer.ByValue
@@ -834,6 +846,9 @@ private fun uniffiCheckApiChecksums(lib: IntegrityCheckingUniffiLib) {
     if ((lib.uniffi_app_core_checksum_func_greet() and 0xFFFF) != 42132) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
+    if ((lib.uniffi_app_core_checksum_func_auth_check_session() and 0xFFFF) != 7632) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
     if ((lib.uniffi_app_core_checksum_func_auth_get_mfa_status() and 0xFFFF) != 46298) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
@@ -841,6 +856,12 @@ private fun uniffiCheckApiChecksums(lib: IntegrityCheckingUniffiLib) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
     if ((lib.uniffi_app_core_checksum_func_auth_logout() and 0xFFFF) != 769) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if ((lib.uniffi_app_core_checksum_func_auth_verify_mfa() and 0xFFFF) != 23737) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if ((lib.uniffi_app_core_checksum_func_user_get_profile() and 0xFFFF) != 46097) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
 }
@@ -1217,6 +1238,92 @@ public object FfiConverterTypeMfaStatusResult: FfiConverterRustBuffer<MfaStatusR
 
 
 
+data class ProfileResult (
+    var `success`: kotlin.Boolean
+    , 
+    var `user`: AuthUser?
+    , 
+    var `message`: kotlin.String?
+    
+){
+    
+
+    
+
+    
+    companion object
+}
+
+/**
+ * @suppress
+ */
+public object FfiConverterTypeProfileResult: FfiConverterRustBuffer<ProfileResult> {
+    override fun read(buf: ByteBuffer): ProfileResult {
+        return ProfileResult(
+            FfiConverterBoolean.read(buf),
+            FfiConverterOptionalTypeAuthUser.read(buf),
+            FfiConverterOptionalString.read(buf),
+        )
+    }
+
+    override fun allocationSize(value: ProfileResult) = (
+            FfiConverterBoolean.allocationSize(value.`success`) +
+            FfiConverterOptionalTypeAuthUser.allocationSize(value.`user`) +
+            FfiConverterOptionalString.allocationSize(value.`message`)
+    )
+
+    override fun write(value: ProfileResult, buf: ByteBuffer) {
+            FfiConverterBoolean.write(value.`success`, buf)
+            FfiConverterOptionalTypeAuthUser.write(value.`user`, buf)
+            FfiConverterOptionalString.write(value.`message`, buf)
+    }
+}
+
+
+
+data class SessionCheckResult (
+    var `hasSession`: kotlin.Boolean
+    , 
+    var `user`: AuthUser?
+    , 
+    var `mfaRequired`: kotlin.Boolean
+    
+){
+    
+
+    
+
+    
+    companion object
+}
+
+/**
+ * @suppress
+ */
+public object FfiConverterTypeSessionCheckResult: FfiConverterRustBuffer<SessionCheckResult> {
+    override fun read(buf: ByteBuffer): SessionCheckResult {
+        return SessionCheckResult(
+            FfiConverterBoolean.read(buf),
+            FfiConverterOptionalTypeAuthUser.read(buf),
+            FfiConverterBoolean.read(buf),
+        )
+    }
+
+    override fun allocationSize(value: SessionCheckResult) = (
+            FfiConverterBoolean.allocationSize(value.`hasSession`) +
+            FfiConverterOptionalTypeAuthUser.allocationSize(value.`user`) +
+            FfiConverterBoolean.allocationSize(value.`mfaRequired`)
+    )
+
+    override fun write(value: SessionCheckResult, buf: ByteBuffer) {
+            FfiConverterBoolean.write(value.`hasSession`, buf)
+            FfiConverterOptionalTypeAuthUser.write(value.`user`, buf)
+            FfiConverterBoolean.write(value.`mfaRequired`, buf)
+    }
+}
+
+
+
 
 /**
  * @suppress
@@ -1298,6 +1405,22 @@ public object FfiConverterOptionalTypeAuthUser: FfiConverterRustBuffer<AuthUser?
     
 
     @Suppress("ASSIGNED_BUT_NEVER_ACCESSED_VARIABLE")
+     suspend fun `authCheckSession`(`storageDir`: kotlin.String, `masterKeyHex`: kotlin.String) : SessionCheckResult {
+        return uniffiRustCallAsync(
+        UniffiLib.uniffi_app_core_fn_func_auth_check_session(
+        FfiConverterString.lower(`storageDir`),
+        FfiConverterString.lower(`masterKeyHex`),),
+        { future, callback, continuation -> UniffiLib.ffi_app_core_rust_future_poll_rust_buffer(future, callback, continuation) },
+        { future, continuation -> UniffiLib.ffi_app_core_rust_future_complete_rust_buffer(future, continuation) },
+        { future -> UniffiLib.ffi_app_core_rust_future_free_rust_buffer(future) },
+        // lift function
+        { FfiConverterTypeSessionCheckResult.lift(it) },
+        // Error FFI converter
+        UniffiNullRustCallStatusErrorHandler,
+    )
+    }
+
+    @Suppress("ASSIGNED_BUT_NEVER_ACCESSED_VARIABLE")
      suspend fun `authGetMfaStatus`(`apiBaseUrl`: kotlin.String, `storageDir`: kotlin.String, `masterKeyHex`: kotlin.String) : MfaStatusResult {
         return uniffiRustCallAsync(
         UniffiLib.uniffi_app_core_fn_func_auth_get_mfa_status(
@@ -1343,6 +1466,41 @@ public object FfiConverterOptionalTypeAuthUser: FfiConverterRustBuffer<AuthUser?
         { future -> UniffiLib.ffi_app_core_rust_future_free_i8(future) },
         // lift function
         { FfiConverterBoolean.lift(it) },
+        // Error FFI converter
+        UniffiNullRustCallStatusErrorHandler,
+    )
+    }
+
+    @Suppress("ASSIGNED_BUT_NEVER_ACCESSED_VARIABLE")
+     suspend fun `authVerifyMfa`(`apiBaseUrl`: kotlin.String, `code`: kotlin.String, `storageDir`: kotlin.String, `masterKeyHex`: kotlin.String) : LoginResult {
+        return uniffiRustCallAsync(
+        UniffiLib.uniffi_app_core_fn_func_auth_verify_mfa(
+        FfiConverterString.lower(`apiBaseUrl`),
+        FfiConverterString.lower(`code`),
+        FfiConverterString.lower(`storageDir`),
+        FfiConverterString.lower(`masterKeyHex`),),
+        { future, callback, continuation -> UniffiLib.ffi_app_core_rust_future_poll_rust_buffer(future, callback, continuation) },
+        { future, continuation -> UniffiLib.ffi_app_core_rust_future_complete_rust_buffer(future, continuation) },
+        { future -> UniffiLib.ffi_app_core_rust_future_free_rust_buffer(future) },
+        // lift function
+        { FfiConverterTypeLoginResult.lift(it) },
+        // Error FFI converter
+        UniffiNullRustCallStatusErrorHandler,
+    )
+    }
+
+    @Suppress("ASSIGNED_BUT_NEVER_ACCESSED_VARIABLE")
+     suspend fun `userGetProfile`(`apiBaseUrl`: kotlin.String, `storageDir`: kotlin.String, `masterKeyHex`: kotlin.String) : ProfileResult {
+        return uniffiRustCallAsync(
+        UniffiLib.uniffi_app_core_fn_func_user_get_profile(
+        FfiConverterString.lower(`apiBaseUrl`),
+        FfiConverterString.lower(`storageDir`),
+        FfiConverterString.lower(`masterKeyHex`),),
+        { future, callback, continuation -> UniffiLib.ffi_app_core_rust_future_poll_rust_buffer(future, callback, continuation) },
+        { future, continuation -> UniffiLib.ffi_app_core_rust_future_complete_rust_buffer(future, continuation) },
+        { future -> UniffiLib.ffi_app_core_rust_future_free_rust_buffer(future) },
+        // lift function
+        { FfiConverterTypeProfileResult.lift(it) },
         // Error FFI converter
         UniffiNullRustCallStatusErrorHandler,
     )

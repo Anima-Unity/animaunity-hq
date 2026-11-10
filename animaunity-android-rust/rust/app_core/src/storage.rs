@@ -6,10 +6,23 @@ use serde::{Deserialize, Serialize};
 use std::fs;
 use std::path::PathBuf;
 
+#[derive(uniffi::Record, Serialize, Deserialize, Debug, Clone)]
+pub struct AuthUser {
+    pub id: String,
+    pub name: String,
+    pub email: String,
+    pub role: String,
+    pub email_verified_at: Option<String>,
+    pub created_at: Option<String>,
+    pub avatar_url: Option<String>,
+}
+
 #[derive(Serialize, Deserialize, Debug, Clone)]
 pub struct SessionTokens {
     pub access_token: String,
     pub refresh_token: String,
+    pub user: Option<AuthUser>,
+    pub mfa_verified: bool,
 }
 
 pub fn get_session_file_path(storage_dir: &str) -> PathBuf {
@@ -74,20 +87,33 @@ mod tests {
 
     #[test]
     fn test_session_encryption_decryption_cycle() {
-        let temp_dir = std::env::temp_dir().join("animaunity_test_storage");
+        let temp_dir = std::env::temp_dir().join("animaunity_test_storage_slice2");
         let storage_dir = temp_dir.to_str().unwrap();
         let master_key = "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef";
+
+        let user = AuthUser {
+            id: "usr_1".to_string(),
+            name: "Dinda".to_string(),
+            email: "dinda@gmail.com".to_string(),
+            role: "user".to_string(),
+            email_verified_at: None,
+            created_at: None,
+            avatar_url: None,
+        };
 
         let tokens = SessionTokens {
             access_token: "access_token_test_123".to_string(),
             refresh_token: "refresh_token_test_456".to_string(),
+            user: Some(user),
+            mfa_verified: true,
         };
 
         save_session(storage_dir, master_key, &tokens).unwrap();
 
         let loaded = load_session(storage_dir, master_key).unwrap().unwrap();
         assert_eq!(loaded.access_token, "access_token_test_123");
-        assert_eq!(loaded.refresh_token, "refresh_token_test_456");
+        assert_eq!(loaded.user.unwrap().email, "dinda@gmail.com");
+        assert!(loaded.mfa_verified);
 
         clear_session(storage_dir).unwrap();
         assert!(load_session(storage_dir, master_key).unwrap().is_none());

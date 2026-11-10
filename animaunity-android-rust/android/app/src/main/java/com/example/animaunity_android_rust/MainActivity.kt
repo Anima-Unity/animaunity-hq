@@ -8,14 +8,22 @@ import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.compose.animation.Crossfade
 import androidx.compose.animation.core.tween
+import androidx.compose.foundation.background
 import androidx.compose.foundation.isSystemInDarkTheme
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalView
 import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen
@@ -35,12 +43,12 @@ import com.example.animaunity_android_rust.ui.theme.AnimaUnityTheme
 import kotlinx.coroutines.launch
 
 private enum class AppRoute {
-    Onboarding, Login, Register, VerifyEmail, Mfa,
+    Splash, Onboarding, Login, Register, VerifyEmail, Mfa,
     ForgotPassword, ForgotCode, ResetPassword,
     Home, Showcase
 }
 
-// Master key 32-byte hex dummy untuk MVP lokal — akan diganti ke Android Keystore pada MVP hardening.
+private const val API_BASE_URL = "http://127.0.0.1:8080"
 private const val MVP_MASTER_KEY_HEX = "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef"
 
 class MainActivity : ComponentActivity() {
@@ -56,7 +64,7 @@ class MainActivity : ComponentActivity() {
             val storageDir = context.filesDir.absolutePath
 
             var darkTheme by rememberSaveable { mutableStateOf(systemDarkTheme) }
-            var route by rememberSaveable { mutableStateOf(AppRoute.Onboarding) }
+            var route by rememberSaveable { mutableStateOf(AppRoute.Splash) }
             var pendingEmail by rememberSaveable { mutableStateOf("") }
             var resetEmail by rememberSaveable { mutableStateOf("") }
             var resetToken by rememberSaveable { mutableStateOf("") }
@@ -69,6 +77,34 @@ class MainActivity : ComponentActivity() {
             val enterHome: () -> Unit = {
                 homeTab = HomeTab.Home
                 route = AppRoute.Home
+            }
+
+            // Auto-check session saat Splash
+            LaunchedEffect(Unit) {
+                try {
+                    val sessionCheck = authCheckSession(storageDir, MVP_MASTER_KEY_HEX)
+                    if (sessionCheck.hasSession && sessionCheck.user != null) {
+                        userName = sessionCheck.user!!.name
+                        userEmail = sessionCheck.user!!.email
+
+                        if (sessionCheck.mfaRequired) {
+                            route = AppRoute.Mfa
+                        } else {
+                            enterHome()
+                            coroutineScope.launch {
+                                val prof = userGetProfile(API_BASE_URL, storageDir, MVP_MASTER_KEY_HEX)
+                                if (prof.success && prof.user != null) {
+                                    userName = prof.user!!.name
+                                    userEmail = prof.user!!.email
+                                }
+                            }
+                        }
+                    } else {
+                        route = AppRoute.Onboarding
+                    }
+                } catch (_: Exception) {
+                    route = AppRoute.Onboarding
+                }
             }
 
             val backTarget = when (route) {
@@ -89,10 +125,23 @@ class MainActivity : ComponentActivity() {
             AnimaUnityTheme(darkTheme = darkTheme) {
                 Crossfade(
                     targetState = route,
-                    animationSpec = tween(durationMillis = 400),
+                    animationSpec = tween(durationMillis = 300),
                     label = "routeCrossfade"
                 ) { current ->
                     when (current) {
+                        AppRoute.Splash -> {
+                            Box(
+                                modifier = Modifier
+                                    .fillMaxSize()
+                                    .background(MaterialTheme.colorScheme.background),
+                                contentAlignment = Alignment.Center
+                            ) {
+                                CircularProgressIndicator(
+                                    color = MaterialTheme.colorScheme.primary
+                                )
+                            }
+                        }
+
                         AppRoute.Onboarding -> OnboardingScreen(
                             onSkip = { route = AppRoute.Login },
                             onFinished = { route = AppRoute.Register }
@@ -107,7 +156,7 @@ class MainActivity : ComponentActivity() {
                                     coroutineScope.launch {
                                         try {
                                             val result = authLogin(
-                                                apiBaseUrl = "http://127.0.0.1:8080",
+                                                apiBaseUrl = API_BASE_URL,
                                                 email = email,
                                                 password = password,
                                                 storageDir = storageDir,
@@ -120,7 +169,7 @@ class MainActivity : ComponentActivity() {
                                                 userEmail = result.user!!.email
                                                 enterHome()
                                             } else if (result.mfaRequired) {
-                                                loginError = "Akun membutuhkan verifikasi MFA."
+                                                route = AppRoute.Mfa
                                             } else {
                                                 loginError = result.message ?: "Login gagal."
                                             }
@@ -228,7 +277,7 @@ private fun SystemBarsEffect(route: AppRoute, darkTheme: Boolean) {
         val window = (view.context as? Activity)?.window ?: return@SideEffect
         val controller = WindowCompat.getInsetsController(window, view)
         when (route) {
-            AppRoute.Onboarding -> {
+            AppRoute.Splash, AppRoute.Onboarding -> {
                 controller.isAppearanceLightStatusBars = true
                 controller.isAppearanceLightNavigationBars = true
             }

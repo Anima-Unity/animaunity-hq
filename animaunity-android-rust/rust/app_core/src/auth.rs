@@ -1,9 +1,9 @@
-use crate::storage::{self, SessionTokens};
+use crate::storage::{self, AuthUser, SessionTokens};
 use serde_json::{json, Value};
 use std::sync::OnceLock;
 use tokio::runtime::Runtime;
 
-fn get_tokio_runtime() -> &'static Runtime {
+pub fn get_tokio_runtime() -> &'static Runtime {
     static RUNTIME: OnceLock<Runtime> = OnceLock::new();
     RUNTIME.get_or_init(|| {
         tokio::runtime::Builder::new_multi_thread()
@@ -11,17 +11,6 @@ fn get_tokio_runtime() -> &'static Runtime {
             .build()
             .expect("Gagal menginisialisasi Tokio runtime")
     })
-}
-
-#[derive(uniffi::Record, Debug, Clone)]
-pub struct AuthUser {
-    pub id: String,
-    pub name: String,
-    pub email: String,
-    pub role: String,
-    pub email_verified_at: Option<String>,
-    pub created_at: Option<String>,
-    pub avatar_url: Option<String>,
 }
 
 #[derive(uniffi::Record, Debug, Clone)]
@@ -40,8 +29,42 @@ pub struct MfaStatusResult {
     pub message: Option<String>,
 }
 
-fn string_field(value: &Value, key: &str) -> Option<String> {
+#[derive(uniffi::Record, Debug, Clone)]
+pub struct SessionCheckResult {
+    pub has_session: bool,
+    pub user: Option<AuthUser>,
+    pub mfa_required: bool,
+}
+
+pub fn string_field(value: &Value, key: &str) -> Option<String> {
     value.get(key).and_then(Value::as_str).map(str::to_owned)
+}
+
+#[uniffi::export]
+pub async fn auth_check_session(
+    storage_dir: String,
+    master_key_hex: String,
+) -> SessionCheckResult {
+    let handle = get_tokio_runtime().spawn(async move {
+        match storage::load_session(&storage_dir, &master_key_hex) {
+            Ok(Some(session)) => SessionCheckResult {
+                has_session: true,
+                user: session.user,
+                mfa_required: !session.mfa_verified,
+            },
+            _ => SessionCheckResult {
+                has_session: false,
+                user: None,
+                mfa_required: false,
+            },
+        }
+    });
+
+    handle.await.unwrap_or(SessionCheckResult {
+        has_session: false,
+        user: None,
+        mfa_required: false,
+    })
 }
 
 #[uniffi::export]
@@ -115,6 +138,8 @@ pub async fn auth_login(
                 let tokens = SessionTokens {
                     access_token: access,
                     refresh_token: refresh,
+                    user: user.clone(),
+                    mfa_verified: !mfa_required,
                 };
                 if let Err(e) = storage::save_session(&storage_dir, &master_key_hex, &tokens) {
                     return LoginResult {
@@ -142,6 +167,87 @@ pub async fn auth_login(
     handle.await.unwrap_or_else(|e| LoginResult {
         success: false,
         mfa_required: false,
+        user: None,
+        message: Some(format!("Task execution error: {e}")),
+    })
+}
+
+#[uniffi::export]
+pub async fn auth_verify_mfa(
+    api_base_url: String,
+    code: String,
+    storage_dir: String,
+    master_key_hex: String,
+) -> LoginResult {
+    let handle = get_tokio_runtime().spawn(async move {
+        let mut tokens = match storage::load_session(&storage_dir, &master_key_hex) {
+            Ok(Some(t)) => t,
+            _ => {
+                return LoginResult {
+                    success: false,
+                    mfa_required: true,
+                    user: None,
+                    message: Some("Sesi MFA tidak ditemukan".to_string()),
+                }
+            }
+        };
+
+        let url = format!("{}/api/v1/auth/mfa/verify", api_base_url.trim_end_matches('/'));
+        let client = reqwest::Client::new();
+        let response = client
+            .post(&url)
+            .header("Authorization", format!("Bearer {}", tokens.access_token))
+            .json(&json!({ "code": code }))
+            .send()
+            .await;
+
+        let response = match response {
+            Ok(res) => res,
+            Err(err) => {
+                return LoginResult {
+                    success: false,
+                    mfa_required: true,
+                    user: None,
+                    message: Some(format!("Koneksi verifikasi MFA gagal: {err}")),
+                }
+            }
+        };
+
+        let status = response.status();
+        let body = response.json::<Value>().await.unwrap_or(Value::Null);
+        let data = body.get("data").unwrap_or(&body);
+
+        if status.is_success() {
+            tokens.mfa_verified = true;
+            if let Some(new_token) = string_field(data, "token").or_else(|| string_field(data, "access_token")) {
+                tokens.access_token = new_token;
+            }
+            if let Some(new_refresh) = string_field(data, "refresh_token") {
+                tokens.refresh_token = new_refresh;
+            }
+            let _ = storage::save_session(&storage_dir, &master_key_hex, &tokens);
+
+            LoginResult {
+                success: true,
+                mfa_required: false,
+                user: tokens.user,
+                message: None,
+            }
+        } else {
+            let msg = string_field(&body, "message")
+                .unwrap_or_else(|| format!("Verifikasi MFA gagal (HTTP {})", status.as_u16()));
+            LoginResult {
+                success: false,
+                mfa_required: true,
+                user: None,
+                message: Some(msg),
+            }
+        }
+    });
+
+    handle.await.unwrap_or_else(|e| LoginResult {
+        success: false,
+        mfa_required: true,
         user: None,
         message: Some(format!("Task execution error: {e}")),
     })
