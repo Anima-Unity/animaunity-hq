@@ -53,6 +53,8 @@ class MainActivity : ComponentActivity() {
             var resetToken by rememberSaveable { mutableStateOf("") }
             var userName by rememberSaveable { mutableStateOf("") }
             var userEmail by rememberSaveable { mutableStateOf("") }
+            var loginLoading by rememberSaveable { mutableStateOf(false) }
+            var loginError by rememberSaveable { mutableStateOf<String?>(null) }
             var homeTab by rememberSaveable { mutableStateOf(HomeTab.Home) }
 
             val enterHome: () -> Unit = {
@@ -88,15 +90,51 @@ class MainActivity : ComponentActivity() {
                         )
 
                         AppRoute.Login -> LoginScreen(
-                            // TODO: panggil Rust core. Akun ber-MFA -> Mfa, selain itu -> Home.
-                            onLogin = { email, _ ->
-                                userEmail = email
-                                route = AppRoute.Mfa
+                            onLogin = { email, password ->
+                                if (!loginLoading) {
+                                    loginLoading = true
+                                    loginError = null
+
+                                    Thread {
+                                        try {
+                                            val result = login(
+                                                "http://127.0.0.1:18080/api/v1",
+                                                email,
+                                                password
+                                            )
+
+                                            runOnUiThread {
+                                                loginLoading = false
+
+                                                when {
+                                                    result.success && result.user != null -> {
+                                                        userName = result.user!!.name
+                                                        userEmail = result.user!!.email
+                                                        enterHome()
+                                                    }
+                                                    result.mfaRequired -> {
+                                                        loginError = "Akun membutuhkan verifikasi MFA. Integrasi verifikasi MFA akan dilanjutkan berikutnya."
+                                                    }
+                                                    else -> {
+                                                        loginError = result.message ?: "Login gagal."
+                                                    }
+                                                }
+                                            }
+                                        } catch (error: Exception) {
+                                            runOnUiThread {
+                                                loginLoading = false
+                                                loginError = error.message ?: "Terjadi kesalahan saat login."
+                                            }
+                                        }
+                                    }.start()
+                                }
                             },
                             onGoToRegister = { route = AppRoute.Register },
                             onForgotPassword = { route = AppRoute.ForgotPassword },
-                            // TODO: Credential Manager / Google Sign-In, sementara langsung ke Home.
-                            onGoogleSignIn = enterHome
+                            onGoogleSignIn = {}
+                            ,
+                            isLoading = loginLoading,
+                            errorMessage = loginError
                         )
 
                         AppRoute.Register -> RegisterScreen(
@@ -167,7 +205,8 @@ class MainActivity : ComponentActivity() {
                             onDarkThemeChange = { darkTheme = it },
                             onOpenDesignSystem = { route = AppRoute.Showcase },
                             onLogout = {
-                                // TODO: hapus sesi/token lewat Rust core.
+                                clearSession()
+                                loginError = null
                                 userName = ""
                                 userEmail = ""
                                 homeTab = HomeTab.Home

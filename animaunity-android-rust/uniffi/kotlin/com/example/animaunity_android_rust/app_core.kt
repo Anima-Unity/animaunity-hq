@@ -674,7 +674,11 @@ internal object IntegrityCheckingUniffiLib {
     }
 
     internal fun ensureInitialized() = Unit
+    external fun uniffi_app_core_checksum_func_clear_session(
+    ): Int
     external fun uniffi_app_core_checksum_func_greet(
+    ): Int
+    external fun uniffi_app_core_checksum_func_login(
     ): Int
     external fun ffi_app_core_uniffi_contract_version(
     ): Int
@@ -691,7 +695,11 @@ internal object UniffiLib {
     }
 
     internal fun ensureInitialized() = Unit
+    external fun uniffi_app_core_fn_func_clear_session(uniffi_out_err: UniffiRustCallStatus, 
+    ): Unit
     external fun uniffi_app_core_fn_func_greet(`name`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
+    ): RustBuffer.ByValue
+    external fun uniffi_app_core_fn_func_login(`apiBaseUrl`: RustBuffer.ByValue,`email`: RustBuffer.ByValue,`password`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
     ): RustBuffer.ByValue
     external fun ffi_app_core_rustbuffer_alloc(`size`: Long,uniffi_out_err: UniffiRustCallStatus, 
     ): RustBuffer.ByValue
@@ -812,7 +820,13 @@ private fun uniffiCheckContractApiVersion(lib: IntegrityCheckingUniffiLib) {
 }
 @Suppress("UNUSED_PARAMETER")
 private fun uniffiCheckApiChecksums(lib: IntegrityCheckingUniffiLib) {
+    if ((lib.uniffi_app_core_checksum_func_clear_session() and 0xFFFF) != 56326) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
     if ((lib.uniffi_app_core_checksum_func_greet() and 0xFFFF) != 42132) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if ((lib.uniffi_app_core_checksum_func_login() and 0xFFFF) != 31191) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
 }
@@ -911,6 +925,29 @@ object NoHandle
 /**
  * @suppress
  */
+public object FfiConverterBoolean: FfiConverter<Boolean, Byte> {
+    override fun lift(value: Byte): Boolean {
+        return value.toInt() != 0
+    }
+
+    override fun read(buf: ByteBuffer): Boolean {
+        return lift(buf.get())
+    }
+
+    override fun lower(value: Boolean): Byte {
+        return if (value) 1.toByte() else 0.toByte()
+    }
+
+    override fun allocationSize(value: Boolean) = 1UL
+
+    override fun write(value: Boolean, buf: ByteBuffer) {
+        buf.put(lower(value))
+    }
+}
+
+/**
+ * @suppress
+ */
 public object FfiConverterString: FfiConverter<String, RustBuffer.ByValue> {
     // Note: we don't inherit from FfiConverterRustBuffer, because we use a
     // special encoding when lowering/lifting.  We can use `RustBuffer.len` to
@@ -963,13 +1000,210 @@ public object FfiConverterString: FfiConverter<String, RustBuffer.ByValue> {
         buf.putInt(byteBuf.limit())
         buf.put(byteBuf)
     }
-} fun `greet`(`name`: kotlin.String): kotlin.String {
+}
+
+
+
+data class AuthUser (
+    var `id`: kotlin.String
+    , 
+    var `name`: kotlin.String
+    , 
+    var `email`: kotlin.String
+    , 
+    var `role`: kotlin.String
+    , 
+    var `emailVerifiedAt`: kotlin.String?
+    , 
+    var `createdAt`: kotlin.String?
+    , 
+    var `avatarUrl`: kotlin.String?
+    
+){
+    
+
+    
+
+    
+    companion object
+}
+
+/**
+ * @suppress
+ */
+public object FfiConverterTypeAuthUser: FfiConverterRustBuffer<AuthUser> {
+    override fun read(buf: ByteBuffer): AuthUser {
+        return AuthUser(
+            FfiConverterString.read(buf),
+            FfiConverterString.read(buf),
+            FfiConverterString.read(buf),
+            FfiConverterString.read(buf),
+            FfiConverterOptionalString.read(buf),
+            FfiConverterOptionalString.read(buf),
+            FfiConverterOptionalString.read(buf),
+        )
+    }
+
+    override fun allocationSize(value: AuthUser) = (
+            FfiConverterString.allocationSize(value.`id`) +
+            FfiConverterString.allocationSize(value.`name`) +
+            FfiConverterString.allocationSize(value.`email`) +
+            FfiConverterString.allocationSize(value.`role`) +
+            FfiConverterOptionalString.allocationSize(value.`emailVerifiedAt`) +
+            FfiConverterOptionalString.allocationSize(value.`createdAt`) +
+            FfiConverterOptionalString.allocationSize(value.`avatarUrl`)
+    )
+
+    override fun write(value: AuthUser, buf: ByteBuffer) {
+            FfiConverterString.write(value.`id`, buf)
+            FfiConverterString.write(value.`name`, buf)
+            FfiConverterString.write(value.`email`, buf)
+            FfiConverterString.write(value.`role`, buf)
+            FfiConverterOptionalString.write(value.`emailVerifiedAt`, buf)
+            FfiConverterOptionalString.write(value.`createdAt`, buf)
+            FfiConverterOptionalString.write(value.`avatarUrl`, buf)
+    }
+}
+
+
+
+data class LoginResult (
+    var `success`: kotlin.Boolean
+    , 
+    var `mfaRequired`: kotlin.Boolean
+    , 
+    var `user`: AuthUser?
+    , 
+    var `message`: kotlin.String?
+    
+){
+    
+
+    
+
+    
+    companion object
+}
+
+/**
+ * @suppress
+ */
+public object FfiConverterTypeLoginResult: FfiConverterRustBuffer<LoginResult> {
+    override fun read(buf: ByteBuffer): LoginResult {
+        return LoginResult(
+            FfiConverterBoolean.read(buf),
+            FfiConverterBoolean.read(buf),
+            FfiConverterOptionalTypeAuthUser.read(buf),
+            FfiConverterOptionalString.read(buf),
+        )
+    }
+
+    override fun allocationSize(value: LoginResult) = (
+            FfiConverterBoolean.allocationSize(value.`success`) +
+            FfiConverterBoolean.allocationSize(value.`mfaRequired`) +
+            FfiConverterOptionalTypeAuthUser.allocationSize(value.`user`) +
+            FfiConverterOptionalString.allocationSize(value.`message`)
+    )
+
+    override fun write(value: LoginResult, buf: ByteBuffer) {
+            FfiConverterBoolean.write(value.`success`, buf)
+            FfiConverterBoolean.write(value.`mfaRequired`, buf)
+            FfiConverterOptionalTypeAuthUser.write(value.`user`, buf)
+            FfiConverterOptionalString.write(value.`message`, buf)
+    }
+}
+
+
+
+
+/**
+ * @suppress
+ */
+public object FfiConverterOptionalString: FfiConverterRustBuffer<kotlin.String?> {
+    override fun read(buf: ByteBuffer): kotlin.String? {
+        if (buf.get().toInt() == 0) {
+            return null
+        }
+        return FfiConverterString.read(buf)
+    }
+
+    override fun allocationSize(value: kotlin.String?): ULong {
+        if (value == null) {
+            return 1UL
+        } else {
+            return 1UL + FfiConverterString.allocationSize(value)
+        }
+    }
+
+    override fun write(value: kotlin.String?, buf: ByteBuffer) {
+        if (value == null) {
+            buf.put(0)
+        } else {
+            buf.put(1)
+            FfiConverterString.write(value, buf)
+        }
+    }
+}
+
+
+
+
+/**
+ * @suppress
+ */
+public object FfiConverterOptionalTypeAuthUser: FfiConverterRustBuffer<AuthUser?> {
+    override fun read(buf: ByteBuffer): AuthUser? {
+        if (buf.get().toInt() == 0) {
+            return null
+        }
+        return FfiConverterTypeAuthUser.read(buf)
+    }
+
+    override fun allocationSize(value: AuthUser?): ULong {
+        if (value == null) {
+            return 1UL
+        } else {
+            return 1UL + FfiConverterTypeAuthUser.allocationSize(value)
+        }
+    }
+
+    override fun write(value: AuthUser?, buf: ByteBuffer) {
+        if (value == null) {
+            buf.put(0)
+        } else {
+            buf.put(1)
+            FfiConverterTypeAuthUser.write(value, buf)
+        }
+    }
+} fun `clearSession`()
+        = 
+    uniffiRustCall() { _status ->
+    UniffiLib.uniffi_app_core_fn_func_clear_session(
+    
+        _status)
+}
+    
+    
+ fun `greet`(`name`: kotlin.String): kotlin.String {
             return FfiConverterString.lift(
     uniffiRustCall() { _status ->
     UniffiLib.uniffi_app_core_fn_func_greet(
     
         
         FfiConverterString.lower(`name`),_status)
+}
+    )
+    }
+    
+ fun `login`(`apiBaseUrl`: kotlin.String, `email`: kotlin.String, `password`: kotlin.String): LoginResult {
+            return FfiConverterTypeLoginResult.lift(
+    uniffiRustCall() { _status ->
+    UniffiLib.uniffi_app_core_fn_func_login(
+    
+        
+        FfiConverterString.lower(`apiBaseUrl`),
+        FfiConverterString.lower(`email`),
+        FfiConverterString.lower(`password`),_status)
 }
     )
     }
