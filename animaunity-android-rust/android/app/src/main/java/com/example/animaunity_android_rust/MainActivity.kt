@@ -27,12 +27,14 @@ import com.example.animaunity_android_rust.ui.screens.auth.MfaScreen
 import com.example.animaunity_android_rust.ui.screens.auth.RegisterScreen
 import com.example.animaunity_android_rust.ui.screens.auth.ResetPasswordScreen
 import com.example.animaunity_android_rust.ui.screens.auth.VerifyEmailScreen
+import com.example.animaunity_android_rust.ui.screens.home.HomeTab
+import com.example.animaunity_android_rust.ui.screens.home.MainShell
 import com.example.animaunity_android_rust.ui.theme.AnimaUnityTheme
 
 private enum class AppRoute {
     Onboarding, Login, Register, VerifyEmail, Mfa,
     ForgotPassword, ForgotCode, ResetPassword,
-    Showcase
+    Home, Showcase
 }
 
 class MainActivity : ComponentActivity() {
@@ -49,12 +51,21 @@ class MainActivity : ComponentActivity() {
             var pendingEmail by rememberSaveable { mutableStateOf("") }
             var resetEmail by rememberSaveable { mutableStateOf("") }
             var resetToken by rememberSaveable { mutableStateOf("") }
+            var userName by rememberSaveable { mutableStateOf("") }
+            var userEmail by rememberSaveable { mutableStateOf("") }
+            var homeTab by rememberSaveable { mutableStateOf(HomeTab.Home) }
+
+            val enterHome: () -> Unit = {
+                homeTab = HomeTab.Home
+                route = AppRoute.Home
+            }
 
             val backTarget = when (route) {
                 AppRoute.Register, AppRoute.Mfa,
                 AppRoute.ForgotPassword, AppRoute.ResetPassword -> AppRoute.Login
                 AppRoute.VerifyEmail -> AppRoute.Register
                 AppRoute.ForgotCode -> AppRoute.ForgotPassword
+                AppRoute.Showcase -> AppRoute.Home
                 else -> null
             }
             BackHandler(enabled = backTarget != null) {
@@ -78,28 +89,33 @@ class MainActivity : ComponentActivity() {
 
                         AppRoute.Login -> LoginScreen(
                             // TODO: panggil Rust core. Akun ber-MFA -> Mfa, selain itu -> Home.
-                            onLogin = { _, _ -> route = AppRoute.Mfa },
+                            onLogin = { email, _ ->
+                                userEmail = email
+                                route = AppRoute.Mfa
+                            },
                             onGoToRegister = { route = AppRoute.Register },
                             onForgotPassword = { route = AppRoute.ForgotPassword },
-                            // TODO: Credential Manager / Google Sign-In, sementara masuk ke showcase.
-                            onGoogleSignIn = { route = AppRoute.Showcase }
+                            // TODO: Credential Manager / Google Sign-In, sementara langsung ke Home.
+                            onGoogleSignIn = enterHome
                         )
 
                         AppRoute.Register -> RegisterScreen(
                             // TODO: panggil Rust core, sukses -> kirim kode ke email.
-                            onRegister = { _, email, _ ->
+                            onRegister = { name, email, _ ->
+                                userName = name
+                                userEmail = email
                                 pendingEmail = email
                                 route = AppRoute.VerifyEmail
                             },
                             onGoToLogin = { route = AppRoute.Login },
-                            // TODO: Credential Manager / Google Sign-In, sementara masuk ke showcase.
-                            onGoogleSignIn = { route = AppRoute.Showcase }
+                            // TODO: Credential Manager / Google Sign-In, sementara langsung ke Home.
+                            onGoogleSignIn = enterHome
                         )
 
                         AppRoute.VerifyEmail -> VerifyEmailScreen(
                             email = pendingEmail,
                             // TODO: verifikasi kode lewat Rust core, sukses -> Home.
-                            onVerify = { route = AppRoute.Showcase },
+                            onVerify = { enterHome() },
                             // TODO: minta kode baru lewat Rust core.
                             onResend = { },
                             onChangeEmail = { route = AppRoute.Register }
@@ -107,7 +123,7 @@ class MainActivity : ComponentActivity() {
 
                         AppRoute.Mfa -> MfaScreen(
                             // TODO: verifikasi kode MFA lewat Rust core, sukses -> Home.
-                            onVerify = { route = AppRoute.Showcase },
+                            onVerify = { enterHome() },
                             onBackToLogin = { route = AppRoute.Login }
                         )
 
@@ -144,6 +160,23 @@ class MainActivity : ComponentActivity() {
                             }
                         )
 
+                        AppRoute.Home -> MainShell(
+                            selectedTab = homeTab,
+                            onTabSelected = { homeTab = it },
+                            darkTheme = darkTheme,
+                            onDarkThemeChange = { darkTheme = it },
+                            onOpenDesignSystem = { route = AppRoute.Showcase },
+                            onLogout = {
+                                // TODO: hapus sesi/token lewat Rust core.
+                                userName = ""
+                                userEmail = ""
+                                homeTab = HomeTab.Home
+                                route = AppRoute.Login
+                            },
+                            userName = userName,
+                            userEmail = userEmail
+                        )
+
                         AppRoute.Showcase -> DesignSystemShowcase(
                             darkTheme = darkTheme,
                             onDarkThemeChange = { darkTheme = it }
@@ -167,8 +200,10 @@ private fun SystemBarsEffect(route: AppRoute, darkTheme: Boolean) {
                 controller.isAppearanceLightStatusBars = true
                 controller.isAppearanceLightNavigationBars = true
             }
+            // Layar berheader pastel: ikon status bar selalu gelap; nav bar mengikuti tema.
             AppRoute.Login, AppRoute.Register, AppRoute.VerifyEmail, AppRoute.Mfa,
-            AppRoute.ForgotPassword, AppRoute.ForgotCode, AppRoute.ResetPassword -> {
+            AppRoute.ForgotPassword, AppRoute.ForgotCode, AppRoute.ResetPassword,
+            AppRoute.Home -> {
                 controller.isAppearanceLightStatusBars = true
                 controller.isAppearanceLightNavigationBars = !darkTheme
             }

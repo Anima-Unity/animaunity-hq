@@ -41,3 +41,7 @@ val BubblegumBottom = Color(0xFFFFC2D6)
 // Gradien teal (slide "Rawat dengan Lebih Baik"), dipakai alur lupa kata sandi
 val AquaTop = Color(0xFF9DEADC)
 val AquaBottom = Color(0xFF7FDACA)
+
+// Gradien krem (slide "Satu Identitas"), dipakai header tab Profil
+val CreamTop = Color(0xFFFCFAF4)
+val CreamBottom = Color(0xFFF7F3EA)
