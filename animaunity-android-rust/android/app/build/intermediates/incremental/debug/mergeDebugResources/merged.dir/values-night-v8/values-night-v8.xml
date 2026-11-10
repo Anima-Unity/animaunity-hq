@@ -1,8 +1,0 @@
-<?xml version="1.0" encoding="utf-8"?>
-<resources>
-    <color name="app_background">#FF101A15</color>
-    <color name="splash_background">#FFFFD257</color>
-    <color name="splash_mark_left">#FF0B4A38</color>
-    <color name="splash_mark_right">#FF1E8C6A</color>
-    <style name="Base.Theme.SplashScreen.DayNight" parent="Base.Theme.SplashScreen"/>
-</resources>
