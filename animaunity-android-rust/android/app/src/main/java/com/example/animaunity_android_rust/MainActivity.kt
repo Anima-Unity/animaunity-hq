@@ -21,10 +21,12 @@ import androidx.core.view.WindowCompat
 import com.example.animaunity_android_rust.ui.screens.DesignSystemShowcase
 import com.example.animaunity_android_rust.ui.screens.OnboardingScreen
 import com.example.animaunity_android_rust.ui.screens.auth.LoginScreen
+import com.example.animaunity_android_rust.ui.screens.auth.MfaScreen
 import com.example.animaunity_android_rust.ui.screens.auth.RegisterScreen
+import com.example.animaunity_android_rust.ui.screens.auth.VerifyEmailScreen
 import com.example.animaunity_android_rust.ui.theme.AnimaUnityTheme
 
-private enum class AppRoute { Onboarding, Login, Register, Showcase }
+private enum class AppRoute { Onboarding, Login, Register, VerifyEmail, Mfa, Showcase }
 
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -37,9 +39,14 @@ class MainActivity : ComponentActivity() {
 
             var darkTheme by rememberSaveable { mutableStateOf(systemDarkTheme) }
             var route by rememberSaveable { mutableStateOf(AppRoute.Onboarding) }
+            var pendingEmail by rememberSaveable { mutableStateOf("") }
 
-            BackHandler(enabled = route == AppRoute.Register) {
-                route = AppRoute.Login
+            BackHandler(
+                enabled = route == AppRoute.Register ||
+                    route == AppRoute.VerifyEmail ||
+                    route == AppRoute.Mfa
+            ) {
+                route = if (route == AppRoute.VerifyEmail) AppRoute.Register else AppRoute.Login
             }
 
             SystemBarsEffect(route = route, darkTheme = darkTheme)
@@ -57,19 +64,37 @@ class MainActivity : ComponentActivity() {
                         )
 
                         AppRoute.Login -> LoginScreen(
-                            // TODO: panggil Rust core, sukses -> Home. Sementara masuk ke showcase.
-                            onLogin = { _, _ -> route = AppRoute.Showcase },
+                            // TODO: panggil Rust core. Akun ber-MFA -> Mfa, selain itu -> Home.
+                            onLogin = { _, _ -> route = AppRoute.Mfa },
                             onGoToRegister = { route = AppRoute.Register },
                             // TODO: Credential Manager / Google Sign-In, sementara masuk ke showcase.
                             onGoogleSignIn = { route = AppRoute.Showcase }
                         )
 
                         AppRoute.Register -> RegisterScreen(
-                            // TODO: panggil Rust core, sukses -> verifikasi email / Home.
-                            onRegister = { _, _, _ -> route = AppRoute.Showcase },
+                            // TODO: panggil Rust core, sukses -> kirim kode ke email.
+                            onRegister = { _, email, _ ->
+                                pendingEmail = email
+                                route = AppRoute.VerifyEmail
+                            },
                             onGoToLogin = { route = AppRoute.Login },
                             // TODO: Credential Manager / Google Sign-In, sementara masuk ke showcase.
                             onGoogleSignIn = { route = AppRoute.Showcase }
+                        )
+
+                        AppRoute.VerifyEmail -> VerifyEmailScreen(
+                            email = pendingEmail,
+                            // TODO: verifikasi kode lewat Rust core, sukses -> Home.
+                            onVerify = { route = AppRoute.Showcase },
+                            // TODO: minta kode baru lewat Rust core.
+                            onResend = { },
+                            onChangeEmail = { route = AppRoute.Register }
+                        )
+
+                        AppRoute.Mfa -> MfaScreen(
+                            // TODO: verifikasi kode MFA lewat Rust core, sukses -> Home.
+                            onVerify = { route = AppRoute.Showcase },
+                            onBackToLogin = { route = AppRoute.Login }
                         )
 
                         AppRoute.Showcase -> DesignSystemShowcase(
@@ -95,7 +120,7 @@ private fun SystemBarsEffect(route: AppRoute, darkTheme: Boolean) {
                 controller.isAppearanceLightStatusBars = true
                 controller.isAppearanceLightNavigationBars = true
             }
-            AppRoute.Login, AppRoute.Register -> {
+            AppRoute.Login, AppRoute.Register, AppRoute.VerifyEmail, AppRoute.Mfa -> {
                 controller.isAppearanceLightStatusBars = true
                 controller.isAppearanceLightNavigationBars = !darkTheme
             }
