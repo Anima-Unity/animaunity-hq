@@ -37,3 +37,7 @@ val SunnyTop = Color(0xFFFFD257)
 val SunnyBottom = Color(0xFFFFCB45)
 val BubblegumTop = Color(0xFFFFA8C3)
 val BubblegumBottom = Color(0xFFFFC2D6)
+
+// Gradien teal (slide "Rawat dengan Lebih Baik"), dipakai alur lupa kata sandi
+val AquaTop = Color(0xFF9DEADC)
+val AquaBottom = Color(0xFF7FDACA)

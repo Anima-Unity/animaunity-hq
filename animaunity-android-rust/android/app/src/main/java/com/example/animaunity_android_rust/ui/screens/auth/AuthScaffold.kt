@@ -47,6 +47,8 @@ import com.example.animaunity_android_rust.ui.screens.drawIntroPaw
 import com.example.animaunity_android_rust.ui.screens.drawIntroSparkle
 import com.example.animaunity_android_rust.ui.theme.AccentPink
 import com.example.animaunity_android_rust.ui.theme.AccentYellow
+import com.example.animaunity_android_rust.ui.theme.AquaBottom
+import com.example.animaunity_android_rust.ui.theme.AquaTop
 import com.example.animaunity_android_rust.ui.theme.BubblegumBottom
 import com.example.animaunity_android_rust.ui.theme.BubblegumTop
 import com.example.animaunity_android_rust.ui.theme.CaveatFont
@@ -222,3 +224,12 @@ private fun AuthHeader(title: String, subtitle: String, style: AuthHeaderStyle) 
         }
     }
 }
+
+/** Teal dengan garis bawah hijau tua, sama dengan slide "Rawat dengan Lebih Baik". */
+internal val AquaHeader = AuthHeaderStyle(
+    top = AquaTop,
+    bottom = AquaBottom,
+    accent = AccentYellow,
+    underline = InkGreen,
+    underlineWidth = 3.dp
+)
