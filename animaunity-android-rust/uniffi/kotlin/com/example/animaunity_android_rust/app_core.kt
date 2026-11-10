@@ -30,6 +30,13 @@ import java.nio.CharBuffer
 import java.nio.charset.CodingErrorAction
 import java.util.concurrent.atomic.AtomicLong
 import java.util.concurrent.ConcurrentHashMap
+import kotlin.coroutines.resume
+import kotlinx.coroutines.CancellableContinuation
+import kotlinx.coroutines.DelicateCoroutinesApi
+import kotlinx.coroutines.GlobalScope
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.suspendCancellableCoroutine
 
 // This is a helper for safely working with byte buffers returned from the Rust code.
 // A rust-owned buffer is represented by its capacity, its current length, and a
@@ -674,11 +681,13 @@ internal object IntegrityCheckingUniffiLib {
     }
 
     internal fun ensureInitialized() = Unit
-    external fun uniffi_app_core_checksum_func_clear_session(
-    ): Int
     external fun uniffi_app_core_checksum_func_greet(
     ): Int
-    external fun uniffi_app_core_checksum_func_login(
+    external fun uniffi_app_core_checksum_func_auth_get_mfa_status(
+    ): Int
+    external fun uniffi_app_core_checksum_func_auth_login(
+    ): Int
+    external fun uniffi_app_core_checksum_func_auth_logout(
     ): Int
     external fun ffi_app_core_uniffi_contract_version(
     ): Int
@@ -695,12 +704,14 @@ internal object UniffiLib {
     }
 
     internal fun ensureInitialized() = Unit
-    external fun uniffi_app_core_fn_func_clear_session(uniffi_out_err: UniffiRustCallStatus, 
-    ): Unit
     external fun uniffi_app_core_fn_func_greet(`name`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
     ): RustBuffer.ByValue
-    external fun uniffi_app_core_fn_func_login(`apiBaseUrl`: RustBuffer.ByValue,`email`: RustBuffer.ByValue,`password`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
-    ): RustBuffer.ByValue
+    external fun uniffi_app_core_fn_func_auth_get_mfa_status(`apiBaseUrl`: RustBuffer.ByValue,`storageDir`: RustBuffer.ByValue,`masterKeyHex`: RustBuffer.ByValue,
+    ): Long
+    external fun uniffi_app_core_fn_func_auth_login(`apiBaseUrl`: RustBuffer.ByValue,`email`: RustBuffer.ByValue,`password`: RustBuffer.ByValue,`storageDir`: RustBuffer.ByValue,`masterKeyHex`: RustBuffer.ByValue,
+    ): Long
+    external fun uniffi_app_core_fn_func_auth_logout(`storageDir`: RustBuffer.ByValue,
+    ): Long
     external fun ffi_app_core_rustbuffer_alloc(`size`: Long,uniffi_out_err: UniffiRustCallStatus, 
     ): RustBuffer.ByValue
     external fun ffi_app_core_rustbuffer_from_bytes(`bytes`: ForeignBytes.ByValue,uniffi_out_err: UniffiRustCallStatus, 
@@ -820,13 +831,16 @@ private fun uniffiCheckContractApiVersion(lib: IntegrityCheckingUniffiLib) {
 }
 @Suppress("UNUSED_PARAMETER")
 private fun uniffiCheckApiChecksums(lib: IntegrityCheckingUniffiLib) {
-    if ((lib.uniffi_app_core_checksum_func_clear_session() and 0xFFFF) != 56326) {
-        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
-    }
     if ((lib.uniffi_app_core_checksum_func_greet() and 0xFFFF) != 42132) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
-    if ((lib.uniffi_app_core_checksum_func_login() and 0xFFFF) != 31191) {
+    if ((lib.uniffi_app_core_checksum_func_auth_get_mfa_status() and 0xFFFF) != 46298) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if ((lib.uniffi_app_core_checksum_func_auth_login() and 0xFFFF) != 340) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if ((lib.uniffi_app_core_checksum_func_auth_logout() and 0xFFFF) != 769) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
 }
@@ -842,6 +856,46 @@ public fun uniffiEnsureInitialized() {
 }
 
 // Async support
+// Async return type handlers
+
+internal const val UNIFFI_RUST_FUTURE_POLL_READY = 0.toByte()
+internal const val UNIFFI_RUST_FUTURE_POLL_WAKE = 1.toByte()
+
+internal val uniffiContinuationHandleMap = UniffiHandleMap<CancellableContinuation<Byte>>()
+
+// FFI type for Rust future continuations
+internal object uniffiRustFutureContinuationCallbackImpl: UniffiRustFutureContinuationCallback {
+    override fun callback(data: Long, pollResult: Byte) {
+        uniffiContinuationHandleMap.remove(data).resume(pollResult)
+    }
+}
+
+internal suspend fun<T, F, E: kotlin.Exception> uniffiRustCallAsync(
+    rustFuture: Long,
+    pollFunc: (Long, UniffiRustFutureContinuationCallback, Long) -> Unit,
+    completeFunc: (Long, UniffiRustCallStatus) -> F,
+    freeFunc: (Long) -> Unit,
+    liftFunc: (F) -> T,
+    errorHandler: UniffiRustCallStatusErrorHandler<E>
+): T {
+    try {
+        do {
+            val pollResult = suspendCancellableCoroutine<Byte> { continuation ->
+                pollFunc(
+                    rustFuture,
+                    uniffiRustFutureContinuationCallbackImpl,
+                    uniffiContinuationHandleMap.insert(continuation)
+                )
+            }
+        } while (pollResult != UNIFFI_RUST_FUTURE_POLL_READY);
+
+        return liftFunc(
+            uniffiRustCallWithError(errorHandler, { status -> completeFunc(rustFuture, status) })
+        )
+    } finally {
+        freeFunc(rustFuture)
+    }
+}
 
 // Public interface members begin here.
 
@@ -1115,6 +1169,54 @@ public object FfiConverterTypeLoginResult: FfiConverterRustBuffer<LoginResult> {
 
 
 
+data class MfaStatusResult (
+    var `success`: kotlin.Boolean
+    , 
+    var `enabled`: kotlin.Boolean
+    , 
+    var `verified`: kotlin.Boolean
+    , 
+    var `message`: kotlin.String?
+    
+){
+    
+
+    
+
+    
+    companion object
+}
+
+/**
+ * @suppress
+ */
+public object FfiConverterTypeMfaStatusResult: FfiConverterRustBuffer<MfaStatusResult> {
+    override fun read(buf: ByteBuffer): MfaStatusResult {
+        return MfaStatusResult(
+            FfiConverterBoolean.read(buf),
+            FfiConverterBoolean.read(buf),
+            FfiConverterBoolean.read(buf),
+            FfiConverterOptionalString.read(buf),
+        )
+    }
+
+    override fun allocationSize(value: MfaStatusResult) = (
+            FfiConverterBoolean.allocationSize(value.`success`) +
+            FfiConverterBoolean.allocationSize(value.`enabled`) +
+            FfiConverterBoolean.allocationSize(value.`verified`) +
+            FfiConverterOptionalString.allocationSize(value.`message`)
+    )
+
+    override fun write(value: MfaStatusResult, buf: ByteBuffer) {
+            FfiConverterBoolean.write(value.`success`, buf)
+            FfiConverterBoolean.write(value.`enabled`, buf)
+            FfiConverterBoolean.write(value.`verified`, buf)
+            FfiConverterOptionalString.write(value.`message`, buf)
+    }
+}
+
+
+
 
 /**
  * @suppress
@@ -1175,15 +1277,14 @@ public object FfiConverterOptionalTypeAuthUser: FfiConverterRustBuffer<AuthUser?
             FfiConverterTypeAuthUser.write(value, buf)
         }
     }
-} fun `clearSession`()
-        = 
-    uniffiRustCall() { _status ->
-    UniffiLib.uniffi_app_core_fn_func_clear_session(
-    
-        _status)
 }
-    
-    
+
+
+
+
+
+
+
  fun `greet`(`name`: kotlin.String): kotlin.String {
             return FfiConverterString.lift(
     uniffiRustCall() { _status ->
@@ -1195,18 +1296,56 @@ public object FfiConverterOptionalTypeAuthUser: FfiConverterRustBuffer<AuthUser?
     )
     }
     
- fun `login`(`apiBaseUrl`: kotlin.String, `email`: kotlin.String, `password`: kotlin.String): LoginResult {
-            return FfiConverterTypeLoginResult.lift(
-    uniffiRustCall() { _status ->
-    UniffiLib.uniffi_app_core_fn_func_login(
-    
-        
+
+    @Suppress("ASSIGNED_BUT_NEVER_ACCESSED_VARIABLE")
+     suspend fun `authGetMfaStatus`(`apiBaseUrl`: kotlin.String, `storageDir`: kotlin.String, `masterKeyHex`: kotlin.String) : MfaStatusResult {
+        return uniffiRustCallAsync(
+        UniffiLib.uniffi_app_core_fn_func_auth_get_mfa_status(
         FfiConverterString.lower(`apiBaseUrl`),
-        FfiConverterString.lower(`email`),
-        FfiConverterString.lower(`password`),_status)
-}
+        FfiConverterString.lower(`storageDir`),
+        FfiConverterString.lower(`masterKeyHex`),),
+        { future, callback, continuation -> UniffiLib.ffi_app_core_rust_future_poll_rust_buffer(future, callback, continuation) },
+        { future, continuation -> UniffiLib.ffi_app_core_rust_future_complete_rust_buffer(future, continuation) },
+        { future -> UniffiLib.ffi_app_core_rust_future_free_rust_buffer(future) },
+        // lift function
+        { FfiConverterTypeMfaStatusResult.lift(it) },
+        // Error FFI converter
+        UniffiNullRustCallStatusErrorHandler,
     )
     }
-    
+
+    @Suppress("ASSIGNED_BUT_NEVER_ACCESSED_VARIABLE")
+     suspend fun `authLogin`(`apiBaseUrl`: kotlin.String, `email`: kotlin.String, `password`: kotlin.String, `storageDir`: kotlin.String, `masterKeyHex`: kotlin.String) : LoginResult {
+        return uniffiRustCallAsync(
+        UniffiLib.uniffi_app_core_fn_func_auth_login(
+        FfiConverterString.lower(`apiBaseUrl`),
+        FfiConverterString.lower(`email`),
+        FfiConverterString.lower(`password`),
+        FfiConverterString.lower(`storageDir`),
+        FfiConverterString.lower(`masterKeyHex`),),
+        { future, callback, continuation -> UniffiLib.ffi_app_core_rust_future_poll_rust_buffer(future, callback, continuation) },
+        { future, continuation -> UniffiLib.ffi_app_core_rust_future_complete_rust_buffer(future, continuation) },
+        { future -> UniffiLib.ffi_app_core_rust_future_free_rust_buffer(future) },
+        // lift function
+        { FfiConverterTypeLoginResult.lift(it) },
+        // Error FFI converter
+        UniffiNullRustCallStatusErrorHandler,
+    )
+    }
+
+    @Suppress("ASSIGNED_BUT_NEVER_ACCESSED_VARIABLE")
+     suspend fun `authLogout`(`storageDir`: kotlin.String) : kotlin.Boolean {
+        return uniffiRustCallAsync(
+        UniffiLib.uniffi_app_core_fn_func_auth_logout(
+        FfiConverterString.lower(`storageDir`),),
+        { future, callback, continuation -> UniffiLib.ffi_app_core_rust_future_poll_i8(future, callback, continuation) },
+        { future, continuation -> UniffiLib.ffi_app_core_rust_future_complete_i8(future, continuation) },
+        { future -> UniffiLib.ffi_app_core_rust_future_free_i8(future) },
+        // lift function
+        { FfiConverterBoolean.lift(it) },
+        // Error FFI converter
+        UniffiNullRustCallStatusErrorHandler,
+    )
+    }
 
 

@@ -13,8 +13,10 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalView
 import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen
 import androidx.core.view.WindowCompat
@@ -30,12 +32,16 @@ import com.example.animaunity_android_rust.ui.screens.auth.VerifyEmailScreen
 import com.example.animaunity_android_rust.ui.screens.home.HomeTab
 import com.example.animaunity_android_rust.ui.screens.home.MainShell
 import com.example.animaunity_android_rust.ui.theme.AnimaUnityTheme
+import kotlinx.coroutines.launch
 
 private enum class AppRoute {
     Onboarding, Login, Register, VerifyEmail, Mfa,
     ForgotPassword, ForgotCode, ResetPassword,
     Home, Showcase
 }
+
+// Master key 32-byte hex dummy untuk MVP lokal — akan diganti ke Android Keystore pada MVP hardening.
+private const val MVP_MASTER_KEY_HEX = "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef"
 
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -45,6 +51,9 @@ class MainActivity : ComponentActivity() {
 
         setContent {
             val systemDarkTheme = isSystemInDarkTheme()
+            val context = LocalContext.current
+            val coroutineScope = rememberCoroutineScope()
+            val storageDir = context.filesDir.absolutePath
 
             var darkTheme by rememberSaveable { mutableStateOf(systemDarkTheme) }
             var route by rememberSaveable { mutableStateOf(AppRoute.Onboarding) }
@@ -95,50 +104,41 @@ class MainActivity : ComponentActivity() {
                                     loginLoading = true
                                     loginError = null
 
-                                    Thread {
+                                    coroutineScope.launch {
                                         try {
-                                            val result = login(
-                                                "http://127.0.0.1:18080/api/v1",
-                                                email,
-                                                password
+                                            val result = authLogin(
+                                                apiBaseUrl = "http://127.0.0.1:8080",
+                                                email = email,
+                                                password = password,
+                                                storageDir = storageDir,
+                                                masterKeyHex = MVP_MASTER_KEY_HEX
                                             )
+                                            loginLoading = false
 
-                                            runOnUiThread {
-                                                loginLoading = false
-
-                                                when {
-                                                    result.success && result.user != null -> {
-                                                        userName = result.user!!.name
-                                                        userEmail = result.user!!.email
-                                                        enterHome()
-                                                    }
-                                                    result.mfaRequired -> {
-                                                        loginError = "Akun membutuhkan verifikasi MFA. Integrasi verifikasi MFA akan dilanjutkan berikutnya."
-                                                    }
-                                                    else -> {
-                                                        loginError = result.message ?: "Login gagal."
-                                                    }
-                                                }
+                                            if (result.success && result.user != null) {
+                                                userName = result.user!!.name
+                                                userEmail = result.user!!.email
+                                                enterHome()
+                                            } else if (result.mfaRequired) {
+                                                loginError = "Akun membutuhkan verifikasi MFA."
+                                            } else {
+                                                loginError = result.message ?: "Login gagal."
                                             }
                                         } catch (error: Exception) {
-                                            runOnUiThread {
-                                                loginLoading = false
-                                                loginError = error.message ?: "Terjadi kesalahan saat login."
-                                            }
+                                            loginLoading = false
+                                            loginError = error.message ?: "Terjadi kesalahan saat login."
                                         }
-                                    }.start()
+                                    }
                                 }
                             },
                             onGoToRegister = { route = AppRoute.Register },
                             onForgotPassword = { route = AppRoute.ForgotPassword },
-                            onGoogleSignIn = {}
-                            ,
+                            onGoogleSignIn = {},
                             isLoading = loginLoading,
                             errorMessage = loginError
                         )
 
                         AppRoute.Register -> RegisterScreen(
-                            // TODO: panggil Rust core, sukses -> kirim kode ke email.
                             onRegister = { name, email, _ ->
                                 userName = name
                                 userEmail = email
@@ -146,27 +146,22 @@ class MainActivity : ComponentActivity() {
                                 route = AppRoute.VerifyEmail
                             },
                             onGoToLogin = { route = AppRoute.Login },
-                            // TODO: Credential Manager / Google Sign-In, sementara langsung ke Home.
                             onGoogleSignIn = enterHome
                         )
 
                         AppRoute.VerifyEmail -> VerifyEmailScreen(
                             email = pendingEmail,
-                            // TODO: verifikasi kode lewat Rust core, sukses -> Home.
                             onVerify = { enterHome() },
-                            // TODO: minta kode baru lewat Rust core.
                             onResend = { },
                             onChangeEmail = { route = AppRoute.Register }
                         )
 
                         AppRoute.Mfa -> MfaScreen(
-                            // TODO: verifikasi kode MFA lewat Rust core, sukses -> Home.
                             onVerify = { enterHome() },
                             onBackToLogin = { route = AppRoute.Login }
                         )
 
                         AppRoute.ForgotPassword -> ForgotPasswordScreen(
-                            // TODO: minta kode reset lewat Rust core (selalu sukses walau email tak terdaftar).
                             onSendCode = { email ->
                                 resetEmail = email
                                 route = AppRoute.ForgotCode
@@ -176,18 +171,15 @@ class MainActivity : ComponentActivity() {
 
                         AppRoute.ForgotCode -> ForgotPasswordCodeScreen(
                             email = resetEmail,
-                            // TODO: verifikasi kode lewat Rust core dan terima reset token. Sementara token = kode.
                             onVerify = { code ->
                                 resetToken = code
                                 route = AppRoute.ResetPassword
                             },
-                            // TODO: minta kode reset baru lewat Rust core.
                             onResend = { },
                             onChangeEmail = { route = AppRoute.ForgotPassword }
                         )
 
                         AppRoute.ResetPassword -> ResetPasswordScreen(
-                            // TODO: kirim resetToken + kata sandi baru lewat Rust core, sukses -> Login.
                             onSubmit = { _ ->
                                 resetToken = ""
                                 route = AppRoute.Login
@@ -205,12 +197,14 @@ class MainActivity : ComponentActivity() {
                             onDarkThemeChange = { darkTheme = it },
                             onOpenDesignSystem = { route = AppRoute.Showcase },
                             onLogout = {
-                                clearSession()
-                                loginError = null
-                                userName = ""
-                                userEmail = ""
-                                homeTab = HomeTab.Home
-                                route = AppRoute.Login
+                                coroutineScope.launch {
+                                    authLogout(storageDir)
+                                    loginError = null
+                                    userName = ""
+                                    userEmail = ""
+                                    homeTab = HomeTab.Home
+                                    route = AppRoute.Login
+                                }
                             },
                             userName = userName,
                             userEmail = userEmail
@@ -227,7 +221,6 @@ class MainActivity : ComponentActivity() {
     }
 }
 
-/** Satu-satunya tempat yang mengatur warna ikon status/navigation bar, supaya tidak saling menimpa saat Crossfade. */
 @Composable
 private fun SystemBarsEffect(route: AppRoute, darkTheme: Boolean) {
     val view = LocalView.current
@@ -239,7 +232,6 @@ private fun SystemBarsEffect(route: AppRoute, darkTheme: Boolean) {
                 controller.isAppearanceLightStatusBars = true
                 controller.isAppearanceLightNavigationBars = true
             }
-            // Layar berheader pastel: ikon status bar selalu gelap; nav bar mengikuti tema.
             AppRoute.Login, AppRoute.Register, AppRoute.VerifyEmail, AppRoute.Mfa,
             AppRoute.ForgotPassword, AppRoute.ForgotCode, AppRoute.ResetPassword,
             AppRoute.Home -> {
