@@ -37,13 +37,13 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.animaunity_android_rust.ui.theme.CaveatFont
 import com.example.animaunity_android_rust.ui.theme.ForestGreen
+import com.example.animaunity_android_rust.ui.theme.InkGreen
+import com.example.animaunity_android_rust.ui.theme.AccentPink
+import com.example.animaunity_android_rust.ui.theme.AccentYellow
+import com.example.animaunity_android_rust.ui.theme.AccentLavender
 import kotlin.math.cos
 import kotlin.math.sin
 
-internal val IntroInk = Color(0xFF0B4A38)
-internal val IntroPink = Color(0xFFF59BB0)
-internal val IntroYellow = Color(0xFFFFD257)
-internal val IntroLavender = Color(0xFFC7B6F2)
 
 private val MascotMint = Color(0xFFC5E8D2)
 private val MascotMintDeep = Color(0xFFB2DFC2)
@@ -95,8 +95,8 @@ internal fun IntroArt(index: Int, bob: State<Float>, modifier: Modifier = Modifi
 @Composable
 private fun FallbackArt(index: Int, bob: State<Float>, modifier: Modifier = Modifier) {
     val blobs = BlobPalettes[index]
-    val sparkle = if (index == 1 || index == 2) IntroYellow else Color.White
-    val accent = if (index == 3) Color.White else IntroPink
+    val sparkle = if (index == 1 || index == 2) AccentYellow else Color.White
+    val accent = if (index == 3) Color.White else AccentPink
 
     Box(modifier) {
         Canvas(Modifier.fillMaxSize()) {
@@ -108,11 +108,11 @@ private fun FallbackArt(index: Int, bob: State<Float>, modifier: Modifier = Modi
             drawOval(blobs[2], Offset(w * 0.20f, h * 0.48f), Size(w * 0.68f, h * 0.46f))
 
             drawIntroSparkle(w * 0.90f, h * 0.08f, 22.dp.toPx(), sparkle)
-            drawIntroSparkle(w * 0.08f, h * 0.80f, 16.dp.toPx(), IntroLavender)
-            drawIntroSparkle(w * 0.14f, h * 0.10f, 12.dp.toPx(), IntroInk)
+            drawIntroSparkle(w * 0.08f, h * 0.80f, 16.dp.toPx(), AccentLavender)
+            drawIntroSparkle(w * 0.14f, h * 0.10f, 12.dp.toPx(), InkGreen)
             drawIntroHeart(w * 0.84f, h * 0.55f, 16.dp.toPx(), accent)
             drawIntroPaw(w * 0.88f, h * 0.90f, 22.dp.toPx(), accent.copy(alpha = 0.9f))
-            drawIntroPaw(w * 0.10f, h * 0.93f, 18.dp.toPx(), IntroLavender)
+            drawIntroPaw(w * 0.10f, h * 0.93f, 18.dp.toPx(), AccentLavender)
         }
 
         Mascot(
@@ -182,14 +182,14 @@ private fun Mascot(modifier: Modifier = Modifier) {
         drawPath(leftEar, MascotInk, style = outline)
         drawPath(rightEar, MascotMint)
         drawPath(rightEar, MascotInk, style = outline)
-        drawPath(tri(23f, 29f, 25.5f, 13f, 37f, 22f), IntroPink)
-        drawPath(tri(77f, 29f, 74.5f, 13f, 63f, 22f), IntroPink)
+        drawPath(tri(23f, 29f, 25.5f, 13f, 37f, 22f), AccentPink)
+        drawPath(tri(77f, 29f, 74.5f, 13f, 63f, 22f), AccentPink)
 
         // Kepala, moncong, pipi
         drawOval(MascotMint, o(13f, 17f), s(74f, 64f))
         drawOval(MascotWhite, o(31f, 50f), s(38f, 24f))
-        drawCircle(IntroPink.copy(alpha = 0.55f), 5f * u, o(26f, 60f))
-        drawCircle(IntroPink.copy(alpha = 0.55f), 5f * u, o(74f, 60f))
+        drawCircle(AccentPink.copy(alpha = 0.55f), 5f * u, o(26f, 60f))
+        drawCircle(AccentPink.copy(alpha = 0.55f), 5f * u, o(74f, 60f))
 
         // Mata
         drawCircle(MascotInk, 7.6f * u, o(36f, 49f))
@@ -202,7 +202,7 @@ private fun Mascot(modifier: Modifier = Modifier) {
         drawCircle(Color.White.copy(alpha = 0.9f), 1.3f * u, o(61.6f, 52.2f))
 
         // Hidung dan mulut
-        drawPath(tri(47f, 57f, 53f, 57f, 50f, 60.5f), IntroPink)
+        drawPath(tri(47f, 57f, 53f, 57f, 50f, 60.5f), AccentPink)
         val mouth = Path().apply {
             moveTo(50f * u, 60.5f * u)
             quadraticBezierTo(47f * u, 66f * u, 42.5f * u, 63f * u)
@@ -246,7 +246,7 @@ private fun QrCard(side: Dp, rotation: Float, modifier: Modifier = Modifier) {
             QrPattern.forEachIndexed { r, row ->
                 row.forEachIndexed { c, ch ->
                     if (ch == '1') {
-                        drawRect(IntroInk, Offset(c * cell, r * cell), Size(cell * 0.92f, cell * 0.92f))
+                        drawRect(InkGreen, Offset(c * cell, r * cell), Size(cell * 0.92f, cell * 0.92f))
                     }
                 }
             }
@@ -265,7 +265,7 @@ private fun HeartBubble(modifier: Modifier = Modifier) {
         contentAlignment = Alignment.Center
     ) {
         Canvas(Modifier.size(28.dp)) {
-            drawIntroHeart(size.width / 2f, size.height / 2f, size.minDimension, IntroPink)
+            drawIntroHeart(size.width / 2f, size.height / 2f, size.minDimension, AccentPink)
         }
     }
 }
@@ -281,7 +281,7 @@ private fun PawBadge(modifier: Modifier = Modifier) {
         contentAlignment = Alignment.Center
     ) {
         Canvas(Modifier.size(30.dp)) {
-            drawIntroPaw(size.width / 2f, size.height / 2f, size.minDimension, IntroInk)
+            drawIntroPaw(size.width / 2f, size.height / 2f, size.minDimension, InkGreen)
         }
     }
 }

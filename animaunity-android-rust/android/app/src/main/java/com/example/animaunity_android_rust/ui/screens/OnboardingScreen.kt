@@ -1,6 +1,5 @@
 package com.example.animaunity_android_rust.ui.screens
 
-import android.app.Activity
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.Crossfade
 import androidx.compose.animation.animateColorAsState
@@ -36,7 +35,6 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.State
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.rememberCoroutineScope
@@ -53,17 +51,19 @@ import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.lerp
-import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import androidx.core.view.WindowCompat
 import com.example.animaunity_android_rust.R
 import com.example.animaunity_android_rust.ui.theme.CaveatFont
 import com.example.animaunity_android_rust.ui.theme.ForestGreen
+import com.example.animaunity_android_rust.ui.theme.InkGreen
+import com.example.animaunity_android_rust.ui.theme.AccentPink
+import com.example.animaunity_android_rust.ui.theme.AccentYellow
+import com.example.animaunity_android_rust.ui.theme.AccentLavender
 import kotlin.math.absoluteValue
 import kotlinx.coroutines.launch
 
@@ -86,7 +86,7 @@ private val IntroPages = listOf(
         cta = "Mulai",
         top = Color(0xFFFFD257),
         bottom = Color(0xFFFFCB45),
-        heart = IntroPink
+        heart = AccentPink
     ),
     IntroPage(
         title = "Satu Identitas.\nBanyak\nKemungkinan.",
@@ -94,7 +94,7 @@ private val IntroPages = listOf(
         cta = "Lanjut",
         top = Color(0xFFFCFAF4),
         bottom = Color(0xFFF7F3EA),
-        heart = IntroPink
+        heart = AccentPink
     ),
     IntroPage(
         title = "Rawat dengan\nLebih Baik",
@@ -102,8 +102,8 @@ private val IntroPages = listOf(
         cta = "Lanjut",
         top = Color(0xFF9DEADC),
         bottom = Color(0xFF7FDACA),
-        heart = IntroInk,
-        underline = IntroInk
+        heart = InkGreen,
+        underline = InkGreen
     ),
     IntroPage(
         title = "Lebih Baik\nBersama",
@@ -111,37 +111,21 @@ private val IntroPages = listOf(
         cta = "Buat Akun",
         top = Color(0xFFFFA8C3),
         bottom = Color(0xFFFFC2D6),
-        heart = IntroPink,
-        underline = IntroYellow,
+        heart = AccentPink,
+        underline = AccentYellow,
         underlineWidth = 8.dp
     )
 )
 
 @Composable
-fun SplashScreen(onFinished: () -> Unit = {}) {
+fun OnboardingScreen(
+    onSkip: () -> Unit = {},
+    onFinished: () -> Unit = {}
+) {
     val pagerState = rememberPagerState(pageCount = { IntroPages.size })
     val scope = rememberCoroutineScope()
     val current = pagerState.currentPage
     val lastIndex = IntroPages.lastIndex
-
-    // Semua slide berlatar terang, jadi ikon status bar dan navigation bar dibuat gelap selama intro.
-    val view = LocalView.current
-    DisposableEffect(Unit) {
-        val window = (view.context as? Activity)?.window
-        if (window != null) {
-            val controller = WindowCompat.getInsetsController(window, view)
-            val previousStatus = controller.isAppearanceLightStatusBars
-            val previousNav = controller.isAppearanceLightNavigationBars
-            controller.isAppearanceLightStatusBars = true
-            controller.isAppearanceLightNavigationBars = true
-            onDispose {
-                controller.isAppearanceLightStatusBars = previousStatus
-                controller.isAppearanceLightNavigationBars = previousNav
-            }
-        } else {
-            onDispose { }
-        }
-    }
 
     val transition = rememberInfiniteTransition(label = "float")
     val bob = transition.animateFloat(
@@ -204,11 +188,11 @@ fun SplashScreen(onFinished: () -> Unit = {}) {
                         text = "Lewati",
                         style = MaterialTheme.typography.labelLarge,
                         fontWeight = FontWeight.SemiBold,
-                        color = IntroInk,
+                        color = InkGreen,
                         modifier = Modifier
                             .clip(RoundedCornerShape(8.dp))
-                            .clickable(onClick = onFinished)
-                            .padding(horizontal = 8.dp, vertical = 6.dp)
+                            .clickable(onClick = onSkip)
+                            .padding(horizontal = 12.dp, vertical = 14.dp)
                     )
                 }
             }
@@ -271,7 +255,7 @@ private fun LogoHeader() {
             style = MaterialTheme.typography.titleMedium,
             fontWeight = FontWeight.Medium,
             lineHeight = 18.sp,
-            color = IntroInk
+            color = InkGreen
         )
     }
 }
@@ -279,7 +263,7 @@ private fun LogoHeader() {
 @Composable
 private fun ProgressSegment(active: Boolean, modifier: Modifier = Modifier) {
     val color by animateColorAsState(
-        targetValue = if (active) IntroInk else IntroInk.copy(alpha = 0.18f),
+        targetValue = if (active) InkGreen else InkGreen.copy(alpha = 0.18f),
         label = "segment"
     )
     Box(
@@ -319,7 +303,7 @@ private fun IntroPageContent(
                 fontWeight = FontWeight.Bold,
                 fontSize = 46.sp,
                 lineHeight = 46.sp,
-                color = IntroInk,
+                color = InkGreen,
                 modifier = Modifier
                     .weight(1f, fill = false)
                     .graphicsLayer {
@@ -362,7 +346,7 @@ private fun IntroPageContent(
             Text(
                 text = text,
                 style = MaterialTheme.typography.bodyMedium,
-                color = IntroInk.copy(alpha = 0.85f),
+                color = InkGreen.copy(alpha = 0.85f),
                 modifier = Modifier.fillMaxWidth(0.92f)
             )
         }
@@ -391,7 +375,7 @@ private fun IntroPageContent(
                     fontFamily = CaveatFont,
                     fontWeight = FontWeight.SemiBold,
                     fontSize = 20.sp,
-                    color = IntroInk,
+                    color = InkGreen,
                     textAlign = TextAlign.Center
                 )
             }
@@ -448,7 +432,7 @@ private fun PageDots(current: Int, total: Int) {
                 label = "dotWidth"
             )
             val dotColor by animateColorAsState(
-                targetValue = if (active) IntroInk else IntroInk.copy(alpha = 0.22f),
+                targetValue = if (active) InkGreen else InkGreen.copy(alpha = 0.22f),
                 label = "dotColor"
             )
             Box(
