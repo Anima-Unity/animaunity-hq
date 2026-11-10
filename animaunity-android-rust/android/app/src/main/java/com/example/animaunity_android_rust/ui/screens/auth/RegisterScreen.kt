@@ -1,6 +1,7 @@
 package com.example.animaunity_android_rust.ui.screens.auth
 
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -17,12 +18,15 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.unit.dp
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
+import androidx.compose.ui.unit.dp
 import com.example.animaunity_android_rust.ui.components.AnimaGoogleButton
 import com.example.animaunity_android_rust.ui.components.AnimaOrDivider
 import com.example.animaunity_android_rust.ui.components.AnimaPrimaryButton
@@ -33,6 +37,7 @@ import com.example.animaunity_android_rust.ui.theme.AnimaUnityTheme
 fun RegisterScreen(
     onRegister: (name: String, email: String, password: String) -> Unit,
     onGoToLogin: () -> Unit,
+    onResendVerification: (email: String) -> Unit = {},
     onGoogleSignIn: () -> Unit = {},
     isLoading: Boolean = false,
     errorMessage: String? = null
@@ -42,19 +47,22 @@ fun RegisterScreen(
     var password by rememberSaveable { mutableStateOf("") }
     var confirmation by rememberSaveable { mutableStateOf("") }
     var agreed by rememberSaveable { mutableStateOf(false) }
-    var submitted by rememberSaveable { mutableStateOf(false) }
+    var submitted by rememberSaveable { mutableStateOf("false") }
 
-    val nameError = if (submitted) validateName(name) else null
-    val emailError = if (submitted) validateEmail(email) else null
-    val passwordError = if (submitted) validateNewPassword(password) else null
-    val confirmError = if (submitted) validateConfirmation(password, confirmation) else null
-    val termsError = submitted && !agreed
+    val passwordRequirements = checkPasswordRequirements(password)
+
+    val isSubmitted = submitted == "true"
+    val nameError = if (isSubmitted) validateName(name) else null
+    val emailError = if (isSubmitted) validateEmail(email) else null
+    val passwordError = if (isSubmitted) validateNewPassword(password) else null
+    val confirmError = if (isSubmitted) validateConfirmation(password, confirmation) else null
+    val termsError = isSubmitted && !agreed
 
     fun submit() {
-        submitted = true
+        submitted = "true"
         val valid = validateName(name) == null &&
             validateEmail(email) == null &&
-            validateNewPassword(password) == null &&
+            passwordRequirements.isValid &&
             validateConfirmation(password, confirmation) == null &&
             agreed
         if (valid) onRegister(name.trim(), email.trim(), password)
@@ -90,10 +98,14 @@ fun RegisterScreen(
             onValueChange = { password = it },
             label = "Kata sandi",
             placeholder = "Buat kata sandi",
-            hint = "Minimal 8 karakter.",
             error = passwordError,
             isPassword = true,
             imeAction = ImeAction.Next
+        )
+
+        PasswordRequirementChecklist(
+            requirements = passwordRequirements,
+            modifier = Modifier.padding(vertical = 4.dp)
         )
 
         AnimaTextField(
@@ -132,11 +144,22 @@ fun RegisterScreen(
         }
 
         if (errorMessage != null) {
-            Text(
-                text = errorMessage,
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.error
-            )
+            Column(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalAlignment = Alignment.CenterHorizontally
+            ) {
+                Text(
+                    text = errorMessage,
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.error,
+                    textAlign = TextAlign.Center
+                )
+                if (errorMessage.contains("terdaftar", ignoreCase = true) || errorMessage.contains("registered", ignoreCase = true) || errorMessage.contains("exists", ignoreCase = true)) {
+                    TextButton(onClick = { onResendVerification(email.trim()) }) {
+                        Text("Kirim Ulang Email Verifikasi", style = MaterialTheme.typography.labelLarge)
+                    }
+                }
+            }
         }
 
         AnimaPrimaryButton(
@@ -170,18 +193,49 @@ fun RegisterScreen(
     }
 }
 
+@Composable
+fun PasswordRequirementChecklist(
+    requirements: PasswordRequirements,
+    modifier: Modifier = Modifier
+) {
+    Column(
+        modifier = modifier.fillMaxWidth(),
+        verticalArrangement = Arrangement.spacedBy(4.dp)
+    ) {
+        RequirementItem(text = "Minimal 8 karakter", satisfied = requirements.hasMinLength)
+        RequirementItem(text = "Minimal 1 huruf besar (A-Z)", satisfied = requirements.hasUppercase)
+        RequirementItem(text = "Minimal 1 angka (0-9)", satisfied = requirements.hasDigit)
+        RequirementItem(text = "Minimal 1 karakter spesial (!@#$%^&*)", satisfied = requirements.hasSpecialChar)
+    }
+}
+
+@Composable
+private fun RequirementItem(text: String, satisfied: Boolean) {
+    val activeColor = Color(0xFF2E7D32)
+    val inactiveColor = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.6f)
+
+    Row(
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(6.dp)
+    ) {
+        Text(
+            text = if (satisfied) "✓" else "•",
+            style = MaterialTheme.typography.bodyMedium,
+            fontWeight = FontWeight.Bold,
+            color = if (satisfied) activeColor else inactiveColor
+        )
+        Text(
+            text = text,
+            style = MaterialTheme.typography.bodySmall,
+            color = if (satisfied) activeColor else inactiveColor
+        )
+    }
+}
+
 @Preview(name = "Register · Light", showBackground = true, widthDp = 360, heightDp = 800)
 @Composable
 private fun RegisterPreviewLight() {
     AnimaUnityTheme(darkTheme = false) {
-        RegisterScreen(onRegister = { _, _, _ -> }, onGoToLogin = {})
-    }
-}
-
-@Preview(name = "Register · Dark", showBackground = true, widthDp = 360, heightDp = 800)
-@Composable
-private fun RegisterPreviewDark() {
-    AnimaUnityTheme(darkTheme = true) {
         RegisterScreen(onRegister = { _, _, _ -> }, onGoToLogin = {})
     }
 }

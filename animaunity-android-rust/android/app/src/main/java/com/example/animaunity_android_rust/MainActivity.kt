@@ -1,6 +1,8 @@
 package com.example.animaunity_android_rust
 
 import android.app.Activity
+import android.content.Intent
+import android.net.Uri
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.BackHandler
@@ -52,6 +54,25 @@ private const val API_BASE_URL = "http://127.0.0.1:8080"
 private const val MVP_MASTER_KEY_HEX = "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef"
 
 class MainActivity : ComponentActivity() {
+
+    private var onDeepLinkReceived: ((token: String?, email: String?) -> Unit)? = null
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        handleDeepLink(intent)
+    }
+
+    private fun handleDeepLink(intent: Intent?) {
+        val uri: Uri? = intent?.data
+        if (uri != null) {
+            val token = uri.getQueryParameter("token")
+            val email = uri.getQueryParameter("email")
+            if (!token.isNullOrEmpty() || !email.isNullOrEmpty()) {
+                onDeepLinkReceived?.invoke(token, email)
+            }
+        }
+    }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         installSplashScreen()
         super.onCreate(savedInstanceState)
@@ -66,12 +87,24 @@ class MainActivity : ComponentActivity() {
             var darkTheme by rememberSaveable { mutableStateOf(systemDarkTheme) }
             var route by rememberSaveable { mutableStateOf(AppRoute.Splash) }
             var pendingEmail by rememberSaveable { mutableStateOf("") }
+            var loginPrefilledEmail by rememberSaveable { mutableStateOf("") }
+            var loginInfoMessage by rememberSaveable { mutableStateOf<String?>(null) }
+
             var resetEmail by rememberSaveable { mutableStateOf("") }
             var resetToken by rememberSaveable { mutableStateOf("") }
             var userName by rememberSaveable { mutableStateOf("") }
             var userEmail by rememberSaveable { mutableStateOf("") }
+
             var loginLoading by rememberSaveable { mutableStateOf(false) }
             var loginError by rememberSaveable { mutableStateOf<String?>(null) }
+
+            var registerLoading by rememberSaveable { mutableStateOf(false) }
+            var registerError by rememberSaveable { mutableStateOf<String?>(null) }
+
+            var verifyLoading by rememberSaveable { mutableStateOf(false) }
+            var verifyError by rememberSaveable { mutableStateOf<String?>(null) }
+            var verifyInfo by rememberSaveable { mutableStateOf<String?>(null) }
+
             var homeTab by rememberSaveable { mutableStateOf(HomeTab.Home) }
 
             val enterHome: () -> Unit = {
@@ -79,7 +112,37 @@ class MainActivity : ComponentActivity() {
                 route = AppRoute.Home
             }
 
+            onDeepLinkReceived = { token, email ->
+                coroutineScope.launch {
+                    if (!token.isNullOrEmpty()) {
+                        verifyLoading = true
+                        verifyError = null
+                        try {
+                            val res = authVerifyEmailLink(API_BASE_URL, token)
+                            verifyLoading = false
+                            if (res.success) {
+                                loginPrefilledEmail = email ?: pendingEmail
+                                loginInfoMessage = "Email berhasil diverifikasi! Silakan masuk dengan kata sandi kamu."
+                                route = AppRoute.Login
+                            } else {
+                                verifyError = res.message ?: "Tautan verifikasi tidak valid atau telah kadaluarsa."
+                                route = AppRoute.VerifyEmail
+                            }
+                        } catch (e: Exception) {
+                            verifyLoading = false
+                            verifyError = e.message ?: "Terjadi kesalahan saat memproses tautan verifikasi."
+                            route = AppRoute.VerifyEmail
+                        }
+                    } else if (!email.isNullOrEmpty()) {
+                        loginPrefilledEmail = email
+                        loginInfoMessage = "Email berhasil diverifikasi! Silakan masuk."
+                        route = AppRoute.Login
+                    }
+                }
+            }
+
             LaunchedEffect(Unit) {
+                handleDeepLink(intent)
                 try {
                     val sessionCheck = authCheckSession(storageDir, MVP_MASTER_KEY_HEX)
                     if (sessionCheck.hasSession && sessionCheck.user != null) {
@@ -99,10 +162,14 @@ class MainActivity : ComponentActivity() {
                             }
                         }
                     } else {
-                        route = AppRoute.Onboarding
+                        if (route == AppRoute.Splash) {
+                            route = AppRoute.Onboarding
+                        }
                     }
                 } catch (_: Exception) {
-                    route = AppRoute.Onboarding
+                    if (route == AppRoute.Splash) {
+                        route = AppRoute.Onboarding
+                    }
                 }
             }
 
@@ -179,43 +246,112 @@ class MainActivity : ComponentActivity() {
                                     }
                                 }
                             },
-                            onGoToRegister = { route = AppRoute.Register },
+                            onGoToRegister = {
+                                registerError = null
+                                route = AppRoute.Register
+                            },
                             onForgotPassword = { route = AppRoute.ForgotPassword },
+                            onResendVerification = { email ->
+                                pendingEmail = email
+                                verifyError = null
+                                verifyInfo = null
+                                route = AppRoute.VerifyEmail
+                            },
                             onGoogleSignIn = {},
+                            initialEmail = loginPrefilledEmail,
+                            infoMessage = loginInfoMessage,
                             isLoading = loginLoading,
                             errorMessage = loginError
                         )
 
                         AppRoute.Register -> RegisterScreen(
                             onRegister = { name, email, password ->
-                                coroutineScope.launch {
-                                    val res = authRegister(API_BASE_URL, name, email, password)
-                                    if (res.success) {
-                                        userName = name
-                                        userEmail = email
-                                        pendingEmail = email
-                                        route = AppRoute.VerifyEmail
+                                if (!registerLoading) {
+                                    registerLoading = true
+                                    registerError = null
+
+                                    coroutineScope.launch {
+                                        try {
+                                            val res = authRegister(API_BASE_URL, name, email, password)
+                                            registerLoading = false
+                                            if (res.success) {
+                                                userName = name
+                                                userEmail = email
+                                                pendingEmail = email
+                                                verifyError = null
+                                                verifyInfo = null
+                                                route = AppRoute.VerifyEmail
+                                            } else {
+                                                registerError = res.message ?: "Registrasi gagal."
+                                            }
+                                        } catch (error: Exception) {
+                                            registerLoading = false
+                                            registerError = error.message ?: "Terjadi kesalahan saat registrasi."
+                                        }
                                     }
                                 }
                             },
-                            onGoToLogin = { route = AppRoute.Login },
-                            onGoogleSignIn = enterHome
+                            onGoToLogin = {
+                                loginError = null
+                                route = AppRoute.Login
+                            },
+                            onResendVerification = { email ->
+                                pendingEmail = email
+                                verifyError = null
+                                verifyInfo = null
+                                route = AppRoute.VerifyEmail
+                            },
+                            onGoogleSignIn = enterHome,
+                            isLoading = registerLoading,
+                            errorMessage = registerError
                         )
 
                         AppRoute.VerifyEmail -> VerifyEmailScreen(
                             email = pendingEmail,
-                            onVerify = { code ->
-                                coroutineScope.launch {
-                                    val res = authVerifyEmail(API_BASE_URL, code)
-                                    if (res.success) enterHome()
+                            onCheckStatus = { targetEmail ->
+                                if (!verifyLoading) {
+                                    verifyLoading = true
+                                    verifyError = null
+                                    coroutineScope.launch {
+                                        try {
+                                            val res = authGetEmailStatus(API_BASE_URL, targetEmail)
+                                            verifyLoading = false
+                                            if (res.success) {
+                                                loginPrefilledEmail = targetEmail
+                                                loginInfoMessage = "Email sudah diverifikasi! Silakan masuk."
+                                                route = AppRoute.Login
+                                            } else {
+                                                verifyError = res.message ?: "Email belum diverifikasi."
+                                            }
+                                        } catch (e: Exception) {
+                                            verifyLoading = false
+                                            verifyError = e.message ?: "Gagal mengecek status email."
+                                        }
+                                    }
                                 }
                             },
-                            onResend = {
+                            onResend = { targetEmail ->
+                                verifyInfo = null
+                                verifyError = null
                                 coroutineScope.launch {
-                                    authResendEmailVerification(API_BASE_URL, pendingEmail)
+                                    val res = authResendEmailVerification(API_BASE_URL, targetEmail)
+                                    if (res.success) {
+                                        verifyInfo = "Email verifikasi baru berhasil dikirim!"
+                                    } else {
+                                        verifyError = res.message ?: "Gagal mengirim ulang email."
+                                    }
                                 }
                             },
-                            onChangeEmail = { route = AppRoute.Register }
+                            onChangeEmail = {
+                                if (pendingEmail.isNotBlank()) {
+                                    route = AppRoute.Register
+                                } else {
+                                    route = AppRoute.Login
+                                }
+                            },
+                            isLoading = verifyLoading,
+                            errorMessage = verifyError,
+                            infoMessage = verifyInfo
                         )
 
                         AppRoute.Mfa -> MfaScreen(
@@ -285,6 +421,7 @@ class MainActivity : ComponentActivity() {
                                 coroutineScope.launch {
                                     authLogout(storageDir)
                                     loginError = null
+                                    registerError = null
                                     userName = ""
                                     userEmail = ""
                                     homeTab = HomeTab.Home

@@ -1,6 +1,7 @@
 package com.animaunity.animaunity.controller
 
 import com.animaunity.animaunity.dto.*
+import com.animaunity.animaunity.repository.UserRepository
 import com.animaunity.animaunity.service.AuthService
 import com.animaunity.animaunity.service.EmailVerificationService
 import io.swagger.v3.oas.annotations.Operation
@@ -24,7 +25,8 @@ import java.util.UUID
 @RequestMapping("/api/v1/auth/email")
 class EmailVerificationController(
     private val emailVerificationService: EmailVerificationService,
-    private val authService: AuthService
+    private val authService: AuthService,
+    private val userRepository: UserRepository
 ) {
 
     @Operation(
@@ -130,13 +132,13 @@ class EmailVerificationController(
     <div class="box">
         <h1>ACCESS GRANTED</h1>
         <p>Identity verified. Initializing Core Engine...</p>
-        <a href="intent://verify-email?email=$userEmail#Intent;scheme=AnimaUnity;package=com.anonymous.AnimaUnity;end" 
+        <a href="intent://verify-email?email=$userEmail#Intent;scheme=animaunity;package=com.example.animaunity_android_rust;end" 
            class="btn-action">LAUNCH APP</a>
     </div>
     <script>
         // Android Intent URL — lebih reliable dari custom scheme langsung
         setTimeout(() => {
-            window.location.href = "intent://verify-email?email=$userEmail#Intent;scheme=AnimaUnity;package=com.anonymous.AnimaUnity;end";
+            window.location.href = "intent://verify-email?email=$userEmail#Intent;scheme=animaunity;package=com.example.animaunity_android_rust;end";
         }, 1500);
     </script>
 </body>
@@ -309,45 +311,43 @@ class EmailVerificationController(
             content = [Content(mediaType = "application/json", schema = Schema(implementation = ErrorDetail::class))])
     )
     @GetMapping("/status")
-    fun getVerificationStatus(authentication: Authentication): ResponseEntity<Any> {
+    fun getVerificationStatus(
+        authentication: Authentication? = null,
+        @RequestParam("email", required = false) emailParam: String? = null
+    ): ResponseEntity<Any> {
         return try {
-            val userId = UUID.fromString(authentication.principal.toString())
-            val result = authService.getCurrentUser(userId)
-            result.fold(
-                onSuccess = { user ->
-                    val isVerified = user.emailVerifiedAt != null
-                    val response = EmailVerificationResponse(
-                        data = mapOf(
-                            "verified" to isVerified,
-                            "email_verified_at" to user.emailVerifiedAt
-                        ),
-                        meta = MetaResponse(
-                            timestamp = LocalDateTime.now().format(DateTimeFormatter.ISO_DATE_TIME),
-                            version = "1.0"
-                        )
-                    )
-                    ResponseEntity.ok(response)
-                },
-                onFailure = { error ->
-                    val errorResponse = createErrorResponse(
-                        type = "https://animaunity.id/errors/user-not-found",
-                        title = "User Not Found",
-                        status = 404,
-                        detail = error.message ?: "User tidak ditemukan",
-                        instance = "/api/v1/auth/email/status"
-                    )
-                    ResponseEntity.status(HttpStatus.NOT_FOUND).body(errorResponse)
+            val emailVerifiedAtStr: String? = when {
+                !emailParam.isNullOrBlank() -> {
+                    userRepository.findByEmail(emailParam)?.emailVerifiedAt?.toString()
                 }
+                authentication != null && authentication.principal != null -> {
+                    val userId = UUID.fromString(authentication.principal.toString())
+                    authService.getCurrentUser(userId).getOrNull()?.emailVerifiedAt
+                }
+                else -> null
+            }
+
+            val isVerified = emailVerifiedAtStr != null
+            val response = EmailVerificationResponse(
+                data = mapOf(
+                    "verified" to isVerified,
+                    "email_verified_at" to emailVerifiedAtStr
+                ),
+                meta = MetaResponse(
+                    timestamp = LocalDateTime.now().format(DateTimeFormatter.ISO_DATE_TIME),
+                    version = "1.0"
+                )
             )
+            ResponseEntity.ok(response)
         } catch (e: Exception) {
             val errorResponse = createErrorResponse(
-                type = "https://animaunity.id/errors/unauthorized",
-                title = "Unauthorized",
-                status = 401,
-                detail = "Authentication required",
+                type = "https://animaunity.id/errors/internal-error",
+                title = "Internal Error",
+                status = 500,
+                detail = e.message ?: "Server error",
                 instance = "/api/v1/auth/email/status"
             )
-            ResponseEntity.status(HttpStatus.UNAUTHORIZED).body(errorResponse)
+            ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR).body(errorResponse)
         }
     }
 

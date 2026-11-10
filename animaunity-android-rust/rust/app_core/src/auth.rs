@@ -190,7 +190,13 @@ pub async fn auth_register(
         let client = reqwest::Client::new();
         let response = client
             .post(&url)
-            .json(&json!({ "name": name, "email": email, "password": password }))
+            .json(&json!({
+                "name": name,
+                "email": email,
+                "password": password,
+                "passwordConfirmation": password,
+                "password_confirmation": password
+            }))
             .send()
             .await;
 
@@ -245,6 +251,78 @@ pub async fn auth_verify_email(
             AuthGenericResult {
                 success: false,
                 message: msg.or_else(|| Some(format!("Verifikasi email gagal (HTTP {})", status.as_u16()))),
+            }
+        }
+    });
+
+    handle.await.unwrap_or_else(|e| AuthGenericResult { success: false, message: Some(format!("Task execution error: {e}")) })
+}
+
+#[uniffi::export]
+pub async fn auth_verify_email_link(
+    api_base_url: String,
+    token: String,
+) -> AuthGenericResult {
+    let handle = get_tokio_runtime().spawn(async move {
+        let url = format!("{}/api/v1/auth/email/verify-link?token={}", api_base_url.trim_end_matches('/'), token);
+        let client = reqwest::Client::new();
+        let response = client.get(&url).send().await;
+
+        let response = match response {
+            Ok(res) => res,
+            Err(err) => return AuthGenericResult { success: false, message: Some(format!("Koneksi verifikasi tautan email gagal: {err}")) }
+        };
+
+        let status = response.status();
+        let body = response.json::<Value>().await.unwrap_or(Value::Null);
+        let msg = string_field(&body, "message").or_else(|| string_field(&body, "error"));
+
+        if status.is_success() {
+            AuthGenericResult { success: true, message: msg }
+        } else {
+            AuthGenericResult {
+                success: false,
+                message: msg.or_else(|| Some(format!("Verifikasi email gagal (HTTP {})", status.as_u16()))),
+            }
+        }
+    });
+
+    handle.await.unwrap_or_else(|e| AuthGenericResult { success: false, message: Some(format!("Task execution error: {e}")) })
+}
+
+#[uniffi::export]
+pub async fn auth_get_email_status(
+    api_base_url: String,
+    email: String,
+) -> AuthGenericResult {
+    let handle = get_tokio_runtime().spawn(async move {
+        let url = format!("{}/api/v1/auth/email/status", api_base_url.trim_end_matches('/'));
+        let client = reqwest::Client::new();
+        let response = client.get(&url).query(&[("email", &email)]).send().await;
+
+        let response = match response {
+            Ok(res) => res,
+            Err(err) => return AuthGenericResult { success: false, message: Some(format!("Koneksi status email gagal: {err}")) }
+        };
+
+        let status = response.status();
+        let body = response.json::<Value>().await.unwrap_or(Value::Null);
+        let data = body.get("data").unwrap_or(&body);
+
+        let verified = data.get("verified").and_then(Value::as_bool).unwrap_or(false);
+        let msg = string_field(&body, "message").or_else(|| string_field(&body, "error"));
+
+        if status.is_success() && verified {
+            AuthGenericResult { success: true, message: msg }
+        } else if status.is_success() {
+            AuthGenericResult {
+                success: false,
+                message: Some("Email belum diverifikasi. Silakan periksa kotak masuk atau folder spam Anda.".to_string()),
+            }
+        } else {
+            AuthGenericResult {
+                success: false,
+                message: msg.or_else(|| Some(format!("Cek status email gagal (HTTP {})", status.as_u16()))),
             }
         }
     });
@@ -336,7 +414,13 @@ pub async fn auth_reset_password(
         let client = reqwest::Client::new();
         let response = client
             .post(&url)
-            .json(&json!({ "email": email, "code": code, "password": new_password }))
+            .json(&json!({
+                "email": email,
+                "code": code,
+                "password": new_password,
+                "passwordConfirmation": new_password,
+                "password_confirmation": new_password
+            }))
             .send()
             .await;
 

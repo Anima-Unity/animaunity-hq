@@ -55,6 +55,7 @@ class SecurityConfig(
                     "/api/v1/auth/refresh",
                     "/api/v1/auth/email/verify",
                     "/api/v1/auth/email/verify-link",
+                    "/api/v1/auth/email/status",
                     "/api/v1/auth/email/check",
                     "/api/v1/auth/email/resend",
                     "/api/v1/auth/password/**",
