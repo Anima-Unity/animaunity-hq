@@ -685,11 +685,21 @@ internal object IntegrityCheckingUniffiLib {
     ): Int
     external fun uniffi_app_core_checksum_func_auth_check_session(
     ): Int
+    external fun uniffi_app_core_checksum_func_auth_forgot_password(
+    ): Int
     external fun uniffi_app_core_checksum_func_auth_get_mfa_status(
     ): Int
     external fun uniffi_app_core_checksum_func_auth_login(
     ): Int
     external fun uniffi_app_core_checksum_func_auth_logout(
+    ): Int
+    external fun uniffi_app_core_checksum_func_auth_register(
+    ): Int
+    external fun uniffi_app_core_checksum_func_auth_resend_email_verification(
+    ): Int
+    external fun uniffi_app_core_checksum_func_auth_reset_password(
+    ): Int
+    external fun uniffi_app_core_checksum_func_auth_verify_email(
     ): Int
     external fun uniffi_app_core_checksum_func_auth_verify_mfa(
     ): Int
@@ -714,11 +724,21 @@ internal object UniffiLib {
     ): RustBuffer.ByValue
     external fun uniffi_app_core_fn_func_auth_check_session(`storageDir`: RustBuffer.ByValue,`masterKeyHex`: RustBuffer.ByValue,
     ): Long
+    external fun uniffi_app_core_fn_func_auth_forgot_password(`apiBaseUrl`: RustBuffer.ByValue,`email`: RustBuffer.ByValue,
+    ): Long
     external fun uniffi_app_core_fn_func_auth_get_mfa_status(`apiBaseUrl`: RustBuffer.ByValue,`storageDir`: RustBuffer.ByValue,`masterKeyHex`: RustBuffer.ByValue,
     ): Long
     external fun uniffi_app_core_fn_func_auth_login(`apiBaseUrl`: RustBuffer.ByValue,`email`: RustBuffer.ByValue,`password`: RustBuffer.ByValue,`storageDir`: RustBuffer.ByValue,`masterKeyHex`: RustBuffer.ByValue,
     ): Long
     external fun uniffi_app_core_fn_func_auth_logout(`storageDir`: RustBuffer.ByValue,
+    ): Long
+    external fun uniffi_app_core_fn_func_auth_register(`apiBaseUrl`: RustBuffer.ByValue,`name`: RustBuffer.ByValue,`email`: RustBuffer.ByValue,`password`: RustBuffer.ByValue,
+    ): Long
+    external fun uniffi_app_core_fn_func_auth_resend_email_verification(`apiBaseUrl`: RustBuffer.ByValue,`email`: RustBuffer.ByValue,
+    ): Long
+    external fun uniffi_app_core_fn_func_auth_reset_password(`apiBaseUrl`: RustBuffer.ByValue,`email`: RustBuffer.ByValue,`code`: RustBuffer.ByValue,`newPassword`: RustBuffer.ByValue,
+    ): Long
+    external fun uniffi_app_core_fn_func_auth_verify_email(`apiBaseUrl`: RustBuffer.ByValue,`code`: RustBuffer.ByValue,
     ): Long
     external fun uniffi_app_core_fn_func_auth_verify_mfa(`apiBaseUrl`: RustBuffer.ByValue,`code`: RustBuffer.ByValue,`storageDir`: RustBuffer.ByValue,`masterKeyHex`: RustBuffer.ByValue,
     ): Long
@@ -849,6 +869,9 @@ private fun uniffiCheckApiChecksums(lib: IntegrityCheckingUniffiLib) {
     if ((lib.uniffi_app_core_checksum_func_auth_check_session() and 0xFFFF) != 7632) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
+    if ((lib.uniffi_app_core_checksum_func_auth_forgot_password() and 0xFFFF) != 23636) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
     if ((lib.uniffi_app_core_checksum_func_auth_get_mfa_status() and 0xFFFF) != 46298) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
@@ -856,6 +879,18 @@ private fun uniffiCheckApiChecksums(lib: IntegrityCheckingUniffiLib) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
     if ((lib.uniffi_app_core_checksum_func_auth_logout() and 0xFFFF) != 769) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if ((lib.uniffi_app_core_checksum_func_auth_register() and 0xFFFF) != 63069) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if ((lib.uniffi_app_core_checksum_func_auth_resend_email_verification() and 0xFFFF) != 45924) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if ((lib.uniffi_app_core_checksum_func_auth_reset_password() and 0xFFFF) != 22205) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if ((lib.uniffi_app_core_checksum_func_auth_verify_email() and 0xFFFF) != 22132) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
     if ((lib.uniffi_app_core_checksum_func_auth_verify_mfa() and 0xFFFF) != 23737) {
@@ -1074,6 +1109,44 @@ public object FfiConverterString: FfiConverter<String, RustBuffer.ByValue> {
         val byteBuf = toUtf8(value)
         buf.putInt(byteBuf.limit())
         buf.put(byteBuf)
+    }
+}
+
+
+
+data class AuthGenericResult (
+    var `success`: kotlin.Boolean
+    , 
+    var `message`: kotlin.String?
+    
+){
+    
+
+    
+
+    
+    companion object
+}
+
+/**
+ * @suppress
+ */
+public object FfiConverterTypeAuthGenericResult: FfiConverterRustBuffer<AuthGenericResult> {
+    override fun read(buf: ByteBuffer): AuthGenericResult {
+        return AuthGenericResult(
+            FfiConverterBoolean.read(buf),
+            FfiConverterOptionalString.read(buf),
+        )
+    }
+
+    override fun allocationSize(value: AuthGenericResult) = (
+            FfiConverterBoolean.allocationSize(value.`success`) +
+            FfiConverterOptionalString.allocationSize(value.`message`)
+    )
+
+    override fun write(value: AuthGenericResult, buf: ByteBuffer) {
+            FfiConverterBoolean.write(value.`success`, buf)
+            FfiConverterOptionalString.write(value.`message`, buf)
     }
 }
 
@@ -1421,6 +1494,22 @@ public object FfiConverterOptionalTypeAuthUser: FfiConverterRustBuffer<AuthUser?
     }
 
     @Suppress("ASSIGNED_BUT_NEVER_ACCESSED_VARIABLE")
+     suspend fun `authForgotPassword`(`apiBaseUrl`: kotlin.String, `email`: kotlin.String) : AuthGenericResult {
+        return uniffiRustCallAsync(
+        UniffiLib.uniffi_app_core_fn_func_auth_forgot_password(
+        FfiConverterString.lower(`apiBaseUrl`),
+        FfiConverterString.lower(`email`),),
+        { future, callback, continuation -> UniffiLib.ffi_app_core_rust_future_poll_rust_buffer(future, callback, continuation) },
+        { future, continuation -> UniffiLib.ffi_app_core_rust_future_complete_rust_buffer(future, continuation) },
+        { future -> UniffiLib.ffi_app_core_rust_future_free_rust_buffer(future) },
+        // lift function
+        { FfiConverterTypeAuthGenericResult.lift(it) },
+        // Error FFI converter
+        UniffiNullRustCallStatusErrorHandler,
+    )
+    }
+
+    @Suppress("ASSIGNED_BUT_NEVER_ACCESSED_VARIABLE")
      suspend fun `authGetMfaStatus`(`apiBaseUrl`: kotlin.String, `storageDir`: kotlin.String, `masterKeyHex`: kotlin.String) : MfaStatusResult {
         return uniffiRustCallAsync(
         UniffiLib.uniffi_app_core_fn_func_auth_get_mfa_status(
@@ -1466,6 +1555,74 @@ public object FfiConverterOptionalTypeAuthUser: FfiConverterRustBuffer<AuthUser?
         { future -> UniffiLib.ffi_app_core_rust_future_free_i8(future) },
         // lift function
         { FfiConverterBoolean.lift(it) },
+        // Error FFI converter
+        UniffiNullRustCallStatusErrorHandler,
+    )
+    }
+
+    @Suppress("ASSIGNED_BUT_NEVER_ACCESSED_VARIABLE")
+     suspend fun `authRegister`(`apiBaseUrl`: kotlin.String, `name`: kotlin.String, `email`: kotlin.String, `password`: kotlin.String) : AuthGenericResult {
+        return uniffiRustCallAsync(
+        UniffiLib.uniffi_app_core_fn_func_auth_register(
+        FfiConverterString.lower(`apiBaseUrl`),
+        FfiConverterString.lower(`name`),
+        FfiConverterString.lower(`email`),
+        FfiConverterString.lower(`password`),),
+        { future, callback, continuation -> UniffiLib.ffi_app_core_rust_future_poll_rust_buffer(future, callback, continuation) },
+        { future, continuation -> UniffiLib.ffi_app_core_rust_future_complete_rust_buffer(future, continuation) },
+        { future -> UniffiLib.ffi_app_core_rust_future_free_rust_buffer(future) },
+        // lift function
+        { FfiConverterTypeAuthGenericResult.lift(it) },
+        // Error FFI converter
+        UniffiNullRustCallStatusErrorHandler,
+    )
+    }
+
+    @Suppress("ASSIGNED_BUT_NEVER_ACCESSED_VARIABLE")
+     suspend fun `authResendEmailVerification`(`apiBaseUrl`: kotlin.String, `email`: kotlin.String) : AuthGenericResult {
+        return uniffiRustCallAsync(
+        UniffiLib.uniffi_app_core_fn_func_auth_resend_email_verification(
+        FfiConverterString.lower(`apiBaseUrl`),
+        FfiConverterString.lower(`email`),),
+        { future, callback, continuation -> UniffiLib.ffi_app_core_rust_future_poll_rust_buffer(future, callback, continuation) },
+        { future, continuation -> UniffiLib.ffi_app_core_rust_future_complete_rust_buffer(future, continuation) },
+        { future -> UniffiLib.ffi_app_core_rust_future_free_rust_buffer(future) },
+        // lift function
+        { FfiConverterTypeAuthGenericResult.lift(it) },
+        // Error FFI converter
+        UniffiNullRustCallStatusErrorHandler,
+    )
+    }
+
+    @Suppress("ASSIGNED_BUT_NEVER_ACCESSED_VARIABLE")
+     suspend fun `authResetPassword`(`apiBaseUrl`: kotlin.String, `email`: kotlin.String, `code`: kotlin.String, `newPassword`: kotlin.String) : AuthGenericResult {
+        return uniffiRustCallAsync(
+        UniffiLib.uniffi_app_core_fn_func_auth_reset_password(
+        FfiConverterString.lower(`apiBaseUrl`),
+        FfiConverterString.lower(`email`),
+        FfiConverterString.lower(`code`),
+        FfiConverterString.lower(`newPassword`),),
+        { future, callback, continuation -> UniffiLib.ffi_app_core_rust_future_poll_rust_buffer(future, callback, continuation) },
+        { future, continuation -> UniffiLib.ffi_app_core_rust_future_complete_rust_buffer(future, continuation) },
+        { future -> UniffiLib.ffi_app_core_rust_future_free_rust_buffer(future) },
+        // lift function
+        { FfiConverterTypeAuthGenericResult.lift(it) },
+        // Error FFI converter
+        UniffiNullRustCallStatusErrorHandler,
+    )
+    }
+
+    @Suppress("ASSIGNED_BUT_NEVER_ACCESSED_VARIABLE")
+     suspend fun `authVerifyEmail`(`apiBaseUrl`: kotlin.String, `code`: kotlin.String) : AuthGenericResult {
+        return uniffiRustCallAsync(
+        UniffiLib.uniffi_app_core_fn_func_auth_verify_email(
+        FfiConverterString.lower(`apiBaseUrl`),
+        FfiConverterString.lower(`code`),),
+        { future, callback, continuation -> UniffiLib.ffi_app_core_rust_future_poll_rust_buffer(future, callback, continuation) },
+        { future, continuation -> UniffiLib.ffi_app_core_rust_future_complete_rust_buffer(future, continuation) },
+        { future -> UniffiLib.ffi_app_core_rust_future_free_rust_buffer(future) },
+        // lift function
+        { FfiConverterTypeAuthGenericResult.lift(it) },
         // Error FFI converter
         UniffiNullRustCallStatusErrorHandler,
     )

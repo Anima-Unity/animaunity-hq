@@ -79,7 +79,6 @@ class MainActivity : ComponentActivity() {
                 route = AppRoute.Home
             }
 
-            // Auto-check session saat Splash
             LaunchedEffect(Unit) {
                 try {
                     val sessionCheck = authCheckSession(storageDir, MVP_MASTER_KEY_HEX)
@@ -188,11 +187,16 @@ class MainActivity : ComponentActivity() {
                         )
 
                         AppRoute.Register -> RegisterScreen(
-                            onRegister = { name, email, _ ->
-                                userName = name
-                                userEmail = email
-                                pendingEmail = email
-                                route = AppRoute.VerifyEmail
+                            onRegister = { name, email, password ->
+                                coroutineScope.launch {
+                                    val res = authRegister(API_BASE_URL, name, email, password)
+                                    if (res.success) {
+                                        userName = name
+                                        userEmail = email
+                                        pendingEmail = email
+                                        route = AppRoute.VerifyEmail
+                                    }
+                                }
                             },
                             onGoToLogin = { route = AppRoute.Login },
                             onGoogleSignIn = enterHome
@@ -200,20 +204,43 @@ class MainActivity : ComponentActivity() {
 
                         AppRoute.VerifyEmail -> VerifyEmailScreen(
                             email = pendingEmail,
-                            onVerify = { enterHome() },
-                            onResend = { },
+                            onVerify = { code ->
+                                coroutineScope.launch {
+                                    val res = authVerifyEmail(API_BASE_URL, code)
+                                    if (res.success) enterHome()
+                                }
+                            },
+                            onResend = {
+                                coroutineScope.launch {
+                                    authResendEmailVerification(API_BASE_URL, pendingEmail)
+                                }
+                            },
                             onChangeEmail = { route = AppRoute.Register }
                         )
 
                         AppRoute.Mfa -> MfaScreen(
-                            onVerify = { enterHome() },
+                            onVerify = { code ->
+                                coroutineScope.launch {
+                                    val res = authVerifyMfa(API_BASE_URL, code, storageDir, MVP_MASTER_KEY_HEX)
+                                    if (res.success && res.user != null) {
+                                        userName = res.user!!.name
+                                        userEmail = res.user!!.email
+                                        enterHome()
+                                    }
+                                }
+                            },
                             onBackToLogin = { route = AppRoute.Login }
                         )
 
                         AppRoute.ForgotPassword -> ForgotPasswordScreen(
                             onSendCode = { email ->
-                                resetEmail = email
-                                route = AppRoute.ForgotCode
+                                coroutineScope.launch {
+                                    val res = authForgotPassword(API_BASE_URL, email)
+                                    if (res.success) {
+                                        resetEmail = email
+                                        route = AppRoute.ForgotCode
+                                    }
+                                }
                             },
                             onBackToLogin = { route = AppRoute.Login }
                         )
@@ -224,14 +251,23 @@ class MainActivity : ComponentActivity() {
                                 resetToken = code
                                 route = AppRoute.ResetPassword
                             },
-                            onResend = { },
+                            onResend = {
+                                coroutineScope.launch {
+                                    authForgotPassword(API_BASE_URL, resetEmail)
+                                }
+                            },
                             onChangeEmail = { route = AppRoute.ForgotPassword }
                         )
 
                         AppRoute.ResetPassword -> ResetPasswordScreen(
-                            onSubmit = { _ ->
-                                resetToken = ""
-                                route = AppRoute.Login
+                            onSubmit = { newPassword ->
+                                coroutineScope.launch {
+                                    val res = authResetPassword(API_BASE_URL, resetEmail, resetToken, newPassword)
+                                    if (res.success) {
+                                        resetToken = ""
+                                        route = AppRoute.Login
+                                    }
+                                }
                             },
                             onBackToLogin = {
                                 resetToken = ""
