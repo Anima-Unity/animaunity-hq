@@ -27,7 +27,7 @@ jobs:
         uses: actions/checkout@v4
         with:
           repository: A-fauzi/anvil
-          ref: 748a7dcf4db04d78dfbe2c86be59b01a0569d8b7
+          ref: b095c6f10fc4dc1b88bcbc4858962254169474ec
           token: ${{ secrets.ANVIL_REPO_TOKEN || github.token }}
           path: .ci/anvil
 
