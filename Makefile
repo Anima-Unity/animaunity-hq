@@ -20,7 +20,7 @@ SHELL := /bin/bash
 .DEFAULT_GOAL := menu
 MAKEFLAGS += --no-print-directory
 
-.PHONY: menu help doctor check-tools _banner _targets \
+.PHONY: menu help doctor check-tools _banner _targets _api-ui \
         setup setup-api setup-android setup-web \
         infra-up infra-down infra-ps infra-logs \
         dev-api dev-android dev-web \
@@ -127,6 +127,22 @@ API_URL := http://localhost:$(or $(SERVER_PORT),8080)
 # Re-enter this Makefile from anywhere (used by help and the menu).
 SELF := $(MAKE) -f "$(abspath $(MAKEFILE_PATH))"
 
+# ── Backend UI ────────────────────────────────────────────────────────────────
+# Output Gradle/Spring Boot dialirkan lewat API_LOG_SCRIPT (lihat bagian Embedded scripts).
+#   make dev-api LEVEL=WARN    tampilkan WARN ke atas (TRACE DEBUG INFO WARN ERROR)
+#   make dev-api RAW=1         output native Gradle/Spring, tanpa formatter
+LEVEL ?= DEBUG
+API_UI = $(UI_ENV) API_URL='$(API_URL)' LEVEL='$(LEVEL)' bash -c "$$API_LOG_SCRIPT"
+ifneq ($(strip $(RAW)),)
+  API_ENV :=
+  API_FLAGS :=
+  API_PIPE :=
+else
+  API_ENV := SPRING_OUTPUT_ANSI_ENABLED=never SPRING_MAIN_BANNER_MODE=off
+  API_FLAGS := --console=plain
+  API_PIPE = 2>&1 | $(API_UI)
+endif
+
 # Look and feel handed to embedded scripts.
 UI_ENV = UI_COLOR='$(COLOR)' B='$(BOLD)' D='$(GRAY)' R='$(RESET)' RED='$(RED)' GRN='$(GREEN)' YLW='$(YELLOW)' CYN='$(CYAN)' \
          S_OK='$(S_OK)' S_FAIL='$(S_FAIL)' S_WARN='$(S_WARN)' S_ARROW='$(S_ARROW)' S_SEP='$(S_SEP)' S_MID='$(S_MID)' S_PROMPT='$(S_PROMPT)' RULE='$(RULE)'
@@ -192,14 +208,14 @@ infra-logs: ## Follow infrastructure logs
 	$(call RUN_TASK,$(COMPOSE) logs -f,INFRASTRUCTURE,Stream service logs)
 
 ##@ Backend (Spring Boot)
-dev-api: ## Run the development server
-	$(call RUN_TASK,cd "$(BACKEND_DIR)" && SPRING_PROFILE=development ./gradlew bootRun,BACKEND,Start Spring Boot)
+dev-api: ## Run the development server (LEVEL=WARN, RAW=1)
+	$(call RUN_TASK,cd "$(BACKEND_DIR)" && $(API_ENV) SPRING_PROFILE=development ./gradlew bootRun $(API_FLAGS) $(API_PIPE),BACKEND,Start Spring Boot)
 
 build-api: ## Build the backend and run tests
-	$(call RUN_TASK,cd "$(BACKEND_DIR)" && ./gradlew build,BACKEND,Build backend)
+	$(call RUN_TASK,cd "$(BACKEND_DIR)" && $(API_ENV) ./gradlew build $(API_FLAGS) $(API_PIPE),BACKEND,Build backend)
 
 test-api: ## Run backend tests
-	$(call RUN_TASK,cd "$(BACKEND_DIR)" && ./gradlew test,BACKEND,Run backend tests)
+	$(call RUN_TASK,cd "$(BACKEND_DIR)" && $(API_ENV) ./gradlew test $(API_FLAGS) $(API_PIPE),BACKEND,Run backend tests)
 
 api-docs: ## List API endpoints from the running backend
 	@command -v jq >/dev/null 2>&1 || { printf '\n  $(RED)$(S_FAIL)  jq is required$(RESET) for this command\n\n' >&2; exit 1; }; \
@@ -300,6 +316,9 @@ _targets:
 	@awk '/^##@/ { sub(/^##@ */, ""); section = $$0; next } \
 	  /^[a-zA-Z0-9][a-zA-Z0-9_-]*:.*## / { t = $$0; sub(/:.*/, "", t); d = $$0; sub(/^[^#]*## */, "", d); printf "%s\t%s\t%s\n", section, t, d }' '$(abspath $(MAKEFILE_PATH))'
 
+_api-ui:
+	@$(API_UI)
+
 _banner:
 	@branch=$$(git -C "$(ROOT)" rev-parse --abbrev-ref HEAD 2>/dev/null || true); \
 	counts=$$(git -C "$(ROOT)" status --porcelain 2>/dev/null | awk '/^\?\?/ { u++; next } { m++ } END { printf "%d %d", m, u }' || true); \
@@ -319,7 +338,126 @@ _banner:
 # ── Embedded scripts ──────────────────────────────────────────────────────────
 # Kept as exported variables so the whole CLI lives in this single file.
 # Make rule: every shell "$" is written "$$" here, and no hash characters.
-export MENU_SCRIPT DOCTOR_SCRIPT
+export MENU_SCRIPT DOCTOR_SCRIPT API_LOG_SCRIPT
+
+define API_LOG_SCRIPT
+  trap '' INT
+  lvl=$${LEVEL:-DEBUG}
+  case "$${lvl^^}" in
+    TRACE) min=0 ;;
+    INFO)  min=2 ;;
+    WARN)  min=3 ;;
+    ERROR) min=4 ;;
+    *)     min=1 ;;
+  esac
+  port=$$(printf '%s' "$$API_URL" | sed 's/.*://')
+  re_log='^([0-9]{4}-[0-9]{2}-[0-9]{2})[T ]([0-9]{2}:[0-9]{2}:[0-9]{2})[^ ]*[ ]+(TRACE|DEBUG|INFO|WARN|ERROR|FATAL)[ ]+[0-9]+[ ]+---[ ]+(.*)$$'
+  re_msg='^(\[[^]]*\][ ]*)*([^ :]+)[ ]*:[ ]?(.*)$$'
+  re_last='([^.]+)$$'
+  re_up='Started .* in ([0-9.]+) seconds'
+  re_port='(started on|initialized with) ports?[: ]+([0-9]+)'
+  re_task='^> Task ([^ ]+)[ ]*(.*)$$'
+  re_exc='^[A-Za-z_][A-Za-z0-9_.$$]*(Exception|Error)(:|$$)'
+  re_frame='^[[:space:]]+at |^[[:space:]]*\.\.\. [0-9]+ (more|common frames omitted)'
+  show=1
+  tty=0; if [ -t 1 ]; then tty=1; fi
+  cols=$$(tput cols 2>/dev/null) || cols=80
+  case "$$cols" in ''|*[!0-9]*) cols=80 ;; esac
+  if [ "$$S_OK" = '+' ]; then fr=('.  ' '.. ' '...' ' ..'); nfr=4; else fr=(⠋ ⠙ ⠹ ⠸ ⠼ ⠴ ⠦ ⠧ ⠇ ⠏); nfr=10; fi
+  i=0; spun=0; ready=0; np=0; nfail=0; buf=''; ph='Preparing Gradle'
+  ft() {
+    if [ "$$1" -ge 60 ]; then printf -v tm '%dm %02ds' "$$(($$1 / 60))" "$$(($$1 % 60))"; else printf -v tm '%ds' "$$1"; fi
+  }
+  spin() {
+    if [ "$$tty" != 1 ] || [ "$$ready" = 1 ]; then return 0; fi
+    i=$$(( (i + 1) % nfr ))
+    ft "$$SECONDS"
+    body="$$ph $$S_MID $$tm"
+    if [ $$((np + nfail)) -gt 0 ]; then body="$$body $$S_MID $$np ok $$S_MID $$nfail fail"; fi
+    printf '\r\033[K  %s%s%s %s%s%s' "$$CYN" "$${fr[$$i]}" "$$R" "$$D" "$${body:0:$$((cols - 8))}" "$$R"
+    spun=1
+  }
+  unspin() {
+    if [ "$$spun" = 1 ]; then printf '\r\033[K'; spun=0; fi
+  }
+  next_line() {
+    local part rc
+    while :; do
+      part=''
+      IFS= read -r -t 0.4 part; rc=$$?
+      if [ "$$rc" -gt 128 ]; then buf=$$buf$$part; spin; continue; fi
+      unspin
+      line=$$buf$$part; buf=''
+      if [ "$$rc" -eq 0 ]; then return 0; fi
+      [ -n "$$line" ]; return
+    done
+  }
+  while next_line; do
+    if [[ $$line =~ $$re_log ]]; then
+      t=$${BASH_REMATCH[2]}; lv=$${BASH_REMATCH[3]}; rest=$${BASH_REMATCH[4]}
+      lg='-'; msg=$$rest
+      if [[ $$rest =~ $$re_msg ]]; then
+        lg=$${BASH_REMATCH[2]}; msg=$${BASH_REMATCH[3]}
+        if [[ $$lg =~ $$re_last ]]; then lg=$${BASH_REMATCH[1]}; fi
+      fi
+      case "$$lv" in
+        TRACE) n=0; c=$$D ;;
+        DEBUG) n=1; c=$$D ;;
+        INFO)  n=2; c=$$GRN ;;
+        WARN)  n=3; c=$$YLW ;;
+        *)     n=4; c=$$RED ;;
+      esac
+      mc=''
+      if [ "$$n" -ge 3 ]; then mc=$$c; fi
+      if [ "$$n" -ge "$$min" ]; then
+        show=1
+        printf '  %s%s%s  %s%-5s%s  %s%-26.26s%s  %s%s%s\n' "$$D" "$$t" "$$R" "$$c" "$$lv" "$$R" "$$D" "$$lg" "$$R" "$$mc" "$$msg" "$$R"
+      else
+        show=0
+      fi
+      if [[ $$msg =~ $$re_port ]]; then port=$${BASH_REMATCH[2]}; fi
+      if [[ $$msg =~ $$re_up ]]; then
+        secs=$${BASH_REMATCH[1]}; ready=1
+        printf '\n  %s%s  READY%s    %shttp://localhost:%s%s  %s%s started in %ss%s\n' "$$GRN" "$$S_OK" "$$R" "$$CYN" "$$port" "$$R" "$$D" "$$S_MID" "$$secs" "$$R"
+        printf '  %s            make api-docs %s list endpoints%s\n\n' "$$D" "$$S_MID" "$$R"
+      fi
+    elif [[ $$line =~ $$re_task ]]; then
+      show=1; tk=$${BASH_REMATCH[1]}; st=$${BASH_REMATCH[2]}; tk=$${tk/:/}
+      if [ -z "$$st" ]; then
+        case "$$tk" in bootRun) ph='Booting Spring Boot' ;; *) ph="Running $$tk" ;; esac
+      fi
+      case "$$st" in
+        '')     printf '  %s%s%s %s\n' "$$CYN" "$$S_ARROW" "$$R" "$$tk" ;;
+        FAILED) printf '  %s%s %s FAILED%s\n' "$$RED" "$$S_FAIL" "$$tk" "$$R" ;;
+        *)      printf '  %s%s %s %s%s\n' "$$D" "$$S_MID" "$$tk" "$$st" "$$R" ;;
+      esac
+    elif [[ $$line == '> Configure project'* ]]; then
+      ph='Configuring projects'
+    elif [[ $$line == BUILD\ SUCCESSFUL* ]]; then
+      show=1; printf '\n  %s%s  %s%s\n' "$$GRN" "$$S_OK" "$$line" "$$R"
+    elif [[ $$line == BUILD\ FAILED* || $$line == FAILURE:* ]]; then
+      show=1; printf '\n  %s%s  %s%s\n' "$$RED" "$$S_FAIL" "$$line" "$$R"
+    elif [[ $$line == 'APPLICATION FAILED TO START' ]]; then
+      show=1; printf '  %s%s%s%s\n' "$$B" "$$RED" "$$line" "$$R"
+    elif [[ $$line == Description:* || $$line == Action:* ]]; then
+      show=1; printf '  %s%s%s%s\n' "$$B" "$$YLW" "$$line" "$$R"
+    elif [[ $$line == *' FAILED' ]]; then
+      show=1; nfail=$$((nfail + 1)); printf '  %s%s %s%s\n' "$$RED" "$$S_FAIL" "$$line" "$$R"
+    elif [[ $$line == *' PASSED' ]]; then
+      np=$$((np + 1)); printf '  %s%s %s%s\n' "$$GRN" "$$S_OK" "$$line" "$$R"
+    elif [ "$$show" = 0 ]; then
+      :
+    elif [[ $$line =~ $$re_frame ]]; then
+      printf '  %s%s%s\n' "$$D" "$$line" "$$R"
+    elif [[ $$line == Caused\ by:* ]] || [[ $$line =~ $$re_exc ]]; then
+      printf '  %s%s%s\n' "$$RED" "$$line" "$$R"
+    else
+      printf '  %s\n' "$$line"
+    fi
+  done
+  exit 0
+endef
+
 
 define DOCTOR_SCRIPT
   v_java()    { java -version 2>&1 | sed -n '1s/.*"\([^"]*\)".*/\1/p'; }
