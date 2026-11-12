@@ -11,10 +11,10 @@ import java.util.UUID
 @Service
 class JwtService {
 
-    @Value("\${security.jwt.secret:animaunity-jwt-secret-key-minimum-256-bits-for-hs256-algorithm}")
+    @Value("\${jwt.secret}")
     private lateinit var jwtSecret: String
 
-    @Value("\${security.jwt.expiration:3600000}")
+    @Value("\${jwt.expiration:3600000}")
     private lateinit var jwtExpiration: String
 
     // Helper function biar nggak nulis Keys.hmacShaKeyFor berulang-ulang

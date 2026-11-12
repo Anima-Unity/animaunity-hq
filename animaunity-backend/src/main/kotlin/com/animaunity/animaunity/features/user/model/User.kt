@@ -41,7 +41,7 @@ data class User(
     var bio: String? = null,
 
     // Tetap aman menggunakan data class, pasang converter di sini
-    @Column(name = "phone")
+    @Column(name = "phone", length = 512)
     @Convert(converter = PdpAttributeConverter::class)
     var phone: String? = null,
 

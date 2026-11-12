@@ -20,11 +20,37 @@ class RefreshTokenService(
     private val jwtService: JwtService
 ) {
 
-    @Value("\${security.jwt.refresh-expiration:604800000}")
-    private val refreshTokenExpiration: Long = 7 * 24 * 60 * 60 * 1000
+    @Value("\${security.jwt.refresh-expiration:}")
+    private var configuredRefreshTokenExpiration: String = ""
 
-    @Value("\${security.jwt.max-refresh-tokens:5}")
-    private val maxRefreshTokensPerUser: Int = 5
+    @Value("\${security.jwt.max-refresh-tokens:}")
+    private var configuredMaxRefreshTokensPerUser: String = ""
+
+    private val refreshTokenExpiration: Long
+        get() = configuredRefreshTokenExpiration.trim()
+            .takeIf { it.isNotEmpty() }
+            ?.toLongOrNull()
+            ?.takeIf { it > 0 }
+            ?: if (configuredRefreshTokenExpiration.isBlank()) {
+                7L * 24 * 60 * 60 * 1000
+            } else {
+                throw IllegalArgumentException(
+                    "security.jwt.refresh-expiration must be a positive integer"
+                )
+            }
+
+    private val maxRefreshTokensPerUser: Int
+        get() = configuredMaxRefreshTokensPerUser.trim()
+            .takeIf { it.isNotEmpty() }
+            ?.toIntOrNull()
+            ?.takeIf { it > 0 }
+            ?: if (configuredMaxRefreshTokensPerUser.isBlank()) {
+                5
+            } else {
+                throw IllegalArgumentException(
+                    "security.jwt.max-refresh-tokens must be a positive integer"
+                )
+            }
 
     companion object {
         private const val REFRESH_TOKEN_LENGTH = 64

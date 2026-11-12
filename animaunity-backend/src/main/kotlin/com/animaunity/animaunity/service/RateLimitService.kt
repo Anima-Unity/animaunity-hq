@@ -7,10 +7,24 @@ import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.atomic.AtomicInteger
 
 @Service
-class RateLimitService {
-
+class RateLimitService(
     @Value("\${security.rate-limit.requests-per-minute:60}")
-    private val defaultRequestsPerMinute: Int = 60
+    requestsPerMinute: String
+) {
+
+    private val defaultRequestsPerMinute: Int = requestsPerMinute
+        .trim()
+        .let { value ->
+            if (value.isEmpty()) {
+                60
+            } else {
+                value.toIntOrNull()
+                    ?.takeIf { it > 0 }
+                    ?: throw IllegalArgumentException(
+                        "security.rate-limit.requests-per-minute must be a positive integer"
+                    )
+            }
+        }
 
     // In-memory storage for rate limiting (nanti saat ke production, bagusnya diganti Redis)
     private val requestCounts = ConcurrentHashMap<String, RateLimitInfo>()
