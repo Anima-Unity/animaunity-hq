@@ -21,8 +21,22 @@ class JwtService {
         private const val DEFAULT_EXPIRATION_MILLIS = 3_600_000L
     }
 
-    // Helper function biar nggak nulis Keys.hmacShaKeyFor berulang-ulang
-    private fun getSigningKey() = Keys.hmacShaKeyFor(jwtSecret.toByteArray(StandardCharsets.UTF_8))
+    // Validate the configured HMAC secret before creating or verifying JWTs.
+    private fun getSigningKey(): javax.crypto.SecretKey {
+        val secret = jwtSecret.trim()
+
+        require(secret.isNotEmpty()) {
+            "JWT secret is empty. Activate the development profile or configure JWT_SECRET."
+        }
+
+        val keyBytes = secret.toByteArray(StandardCharsets.UTF_8)
+
+        require(keyBytes.size >= 32) {
+            "JWT secret must contain at least 32 UTF-8 bytes for HS256."
+        }
+
+        return Keys.hmacShaKeyFor(keyBytes)
+    }
 
     /**
      * Resolve JWT expiration safely.
