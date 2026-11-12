@@ -25,132 +25,196 @@ Membangun platform yang menghubungkan hewan peliharaan yang membutuhkan rumah ba
 
 ## 🏗️ Architecture
 
-```
+Repository menggunakan struktur standalone projects dalam satu repository Git. Setiap project memiliki konfigurasi, dependency, dan workflow build masing-masing.
+
+```text
 animaunity-hq/
-├── apps/
-│   ├── backend-kotlin/   - Kotlin/Spring Boot (REST API, Feature-Driven Packaging)
-│   ├── mobile/           - React Native + Expo (pnpm workspace member)
-│   └── web-portal/       - Next.js 16 App Router (pnpm workspace member)
-├── packages/             - Shared JS/TS workspace packages (ADR-035)
-│   ├── api-client/        - @animaunity/api-client — shared API contracts/types
-│   ├── config-typescript/ - @animaunity/config-typescript — shared tsconfig
-│   └── config-eslint/     - @animaunity/config-eslint — shared ESLint config
-├── infra/
-│   └── docker/           - Docker Compose (PostgreSQL, Redis)
-├── docs/                 - Dokumentasi, ADR, dan SOP
-├── package.json          - Root pnpm workspace entry point
-├── pnpm-workspace.yaml   - Workspace package globs (apps/*, packages/*)
-├── turbo.json            - Turborepo task graph
-└── Makefile              - Developer CLI (Gradle + Docker + Turbo orchestration)
+├── animaunity-android-rust/       # Official Android application
+│   ├── android/                   # Kotlin + Jetpack Compose
+│   ├── rust/                      # Rust native core
+│   ├── uniffi/                    # Kotlin-Rust bindings
+│   └── anvil.toml                 # Anvil project configuration
+│
+├── animaunity-backend/            # Kotlin + Spring Boot REST API
+├── animaunity-web/                # Next.js web portal
+├── animaunity-infrastructure/     # Docker infrastructure
+├── animaunity-mobile/             # Legacy Expo reference
+│
+├── docs/                          # Architecture, ADR, API, security, SOP
+├── engineering/                   # Engineering documentation and status
+├── .github/                       # GitHub Actions workflows
+└── Makefile                       # Developer command interface
 ```
 
-### High-Level Diagram
+### Official Mobile Platform
 
-```
-┌─────────────┐     ┌─────────────┐     ┌─────────────┐
-│   Mobile    │────▶│   Backend   │────▶│  Database   │
-│ (React      │     │  (Kotlin/   │     │ (PostgreSQL)│
-│  Native)    │     │   Spring)   │     │             │
-└─────────────┘     └─────────────┘     └─────────────┘
-                           ▲
-                           │
-                    ┌─────────────┐
-                    │ Web Portal  │
-                    │ (Next.js —  │
-                    │  Dokter/    │
-                    │  Klinik/    │
-                    │  Admin)     │
-                    └─────────────┘
+Platform mobile resmi Anima Unity adalah native Android:
+
+- **Kotlin + Jetpack Compose:** Android application dan user interface.
+- **Rust:** Native core dan business logic yang sesuai untuk native layer.
+- **UniFFI:** Interoperabilitas antara Rust dan Kotlin.
+- **Anvil:** Android project tooling dan build orchestration.
+
+`animaunity-android-rust` merupakan canonical mobile project dan target utama pengembangan serta release Android.
+
+`animaunity-mobile` merupakan legacy Expo reference. Project tersebut dipertahankan untuk referensi dan bukan target release mobile resmi.
+
+Keputusan platform mobile ini tercatat dalam [ADR-037](docs/adr/adr-037-native-android-official-mobile-platform.md).
+
+### High-Level Architecture
+
+```text
+┌──────────────────────────┐
+│     Android Application  │
+│                          │
+│  Kotlin + Jetpack Compose│
+│            │             │
+│         UniFFI            │
+│            │             │
+│       Rust Core           │
+└────────────┬─────────────┘
+             │ HTTPS / WebSocket
+             ▼
+┌──────────────────────────┐
+│     Backend API          │
+│     Kotlin + Spring Boot │
+└────────────┬─────────────┘
+             │
+             ▼
+┌──────────────────────────┐
+│     PostgreSQL           │
+│     Redis                │
+│     MailHog              │
+└──────────────────────────┘
+
+       ┌──────────────────┐
+       │    Web Portal    │
+       │      Next.js     │
+       └────────┬─────────┘
+                │
+                └────── Backend API
 ```
 
 ## 🛠️ Tech Stack
 
-| Layer | Technology | Version |
-|-------|------------|---------|
-| Backend | Kotlin | 1.9.x |
-| Framework | Spring Boot | 3.x |
-| Database | PostgreSQL | — |
-| Auth | JWT + OAuth2 + MFA | — |
-| Migration | Flyway | — |
-| Realtime | Spring WebSocket (STOMP) | — |
-| Mobile | React Native | 0.81.5 |
-| Mobile Framework | Expo | ~54.0.35 |
-| Mobile Routing | Expo Router | ~6.0.24 |
-| Mobile State | Zustand | ^5.0.12 |
-| Web Portal | Next.js (App Router) | 16.3.3 |
-| Web UI | Radix UI / shadcn, Tailwind CSS | 4.x |
-| Web Data Fetching | TanStack Query, Axios | — |
-| Web Forms | React Hook Form + Zod | — |
-| Package Manager | pnpm (root workspace) | 10.30.2 |
-| Task Orchestration | Turborepo | 2.10.12 |
+| Layer | Technology |
+|-------|------------|
+| Backend | Kotlin + Spring Boot |
+| Database | PostgreSQL |
+| Authentication | JWT + OAuth2 + MFA |
+| Migration | Flyway |
+| Realtime | Spring WebSocket (STOMP) |
+| Mobile UI | Kotlin + Jetpack Compose |
+| Native Core | Rust |
+| Native Interoperability | UniFFI |
+| Android Tooling | Anvil |
+| Web Portal | Next.js App Router |
+| Web UI | Radix UI / shadcn, Tailwind CSS |
+| Web Data Fetching | TanStack Query, Axios |
+| Web Forms | React Hook Form + Zod |
+| Infrastructure | Docker Compose |
+
+### Project Tooling
+
+Repository tidak lagi menggunakan root pnpm workspace atau Turborepo sebagai orchestrator.
+
+Setiap project dikelola secara mandiri:
+- Android: Gradle, Rust/Cargo, UniFFI, Anvil.
+- Backend: Gradle.
+- Web: Node.js dan package manager project.
+- Infrastructure: Docker Compose.
+- Developer commands: Makefile.
 
 ## 🚀 Getting Started
 
 ### Prerequisites
 
-| Tool | Minimum Version |
-|------|-----------------|
-| Java | 21 (Temurin) |
-| Gradle | via `./gradlew` wrapper |
-| Node.js | 20.x |
-| pnpm | 10.30.2 |
-| PostgreSQL | via Docker Compose |
-| Docker | 24.x |
+Tool yang diperlukan bergantung pada project yang ingin dijalankan.
 
-### 1. Clone & Setup
+| Tool | Purpose |
+|------|---------|
+| JDK 17 | Android build (backend mengikuti kebutuhan Gradle project) |
+| Android SDK + NDK | Android build |
+| Rust toolchain | Native core |
+| cargo-ndk | Android Rust compilation |
+| Anvil | Android project tooling |
+| Node.js + pnpm | Web dan legacy Expo workflows |
+| Docker | Local infrastructure |
+| Git | Source control |
+
+Gunakan versi toolchain yang ditentukan oleh masing-masing project dan konfigurasi build-nya.
+
+### 1. Clone Repository
 
 ```bash
-# Clone repository
 git clone git@github.com:Anima-Unity/animaunity-hq.git
-cd animaunity-//hq
-
-# Copy environment file
-cp .env.example .env
-
-# Edit .env sesuai konfigurasi lokal
-nano .env
+cd animaunity-hq
 ```
 
-### 2. Setup Seluruh Project
+### 2. Prepare Projects
 
 ```bash
 make setup
 ```
 
-Perintah ini akan build backend (skip test) dan install seluruh dependency JS/TS workspace (`apps/mobile`, `apps/web-portal`, `packages/*`) via `pnpm install` dari root.
+Perintah ini memeriksa Java, Docker, pnpm, dan Anvil melalui `check-tools`, kemudian memverifikasi konfigurasi backend dan Android serta meng-install dependency web. Karena pemeriksaan tool bersifat global, seluruh tool tersebut tetap diperlukan ketika menjalankan target `make setup`.
 
-### 3. Jalankan Infrastruktur (Docker)
+### 3. Start Infrastructure
 
 ```bash
-make infra-up      # PostgreSQL, Redis, dll via Docker Compose
+make infra-up
 ```
 
-### 4. Jalankan Backend
+Memulai layanan infrastruktur lokal melalui Docker Compose.
+
+Perintah terkait:
+
+```bash
+make infra-ps
+make infra-logs
+make infra-down
+```
+
+### 4. Run Backend
 
 ```bash
 make dev-api
 ```
 
-### 5. Jalankan Mobile (Development)
+Backend Kotlin + Spring Boot dijalankan menggunakan Gradle.
+
+### 5. Run Android Application
 
 ```bash
-make dev-mobile             # Metro bundler
-make dev-mobile-tunnel      # Metro via Ngrok (Bypass Firewall)
+make setup-android
+make dev-android
 ```
 
-### 6. Jalankan Web Portal (Development)
+Build dan jalankan aplikasi Android melalui Anvil dan workflow yang didefinisikan di Makefile.
+
+Untuk build saja:
 
 ```bash
+make build-android
+```
+
+### 6. Run Web Portal
+
+```bash
+make setup-web
 make dev-web
 ```
+
+Web portal dijalankan secara independen dari root workspace.
 
 ## 📚 Documentation
 
 | Document | Description |
 |----------|-------------|
-| [Architecture Overview](docs/architecture/README.md) | Tech stack, project structure, system status |
-| [Architecture Decision Records](docs/adr/) | Technical decisions (ADR-000 hingga terbaru) |
-| [CI/CD Pipeline](docs/ci-cd/README.md) | GitHub Actions workflows |
+| [Architecture Overview](docs/architecture/README.md) | Arsitektur, tech stack, dan struktur project |
+| [Architecture Decision Records](docs/adr/) | Riwayat keputusan arsitektur |
+| [ADR-037: Official Mobile Platform](docs/adr/adr-037-native-android-official-mobile-platform.md) | Penetapan native Android sebagai platform mobile resmi |
+| [CI/CD Pipeline](docs/ci-cd/README.md) | Dokumentasi GitHub Actions |
 | [Security](docs/security/) | Security audits and policies |
 | [SOP](docs/sop/) | Standard Operating Procedures |
 | [CONTRIBUTING.md](CONTRIBUTING.md) | Contribution guidelines |
@@ -158,32 +222,51 @@ make dev-web
 ## 🔧 Commands
 
 ```bash
-make help                # Lihat semua perintah tersedia
+make help                 # Lihat semua perintah tersedia
 
 # Infrastructure
-make infra-up            # Jalankan Docker Compose
-make infra-down          # Matikan Docker Compose
+make infra-up             # Jalankan Docker Compose
+make infra-down           # Matikan layanan tanpa menghapus volumes
+make infra-ps             # Lihat status layanan
+make infra-logs           # Lihat infrastructure logs
 
-# Backend (Kotlin/Gradle)
-make dev-api             # Jalankan Spring Boot dev server
-make dev-api-build       # Build JAR (skip test)
-make db-info             # Cek status Flyway migration
-make api-docs            # Lihat semua endpoint tersedia
+# Backend
+make setup-api            # Verifikasi konfigurasi backend
+make dev-api              # Jalankan Spring Boot development server
+make build-api            # Build backend dan jalankan tests
+make test-api             # Jalankan backend tests
+make api-docs             # Tampilkan endpoint dari backend aktif
 
-# Mobile & Web Portal
-make dev-mobile          # Jalankan Metro
-make dev-mobile-tunnel   # Metro via Ngrok
-make dev-web             # Jalankan Next.js dev server
+# Android
+make setup-android        # Verifikasi Android dan Anvil environment
+make dev-android          # Build, install, launch, dan stream logs
+make build-android        # Build Android melalui Anvil
+make test-android         # Jalankan Android unit tests
+make lint-android         # Jalankan Android lint
 
-# Quality (delegated to Turborepo)
-make test                # Backend (Gradle) + JS/TS workspace (Turbo)
-make lint                # Lint seluruh JS/TS workspace (mobile, web-portal, packages)
-make type-check          # Type-check seluruh JS/TS workspace
+# Web
+make setup-web            # Install web dependencies
+make dev-web              # Jalankan Next.js development server
+make build-web            # Build web application
+make lint-web             # Jalankan ESLint
+make type-check-web       # Jalankan TypeScript checks
+
+# Quality
+make test                 # Backend dan Android tests
+make lint                 # Android dan Web lint
+make type-check           # Web type checks
 
 # Maintenance
-make setup               # Setup seluruh project
-make clean               # Bersihkan build artifacts backend
-make clean-mobile        # Bersihkan cache mobile
+make setup                # Prepare active projects
+make clean                # Clean active project build artifacts
+make clean-api            # Clean backend
+make clean-android        # Clean Android melalui Anvil
+make clean-web            # Clean Next.js output
+
+# Legacy Expo reference (bukan target release resmi)
+make legacy-setup-mobile
+make legacy-dev-mobile
+make legacy-dev-mobile-tunnel
 ```
 
 ## 🔐 API Reference
@@ -194,12 +277,13 @@ Base URL: `http://localhost:8080/api/v1`
 
 API menggunakan **JWT** (JSON Web Token). Include token di header:
 
-```
+```http
 Authorization: Bearer <token>
 ```
 
 ### Endpoints Overview
-Daftar lengkap endpoint tersedia di [API Reference](/docs/architecture/api-reference.md).
+
+Daftar lengkap endpoint tersedia di [API Reference](docs/architecture/api-reference.md).
 
 | Category | Access | Description |
 | :--- | :--- | :--- |
