@@ -17,6 +17,10 @@ export interface ClinicVerificationItem {
   bannerUrl?: string | null;
   operatingHours?: string | null;
   facilities?: string[] | null;
+  doctorInCharge?: string | null;
+  doctorTitle?: string | null;
+  operationalLicenseNumber?: string | null;
+  isEmergency24h?: boolean;
   isVerified?: boolean;
   verified?: boolean;
 }
