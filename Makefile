@@ -20,7 +20,7 @@ SHELL := /bin/bash
 .DEFAULT_GOAL := menu
 MAKEFLAGS += --no-print-directory
 
-.PHONY: menu help doctor check-tools _banner _targets _api-ui \
+.PHONY: menu help doctor check-tools _banner _targets _api-ui _android-ui \
         setup setup-api setup-android setup-web \
         infra-up infra-down infra-ps infra-logs \
         dev-api dev-android dev-web \
@@ -143,6 +143,19 @@ else
   API_PIPE = 2>&1 | $(API_UI)
 endif
 
+# ── Android UI ────────────────────────────────────────────────────────────────
+# Output anvil, Gradle, cargo dan logcat dialirkan lewat ANDROID_LOG_SCRIPT (lihat Embedded scripts).
+#   make dev-android LEVEL=WARN    tampilkan WARN ke atas (TRACE DEBUG INFO WARN ERROR)
+#   make dev-android RAW=1         output native anvil/Gradle, tanpa formatter
+ANDROID_UI = $(UI_ENV) LEVEL='$(LEVEL)' bash -c "$$ANDROID_LOG_SCRIPT"
+ifneq ($(strip $(RAW)),)
+  ANDROID_FLAGS :=
+  ANDROID_PIPE :=
+else
+  ANDROID_FLAGS := --console=plain
+  ANDROID_PIPE = 2>&1 | $(ANDROID_UI)
+endif
+
 # Look and feel handed to embedded scripts.
 UI_ENV = UI_COLOR='$(COLOR)' B='$(BOLD)' D='$(GRAY)' R='$(RESET)' RED='$(RED)' GRN='$(GREEN)' YLW='$(YELLOW)' CYN='$(CYAN)' \
          S_OK='$(S_OK)' S_FAIL='$(S_FAIL)' S_WARN='$(S_WARN)' S_ARROW='$(S_ARROW)' S_SEP='$(S_SEP)' S_MID='$(S_MID)' S_PROMPT='$(S_PROMPT)' RULE='$(RULE)'
@@ -237,17 +250,17 @@ api-docs: ## List API endpoints from the running backend
 	    END { printf "\n  %s%s%s\n  %sTOTAL: %d endpoints%s\n\n", gray, rule, reset, bold, total, reset }'
 
 ##@ Android (Anvil)
-dev-android: ## Build, install, launch the app and stream logs
-	$(call RUN_TASK,cd "$(ANDROID_DIR)" && anvil dev --project-dir .,ANDROID / ANVIL,Build and launch Android)
+dev-android: ## Build, install, launch the app and stream logs (LEVEL=WARN, RAW=1)
+	$(call RUN_TASK,cd "$(ANDROID_DIR)" && anvil dev --project-dir . $(ANDROID_PIPE),ANDROID / ANVIL,Build and launch Android)
 
 build-android: ## Build the Android application
-	$(call RUN_TASK,cd "$(ANDROID_DIR)" && anvil build --project-dir .,ANDROID / ANVIL,Build Android)
+	$(call RUN_TASK,cd "$(ANDROID_DIR)" && anvil build --project-dir . $(ANDROID_PIPE),ANDROID / ANVIL,Build Android)
 
 test-android: ## Run Android unit tests
-	$(call RUN_TASK,cd "$(ANDROID_DIR)/android" && ./gradlew app:test,ANDROID,Run Android tests)
+	$(call RUN_TASK,cd "$(ANDROID_DIR)/android" && ./gradlew app:test $(ANDROID_FLAGS) $(ANDROID_PIPE),ANDROID,Run Android tests)
 
 lint-android: ## Run Android lint
-	$(call RUN_TASK,cd "$(ANDROID_DIR)/android" && ./gradlew app:lint,ANDROID,Run Android lint)
+	$(call RUN_TASK,cd "$(ANDROID_DIR)/android" && ./gradlew app:lint $(ANDROID_FLAGS) $(ANDROID_PIPE),ANDROID,Run Android lint)
 
 ##@ Web (Next.js)
 dev-web: ## Run the development server
@@ -316,6 +329,9 @@ _targets:
 	@awk '/^##@/ { sub(/^##@ */, ""); section = $$0; next } \
 	  /^[a-zA-Z0-9][a-zA-Z0-9_-]*:.*## / { t = $$0; sub(/:.*/, "", t); d = $$0; sub(/^[^#]*## */, "", d); printf "%s\t%s\t%s\n", section, t, d }' '$(abspath $(MAKEFILE_PATH))'
 
+_android-ui:
+	@$(ANDROID_UI)
+
 _api-ui:
 	@$(API_UI)
 
@@ -338,7 +354,7 @@ _banner:
 # ── Embedded scripts ──────────────────────────────────────────────────────────
 # Kept as exported variables so the whole CLI lives in this single file.
 # Make rule: every shell "$" is written "$$" here, and no hash characters.
-export MENU_SCRIPT DOCTOR_SCRIPT API_LOG_SCRIPT
+export MENU_SCRIPT DOCTOR_SCRIPT API_LOG_SCRIPT ANDROID_LOG_SCRIPT
 
 define API_LOG_SCRIPT
   trap '' INT
@@ -458,6 +474,153 @@ define API_LOG_SCRIPT
   exit 0
 endef
 
+
+define ANDROID_LOG_SCRIPT
+  trap '' INT
+  lvl=$${LEVEL:-DEBUG}
+  case "$${lvl^^}" in
+    TRACE) min=0 ;;
+    INFO)  min=2 ;;
+    WARN)  min=3 ;;
+    ERROR) min=4 ;;
+    *)     min=1 ;;
+  esac
+  re_log='^[0-9]{2}-[0-9]{2}[ ]+([0-9]{2}:[0-9]{2}:[0-9]{2})[.0-9]*[ ]+[0-9]+[ ]+[0-9]+[ ]+([VDIWEFA])[ ]+([^ :]+)[ ]*:[ ]?(.*)$$'
+  re_task='^> Task ([^ ]+)[ ]*(.*)$$'
+  re_crate='^[ ]*Compiling[ ]+([^ ]+)[ ]+v([^ ]+)(.*)$$'
+  re_done='^[ ]*Finished[ ]+(.*)$$'
+  re_crash='panicked at|FATAL EXCEPTION|Fatal signal|SIGSEGV'
+  re_exc='^[A-Za-z_][A-Za-z0-9_.$$]*(Exception|Error)(:|$$)'
+  re_frame='^[[:space:]]+at |^[[:space:]]*\.\.\. [0-9]+ (more|common frames omitted)'
+  re_ansi=$$'\033\\[[0-9;?]*[A-Za-z]'
+  show=1
+  tty=0; if [ -t 1 ]; then tty=1; fi
+  cols=$$(tput cols 2>/dev/null) || cols=80
+  case "$$cols" in ''|*[^0-9]*) cols=80 ;; esac
+  if [ "$$S_OK" = '+' ]; then fr=('.  ' '.. ' '...' ' ..'); nfr=4; else fr=(⠋ ⠙ ⠹ ⠸ ⠼ ⠴ ⠦ ⠧ ⠇ ⠏); nfr=10; fi
+  i=0; spun=0; ready=0; np=0; nfail=0; buf=''; ph='Preparing build'
+  ft() {
+    if [ "$$1" -ge 60 ]; then printf -v tm '%dm %02ds' "$$(($$1 / 60))" "$$(($$1 % 60))"; else printf -v tm '%ds' "$$1"; fi
+  }
+  spin() {
+    if [ "$$tty" != 1 ] || [ "$$ready" = 1 ]; then return 0; fi
+    i=$$(( (i + 1) % nfr ))
+    ft "$$SECONDS"
+    body="$$ph $$S_MID $$tm"
+    if [ $$((np + nfail)) -gt 0 ]; then body="$$body $$S_MID $$np ok $$S_MID $$nfail fail"; fi
+    printf '\r\033[K  %s%s%s %s%s%s' "$$CYN" "$${fr[$$i]}" "$$R" "$$D" "$${body:0:$$((cols - 8))}" "$$R"
+    spun=1
+  }
+  unspin() {
+    if [ "$$spun" = 1 ]; then printf '\r\033[K'; spun=0; fi
+  }
+  wrap() {
+    local clr=$$1 sym=$$2 txt=$$3 w first=1
+    w=$$((cols - 6))
+    if [ "$$w" -lt 20 ]; then w=20; fi
+    while [ -n "$$txt" ]; do
+      if [ "$$first" = 1 ]; then
+        printf '  %s%s %s%s\n' "$$clr" "$$sym" "$${txt:0:$$w}" "$$R"; first=0
+      else
+        printf '  %s  %s%s\n' "$$clr" "$${txt:0:$$w}" "$$R"
+      fi
+      txt=$${txt:$$w}
+    done
+  }
+  next_line() {
+    local part rc
+    while :; do
+      part=''
+      IFS= read -r -t 0.4 part; rc=$$?
+      if [ "$$rc" -gt 128 ]; then buf=$$buf$$part; spin; continue; fi
+      unspin
+      line=$$buf$$part; buf=''
+      if [ "$$rc" -eq 0 ]; then return 0; fi
+      [ -n "$$line" ]; return
+    done
+  }
+  while next_line; do
+    if [[ $$line == *$$'\r'* ]]; then
+      IFS=$$'\r' read -ra segs <<< "$$line"
+      line=''
+      for seg in "$${segs[@]}"; do line=$$seg; done
+    fi
+    if [[ $$line == *$$'\033'* ]]; then
+      while [[ $$line =~ $$re_ansi ]]; do line=$${line/"$${BASH_REMATCH[0]}"/}; done
+    fi
+    if [ -z "$$line" ]; then continue; fi
+    if [[ $$line =~ $$re_log ]]; then
+      t=$${BASH_REMATCH[1]}; lc=$${BASH_REMATCH[2]}; lg=$${BASH_REMATCH[3]}; msg=$${BASH_REMATCH[4]}
+      case "$$lc" in
+        V) n=0; lv=TRACE; c=$$D ;;
+        D) n=1; lv=DEBUG; c=$$D ;;
+        I) n=2; lv=INFO;  c=$$GRN ;;
+        W) n=3; lv=WARN;  c=$$YLW ;;
+        E) n=4; lv=ERROR; c=$$RED ;;
+        *) n=4; lv=FATAL; c=$$RED ;;
+      esac
+      if [[ $$msg =~ $$re_crash ]]; then n=4; lv=FATAL; c=$$RED; fi
+      mc=''
+      if [ "$$n" -ge 3 ]; then mc=$$c; fi
+      if [ "$$ready" = 0 ]; then
+        ready=1
+        printf '\n  %s%s  LIVE%s     %slogcat streaming %s Ctrl+C to stop%s\n\n' "$$GRN" "$$S_OK" "$$R" "$$D" "$$S_MID" "$$R"
+      fi
+      if [ "$$n" -ge "$$min" ]; then
+        show=1
+        printf '  %s%s%s  %s%-5s%s  %s%-26.26s%s  %s%s%s\n' "$$D" "$$t" "$$R" "$$c" "$$lv" "$$R" "$$D" "$$lg" "$$R" "$$mc" "$$msg" "$$R"
+      else
+        show=0
+      fi
+    elif [[ $$line =~ $$re_task ]]; then
+      show=1; tk=$${BASH_REMATCH[1]}; st=$${BASH_REMATCH[2]}; tk=$${tk/:/}
+      case "$$st" in
+        '')     ph="Running $$tk"; printf '  %s%s%s %s\n' "$$CYN" "$$S_ARROW" "$$R" "$$tk" ;;
+        FAILED) printf '  %s%s %s FAILED%s\n' "$$RED" "$$S_FAIL" "$$tk" "$$R" ;;
+        *)      if [ "$$min" -eq 0 ]; then printf '  %s%s %s %s%s\n' "$$D" "$$S_MID" "$$tk" "$$st" "$$R"; fi ;;
+      esac
+    elif [[ $$line == '> Configure project'* ]]; then
+      ph='Configuring projects'
+    elif [[ $$line =~ $$re_crate ]]; then
+      cn=$${BASH_REMATCH[1]}; cv=$${BASH_REMATCH[2]}; cr=$${BASH_REMATCH[3]}
+      ph="Compiling $$cn"
+      if [[ $$cr == *'('* ]] || [ "$$min" -eq 0 ]; then
+        show=1; printf '  %s%s%s compile %s%s %s%s\n' "$$CYN" "$$S_ARROW" "$$R" "$$D" "$$cn" "v$$cv" "$$R"
+      fi
+    elif [[ $$line =~ $$re_done ]]; then
+      show=1; printf '  %s%s Finished %s%s\n' "$$GRN" "$$S_OK" "$${BASH_REMATCH[1]}" "$$R"
+    elif [[ $$line == BUILD\ SUCCESSFUL* ]]; then
+      show=1; printf '\n  %s%s  %s%s\n' "$$GRN" "$$S_OK" "$$line" "$$R"
+    elif [[ $$line == BUILD\ FAILED* || $$line == FAILURE:* ]]; then
+      show=1; printf '\n  %s%s  %s%s\n' "$$RED" "$$S_FAIL" "$$line" "$$R"
+    elif [[ $$line == WARNING:* || $$line == Warning:* ]]; then
+      show=1; wrap "$$YLW" "$$S_WARN" "$$line"
+    elif [[ $$line == ERROR:* || $$line == Error:* ]]; then
+      show=1; wrap "$$RED" "$$S_FAIL" "$$line"
+    elif [[ $$line == 'warning:'* || $$line == 'warning['* || $$line == 'w: '* ]]; then
+      show=1; printf '  %s%s%s\n' "$$YLW" "$$line" "$$R"
+    elif [[ $$line == 'error:'* || $$line == 'error['* || $$line == 'e: '* ]]; then
+      show=1; printf '  %s%s%s%s\n' "$$B" "$$RED" "$$line" "$$R"
+    elif [[ $$line == [[:space:]]*'--> '* ]]; then
+      printf '  %s%s%s\n' "$$CYN" "$$line" "$$R"
+    elif [[ $$line == '--------- beginning of'* ]]; then
+      printf '  %s%s%s\n' "$$D" "$$line" "$$R"
+    elif [[ $$line == *' FAILED' ]]; then
+      show=1; nfail=$$((nfail + 1)); printf '  %s%s %s%s\n' "$$RED" "$$S_FAIL" "$$line" "$$R"
+    elif [[ $$line == *' PASSED' ]]; then
+      np=$$((np + 1)); printf '  %s%s %s%s\n' "$$GRN" "$$S_OK" "$$line" "$$R"
+    elif [ "$$show" = 0 ]; then
+      :
+    elif [[ $$line =~ $$re_frame ]]; then
+      printf '  %s%s%s\n' "$$D" "$$line" "$$R"
+    elif [[ $$line == Caused\ by:* ]] || [[ $$line =~ $$re_exc ]]; then
+      printf '  %s%s%s\n' "$$RED" "$$line" "$$R"
+    else
+      printf '  %s\n' "$$line"
+    fi
+  done
+  exit 0
+endef
 
 define DOCTOR_SCRIPT
   v_java()    { java -version 2>&1 | sed -n '1s/.*"\([^"]*\)".*/\1/p'; }
