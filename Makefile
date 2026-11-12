@@ -1,9 +1,27 @@
-# Anima Unity HQ — independent project orchestrator
+# ══════════════════════════════════════════════════════════════════════════════
+#  ANIMA UNITY HQ — monorepo command line
+#
+#    make            Interactive menu (plain help when there is no terminal)
+#    make help       Full command reference
+#    make doctor     Verify the local toolchain
+#
+#  Display options (environment variables):
+#    NO_COLOR=1      Disable colors          FORCE_COLOR=1   Force colors on
+#    ASCII=1         ASCII-only symbols
+#
+#  Commands are documented inline: "target: deps ## description".
+#  Section titles use "##@ Title". Both feed `make help` and the menu.
+# ══════════════════════════════════════════════════════════════════════════════
+
+MAKEFILE_PATH := $(lastword $(MAKEFILE_LIST))
 
 SHELL := /bin/bash
 .SHELLFLAGS := -eu -o pipefail -c
+.DEFAULT_GOAL := menu
+MAKEFLAGS += --no-print-directory
 
-.PHONY: help check-tools setup setup-api setup-android setup-web \
+.PHONY: menu help doctor check-tools _banner _targets \
+        setup setup-api setup-android setup-web \
         infra-up infra-down infra-ps infra-logs \
         dev-api dev-android dev-web \
         build-api build-android build-web \
@@ -12,21 +30,83 @@ SHELL := /bin/bash
         clean clean-api clean-android clean-web \
         legacy-setup-mobile legacy-dev-mobile legacy-dev-mobile-tunnel
 
-BOLD := $(shell printf '\033[1m')
-RESET := $(shell printf '\033[0m')
-CYAN := $(shell printf '\033[0;36m')
-GREEN := $(shell printf '\033[0;32m')
-YELLOW := $(shell printf '\033[0;33m')
-BLUE := $(shell printf '\033[0;34m')
-MAGENTA := $(shell printf '\033[0;35m')
-GRAY := $(shell printf '\033[0;90m')
+# ── Terminal capabilities ─────────────────────────────────────────────────────
+# Colors follow the terminal: on for a TTY, off for pipes, CI and TERM=dumb.
+ifneq ($(filter-out 0,$(strip $(FORCE_COLOR))),)
+  COLOR := 1
+else ifneq ($(strip $(NO_COLOR)),)
+  COLOR :=
+else ifeq ($(TERM),dumb)
+  COLOR :=
+else ifneq ($(strip $(CI)),)
+  COLOR :=
+else
+  COLOR := $(strip $(MAKE_TERMOUT))
+endif
 
-ROOT := $(abspath $(dir $(lastword $(MAKEFILE_LIST))))
+BOLD :=
+RESET :=
+RED :=
+GREEN :=
+YELLOW :=
+CYAN :=
+GRAY :=
+ifneq ($(COLOR),)
+  ESC := $(shell printf '\033')
+  BOLD := $(ESC)[1m
+  RESET := $(ESC)[0m
+  RED := $(ESC)[0;31m
+  GREEN := $(ESC)[0;32m
+  YELLOW := $(ESC)[0;33m
+  CYAN := $(ESC)[0;36m
+  GRAY := $(ESC)[0;90m
+endif
+
+# Unicode symbols when the locale is UTF-8, plain ASCII otherwise (or ASCII=1).
+UTF8 := $(shell { printf '%s' "$${LC_ALL:-}$${LC_CTYPE:-}$${LANG:-}"; locale charmap 2>/dev/null || true; } | grep -iE 'utf-?8' >/dev/null && echo 1)
+ifneq ($(or $(strip $(ASCII)),$(if $(UTF8),,1)),)
+  S_OK := +
+  S_FAIL := x
+  S_WARN := !
+  S_STOP := !
+  S_ARROW := >
+  S_SEP := >
+  S_MID := -
+  S_BULLET := *
+  S_PROMPT := >
+  S_H := -
+  S_V := |
+  S_TL := +
+  S_BL := +
+else
+  S_OK := ✔
+  S_FAIL := ✖
+  S_WARN := ▲
+  S_STOP := ■
+  S_ARROW := ▸
+  S_SEP := ›
+  S_MID := ·
+  S_BULLET := ●
+  S_PROMPT := ❯
+  S_H := ─
+  S_V := │
+  S_TL := ╭
+  S_BL := ╰
+endif
+
+hr = $(shell printf '%*s' $(1) '' | sed 's/ /$(S_H)/g')
+RULE := $(call hr,58)
+RULE_S := $(call hr,40)
+RULE_B := $(call hr,57)
+
+# ── Paths and environment ─────────────────────────────────────────────────────
+ROOT := $(abspath $(dir $(MAKEFILE_PATH)))
 ANDROID_DIR := $(ROOT)/animaunity-android-rust
 BACKEND_DIR := $(ROOT)/animaunity-backend
 WEB_DIR := $(ROOT)/animaunity-web
 INFRA_DIR := $(ROOT)/animaunity-infrastructure
 COMPOSE_FILE := $(INFRA_DIR)/docker/docker-compose.yml
+COMPOSE_PROJECT_NAME := docker
 
 # Load root environment, but expose only variables required by active projects.
 -include $(ROOT)/.env
@@ -40,136 +120,346 @@ export NEXT_PUBLIC_API_URL
 
 # Compose reads the root environment directly through --env-file.
 COMPOSE_ENV_FILE := $(if $(wildcard $(ROOT)/.env),--env-file "$(ROOT)/.env",)
+COMPOSE := docker compose $(COMPOSE_ENV_FILE) --project-name "$(COMPOSE_PROJECT_NAME)" --project-directory "$(INFRA_DIR)" -f "$(COMPOSE_FILE)"
 
-help: ## Show available commands
-	@echo ""
-	@echo "  $(BOLD)ANIMA UNITY HQ — MONOREPO CLI$(RESET)"
-	@echo "  Independent projects · Kotlin · Rust · Android · Spring Boot · Next.js"
-	@echo ""
-	@echo "  $(BOLD)$(YELLOW)INFRASTRUCTURE$(RESET)"
-	@printf "  $(CYAN)%-25s$(RESET) %s\n" "infra-up" "Start PostgreSQL, Redis and MailHog"
-	@printf "  $(CYAN)%-25s$(RESET) %s\n" "infra-down" "Stop infrastructure services"
-	@printf "  $(CYAN)%-25s$(RESET) %s\n" "infra-ps" "Show infrastructure status"
-	@printf "  $(CYAN)%-25s$(RESET) %s\n" "infra-logs" "Follow infrastructure logs"
-	@echo ""
-	@echo "  $(BOLD)$(BLUE)BACKEND$(RESET)"
-	@printf "  $(CYAN)%-25s$(RESET) %s\n" "dev-api" "Run Spring Boot development server"
-	@printf "  $(CYAN)%-25s$(RESET) %s\n" "build-api" "Build backend and run tests"
-	@printf "  $(CYAN)%-25s$(RESET) %s\n" "test-api" "Run backend tests"
-	@printf "  $(CYAN)%-25s$(RESET) %s\n" "api-docs" "List API endpoints from local server"
-	@echo ""
-	@echo "  $(BOLD)$(GREEN)ANDROID — ANVIL$(RESET)"
-	@printf "  $(CYAN)%-25s$(RESET) %s\n" "dev-android" "Build, install and launch Android app"
-	@printf "  $(CYAN)%-25s$(RESET) %s\n" "build-android" "Build Android application"
-	@printf "  $(CYAN)%-25s$(RESET) %s\n" "test-android" "Run Android unit tests"
-	@printf "  $(CYAN)%-25s$(RESET) %s\n" "lint-android" "Run Android lint"
-	@echo ""
-	@echo "  $(BOLD)$(MAGENTA)WEB$(RESET)"
-	@printf "  $(CYAN)%-25s$(RESET) %s\n" "dev-web" "Run Next.js development server"
-	@printf "  $(CYAN)%-25s$(RESET) %s\n" "build-web" "Build Next.js application"
-	@printf "  $(CYAN)%-25s$(RESET) %s\n" "lint-web" "Run ESLint"
-	@printf "  $(CYAN)%-25s$(RESET) %s\n" "type-check-web" "Run TypeScript compiler checks"
-	@echo ""
-	@echo "  $(BOLD)QUALITY & MAINTENANCE$(RESET)"
-	@printf "  $(CYAN)%-25s$(RESET) %s\n" "test" "Run backend and Android tests"
-	@printf "  $(CYAN)%-25s$(RESET) %s\n" "lint" "Run Android and Web lint"
-	@printf "  $(CYAN)%-25s$(RESET) %s\n" "type-check" "Run available Web type checks"
-	@printf "  $(CYAN)%-25s$(RESET) %s\n" "setup" "Prepare active projects"
-	@printf "  $(CYAN)%-25s$(RESET) %s\n" "clean" "Clean active project build artifacts"
-	@echo ""
-	@echo "  $(GRAY)Legacy Expo reference targets: legacy-setup-mobile, legacy-dev-mobile, legacy-dev-mobile-tunnel$(RESET)"
-	@echo ""
+API_URL := http://localhost:$(or $(SERVER_PORT),8080)
 
-check-tools: ## Check required local tools
-	@command -v java >/dev/null 2>&1 || { echo "ERROR: Java is required."; exit 1; }
-	@command -v docker >/dev/null 2>&1 || { echo "ERROR: Docker is required."; exit 1; }
-	@command -v pnpm >/dev/null 2>&1 || { echo "ERROR: pnpm is required."; exit 1; }
-	@command -v anvil >/dev/null 2>&1 || { echo "ERROR: Anvil is required for Android."; exit 1; }
-	@echo "Required tools are available."
+# Re-enter this Makefile from anywhere (used by help and the menu).
+SELF := $(MAKE) -f "$(abspath $(MAKEFILE_PATH))"
 
-setup: check-tools setup-api setup-android setup-web ## Prepare active projects
-	@echo "Active project setup completed."
+# Look and feel handed to embedded scripts.
+UI_ENV = UI_COLOR='$(COLOR)' B='$(BOLD)' D='$(GRAY)' R='$(RESET)' RED='$(RED)' GRN='$(GREEN)' YLW='$(YELLOW)' CYN='$(CYAN)' \
+         S_OK='$(S_OK)' S_FAIL='$(S_FAIL)' S_WARN='$(S_WARN)' S_ARROW='$(S_ARROW)' S_SEP='$(S_SEP)' S_MID='$(S_MID)' S_PROMPT='$(S_PROMPT)' RULE='$(RULE)'
 
-setup-api: ## Verify backend Gradle wrapper and project configuration
-	cd "$(BACKEND_DIR)" && ./gradlew help
+# ── Task runner ───────────────────────────────────────────────────────────────
+# $(call RUN_TASK,<command>,<SECTION>,<description>)
+# Prints a header, streams the native output untouched, then reports the result
+# with elapsed time. The original exit code is always preserved.
+FMT_TIME = fmt() { if [ "$$1" -ge 60 ]; then printf '%dm %02ds' "$$(($$1 / 60))" "$$(($$1 % 60))"; else printf '%ds' "$$1"; fi; }
 
-setup-android: ## Verify Android and Anvil environment
-	cd "$(ANDROID_DIR)" && anvil doctor
+define RUN_TASK
+	@{ \
+	  $(FMT_TIME); \
+	  printf '\n  $(BOLD)$(CYAN)$(S_ARROW) %s$(RESET) $(GRAY)$(S_SEP)$(RESET) $(BOLD)%s$(RESET)\n' "$(2)" "$(3)"; \
+	  printf '  $(GRAY)$(RULE)$(RESET)\n\n'; \
+	  trap 'printf "\n  $(YELLOW)$(S_STOP)  STOPPED$(RESET)  %s $(GRAY)$(S_MID) interrupted after %s$(RESET)\n\n" "$(3)" "$$(fmt $$SECONDS)"; exit 130' INT; \
+	  if $(1); then \
+	    printf '\n  $(GREEN)$(S_OK)  SUCCESS$(RESET)  %s $(GRAY)$(S_MID) %s$(RESET)\n\n' "$(3)" "$$(fmt $$SECONDS)"; \
+	  else \
+	    status=$$?; \
+	    printf '\n  $(RED)$(S_FAIL)  FAILED$(RESET)   %s $(GRAY)$(S_MID) exit %s $(S_MID) %s$(RESET)\n\n' "$(3)" "$$status" "$$(fmt $$SECONDS)"; \
+	    exit "$$status"; \
+	  fi; \
+	}
+endef
 
-setup-web: ## Install Web dependencies
-	cd "$(WEB_DIR)" && pnpm install
+##@ Start here
+menu: ## Open the interactive command menu
+	@if [ -t 0 ] && [ -t 1 ]; then \
+	  $(UI_ENV) MK_BIN='$(MAKE)' MK_FILE='$(abspath $(MAKEFILE_PATH))' bash -c "$$MENU_SCRIPT"; \
+	else \
+	  $(SELF) help; \
+	fi
 
-infra-up: ## Start infrastructure services
-	docker compose $(COMPOSE_ENV_FILE) --project-directory "$(INFRA_DIR)" -f "$(COMPOSE_FILE)" up -d
+help: _banner ## Show every available command
+	@$(SELF) -s _targets | awk -F'\t' -v col='$(COLOR)' -v bullet='$(S_BULLET)' ' \
+	  BEGIN { \
+	    if (col != "") { esc = sprintf("%c", 27); rst = esc "[0m"; bold = esc "[1m"; split("36 33 34 32 35 96 94 90", pal, " ") } \
+	  } \
+	  { \
+	    if ($$1 != last) { \
+	      idx++; last = $$1; \
+	      clr = (col != "") ? esc "[1;" pal[(idx - 1) % 8 + 1] "m" : ""; \
+	      if (idx > 1) printf "\n"; \
+	      printf "  %s%s%s %s%s%s\n", clr, bullet, rst, bold, toupper($$1), rst; \
+	    } \
+	    printf "    %s%-26s%s %s\n", clr, $$2, rst, $$3; \
+	  }'
+	@printf '\n  $(GRAY)Usage$(RESET)    make $(CYAN)<command>$(RESET)  $(GRAY)$(S_MID)$(RESET)  make $(CYAN)menu$(RESET) for the interactive picker\n'
+	@printf '  $(GRAY)Options$(RESET)  NO_COLOR=1  FORCE_COLOR=1  ASCII=1\n\n'
 
-infra-down: ## Stop infrastructure services without deleting volumes
-	docker compose $(COMPOSE_ENV_FILE) --project-directory "$(INFRA_DIR)" -f "$(COMPOSE_FILE)" down
+##@ Infrastructure
+infra-up: ## Start PostgreSQL, Redis and MailHog
+	$(call RUN_TASK,$(COMPOSE) up -d,INFRASTRUCTURE,Start services)
 
-infra-ps: ## Show infrastructure service status
-	docker compose $(COMPOSE_ENV_FILE) --project-directory "$(INFRA_DIR)" -f "$(COMPOSE_FILE)" ps
+infra-down: ## Stop infrastructure (volumes are kept)
+	$(call RUN_TASK,$(COMPOSE) down,INFRASTRUCTURE,Stop services)
+
+infra-ps: ## Show infrastructure status
+	$(call RUN_TASK,$(COMPOSE) ps,INFRASTRUCTURE,Show service status)
 
 infra-logs: ## Follow infrastructure logs
-	docker compose $(COMPOSE_ENV_FILE) --project-directory "$(INFRA_DIR)" -f "$(COMPOSE_FILE)" logs -f
+	$(call RUN_TASK,$(COMPOSE) logs -f,INFRASTRUCTURE,Stream service logs)
 
-dev-api: ## Run Spring Boot development server
-	cd "$(BACKEND_DIR)" && SPRING_PROFILE=development ./gradlew bootRun
+##@ Backend (Spring Boot)
+dev-api: ## Run the development server
+	$(call RUN_TASK,cd "$(BACKEND_DIR)" && SPRING_PROFILE=development ./gradlew bootRun,BACKEND,Start Spring Boot)
 
-dev-android: ## Build, install, launch Android app and stream logs
-	cd "$(ANDROID_DIR)" && anvil dev --project-dir .
-
-dev-web: ## Run Next.js development server
-	cd "$(WEB_DIR)" && pnpm run dev
-
-build-api: ## Build backend and run tests
-	cd "$(BACKEND_DIR)" && ./gradlew build
-
-build-android: ## Build Android application through Anvil
-	cd "$(ANDROID_DIR)" && anvil build --project-dir .
-
-build-web: ## Build Next.js application
-	cd "$(WEB_DIR)" && pnpm run build
-
-test: test-api test-android ## Run backend and Android tests
+build-api: ## Build the backend and run tests
+	$(call RUN_TASK,cd "$(BACKEND_DIR)" && ./gradlew build,BACKEND,Build backend)
 
 test-api: ## Run backend tests
-	cd "$(BACKEND_DIR)" && ./gradlew test
+	$(call RUN_TASK,cd "$(BACKEND_DIR)" && ./gradlew test,BACKEND,Run backend tests)
+
+api-docs: ## List API endpoints from the running backend
+	@command -v jq >/dev/null 2>&1 || { printf '\n  $(RED)$(S_FAIL)  jq is required$(RESET) for this command\n\n' >&2; exit 1; }; \
+	spec=$$(curl -fsS --max-time 5 "$(API_URL)/v3/api-docs" 2>/dev/null) || { \
+	  printf '\n  $(RED)$(S_FAIL)  Backend not reachable$(RESET) at $(API_URL)\n  $(GRAY)Start it with: make dev-api$(RESET)\n\n' >&2; exit 1; }; \
+	printf '\n  $(BOLD)$(CYAN)$(S_ARROW) BACKEND$(RESET) $(GRAY)$(S_SEP)$(RESET) $(BOLD)API endpoints$(RESET)  $(GRAY)$(API_URL)$(RESET)\n\n'; \
+	printf '%s' "$$spec" \
+	  | jq -r '[.paths | to_entries[] | .key as $$path | (.value | keys[]) as $$method | select(["get","post","put","patch","delete","options","head","trace"] | index($$method)) | {module: (($$path | split("/"))[3] // "system" | ascii_upcase), method: ($$method | ascii_upcase), path: $$path}] | sort_by(.module, .path) | .[] | [.module, .method, .path] | @tsv' \
+	  | awk -F '\t' -v col='$(COLOR)' -v rule='$(RULE)' ' \
+	    BEGIN { \
+	      if (col != "") { esc = sprintf("%c", 27); bold = esc "[1m"; reset = esc "[0m"; gray = esc "[0;90m"; dim = esc "[2m"; \
+	        c["GET"] = esc "[0;32m"; c["POST"] = esc "[0;34m"; c["PUT"] = esc "[0;33m"; c["PATCH"] = esc "[0;36m"; c["DELETE"] = esc "[0;31m" } \
+	    } \
+	    { \
+	      module = $$1; method = $$2; path = $$3; \
+	      if (module != last) { if (last != "") printf "\n"; printf "  %s%-16s%s\n", bold, module, reset; printf "  %s%s%s\n", gray, rule, reset; last = module } \
+	      printf "  %s%-7s%s %s%s%s\n", c[method], method, reset, dim, path, reset; total++ \
+	    } \
+	    END { printf "\n  %s%s%s\n  %sTOTAL: %d endpoints%s\n\n", gray, rule, reset, bold, total, reset }'
+
+##@ Android (Anvil)
+dev-android: ## Build, install, launch the app and stream logs
+	$(call RUN_TASK,cd "$(ANDROID_DIR)" && anvil dev --project-dir .,ANDROID / ANVIL,Build and launch Android)
+
+build-android: ## Build the Android application
+	$(call RUN_TASK,cd "$(ANDROID_DIR)" && anvil build --project-dir .,ANDROID / ANVIL,Build Android)
 
 test-android: ## Run Android unit tests
-	cd "$(ANDROID_DIR)/android" && ./gradlew app:test
-
-lint: lint-android lint-web ## Run available Android and Web lint checks
+	$(call RUN_TASK,cd "$(ANDROID_DIR)/android" && ./gradlew app:test,ANDROID,Run Android tests)
 
 lint-android: ## Run Android lint
-	cd "$(ANDROID_DIR)/android" && ./gradlew app:lint
+	$(call RUN_TASK,cd "$(ANDROID_DIR)/android" && ./gradlew app:lint,ANDROID,Run Android lint)
+
+##@ Web (Next.js)
+dev-web: ## Run the development server
+	$(call RUN_TASK,cd "$(WEB_DIR)" && pnpm run dev,WEB,Start Next.js)
+
+build-web: ## Build the Next.js application
+	$(call RUN_TASK,cd "$(WEB_DIR)" && pnpm run build,WEB,Build Next.js)
 
 lint-web: ## Run ESLint
-	cd "$(WEB_DIR)" && pnpm run lint
+	$(call RUN_TASK,cd "$(WEB_DIR)" && pnpm run lint,WEB,Run ESLint)
+
+type-check-web: ## Run TypeScript compiler checks
+	$(call RUN_TASK,cd "$(WEB_DIR)" && pnpm exec tsc --noEmit,WEB,Run TypeScript checks)
+
+##@ Quality
+test: test-api test-android ## Run backend and Android tests
+
+lint: lint-android lint-web ## Run Android and Web lint
 
 type-check: type-check-web ## Run available Web type checks
 
-type-check-web: ## Run TypeScript compiler checks
-	cd "$(WEB_DIR)" && pnpm exec tsc --noEmit
+##@ Setup
+doctor: ## Check required and optional tools
+	$(call RUN_TASK,$(UI_ENV) bash -c "$$DOCTOR_SCRIPT",DOCTOR,Toolchain check)
 
+check-tools: doctor
 
-api-docs: ## List API endpoints from the running backend
-	@curl -fsS http://localhost:8080/v3/api-docs | jq -r '[.paths | to_entries[] | .key as $$path | (.value | keys[]) as $$method | select(["get","post","put","patch","delete","options","head","trace"] | index($$method)) | {module: (($$path | split("/"))[3] // "system" | ascii_upcase), method: ($$method | ascii_upcase), path: $$path}] | sort_by(.module, .path) | .[] | [.module, .method, .path] | @tsv' | awk -F '\t' 'BEGIN{c["GET"]="\033[0;32m";c["POST"]="\033[0;34m";c["PUT"]="\033[0;33m";c["PATCH"]="\033[0;36m";c["DELETE"]="\033[0;31m";bold="\033[1m";reset="\033[0m";gray="\033[0;90m";dim="\033[2m"} {module=$$1;method=$$2;path=$$3;if(module!=last){if(last!="")printf "\n";printf "  %s%-16s%s\n",bold,module,reset;printf "  %s────────────────────────────────────────────────────────────%s\n",gray,reset;last=module;}colr=(method in c)?c[method]:"\033[0;37m";printf "  %s%-7s%s %s%s%s\n",colr,method,reset,dim,path,reset;total++;} END{printf "\n  %s──────────────────────────────────────────────────────────────%s\n",gray,reset;printf "  %sTOTAL: %d endpoints%s\n\n",bold,total,reset;}'
+setup: doctor setup-api setup-android setup-web ## Prepare all active projects
+	@printf '\n  $(GREEN)$(S_OK)  READY$(RESET)  All active projects are prepared\n\n'
 
-clean: clean-api clean-android clean-web ## Clean active project build artifacts
+setup-api: ## Verify the backend Gradle wrapper
+	$(call RUN_TASK,cd "$(BACKEND_DIR)" && ./gradlew help,BACKEND,Verify Gradle project)
+
+setup-android: ## Verify the Android and Anvil environment
+	$(call RUN_TASK,cd "$(ANDROID_DIR)" && anvil doctor,ANDROID / ANVIL,Check Android toolchain)
+
+setup-web: ## Install Web dependencies
+	$(call RUN_TASK,cd "$(WEB_DIR)" && pnpm install,WEB,Install dependencies)
+
+##@ Clean
+clean: clean-api clean-android clean-web ## Clean every build artifact
 
 clean-api: ## Clean backend build artifacts
-	cd "$(BACKEND_DIR)" && ./gradlew clean
+	$(call RUN_TASK,cd "$(BACKEND_DIR)" && ./gradlew clean,BACKEND,Clean backend artifacts)
 
-clean-android: ## Clean Android build artifacts through Anvil
-	cd "$(ANDROID_DIR)" && anvil clean --project-dir .
+clean-android: ## Clean Android build artifacts
+	$(call RUN_TASK,cd "$(ANDROID_DIR)" && anvil clean --project-dir .,ANDROID / ANVIL,Clean Android artifacts)
 
 clean-web: ## Clean Next.js build output
-	rm -rf "$(WEB_DIR)/.next"
+	$(call RUN_TASK,rm -rf "$(WEB_DIR)/.next",WEB,Clean Next.js output)
 
-legacy-setup-mobile: ## Install dependencies for legacy Expo reference
-	cd "$(ROOT)/animaunity-mobile" && pnpm install
+##@ Legacy (Expo reference)
+legacy-setup-mobile: ## Install dependencies
+	$(call RUN_TASK,cd "$(ROOT)/animaunity-mobile" && pnpm install,LEGACY EXPO,Install legacy dependencies)
 
-legacy-dev-mobile: ## Run legacy Expo reference
-	cd "$(ROOT)/animaunity-mobile" && pnpm exec expo start -c
+legacy-dev-mobile: ## Start Expo
+	$(call RUN_TASK,cd "$(ROOT)/animaunity-mobile" && pnpm exec expo start -c,LEGACY EXPO,Start legacy Expo)
 
-legacy-dev-mobile-tunnel: ## Run legacy Expo reference through tunnel
-	cd "$(ROOT)/animaunity-mobile" && pnpm exec expo start -c --tunnel
+legacy-dev-mobile-tunnel: ## Start Expo through a tunnel
+	$(call RUN_TASK,cd "$(ROOT)/animaunity-mobile" && pnpm exec expo start -c --tunnel,LEGACY EXPO,Start legacy Expo tunnel)
+
+# ── Internal ──────────────────────────────────────────────────────────────────
+# Command catalog as TSV (section, target, description), built from the
+# "##@" and "##" annotations in this file. Feeds `make help` and the menu.
+_targets:
+	@awk '/^##@/ { sub(/^##@ */, ""); section = $$0; next } \
+	  /^[a-zA-Z0-9][a-zA-Z0-9_-]*:.*## / { t = $$0; sub(/:.*/, "", t); d = $$0; sub(/^[^#]*## */, "", d); printf "%s\t%s\t%s\n", section, t, d }' '$(abspath $(MAKEFILE_PATH))'
+
+_banner:
+	@branch=$$(git -C "$(ROOT)" rev-parse --abbrev-ref HEAD 2>/dev/null || true); \
+	counts=$$(git -C "$(ROOT)" status --porcelain 2>/dev/null | awk '/^\?\?/ { u++; next } { m++ } END { printf "%d %d", m, u }' || true); \
+	printf '\n  $(CYAN)$(S_TL)$(S_H)$(RESET) $(BOLD)ANIMA UNITY HQ$(RESET) $(GRAY)$(RULE_S)$(RESET)\n'; \
+	printf '  $(CYAN)$(S_V)$(RESET)  $(GRAY)Monorepo CLI $(S_MID) Kotlin $(S_MID) Rust $(S_MID) Spring Boot $(S_MID) Next.js$(RESET)\n'; \
+	if [ -n "$$branch" ]; then \
+	  set -- $${counts:-0 0}; \
+	  if [ "$${1:-0}" -eq 0 ] && [ "$${2:-0}" -eq 0 ]; then \
+	    st="$(GREEN)clean$(RESET)"; \
+	  else \
+	    st="$(YELLOW)$${1:-0} modified$(RESET) $(GRAY)$(S_MID)$(RESET) $(YELLOW)$${2:-0} untracked$(RESET)"; \
+	  fi; \
+	  printf '  $(CYAN)$(S_V)$(RESET)  $(BOLD)%s$(RESET) $(GRAY)$(S_MID)$(RESET) %s\n' "$$branch" "$$st"; \
+	fi; \
+	printf '  $(CYAN)$(S_BL)$(RULE_B)$(RESET)\n\n'
+
+# ── Embedded scripts ──────────────────────────────────────────────────────────
+# Kept as exported variables so the whole CLI lives in this single file.
+# Make rule: every shell "$" is written "$$" here, and no hash characters.
+export MENU_SCRIPT DOCTOR_SCRIPT
+
+define DOCTOR_SCRIPT
+  v_java()    { java -version 2>&1 | sed -n '1s/.*"\([^"]*\)".*/\1/p'; }
+  v_docker()  { docker --version | sed 's/^Docker version \([^,]*\).*/\1/'; }
+  v_compose() { docker compose version --short 2>/dev/null || docker compose version; }
+  v_pnpm()    { pnpm --version; }
+  v_anvil()   { anvil --version 2>/dev/null; }
+  v_node()    { node --version; }
+  v_git()     { git --version | sed 's/^git version //'; }
+  v_jq()      { jq --version; }
+  v_curl()    { curl --version | head -n 1 | cut -d' ' -f2; }
+  v_fzf()     { fzf --version | cut -d' ' -f1; }
+
+  probe() {
+    case "$$1" in
+      compose) docker compose version >/dev/null 2>&1 ;;
+      *) command -v "$$1" >/dev/null 2>&1 ;;
+    esac
+  }
+
+  missing=0
+  row() {
+    id=$$1; label=$$2; req=$$3; note=$$4
+    if probe "$$id"; then
+      ver=$$(v_$$id 2>/dev/null | head -n 1)
+      printf '  %s%s%s  %-16s %-24s %s%s%s\n' "$$GRN" "$$S_OK" "$$R" "$$label" "$${ver:-installed}" "$$D" "$$note" "$$R"
+    elif [ "$$req" = 1 ]; then
+      printf '  %s%s%s  %-16s %-24s %s%s%s\n' "$$RED" "$$S_FAIL" "$$R" "$$label" "not found" "$$D" "$$note" "$$R"
+      missing=$$((missing + 1))
+    else
+      printf '  %s%s%s  %-16s %-24s %s%s%s\n' "$$YLW" "$$S_WARN" "$$R" "$$label" "not found" "$$D" "$$note" "$$R"
+    fi
+  }
+
+  printf '  %sREQUIRED%s\n' "$$B" "$$R"
+  row java    'Java'           1 'Backend and Android builds'
+  row docker  'Docker'         1 'Infrastructure containers'
+  row pnpm    'pnpm'           1 'Web dependencies and scripts'
+  row anvil   'Anvil'          1 'Android build and run'
+  printf '\n  %sOPTIONAL%s\n' "$$B" "$$R"
+  row compose 'Docker Compose' 0 'Needed by infra-* commands'
+  row node    'Node.js'        0 'Next.js runtime'
+  row git     'Git'            0 'Branch info in the banner'
+  row jq      'jq'             0 'Needed by api-docs'
+  row curl    'curl'           0 'Needed by api-docs'
+  row fzf     'fzf'            0 'Fuzzy-search menu'
+  printf '\n'
+
+  if [ "$$missing" -gt 0 ]; then
+    printf '  %s%s%s  %d required tool(s) missing\n' "$$RED" "$$S_FAIL" "$$R" "$$missing"
+    exit 1
+  fi
+  printf '  %s%s%s  All required tools are available\n' "$$GRN" "$$S_OK" "$$R"
+endef
+
+define MENU_SCRIPT
+  trap : INT
+  trap 'printf "\n"; exit 0' TERM
+  mk() { "$$MK_BIN" -f "$$MK_FILE" "$$@"; }
+  tasks() { mk -s _targets; }
+  have_fzf() { [ -z "$$NO_FZF" ] && command -v fzf >/dev/null 2>&1; }
+
+  confirm() {
+    printf '\n  %s%s%s  %s [y/N] ' "$$YLW" "$$S_WARN" "$$R" "$$1"
+    read -r reply || return 1
+    case "$$reply" in [Yy]|[Yy][Ee][Ss]) return 0 ;; *) return 1 ;; esac
+  }
+
+  pick_fzf() {
+    out=$$(tasks | awk -F'\t' -v col="$$UI_COLOR" '
+      BEGIN { if (col != "") { esc = sprintf("%c", 27); rst = esc "[0m"; split("36 33 34 32 35 96 94 90", pal, " ") } }
+      $$2 != "menu" {
+        if ($$1 != last) { idx++; last = $$1 }
+        c = (col != "") ? esc "[1;" pal[(idx - 1) % 8 + 1] "m" : ""
+        printf "%s\t%s%-24s%s %-26s %s\n", $$2, c, toupper($$1), rst, $$2, $$3
+      }' | fzf --ansi --layout=reverse --height=75% --border=rounded \
+               --prompt="$$S_PROMPT " --pointer="$$S_ARROW" \
+               --header="type to filter $$S_MID enter to run $$S_MID esc to quit" \
+               --delimiter='\t' --with-nth=2 \
+               --color='pointer:6,prompt:6,header:8,border:8,hl:3,hl+:3')
+    rc=$$?
+    [ "$$rc" -eq 0 ] || return "$$rc"
+    CHOICE=$$(printf '%s' "$$out" | cut -f1)
+  }
+
+  pick_plain() {
+    n=0; last=''
+    while IFS=$$'\t' read -r sec tgt desc; do
+      [ "$$tgt" = menu ] && continue
+      if [ "$$sec" != "$$last" ]; then
+        printf '\n  %s%s%s\n' "$$B" "$$(printf '%s' "$$sec" | tr '[:lower:]' '[:upper:]')" "$$R"
+        last=$$sec
+      fi
+      n=$$((n + 1)); names[$$n]=$$tgt
+      printf '   %s%2d%s  %-26s %s\n' "$$CYN" "$$n" "$$R" "$$tgt" "$$desc"
+    done < <(tasks)
+    printf '\n  %s%s%s number or name %s(q to quit)%s ' "$$CYN" "$$S_PROMPT" "$$R" "$$D" "$$R"
+    read -r ans || return 1
+    case "$$ans" in ''|q|Q|quit|exit) return 1 ;; esac
+    if [ "$$ans" -ge 1 ] 2>/dev/null && [ "$$ans" -le "$$n" ]; then
+      CHOICE=$${names[$$ans]}
+    else
+      CHOICE=$$ans
+    fi
+    if ! tasks | cut -f2 | grep -qx -- "$$CHOICE"; then
+      printf '\n  %s%s%s  Unknown command: %s\n' "$$RED" "$$S_FAIL" "$$R" "$$CHOICE"
+      sleep 1
+      return 3
+    fi
+  }
+
+  first=1
+  while :; do
+    [ "$$first" = 1 ] || printf '\033[H\033[2J'
+    first=0
+    mk _banner
+    CHOICE=''
+    if have_fzf; then
+      pick_fzf; rc=$$?
+      case "$$rc" in
+        0) ;;
+        1|130) break ;;
+        *) NO_FZF=1; continue ;;
+      esac
+    else
+      pick_plain; rc=$$?
+      case "$$rc" in
+        0) ;;
+        1) break ;;
+        *) continue ;;
+      esac
+    fi
+    case "$$CHOICE" in
+      clean|clean-*|infra-down) confirm "Run $${B}$$CHOICE$${R}?" || continue ;;
+    esac
+    printf '\n'
+    mk "$$CHOICE"
+    printf '  %sEnter to return to the menu %s q to quit%s ' "$$D" "$$S_MID" "$$R"
+    read -r reply || break
+    case "$$reply" in q|Q) break ;; esac
+  done
+  printf '\n'
+endef
