@@ -1,3 +1,5 @@
+> **Historical report — 7 May 2026.** This assessment describes the earlier Laravel + Expo architecture and the repository state examined at that time. It is retained for historical reference; its findings, file paths, recommendations, and status counts do not represent the current Spring Boot backend or the official native Android application. For the current repository-level security review, see [Security Architecture & Status](./README.md). This historical report has not been retroactively re-audited.
+
 # Security Audit Report - AnimaUnityHQ
 
 **Tanggal:** 2026-05-07
