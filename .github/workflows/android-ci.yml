@@ -1,0 +1,75 @@
+name: Android CI
+
+on:
+  push:
+    branches: [develop, staging, main]
+  pull_request:
+    branches: [develop, staging, main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: android-ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  android:
+    name: Build Android APK
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+
+    steps:
+      - name: Checkout application
+        uses: actions/checkout@v4
+
+      - name: Checkout Anvil
+        uses: actions/checkout@v4
+        with:
+          repository: A-fauzi/anvil
+          ref: 748a7dcf4db04d78dfbe2c86be59b01a0569d8b7
+          token: ${{ secrets.ANVIL_REPO_TOKEN || github.token }}
+          path: .ci/anvil
+
+      - name: Set up Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Set up Rust
+        uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: aarch64-linux-android
+
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@v3
+
+      - name: Install Android SDK packages
+        run: |
+          sdkmanager \
+            "platform-tools" \
+            "platforms;android-35" \
+            "cmdline-tools;latest" \
+            "ndk;27.2.12479018"
+
+      - name: Configure Android NDK
+        run: |
+          echo "ANDROID_NDK_HOME=$ANDROID_HOME/ndk/27.2.12479018" >> "$GITHUB_ENV"
+
+      - name: Install cargo-ndk
+        run: cargo install cargo-ndk --version 3.5.4 --locked
+
+      - name: Install Anvil
+        run: cargo install --path .ci/anvil --locked
+
+      - name: Build Android application
+        run: anvil build --project-dir animaunity-android-rust
+
+      - name: Upload debug APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: animaunity-android-debug-apk
+          path: animaunity-android-rust/android/app/build/outputs/apk/debug/app-debug.apk
+          if-no-files-found: error
+          retention-days: 14
