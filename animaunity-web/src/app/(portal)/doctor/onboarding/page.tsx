@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState, useEffect, useRef } from "react";
+import React, { useState, useEffect, useRef, useSyncExternalStore } from "react";
 import { useRouter } from "next/navigation";
 import {
   useCurrentDoctorProfileQuery,
@@ -54,6 +54,20 @@ const LUNA_IMAGE =
   "https://i.supaimg.com/bffacf42-0e07-4b00-af45-123648e402b8/1251e1b7-e981-47d7-a692-d3cb959b471c.png";
 
 const vars = (o: Record<string, string | number>) => o as React.CSSProperties;
+const subscribeHydration = () => () => {};
+const getClientHydration = () => true;
+const getServerHydration = () => false;
+
+function getErrorMessage(error: unknown, fallback: string): string {
+  if (typeof error !== "object" || error === null) return fallback;
+  const value = error as {
+    message?: unknown;
+    response?: { data?: { message?: unknown } };
+  };
+  const backendMessage = value.response?.data?.message;
+  if (typeof backendMessage === "string" && backendMessage.length > 0) return backendMessage;
+  return typeof value.message === "string" ? value.message : fallback;
+}
 
 /* CSS custom (prefix "onb-") → self-contained, sama pola dengan halaman login */
 const CSS = `
@@ -138,7 +152,7 @@ export default function DoctorOnboardingPage() {
   const registerMutation = useRegisterDoctorMutation();
   const uploadSipMutation = useUploadSipMutation();
 
-  const [mounted, setMounted] = useState(false);
+  const mounted = useSyncExternalStore(subscribeHydration, getClientHydration, getServerHydration);
   const [step, setStep] = useState<1 | 2 | 3>(1);
   const [formData, setFormData] = useState<DoctorRegisterPayload>({
     fullName: "",
@@ -166,25 +180,13 @@ export default function DoctorOnboardingPage() {
 
   const isBusy = registerMutation.isPending || uploadSipMutation.isPending;
 
-  useEffect(() => {
-    setMounted(true);
-  }, []);
+  // Status dari server menjadi sumber step untuk pengajuan yang sudah berjalan.
+  const currentStep: 1 | 2 | 3 =
+    profile?.status === "PENDING" ? (profile.sipDocumentUrl ? 3 : 2) : step;
 
-  // Sync state dengan status profil yang sudah ada di database
   useEffect(() => {
-    if (!profile) return;
-
-    if (profile.status === "VERIFIED") {
-      router.replace("/doctor/clinic");
-    } else if (profile.status === "PENDING") {
-      // Jika dokumen SIP belum terunggah, arahkan ke step 2. Jika sudah, ke step 3 (menunggu audit)
-      if (!profile.sipDocumentUrl) {
-        setStep(2);
-      } else {
-        setStep(3);
-      }
-    }
-  }, [profile, router]);
+    if (profile?.status === "VERIFIED") router.replace("/doctor/clinic");
+  }, [profile?.status, router]);
 
   /* Cahaya border + dot grid mengikuti kursor (tanpa re-render).
    * Dependensi mounted/isLoading: wrapper baru ada setelah loading selesai. */
@@ -265,12 +267,8 @@ export default function DoctorOnboardingPage() {
       await registerMutation.mutateAsync(formData);
       await refetch();
       setStep(2);
-    } catch (err: any) {
-      const msg =
-        err?.response?.data?.message ||
-        err?.message ||
-        "Gagal mendaftarkan profil dokter.";
-      setErrorMessage(msg);
+    } catch (err: unknown) {
+      setErrorMessage(getErrorMessage(err, "Gagal mendaftarkan profil dokter."));
     }
   };
 
@@ -287,12 +285,8 @@ export default function DoctorOnboardingPage() {
       await uploadSipMutation.mutateAsync(sipFile);
       await refetch();
       setStep(3);
-    } catch (err: any) {
-      const msg =
-        err?.response?.data?.message ||
-        err?.message ||
-        "Gagal mengunggah berkas SIP.";
-      setErrorMessage(msg);
+    } catch (err: unknown) {
+      setErrorMessage(getErrorMessage(err, "Gagal mengunggah berkas SIP."));
     }
   };
 
@@ -411,12 +405,12 @@ export default function DoctorOnboardingPage() {
               >
                 <div
                   className="h-full rounded-full bg-[#14A068] transition-all duration-700"
-                  style={{ width: `${((step - 1) / 2) * 100}%` }}
+                  style={{ width: `${((currentStep - 1) / 2) * 100}%` }}
                 />
               </div>
               {STEPS.map(({ n, label }) => {
-                const done = step > n;
-                const current = step === n;
+                const done = currentStep > n;
+                const current = currentStep === n;
                 return (
                   <li
                     key={n}
@@ -484,8 +478,8 @@ export default function DoctorOnboardingPage() {
             )}
 
             {/* Konten per langkah (key = step → animasi masuk saat pindah langkah) */}
-            <div key={step} className="onb-pop space-y-5">
-              {step === 1 && (
+            <div key={currentStep} className="onb-pop space-y-5">
+              {currentStep === 1 && (
                 <>
                   <SectionHead
                     Icon={Stethoscope}
@@ -619,7 +613,7 @@ export default function DoctorOnboardingPage() {
                 </>
               )}
 
-              {step === 2 && (
+              {currentStep === 2 && (
                 <>
                   <SectionHead
                     Icon={FileText}
@@ -708,7 +702,7 @@ export default function DoctorOnboardingPage() {
                 </>
               )}
 
-              {step === 3 && (
+              {currentStep === 3 && (
                 <div className="space-y-5 rounded-2xl border border-amber-200 bg-amber-50/60 p-6 text-center sm:p-8">
                   <div className="relative mx-auto grid h-16 w-16 place-items-center">
                     <span

@@ -122,10 +122,12 @@ export function CtaSection() {
   useEffect(() => {
     const el = sectionRef.current;
     if (!el) return;
+
     if (typeof IntersectionObserver === 'undefined') {
-      setInView(true);
-      return;
+      const frame = requestAnimationFrame(() => setInView(true));
+      return () => cancelAnimationFrame(frame);
     }
+
     const io = new IntersectionObserver(
       ([entry]) => {
         if (entry.isIntersecting) {

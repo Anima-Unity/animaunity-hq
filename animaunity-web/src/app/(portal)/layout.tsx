@@ -1,22 +1,46 @@
 'use client';
 
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useSyncExternalStore } from 'react';
 import Cookies from 'js-cookie';
 import { Loader2, Menu, ShieldAlert, Stethoscope } from 'lucide-react';
 import { AppSidebar } from '@/components/layout/app-sidebar';
 import { Button } from '@/components/ui/button';
 import { isAdminRole } from '@/lib/roles';
 
-function parseJwt(token: string): any {
+interface JwtPayload {
+  email?: string;
+  sub?: string;
+  role?: string;
+  roles?: string[];
+}
+
+function parseJwt(token: string): JwtPayload | null {
   try {
     const base64Url = token.split('.')[1];
     if (!base64Url) return null;
+
     const base64 = base64Url.replace(/-/g, '+').replace(/_/g, '/');
-    return JSON.parse(decodeURIComponent(escape(atob(base64))));
+    const parsed: unknown = JSON.parse(decodeURIComponent(escape(atob(base64))));
+
+    if (typeof parsed !== 'object' || parsed === null) return null;
+
+    const payload = parsed as Record<string, unknown>;
+    return {
+      email: typeof payload.email === 'string' ? payload.email : undefined,
+      sub: typeof payload.sub === 'string' ? payload.sub : undefined,
+      role: typeof payload.role === 'string' ? payload.role : undefined,
+      roles: Array.isArray(payload.roles)
+        ? payload.roles.filter((role): role is string => typeof role === 'string')
+        : undefined,
+    };
   } catch {
     return null;
   }
 }
+
+const subscribeToSession = () => () => {};
+const getClientSessionToken = () => Cookies.get('access_token') ?? null;
+const getServerSessionToken = () => null;
 
 function SidebarSkeleton() {
   return (
@@ -60,27 +84,17 @@ export default function PortalLayout({
   children: React.ReactNode;
 }) {
   const [isMobileOpen, setIsMobileOpen] = useState(false);
-  const [userRole, setUserRole] = useState<string | null>(null);
-  const [userEmail, setUserEmail] = useState<string>('');
-  const [isSessionReady, setIsSessionReady] = useState(false);
+  const sessionToken = useSyncExternalStore(
+    subscribeToSession,
+    getClientSessionToken,
+    getServerSessionToken,
+  );
+  const sessionPayload = sessionToken ? parseJwt(sessionToken) : null;
+  const userRole =
+    sessionPayload?.role || sessionPayload?.roles?.[0] || 'ROLE_DOCTOR';
+  const userEmail = sessionPayload?.email || sessionPayload?.sub || '';
+  const isSessionReady = sessionToken !== null;
   const isAdmin = isAdminRole(userRole);
-
-  useEffect(() => {
-    const token = Cookies.get('access_token');
-    let role = 'ROLE_DOCTOR';
-    if (token) {
-      const payload = parseJwt(token);
-      if (payload) {
-        setUserEmail(payload.email || payload.sub || '');
-        role =
-          payload.role ||
-          (Array.isArray(payload.roles) ? payload.roles[0] : null) ||
-          'ROLE_DOCTOR';
-      }
-    }
-    setUserRole(role);
-    setIsSessionReady(true);
-  }, []);
 
   /* Tombol Esc menutup drawer mobile */
   useEffect(() => {

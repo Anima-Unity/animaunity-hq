@@ -1,4 +1,5 @@
 'use client';
+/* eslint-disable @next/next/no-img-element -- Preserve native image refs, fallbacks, and existing rendering behavior. */
 
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { ArrowRight, Heart, Sparkles } from 'lucide-react';
@@ -149,10 +150,15 @@ export function BottomCTA({ onCtaClick }: BottomCTAProps) {
     mq.addEventListener('change', onMotionChange);
 
     let observer: IntersectionObserver | undefined;
-    if (typeof IntersectionObserver === 'undefined') {
-      setState('shown');
-    } else {
-      setState((s) => (s === 'idle' ? 'armed' : s));
+    const setupFrame = requestAnimationFrame(() => {
+      if (typeof IntersectionObserver === 'undefined') {
+        setState('shown');
+      } else {
+        setState((s) => (s === 'idle' ? 'armed' : s));
+      }
+    });
+
+    if (typeof IntersectionObserver !== 'undefined') {
       observer = new IntersectionObserver(
         ([entry]) => {
           setActive(entry.isIntersecting);
@@ -166,6 +172,7 @@ export function BottomCTA({ onCtaClick }: BottomCTAProps) {
     return () => {
       mq.removeEventListener('change', onMotionChange);
       observer?.disconnect();
+      cancelAnimationFrame(setupFrame);
       cancelAnimationFrame(frameRef.current);
     };
   }, []);

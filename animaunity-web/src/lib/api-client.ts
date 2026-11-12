@@ -22,7 +22,7 @@ apiClient.interceptors.response.use(
   (error) => {
     if (error.response?.status === 401 && typeof window !== 'undefined') {
       Cookies.remove('access_token');
-      window.location.href = '/login';
+      window.location.href = new URL('/login', window.location.origin).toString();
     }
     return Promise.reject(error);
   }

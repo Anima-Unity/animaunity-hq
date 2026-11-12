@@ -1,4 +1,5 @@
 'use client';
+/* eslint-disable @next/next/no-img-element -- Preserve native image refs, fallbacks, and existing rendering behavior. */
 
 import React, {
   useCallback,
@@ -218,7 +219,7 @@ export function SidebarNav() {
   /* ---------------------------- Keyboard shortcuts ------------------------ */
 
   useEffect(() => {
-    setIsMac(/Mac|iPhone|iPad/i.test(navigator.userAgent));
+    requestAnimationFrame(() => setIsMac(/Mac|iPhone|iPad/i.test(navigator.userAgent)));
 
     const onKeyDown = (e: KeyboardEvent) => {
       const input = inputRef.current;

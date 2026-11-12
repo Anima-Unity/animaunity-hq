@@ -6,6 +6,21 @@ import type {
   VerifyClinicPayload
 } from '../types/doctor-verify.types';
 
+export interface ClinicVerificationItem {
+  id: string;
+  name: string;
+  address: string;
+  city: string;
+  phone?: string | null;
+  whatsapp?: string | null;
+  imageUrl?: string | null;
+  bannerUrl?: string | null;
+  operatingHours?: string | null;
+  facilities?: string[] | null;
+  isVerified?: boolean;
+  verified?: boolean;
+}
+
 export const DOCTOR_VERIFICATION_KEY = ['admin', 'doctors', 'verification'];
 export const CLINIC_VERIFICATION_KEY = ['admin', 'clinics', 'verification'];
 
@@ -22,10 +37,10 @@ export function useDoctorVerifications(statusFilter?: string) {
 }
 
 export function useClinicVerifications(statusFilter?: string) {
-  return useQuery<any[]>({
+  return useQuery<ClinicVerificationItem[]>({
     queryKey: [...CLINIC_VERIFICATION_KEY, statusFilter],
     queryFn: async () => {
-      const response = await apiClient.get<any[]>('/vets/admin/clinics', {
+      const response = await apiClient.get<ClinicVerificationItem[]>('/vets/admin/clinics', {
         params: statusFilter && statusFilter !== 'ALL' ? { status: statusFilter } : undefined,
       });
       return response.data;

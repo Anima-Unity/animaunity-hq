@@ -87,7 +87,7 @@ export function RelationshipStats() {
           {/* ============ RIGHT: STATS CARDS ============ */}
           <div className="w-full lg:w-[65%]">
             <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4 lg:gap-5">
-              {STATS_DATA.map((stat, idx) => {
+              {STATS_DATA.map((stat) => {
                 const Icon = stat.icon;
                 return (
                   <div 

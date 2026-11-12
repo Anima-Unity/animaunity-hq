@@ -1,4 +1,5 @@
 'use client';
+/* eslint-disable @next/next/no-img-element -- Preserve native image refs, fallbacks, and existing rendering behavior. */
 
 import React, { useRef } from 'react';
 import { ChevronLeft, ChevronRight, ArrowRight, PawPrint } from 'lucide-react';

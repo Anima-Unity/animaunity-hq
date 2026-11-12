@@ -1,8 +1,8 @@
 "use client";
 
-import React, { useEffect, useRef, useState } from "react";
+import React, { useCallback, useEffect, useRef, useState } from "react";
 import { Html5Qrcode } from "html5-qrcode";
-import { Camera, Upload, X, AlertCircle } from "lucide-react";
+import { Camera, Upload, AlertCircle } from "lucide-react";
 import {
   Dialog,
   DialogContent,
@@ -32,23 +32,37 @@ export function QrScannerModal({
   const scannerRef = useRef<Html5Qrcode | null>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
 
-  useEffect(() => {
-    if (!open || activeTab !== "camera") {
-      stopCamera();
-      return;
+  const stopCamera = useCallback(async () => {
+    if (!scannerRef.current) return;
+
+    try {
+      if (scannerRef.current.isScanning) {
+        await scannerRef.current.stop();
+      }
+    } catch (err) {
+      console.error("Gagal mematikan scanner:", err);
     }
+    scannerRef.current = null;
+  }, []);
 
-    const timer = setTimeout(() => {
-      startCamera();
-    }, 300);
+  const handleSuccess = useCallback((rawText: string) => {
+    void stopCamera();
+    let finalId = rawText.trim();
+    try {
+      const parsed: unknown = JSON.parse(rawText);
+      if (typeof parsed === "object" && parsed !== null) {
+        const payload = parsed as Record<string, unknown>;
+        if (typeof payload.doctorId === "string") finalId = payload.doctorId;
+        else if (typeof payload.id === "string") finalId = payload.id;
+      }
+    } catch {
+      // Bukan payload JSON, gunakan string teks mentah
+    }
+    onScanSuccess(finalId);
+    onOpenChange(false);
+  }, [onOpenChange, onScanSuccess, stopCamera]);
 
-    return () => {
-      clearTimeout(timer);
-      stopCamera();
-    };
-  }, [open, activeTab]);
-
-  const startCamera = async () => {
+  const startCamera = useCallback(async () => {
     setErrorMessage(null);
     try {
       if (!scannerRef.current) {
@@ -67,39 +81,29 @@ export function QrScannerModal({
           // scanning continuous frame
         }
       );
-    } catch (err: any) {
+    } catch {
       setErrorMessage(
         "Gagal mengakses kamera. Pastikan izin kamera aktif atau gunakan opsi Unggah Berkas."
       );
     }
-  };
+  }, [handleSuccess]);
 
-  const stopCamera = async () => {
-    if (scannerRef.current) {
-      try {
-        if (scannerRef.current.isScanning) {
-          await scannerRef.current.stop();
-        }
-      } catch (err) {
-        console.error("Gagal mematikan scanner:", err);
-      }
-      scannerRef.current = null;
+  useEffect(() => {
+    if (!open || activeTab !== "camera") {
+      void stopCamera();
+      return;
     }
-  };
 
-  const handleSuccess = (rawText: string) => {
-    stopCamera();
-    let finalId = rawText.trim();
-    try {
-      const parsed = JSON.parse(rawText);
-      if (parsed.doctorId) finalId = parsed.doctorId;
-      else if (parsed.id) finalId = parsed.id;
-    } catch {
-      // Bukan payload JSON, gunakan string teks mentah
-    }
-    onScanSuccess(finalId);
-    onOpenChange(false);
-  };
+    const timer = setTimeout(() => {
+      void startCamera();
+    }, 300);
+
+    return () => {
+      clearTimeout(timer);
+      void stopCamera();
+    };
+  }, [open, activeTab, startCamera, stopCamera]);
+
 
   const handleFileUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];

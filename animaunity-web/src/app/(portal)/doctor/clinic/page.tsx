@@ -20,11 +20,10 @@ import {
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
 import { QrCode } from "lucide-react";
-import React, { useState, useEffect, useRef } from "react";
+import React, { useState, useRef, useSyncExternalStore } from "react";
 import {
   Building2,
   Users,
-  ShieldCheck,
   UserPlus,
   UserMinus,
   Crown,
@@ -75,8 +74,28 @@ import {
 } from "@/features/clinic-management/services/clinic-management.service";
 import type { CreateClinicPayload } from "@/features/clinic-management/types/clinic-management.types";
 
+function getApiErrorMessage(error: unknown, fallback: string): string {
+  if (typeof error !== "object" || error === null) return fallback;
+
+  const apiError = error as {
+    message?: unknown;
+    response?: { data?: { message?: unknown } };
+  };
+
+  const responseMessage = apiError.response?.data?.message;
+  if (typeof responseMessage === "string" && responseMessage.trim()) {
+    return responseMessage;
+  }
+
+  if (typeof apiError.message === "string" && apiError.message.trim()) {
+    return apiError.message;
+  }
+
+  return fallback;
+}
+
 export default function DoctorClinicPage() {
-  const [mounted, setMounted] = useState(false);
+  const mounted = useSyncExternalStore(() => () => {}, () => true, () => false);
   const { data: doctorProfile, isLoading: isProfileLoading, refetch: refetchProfile } = useMyDoctorProfileQuery();
   const clinicId = doctorProfile?.clinicId;
 
@@ -127,11 +146,9 @@ export default function DoctorClinicPage() {
   const [selectedNewLeadId, setSelectedNewLeadId] = useState("");
   const [feedback, setFeedback] = useState<{ type: "success" | "error"; message: string } | null>(null);
 
-  useEffect(() => {
-    setMounted(true);
-  }, []);
 
-  useEffect(() => {
+
+  const handleOpenEdit = () => {
     if (clinicDetail) {
       setEditForm({
         name: clinicDetail.name || "",
@@ -139,10 +156,13 @@ export default function DoctorClinicPage() {
         city: clinicDetail.city || "",
         phone: clinicDetail.phone || "",
         operatingHours: clinicDetail.operatingHours || "08:00 - 20:00 WIB",
-        facilities: Array.isArray(clinicDetail.facilities) ? clinicDetail.facilities.join(", ") : "",
+        facilities: Array.isArray(clinicDetail.facilities)
+          ? clinicDetail.facilities.join(", ")
+          : "",
       });
     }
-  }, [clinicDetail]);
+    setIsEditOpen(true);
+  };
 
   const handleCreateClinic = (e: React.FormEvent) => {
     e.preventDefault();
@@ -157,10 +177,10 @@ export default function DoctorClinicPage() {
           setFeedback({ type: "success", message: "Fasyankes berhasil didaftarkan!" });
           refetchProfile();
         },
-        onError: (err: any) => {
+        onError: (err: unknown) => {
           setFeedback({
             type: "error",
-            message: err?.response?.data?.message || err?.message || "Gagal mendaftarkan klinik.",
+            message: getApiErrorMessage(err, "Gagal mendaftarkan klinik."),
           });
         },
       }
@@ -185,10 +205,10 @@ export default function DoctorClinicPage() {
           setFeedback({ type: "success", message: "Profil fasyankes berhasil diperbarui!" });
           refetchDetail();
         },
-        onError: (err: any) => {
+        onError: (err: unknown) => {
           setFeedback({
             type: "error",
-            message: err?.response?.data?.message || err?.message || "Gagal memperbarui profil klinik.",
+            message: getApiErrorMessage(err, "Gagal memperbarui profil klinik."),
           });
         },
       }
@@ -204,10 +224,10 @@ export default function DoctorClinicPage() {
         setFeedback({ type: "success", message: "Logo klinik berhasil diupload!" });
         refetchDetail();
       },
-      onError: (err: any) => {
+      onError: (err: unknown) => {
         setFeedback({
           type: "error",
-          message: err?.response?.data?.message || err?.message || "Gagal upload logo.",
+          message: getApiErrorMessage(err, "Gagal upload logo."),
         });
       },
     });
@@ -222,10 +242,10 @@ export default function DoctorClinicPage() {
         setFeedback({ type: "success", message: "Banner cover fasyankes berhasil diupload!" });
         refetchDetail();
       },
-      onError: (err: any) => {
+      onError: (err: unknown) => {
         setFeedback({
           type: "error",
-          message: err?.response?.data?.message || err?.message || "Gagal upload banner.",
+          message: getApiErrorMessage(err, "Gagal upload banner."),
         });
       },
     });
@@ -242,10 +262,10 @@ export default function DoctorClinicPage() {
         setFeedback({ type: "success", message: "Dokter rekanan berhasil ditambahkan!" });
         refetchDoctors();
       },
-      onError: (err: any) => {
+      onError: (err: unknown) => {
         setFeedback({
           type: "error",
-          message: err?.response?.data?.message || err?.message || "Gagal menambahkan dokter.",
+          message: getApiErrorMessage(err, "Gagal menambahkan dokter."),
         });
       },
     });
@@ -260,10 +280,10 @@ export default function DoctorClinicPage() {
         setDoctorToDelete(null);
         refetchDoctors();
       },
-      onError: (err: any) => {
+      onError: (err: unknown) => {
         setFeedback({
           type: "error",
-          message: err?.response?.data?.message || "Gagal menghapus dokter rekanan.",
+          message: getApiErrorMessage(err, "Gagal menghapus dokter rekanan."),
         });
         setDoctorToDelete(null);
       },
@@ -282,10 +302,10 @@ export default function DoctorClinicPage() {
           refetchProfile();
           refetchDoctors();
         },
-        onError: (err: any) => {
+        onError: (err: unknown) => {
           setFeedback({
             type: "error",
-            message: err?.response?.data?.message || err?.message || "Gagal mengalihkan peran Lead Doctor.",
+            message: getApiErrorMessage(err, "Gagal mengalihkan peran Lead Doctor."),
           });
         },
       }
@@ -465,7 +485,7 @@ export default function DoctorClinicPage() {
 
               <Button
                 size="sm"
-                onClick={() => setIsEditOpen(true)}
+                onClick={handleOpenEdit}
                 className="bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-medium"
               >
                 <Edit3 className="mr-1.5 h-3.5 w-3.5" />
@@ -617,7 +637,7 @@ export default function DoctorClinicPage() {
                           <TableCell className="font-medium whitespace-nowrap">
                             <div className="flex items-center gap-2.5">
                               <Avatar className="h-7 w-7 rounded-full">
-                                <AvatarImage src={(doc as any).photoUrl || (doc as any).avatarUrl || undefined} alt={doc.fullName} />
+                                <AvatarImage src={doc.photoUrl || undefined} alt={doc.fullName} />
                                 <AvatarFallback className="text-[10px] bg-emerald-50 text-emerald-700">
                                   {doc.fullName.slice(0, 2).toUpperCase()}
                                 </AvatarFallback>

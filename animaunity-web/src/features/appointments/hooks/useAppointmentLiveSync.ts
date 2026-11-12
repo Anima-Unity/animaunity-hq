@@ -1,8 +1,14 @@
 'use client';
 
+type WindowWithWebkitAudioContext = Window & {
+  webkitAudioContext?: typeof AudioContext;
+};
+
 function playAppointmentChime() {
   try {
-    const AudioContextClass = window.AudioContext || (window as any).webkitAudioContext;
+    const AudioContextClass =
+      window.AudioContext ||
+      (window as WindowWithWebkitAudioContext).webkitAudioContext;
     if (!AudioContextClass) return;
     const ctx = new AudioContextClass();
 

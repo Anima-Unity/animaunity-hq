@@ -1,4 +1,5 @@
 'use client';
+/* eslint-disable @next/next/no-img-element -- Preserve native image refs, fallbacks, and existing rendering behavior. */
 
 import React, { useEffect, useRef, useState } from 'react';
 import {
@@ -65,7 +66,9 @@ export function FeaturesSidebar() {
 
   const scrollToSection = (id: string) => {
     setActiveSection(id);
-    lockUntil.current = performance.now() + SCROLL_LOCK_MS;
+    window.requestAnimationFrame(() => {
+      lockUntil.current = performance.now() + SCROLL_LOCK_MS;
+    });
     timers.current.push(
       window.setTimeout(() => updateRef.current?.(), SCROLL_LOCK_MS + 60),
     );

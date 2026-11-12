@@ -1,4 +1,5 @@
 'use client';
+/* eslint-disable @next/next/no-img-element -- Preserve native image refs, fallbacks, and existing rendering behavior. */
 
 import React from 'react';
 import { ArrowLeft, ArrowRight, PawPrint } from 'lucide-react';
@@ -66,8 +67,8 @@ function useInView<T extends Element>(threshold = 0.15) {
     const el = ref.current;
     if (!el) return;
     if (typeof IntersectionObserver === 'undefined' || prefersReducedMotion()) {
-      setInView(true);
-      return;
+      const frame = requestAnimationFrame(() => setInView(true));
+      return () => cancelAnimationFrame(frame);
     }
     const io = new IntersectionObserver(
       ([entry]) => {
@@ -101,25 +102,25 @@ function useImageStatus() {
 }
 
 function StoryImage({ src, alt }: { src: string; alt: string }) {
-  const img = useImageStatus();
+  const { status, ref: imageRef, onLoad, onError } = useImageStatus();
   return (
     <div className="relative h-24 sm:h-28 w-full overflow-hidden rounded-[18px] bg-slate-100">
-      {img.status === 'error' ? (
+      {status === 'error' ? (
         <div className="grid h-full w-full place-items-center text-emerald-300">
           <PawPrint className="h-8 w-8" />
         </div>
       ) : (
         <img
-          ref={img.ref}
+          ref={imageRef}
           src={src}
           alt={alt}
           loading="lazy"
           decoding="async"
           draggable={false}
-          onLoad={img.onLoad}
-          onError={img.onError}
+          onLoad={onLoad}
+          onError={onError}
           className={`h-full w-full object-cover transition duration-500 group-hover:scale-105 ${
-            img.status === 'loaded' ? 'opacity-100' : 'opacity-0'
+            status === 'loaded' ? 'opacity-100' : 'opacity-0'
           }`}
         />
       )}
@@ -128,10 +129,10 @@ function StoryImage({ src, alt }: { src: string; alt: string }) {
 }
 
 function StoryAvatar({ src, name }: { src: string; name: string }) {
-  const img = useImageStatus();
+  const { status, ref: imageRef, onLoad, onError } = useImageStatus();
   const initial = name.replace(/^Dr\.?\s*/i, '').charAt(0).toUpperCase();
 
-  if (img.status === 'error') {
+  if (status === 'error') {
     return (
       <span
         aria-hidden="true"
@@ -144,16 +145,16 @@ function StoryAvatar({ src, name }: { src: string; name: string }) {
 
   return (
     <img
-      ref={img.ref}
+      ref={imageRef}
       src={src}
       alt={name}
       loading="lazy"
       decoding="async"
       draggable={false}
-      onLoad={img.onLoad}
-      onError={img.onError}
+      onLoad={onLoad}
+      onError={onError}
       className={`h-7 w-7 rounded-full object-cover border border-emerald-200/80 shadow-2xs transition-opacity duration-500 ${
-        img.status === 'loaded' ? 'opacity-100' : 'opacity-0'
+        status === 'loaded' ? 'opacity-100' : 'opacity-0'
       }`}
     />
   );

@@ -19,7 +19,11 @@ import {
   useUpdateAppointmentStatusMutation,
   useCreateMedicalRecordMutation,
 } from '@/features/appointments/services/appointment.service';
-import type { AppointmentStatus } from '@/features/appointments/types/appointment.types';
+import type {
+  AppointmentItem,
+  AppointmentStatus,
+  MedicalRecordType,
+} from '@/features/appointments/types/appointment.types';
 import {
   Dialog,
   DialogContent,
@@ -84,8 +88,15 @@ const STATUS_PILL: Record<string, { label: string; tone: PillTone }> = {
 const TH = 'text-[11px] font-bold uppercase tracking-wide text-[#083827]/70';
 
 function apiMessage(err: unknown, fallback: string): string {
-  const e = err as any;
-  return e?.response?.data?.message || e?.message || fallback;
+  if (typeof err !== 'object' || err === null) return fallback;
+
+  const error = err as {
+    message?: unknown;
+    response?: { data?: { message?: unknown } };
+  };
+  const backendMessage = error.response?.data?.message;
+  if (typeof backendMessage === 'string' && backendMessage.length > 0) return backendMessage;
+  return typeof error.message === 'string' ? error.message : fallback;
 }
 
 function PetIdentity({ item }: { item: Row }) {
@@ -119,7 +130,11 @@ function ScheduleInfo({ item }: { item: Row }) {
 export default function DoctorAppointmentsPage() {
   const [statusFilter, setStatusFilter] = useState<string>('ALL');
   const { data: doctorProfile } = useMyDoctorProfileQuery();
-  const doctorUserId = (doctorProfile as any)?.userId || (doctorProfile as any)?.user?.id || (doctorProfile as any)?.id;
+  const profileWithUser = doctorProfile as (typeof doctorProfile & {
+    userId?: string;
+    user?: { id?: string };
+  });
+  const doctorUserId = profileWithUser?.userId || profileWithUser?.user?.id || doctorProfile?.id;
   useAppointmentLiveSync(doctorUserId);
   const { data: rawAppointments = [], isLoading } = useDoctorAppointments(doctorProfile?.id);
 
@@ -131,9 +146,9 @@ export default function DoctorAppointmentsPage() {
   const createMedicalRecordMutation = useCreateMedicalRecordMutation();
   const { reset: resetRecordMutation } = createMedicalRecordMutation;
 
-  const [selectedAppointment, setSelectedAppointment] = useState<any | null>(null);
+  const [selectedAppointment, setSelectedAppointment] = useState<AppointmentItem | null>(null);
   const [recordForm, setRecordForm] = useState({
-    type: 'CHECKUP',
+    type: 'CHECKUP' as MedicalRecordType,
     title: 'Pemeriksaan Klinis Rutin',
     diagnosis: '',
     prescription: '',
@@ -146,7 +161,7 @@ export default function DoctorAppointmentsPage() {
     resetRecordMutation();
   }, [selectedAppointment?.id, resetRecordMutation]);
 
-  const handleOpenCompleteModal = (item: any) => {
+  const handleOpenCompleteModal = (item: AppointmentItem) => {
     setSelectedAppointment(item);
     setRecordForm({
       type: 'CHECKUP',
@@ -163,7 +178,7 @@ export default function DoctorAppointmentsPage() {
     try {
       await createMedicalRecordMutation.mutateAsync({
         appointmentId: selectedAppointment.id,
-        type: recordForm.type as any,
+        type: recordForm.type,
         title: recordForm.title,
         diagnosis: recordForm.diagnosis,
         prescription: recordForm.prescription,
@@ -394,7 +409,10 @@ export default function DoctorAppointmentsPage() {
               <select
                 id="rec-type"
                 value={recordForm.type}
-                onChange={(e) => setRecordForm({ ...recordForm, type: e.target.value })}
+                onChange={(e) => setRecordForm({
+                  ...recordForm,
+                  type: e.target.value as MedicalRecordType,
+                })}
                 className={cn(PORTAL_FIELD, 'w-full border px-3 outline-none')}
               >
                 <option value="CHECKUP">Pemeriksaan Umum (Checkup)</option>

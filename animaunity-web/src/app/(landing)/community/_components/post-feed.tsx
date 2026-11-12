@@ -1,4 +1,5 @@
 'use client';
+/* eslint-disable @next/next/no-img-element -- Preserve native image refs, fallbacks, and existing rendering behavior. */
 
 import React, {
   useCallback,
@@ -7,6 +8,7 @@ import React, {
   useMemo,
   useRef,
   useState,
+  useSyncExternalStore,
 } from 'react';
 import { createPortal } from 'react-dom';
 import {
@@ -133,12 +135,13 @@ const hiRes = (src: string) => src.replace('w=400', 'w=1400');
 
 /** Angka yang "berputar" saat nilainya berubah (naik/turun). */
 function Count({ value }: { value: number }) {
-  const prev = useRef(value);
-  const changed = prev.current !== value;
-  const direction = value > prev.current ? 'up' : 'down';
+  const [previousValue, setPreviousValue] = useState(value);
+  const changed = previousValue !== value;
+  const direction = value > previousValue ? 'up' : 'down';
 
   useEffect(() => {
-    prev.current = value;
+    const frame = requestAnimationFrame(() => setPreviousValue(value));
+    return () => cancelAnimationFrame(frame);
   }, [value]);
 
   return (
@@ -420,7 +423,11 @@ export function PostFeed() {
   const [fx, setFx] = useState<Record<number, { like: number; bookmark: number }>>({});
   const [lightbox, setLightbox] = useState<{ postId: number; index: number } | null>(null);
   const [toast, setToast] = useState<ToastState>(null);
-  const [mounted, setMounted] = useState(false);
+  const mounted = useSyncExternalStore(
+    () => () => {},
+    () => true,
+    () => false,
+  );
 
   const tabsRef = useRef<HTMLDivElement>(null);
   const tabRefs = useRef(new Map<string, HTMLButtonElement>());
@@ -438,11 +445,8 @@ export function PostFeed() {
 
   const toastTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
 
-  useEffect(() => {
-    setMounted(true);
-    return () => {
-      if (toastTimer.current) clearTimeout(toastTimer.current);
-    };
+  useEffect(() => () => {
+    if (toastTimer.current) clearTimeout(toastTimer.current);
   }, []);
 
   /* ------------------------------- Toast -------------------------------- */

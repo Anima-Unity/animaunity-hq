@@ -16,6 +16,7 @@ export interface DoctorSchedulePayload {
 export interface DoctorInClinic {
   id: string;
   fullName: string;
+  photoUrl?: string | null;
   title?: string;
   licenseNumber: string;
   specialization?: string;

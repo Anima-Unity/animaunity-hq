@@ -1,11 +1,21 @@
 'use client';
+/* eslint-disable @next/next/no-img-element -- Preserve native image refs, fallbacks, and existing rendering behavior. */
 
-import React, { useCallback, useEffect, useId, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useId, useRef, useState, useSyncExternalStore } from 'react';
 import Link from 'next/link';
 import { ArrowRight, Heart, PawPrint, Sparkles } from 'lucide-react';
 import { useLocale } from '@/components/i18n/locale-provider';
 
 // Aset Gambar Banner Panoramic Asli
+const subscribeReducedMotion = (callback: () => void) => {
+  const media = window.matchMedia('(prefers-reduced-motion: reduce)');
+  media.addEventListener('change', callback);
+  return () => media.removeEventListener('change', callback);
+};
+const getReducedMotionSnapshot = () =>
+  window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+const getReducedMotionServerSnapshot = () => false;
+
 export const CTA_BANNER_IMAGE =
   'https://i.supaimg.com/bffacf42-0e07-4b00-af45-123648e402b8/a783081e-02a6-4506-b186-207ab1f69bf9.png';
 
@@ -172,26 +182,21 @@ export function FeaturesBottomCta() {
   const timeouts = useRef<number[]>([]);
 
   const [revealed, setRevealed] = useState(false);
-  const [reduceMotion, setReduceMotion] = useState(false);
+  const reduceMotion = useSyncExternalStore(
+    subscribeReducedMotion,
+    getReducedMotionSnapshot,
+    getReducedMotionServerSnapshot,
+  );
   const [tapped, setTapped] = useState(false);
   const [bursts, setBursts] = useState<Burst[]>([]);
-
-  /* ---- Preferensi reduced motion ---- */
-  useEffect(() => {
-    const mq = window.matchMedia('(prefers-reduced-motion: reduce)');
-    setReduceMotion(mq.matches);
-    const onChange = (e: MediaQueryListEvent) => setReduceMotion(e.matches);
-    mq.addEventListener('change', onChange);
-    return () => mq.removeEventListener('change', onChange);
-  }, []);
 
   /* ---- Scroll reveal ---- */
   useEffect(() => {
     const el = sectionRef.current;
     if (!el) return;
     if (reduceMotion || typeof IntersectionObserver === 'undefined') {
-      setRevealed(true);
-      return;
+      const frame = requestAnimationFrame(() => setRevealed(true));
+      return () => cancelAnimationFrame(frame);
     }
     const io = new IntersectionObserver(
       ([entry]) => {

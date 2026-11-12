@@ -1,4 +1,5 @@
 'use client';
+/* eslint-disable @next/next/no-img-element -- Preserve native image refs, fallbacks, and existing rendering behavior. */
 
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
@@ -202,8 +203,8 @@ export function HeroSection({ onWatchDemo }: { onWatchDemo?: () => void } = {}) 
   useEffect(() => () => cancelAnimationFrame(sectionRaf.current), []);
 
   /* ---------- Tilt: kartu ID & maskot ---------- */
-  const cardTilt = useTilt<HTMLDivElement>(9, 1.02);
-  const mascotTilt = useTilt<HTMLButtonElement>(7, 1.02);
+  const { ref: cardTiltRef, onPointerMove: onCardPointerMove, onPointerLeave: onCardPointerLeave } = useTilt<HTMLDivElement>(9, 1.02);
+  const { ref: mascotTiltRef, onPointerMove: onMascotPointerMove, onPointerLeave: onMascotPointerLeave } = useTilt<HTMLButtonElement>(7, 1.02);
 
   /* ---------- Burst saat maskot di-tap ---------- */
   const [bursts, setBursts] = useState<Burst[]>([]);
@@ -446,9 +447,9 @@ export function HeroSection({ onWatchDemo }: { onWatchDemo?: () => void } = {}) 
                   <div className="hero-float relative">
                     <button
                       type="button"
-                      ref={mascotTilt.ref}
-                      onPointerMove={mascotTilt.onPointerMove}
-                      onPointerLeave={mascotTilt.onPointerLeave}
+                      ref={mascotTiltRef}
+                      onPointerMove={onMascotPointerMove}
+                      onPointerLeave={onMascotPointerLeave}
                       onClick={spawnBurst}
                       aria-label={t.mascot.name}
                       className="hero-tilt block w-full cursor-pointer rounded-3xl outline-none focus-visible:ring-2 focus-visible:ring-emerald-500/60 focus-visible:ring-offset-4 focus-visible:ring-offset-transparent"
@@ -524,9 +525,9 @@ export function HeroSection({ onWatchDemo }: { onWatchDemo?: () => void } = {}) 
               <div className="hero-pop relative z-20" style={delay(450)}>
                 <div className="hero-depth hero-d1">
                   <div
-                    ref={cardTilt.ref}
-                    onPointerMove={cardTilt.onPointerMove}
-                    onPointerLeave={cardTilt.onPointerLeave}
+                    ref={cardTiltRef}
+                    onPointerMove={onCardPointerMove}
+                    onPointerLeave={onCardPointerLeave}
                     className="hero-tilt w-full rounded-2xl border-2 border-emerald-900/15 bg-white p-3 text-xs shadow-2xl relative overflow-hidden"
                   >
                     {/* Strip holografik + kilau tunggal saat load */}

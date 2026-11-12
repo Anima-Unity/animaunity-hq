@@ -11,7 +11,6 @@ import { Chapter03Community } from './chapter-03-community';
 export function FeaturesSection() {
   const { locale } = useLocale();
   const isId = locale?.startsWith('id') ?? true;
-  const chapterWord = isId ? 'Bab' : 'Chapter';
 
   const rootRef = useRef<HTMLDivElement>(null);
   const [activeChapter, setActiveChapter] = useState<ChapterId>('ecosystem');

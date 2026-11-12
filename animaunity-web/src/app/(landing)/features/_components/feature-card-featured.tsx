@@ -1,4 +1,5 @@
 'use client';
+/* eslint-disable @next/next/no-img-element -- Preserve native image refs, fallbacks, and existing rendering behavior. */
 
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
@@ -163,15 +164,18 @@ export function FeatureCardFeatured() {
   // Checklist menyala berurutan selama scanning
   useEffect(() => {
     if (phase !== 'scanning' || !inView || reduced || featureCount === 0) {
-      setActiveIdx(-1);
-      return;
+      const frame = requestAnimationFrame(() => setActiveIdx(-1));
+      return () => cancelAnimationFrame(frame);
     }
-    setActiveIdx(0);
+    const frame = requestAnimationFrame(() => setActiveIdx(0));
     const id = setInterval(
       () => setActiveIdx((i) => Math.min(i + 1, featureCount - 1)),
       SCAN_MS / featureCount,
     );
-    return () => clearInterval(id);
+    return () => {
+      cancelAnimationFrame(frame);
+      clearInterval(id);
+    };
   }, [phase, runKey, inView, reduced, featureCount]);
 
   useEffect(

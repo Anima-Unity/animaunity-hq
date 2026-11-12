@@ -179,8 +179,8 @@ function useInView<T extends Element>() {
     if (!node) return undefined;
 
     if (typeof IntersectionObserver === 'undefined') {
-      setInView(true);
-      return undefined;
+      const frame = requestAnimationFrame(() => setInView(true));
+      return () => cancelAnimationFrame(frame);
     }
 
     const observer = new IntersectionObserver(([entry]) => {

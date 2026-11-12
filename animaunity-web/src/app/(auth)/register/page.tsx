@@ -194,10 +194,14 @@ export default function RegisterPage() {
       setTimeout(() => {
         router.push('/login?registered=true');
       }, 2000);
-    } catch (err: any) {
+    } catch (err: unknown) {
+      const error = err as {
+        response?: { data?: { message?: unknown } };
+        message?: unknown;
+      };
       const msg =
-        err?.response?.data?.message ||
-        err?.message ||
+        (typeof error.response?.data?.message === 'string' && error.response.data.message) ||
+        (typeof error.message === 'string' && error.message) ||
         'Gagal melakukan registrasi akun.';
       setErrorMessage(msg);
     } finally {

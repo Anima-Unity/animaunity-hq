@@ -1,4 +1,5 @@
 'use client';
+/* eslint-disable @next/next/no-img-element -- Preserve native image refs, fallbacks, and existing rendering behavior. */
 
 import { useState } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
@@ -30,18 +31,33 @@ import {
   Clock,
 } from 'lucide-react';
 
+interface ClinicVerificationItem {
+  id: string;
+  name: string;
+  address: string;
+  city: string;
+  phone?: string | null;
+  whatsapp?: string | null;
+  imageUrl?: string | null;
+  bannerUrl?: string | null;
+  operatingHours?: string | null;
+  facilities?: string[] | null;
+  isVerified?: boolean;
+  verified?: boolean;
+}
+
 export default function ClinicsVerifyPage() {
   const queryClient = useQueryClient();
   const [statusFilter, setStatusFilter] = useState<'ALL' | 'VERIFIED' | 'PENDING'>('ALL');
   const [processingId, setProcessingId] = useState<string | null>(null);
-  const [previewClinic, setPreviewClinic] = useState<any | null>(null);
+  const [previewClinic, setPreviewClinic] = useState<ClinicVerificationItem | null>(null);
 
   const { data: rawClinics = [], isLoading, refetch } = useClinicVerifications(statusFilter);
   const verifyClinicMutation = useVerifyClinicMutation();
 
-  const clinics = rawClinics.map((c: any) => ({
-    ...c,
-    isVerified: typeof c.isVerified === 'boolean' ? c.isVerified : Boolean(c.verified),
+  const clinics = (rawClinics as ClinicVerificationItem[]).map((clinic) => ({
+    ...clinic,
+    isVerified: typeof clinic.isVerified === 'boolean' ? clinic.isVerified : Boolean(clinic.verified),
   }));
 
   const handleToggleVerify = async (clinicId: string, currentStatus: boolean) => {

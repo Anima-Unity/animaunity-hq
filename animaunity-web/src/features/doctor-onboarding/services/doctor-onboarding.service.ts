@@ -1,4 +1,5 @@
 import { useMutation, useQuery } from '@tanstack/react-query';
+import { isAxiosError } from 'axios';
 import { apiClient } from '@/lib/api-client';
 
 export interface DoctorScheduleDto {
@@ -49,8 +50,8 @@ export function useCurrentDoctorProfileQuery() {
       try {
         const response = await apiClient.get('/vets/doctors/me');
         return response.data;
-      } catch (err: any) {
-        if (err?.response?.status === 404) {
+      } catch (err: unknown) {
+        if (isAxiosError(err) && err.response?.status === 404) {
           return null;
         }
         throw err;

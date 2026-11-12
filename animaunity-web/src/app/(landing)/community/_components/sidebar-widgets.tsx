@@ -1,4 +1,5 @@
 'use client';
+/* eslint-disable @next/next/no-img-element -- Preserve native image refs, fallbacks, and existing rendering behavior. */
 
 import React, { useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
@@ -311,7 +312,7 @@ export function SidebarWidgets() {
         >
           
           <div className="relative z-10 w-2/3 pt-2">
-            <span className="absolute -left-1 -top-3 font-serif text-4xl font-black text-emerald-800/20 transition-transform group-hover:-rotate-12 motion-reduce:transform-none">"</span>
+            <span className="absolute -left-1 -top-3 font-serif text-4xl font-black text-emerald-800/20 transition-transform group-hover:-rotate-12 motion-reduce:transform-none">&quot;</span>
             <h4 className="-rotate-3 pl-2 font-handwriting text-[22px] font-black leading-[1.1] text-[#0f2e21] transition-transform group-hover:scale-105 motion-reduce:transform-none">
               {t.impactLine1}<br/>{t.impactLine2}
             </h4>

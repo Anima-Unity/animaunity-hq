@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, useState } from 'react';
+import { isAxiosError } from 'axios';
 import { CheckCircle2, XCircle, FileText, ExternalLink, Loader2, AlertCircle } from 'lucide-react';
 import type { DoctorVerificationItem } from '../types/doctor-verify.types';
 import { useVerifyDoctorMutation } from '../services/doctor-verify.service';
@@ -49,11 +50,16 @@ export function DoctorReviewModal({ doctor, isOpen, onClose }: DoctorReviewModal
 
   const isApproved = doctor.status === 'APPROVED';
 
-  const apiError = verifyMutation.error as any;
+  const apiError = verifyMutation.error;
   const errorMessage = verifyMutation.isError
-    ? apiError?.response?.data?.message ||
-      (apiError?.response?.status ? `Server membalas ${apiError.response.status}.` : null) ||
-      apiError?.message ||
+    ? (isAxiosError<{ message?: string }>(apiError) &&
+        typeof apiError.response?.data?.message === 'string'
+        ? apiError.response.data.message
+        : null) ||
+      (isAxiosError(apiError) && apiError.response?.status
+        ? `Server membalas ${apiError.response.status}.`
+        : null) ||
+      (apiError instanceof Error ? apiError.message : null) ||
       'Verifikasi gagal diproses.'
     : null;
 

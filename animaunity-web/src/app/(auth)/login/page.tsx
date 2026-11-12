@@ -56,35 +56,39 @@ function parseJwt(token: string): JwtPayload | null {
   }
 }
 
-function extractAllRoles(resData: any, tokenPayload: JwtPayload | null): string[] {
-  const rolesSet = new Set<string>();
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === 'object' && value !== null && !Array.isArray(value);
+}
 
-  const userObj = resData?.user || resData?.data?.user;
-  if (userObj?.role) rolesSet.add(String(userObj.role).toUpperCase());
-  if (Array.isArray(userObj?.roles)) {
-    userObj.roles.forEach((r: any) => rolesSet.add(String(r).toUpperCase()));
+function extractAllRoles(resData: unknown, tokenPayload: JwtPayload | null): string[] {
+  const rolesSet = new Set<string>();
+  const root = isRecord(resData) ? resData : {};
+  const data = isRecord(root.data) ? root.data : {};
+  const userObj = isRecord(root.user) ? root.user : data.user;
+
+  if (isRecord(userObj)) {
+    if (userObj.role) rolesSet.add(String(userObj.role).toUpperCase());
+    if (Array.isArray(userObj.roles)) {
+      userObj.roles.forEach((role: unknown) => rolesSet.add(String(role).toUpperCase()));
+    }
   }
 
   if (tokenPayload) {
-    if (tokenPayload.role) {
-      rolesSet.add(String(tokenPayload.role).toUpperCase());
-    }
+    if (tokenPayload.role) rolesSet.add(tokenPayload.role.toUpperCase());
 
     if (Array.isArray(tokenPayload.roles)) {
-      tokenPayload.roles.forEach((r: any) => rolesSet.add(String(r).toUpperCase()));
+      tokenPayload.roles.forEach((role) => rolesSet.add(String(role).toUpperCase()));
     } else if (typeof tokenPayload.roles === 'string') {
       rolesSet.add(tokenPayload.roles.toUpperCase());
     }
 
-    if (Array.isArray(tokenPayload.authorities)) {
-      tokenPayload.authorities.forEach((auth: any) => {
-        if (typeof auth === 'string') {
-          rolesSet.add(auth.toUpperCase());
-        } else if (auth?.authority) {
-          rolesSet.add(String(auth.authority).toUpperCase());
-        }
-      });
-    }
+    tokenPayload.authorities?.forEach((authority) => {
+      if (typeof authority === 'string') {
+        rolesSet.add(authority.toUpperCase());
+      } else if (authority.authority) {
+        rolesSet.add(authority.authority.toUpperCase());
+      }
+    });
   }
 
   return Array.from(rolesSet);

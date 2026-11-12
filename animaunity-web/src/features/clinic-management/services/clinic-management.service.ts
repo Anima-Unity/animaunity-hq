@@ -144,8 +144,14 @@ export function useClinicDetailQuery(clinicId: string | undefined) {
         };
       } catch {
         const res = await apiClient.get("/vets");
-        const all: any[] = res.data || [];
-        const found = all.find((c) => c.id === clinicId);
+        const all: unknown[] = Array.isArray(res.data) ? res.data : [];
+        const found = all.find(
+          (clinic): clinic is Record<string, unknown> =>
+            typeof clinic === 'object' &&
+            clinic !== null &&
+            'id' in clinic &&
+            clinic.id === clinicId
+        );
         if (!found) return null;
         return {
           ...found,
@@ -160,7 +166,7 @@ export function useClinicDetailQuery(clinicId: string | undefined) {
 export function useUpdateClinicMutation(clinicId: string | undefined) {
   const queryClient = useQueryClient();
   return useMutation({
-    mutationFn: async (payload: any) => {
+    mutationFn: async (payload: object) => {
       const res = await apiClient.put(`/vets/clinics/${clinicId}`, payload);
       return res.data;
     },

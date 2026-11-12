@@ -14,8 +14,8 @@ export function useInView<T extends HTMLElement = HTMLElement>(threshold = 0.12)
     const el = ref.current;
     if (!el) return;
     if (typeof IntersectionObserver === 'undefined') {
-      setInView(true);
-      return;
+      const frame = requestAnimationFrame(() => setInView(true));
+      return () => cancelAnimationFrame(frame);
     }
     const io = new IntersectionObserver(
       ([entry]) => {
@@ -44,8 +44,8 @@ export function useCountUp(raw: string, active: boolean, duration = 1400) {
   useEffect(() => {
     if (!active || Number.isNaN(target)) return;
     if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
-      setN(target);
-      return;
+      const frame = requestAnimationFrame(() => setN(target));
+      return () => cancelAnimationFrame(frame);
     }
     let raf = 0;
     const start = performance.now();

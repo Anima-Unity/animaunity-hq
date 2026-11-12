@@ -92,8 +92,8 @@ function useInView<T extends Element>(threshold = 0.2) {
       typeof IntersectionObserver === 'undefined' ||
       window.matchMedia('(prefers-reduced-motion: reduce)').matches
     ) {
-      setInView(true);
-      return;
+      const frame = requestAnimationFrame(() => setInView(true));
+      return () => cancelAnimationFrame(frame);
     }
     const io = new IntersectionObserver(
       ([entry]) => {
@@ -130,8 +130,8 @@ function AnimatedMetric({
   React.useEffect(() => {
     if (!parsed || !active) return;
     if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
-      setDisplay(parsed.value);
-      return;
+      const frame = requestAnimationFrame(() => setDisplay(parsed.value));
+      return () => cancelAnimationFrame(frame);
     }
     let raf = 0;
     const timer = window.setTimeout(() => {

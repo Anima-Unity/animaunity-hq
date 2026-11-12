@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useEffect } from 'react';
+import { useMemo, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { apiClient } from '@/lib/api-client';
 import { Clock, Calendar, Save, CheckCircle2, AlertCircle, Loader2, Users, ChevronDown, Check, X } from 'lucide-react';
@@ -10,11 +10,14 @@ import { Badge } from '@/components/ui/badge';
 import { Input } from '@/components/ui/input';
 import {
   useMyDoctorProfileQuery,
-  useClinicDoctorsQuery,
   useDoctorSchedulesQuery,
   useUpdateDoctorSchedulesMutation,
 } from '@/features/clinic-management/services/clinic-management.service';
-import type { DoctorSchedulePayload } from '@/features/clinic-management/types/clinic-management.types';
+import type {
+  DoctorInClinic,
+  DoctorScheduleItem,
+  DoctorSchedulePayload,
+} from '@/features/clinic-management/types/clinic-management.types';
 
 const DAYS_OF_WEEK = [
   { key: 'MONDAY', label: 'Senin' },
@@ -43,24 +46,33 @@ export default function DoctorSchedulesPage() {
   const clinicId = doctorProfile?.clinicId || doctorProfile?.clinic?.id;
 
   // Query dokter di klinik dokter tersebut, atau fallback list seluruh dokter fasyankes
-  const { data: clinicDoctors = [] } = useQuery({
+  const { data: clinicDoctors = [] } = useQuery<DoctorInClinic[]>({
     queryKey: ['portal-clinic-doctors', clinicId],
     queryFn: async () => {
       if (clinicId) {
-        const res = await apiClient.get(`/vets/clinics/${clinicId}/doctors`);
-        return res.data;
+        const response = await apiClient.get<DoctorInClinic[]>(
+          `/vets/clinics/${clinicId}/doctors`,
+        );
+        return response.data;
       }
-      // Fallback: ambil klinik saya melalui endpoint list vet
-      const clinicRes = await apiClient.get('/vets');
-      const myClinic = clinicRes.data?.find((c: any) => 
-        c.doctors?.some((d: any) => d.id === doctorProfile?.id) || c.leadDoctorId === doctorProfile?.id
-      ) || clinicRes.data?.[0];
-      
-      if (myClinic?.id) {
-        const res = await apiClient.get(`/vets/clinics/${myClinic.id}/doctors`);
-        return res.data;
-      }
-      return doctorProfile ? [doctorProfile] : [];
+
+      const clinicResponse = await apiClient.get<Array<{
+        id: string;
+        leadDoctorId?: string;
+        doctors?: Array<{ id: string }>;
+      }>>('/vets');
+
+      const myClinic = clinicResponse.data.find((clinic) =>
+        clinic.doctors?.some((doctor) => doctor.id === doctorProfile?.id) ||
+        clinic.leadDoctorId === doctorProfile?.id
+      ) ?? clinicResponse.data[0];
+
+      if (!myClinic?.id) return [];
+
+      const response = await apiClient.get<DoctorInClinic[]>(
+        `/vets/clinics/${myClinic.id}/doctors`,
+      );
+      return response.data;
     },
     enabled: !!doctorProfile?.id,
   });
@@ -68,41 +80,52 @@ export default function DoctorSchedulesPage() {
   const [selectedDoctorId, setSelectedDoctorId] = useState<string>('');
   const [isDoctorModalOpen, setIsDoctorModalOpen] = useState<boolean>(false);
 
-  useEffect(() => {
-    if (doctorProfile?.id && !selectedDoctorId) {
-      setSelectedDoctorId(doctorProfile.id);
-    }
-  }, [doctorProfile?.id, selectedDoctorId]);
-
   const targetDoctorId = selectedDoctorId || doctorProfile?.id;
 
   const { data: existingSchedules, isLoading: isSchedulesLoading } = useDoctorSchedulesQuery(targetDoctorId);
   const updateMutation = useUpdateDoctorSchedulesMutation(targetDoctorId);
 
-  const [schedules, setSchedules] = useState(createDefaultSchedules);
-  const [statusFeedback, setStatusFeedback] = useState<{ type: 'success' | 'error'; message: string } | null>(null);
+  type ScheduleGrid = ReturnType<typeof createDefaultSchedules>;
 
-  // Gunakan serialize key agar useEffect hanya jalan saat data schedules benar-benar berubah
-  const schedulesKey = JSON.stringify(existingSchedules || []);
+  const schedulesKey = `${targetDoctorId ?? ''}:${JSON.stringify(existingSchedules ?? [])}`;
 
-  useEffect(() => {
+  const schedulesFromQuery = useMemo(() => {
     const next = createDefaultSchedules();
-    if (existingSchedules && Array.isArray(existingSchedules) && existingSchedules.length > 0) {
-      existingSchedules.forEach((item: any) => {
-        const dayKey = item.dayOfWeek?.toUpperCase();
-        if (next[dayKey as keyof typeof next]) {
-          next[dayKey as keyof typeof next] = {
-            startTime: (item.startTime || '09:00').substring(0, 5),
-            endTime: (item.endTime || '17:00').substring(0, 5),
-            isActive: true,
-          };
-        }
-      });
-    }
-    setSchedules(next);
-  }, [schedulesKey, targetDoctorId]);
 
-  const handleToggleDay = (day: string) => {
+    existingSchedules?.forEach((item: DoctorScheduleItem) => {
+      next[item.dayOfWeek] = {
+        startTime: (item.startTime || '09:00').substring(0, 5),
+        endTime: (item.endTime || '17:00').substring(0, 5),
+        isActive: item.isActive ?? true,
+      };
+    });
+
+    return next;
+  }, [existingSchedules]);
+
+  const [scheduleOverride, setScheduleOverride] = useState<{
+    key: string;
+    value: ScheduleGrid;
+  } | null>(null);
+
+  const schedules =
+    scheduleOverride?.key === schedulesKey
+      ? scheduleOverride.value
+      : schedulesFromQuery;
+
+  const setSchedules = (updater: (previous: ScheduleGrid) => ScheduleGrid) => {
+    setScheduleOverride({
+      key: schedulesKey,
+      value: updater(schedules),
+    });
+  };
+
+  const [statusFeedback, setStatusFeedback] = useState<{
+    type: 'success' | 'error';
+    message: string;
+  } | null>(null);
+
+  const handleToggleDay = (day: keyof ScheduleGrid) => {
     setSchedules((prev) => ({
       ...prev,
       [day]: {
@@ -112,7 +135,7 @@ export default function DoctorSchedulesPage() {
     }));
   };
 
-  const handleTimeChange = (day: string, field: 'startTime' | 'endTime', value: string) => {
+  const handleTimeChange = (day: keyof ScheduleGrid, field: 'startTime' | 'endTime', value: string) => {
     setSchedules((prev) => ({
       ...prev,
       [day]: {
@@ -131,7 +154,7 @@ export default function DoctorSchedulesPage() {
     setStatusFeedback(null);
 
     const activePayload: DoctorSchedulePayload[] = Object.entries(schedules)
-      .filter(([_, cfg]) => cfg.isActive)
+      .filter(([, cfg]) => cfg.isActive)
       .map(([dayOfWeek, cfg]) => ({
         dayOfWeek,
         startTime: cfg.startTime,
@@ -142,11 +165,22 @@ export default function DoctorSchedulesPage() {
       onSuccess: () => {
         setStatusFeedback({ type: 'success', message: 'Jadwal operasional praktik berhasil diperbarui.' });
       },
-      onError: (err: any) => {
-        const backendMessage = err?.response?.data?.message || err?.message || 'Gagal memperbarui jadwal operasional.';
+      onError: (err: unknown) => {
+        const error = typeof err === 'object' && err !== null
+          ? err as {
+              message?: unknown;
+              response?: { data?: { message?: unknown } };
+            }
+          : null;
+        const backendMessage = error?.response?.data?.message;
+
         setStatusFeedback({
           type: 'error',
-          message: backendMessage,
+          message: typeof backendMessage === 'string'
+            ? backendMessage
+            : typeof error?.message === 'string'
+              ? error.message
+              : 'Gagal memperbarui jadwal operasional.',
         });
       },
     });
@@ -161,7 +195,7 @@ export default function DoctorSchedulesPage() {
     );
   }
 
-  const selectedDoctorObj = clinicDoctors.find((d: any) => d.id === targetDoctorId);
+  const selectedDoctorObj = clinicDoctors.find((doctor) => doctor.id === targetDoctorId);
 
   return (
     <div className="space-y-6">
@@ -222,7 +256,7 @@ export default function DoctorSchedulesPage() {
                 </div>
 
                 <div className="p-3 space-y-2 max-h-[60vh] overflow-y-auto">
-                  {clinicDoctors.map((doc: any) => {
+                  {clinicDoctors.map((doc) => {
                     const isSelected = (selectedDoctorId || doctorProfile?.id) === doc.id;
                     return (
                       <button
