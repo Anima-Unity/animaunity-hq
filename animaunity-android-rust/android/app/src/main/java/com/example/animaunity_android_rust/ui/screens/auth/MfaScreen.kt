@@ -19,10 +19,10 @@ import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
-import com.example.animaunity_android_rust.ui.components.AnimaOtpField
-import com.example.animaunity_android_rust.ui.components.AnimaPrimaryButton
-import com.example.animaunity_android_rust.ui.components.AnimaTextField
-import com.example.animaunity_android_rust.ui.components.OTP_LENGTH
+import com.example.animaunity_android_rust.core.designsystem.components.AnimaOtpField
+import com.example.animaunity_android_rust.core.designsystem.components.AnimaPrimaryButton
+import com.example.animaunity_android_rust.core.designsystem.components.AnimaTextField
+import com.example.animaunity_android_rust.core.designsystem.components.OTP_LENGTH
 import com.example.animaunity_android_rust.ui.theme.AnimaUnityTheme
 
 /**
