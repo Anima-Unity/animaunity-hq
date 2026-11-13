@@ -38,11 +38,11 @@ import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import com.example.animaunity_android_rust.SessionItem
-import com.example.animaunity_android_rust.ui.components.AnimaCard
-import com.example.animaunity_android_rust.ui.components.AnimaOtpField
-import com.example.animaunity_android_rust.ui.components.AnimaPrimaryButton
-import com.example.animaunity_android_rust.ui.components.AnimaQrCode
-import com.example.animaunity_android_rust.ui.components.OTP_LENGTH
+import com.example.animaunity_android_rust.core.designsystem.components.AnimaCard
+import com.example.animaunity_android_rust.core.designsystem.components.AnimaOtpField
+import com.example.animaunity_android_rust.core.designsystem.components.AnimaPrimaryButton
+import com.example.animaunity_android_rust.core.designsystem.components.AnimaQrCode
+import com.example.animaunity_android_rust.core.designsystem.components.OTP_LENGTH
 import java.io.File
 
 @Composable

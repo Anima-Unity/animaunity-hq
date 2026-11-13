@@ -67,8 +67,8 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.example.animaunity_android_rust.ui.components.AnimaIcon
-import com.example.animaunity_android_rust.ui.components.AnimaIconGlyph
+import com.example.animaunity_android_rust.core.designsystem.components.AnimaIcon
+import com.example.animaunity_android_rust.core.designsystem.components.AnimaIconGlyph
 import com.example.animaunity_android_rust.core.designsystem.illustrations.drawIntroHeart
 import com.example.animaunity_android_rust.core.designsystem.illustrations.drawIntroPaw
 import com.example.animaunity_android_rust.ui.theme.AccentLavender

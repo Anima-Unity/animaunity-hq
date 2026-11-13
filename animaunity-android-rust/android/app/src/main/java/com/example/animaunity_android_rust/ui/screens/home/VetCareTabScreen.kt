@@ -39,9 +39,9 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import com.example.animaunity_android_rust.ui.components.AnimaCard
-import com.example.animaunity_android_rust.ui.components.AnimaIcon
-import com.example.animaunity_android_rust.ui.components.AnimaIconGlyph
+import com.example.animaunity_android_rust.core.designsystem.components.AnimaCard
+import com.example.animaunity_android_rust.core.designsystem.components.AnimaIcon
+import com.example.animaunity_android_rust.core.designsystem.components.AnimaIconGlyph
 import com.example.animaunity_android_rust.ui.theme.AccentLavender
 import com.example.animaunity_android_rust.ui.theme.AccentPink
 import com.example.animaunity_android_rust.ui.theme.AccentYellow

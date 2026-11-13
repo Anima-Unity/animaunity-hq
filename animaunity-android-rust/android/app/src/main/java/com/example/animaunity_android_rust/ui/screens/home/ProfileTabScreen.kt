@@ -30,9 +30,9 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
-import com.example.animaunity_android_rust.ui.components.AnimaCard
-import com.example.animaunity_android_rust.ui.components.AnimaIcon
-import com.example.animaunity_android_rust.ui.components.AnimaIconGlyph
+import com.example.animaunity_android_rust.core.designsystem.components.AnimaCard
+import com.example.animaunity_android_rust.core.designsystem.components.AnimaIcon
+import com.example.animaunity_android_rust.core.designsystem.components.AnimaIconGlyph
 
 @Composable
 internal fun ProfileTabScreen(
