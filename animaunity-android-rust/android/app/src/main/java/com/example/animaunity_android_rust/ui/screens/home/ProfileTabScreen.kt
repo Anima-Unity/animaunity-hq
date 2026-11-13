@@ -40,6 +40,8 @@ internal fun ProfileTabScreen(
     userEmail: String,
     darkTheme: Boolean,
     onDarkThemeChange: (Boolean) -> Unit,
+    onOpenEditProfile: () -> Unit = {},
+    onOpenSecurity: () -> Unit = {},
     onOpenDesignSystem: () -> Unit,
     onLogout: () -> Unit
 ) {
@@ -83,11 +85,18 @@ internal fun ProfileTabScreen(
                 }
             }
 
-            // TODO: hubungkan menu Akun dan Lainnya ke layar masing-masing.
             MenuGroup("Akun") {
-                MenuRow(label = "Edit profil", onClick = {})
+                MenuRow(
+                    label = "Edit profil",
+                    supporting = "Foto profil dan sinkronisasi akun",
+                    onClick = onOpenEditProfile
+                )
                 MenuDivider()
-                MenuRow(label = "Keamanan", supporting = "Verifikasi dua langkah dan kata sandi", onClick = {})
+                MenuRow(
+                    label = "Keamanan",
+                    supporting = "Verifikasi dua langkah (2FA) dan sesi perangkat",
+                    onClick = onOpenSecurity
+                )
                 MenuDivider()
                 MenuRow(label = "Notifikasi", onClick = {})
             }

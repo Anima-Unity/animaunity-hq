@@ -127,4 +127,52 @@ class PasswordResetController(
             ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR).body(errorResponse)
         }
     }
+
+    @Operation(
+        summary = "Verifikasi kode OTP pemulihan sandi",
+        description = "Memvalidasi keabsahan kode OTP pemulihan sandi sebelum pengguna memasukkan kata sandi baru."
+    )
+    @ApiResponses(
+        ApiResponse(responseCode = "200", description = "Kode verifikasi valid",
+            content = [Content(mediaType = "application/json", schema = Schema(implementation = ResetPasswordResponse::class))]),
+        ApiResponse(responseCode = "422", description = "Kode verifikasi salah atau sudah kedaluwarsa",
+            content = [Content(mediaType = "application/json", schema = Schema(implementation = ErrorDetail::class))])
+    )
+    @PostMapping("/verify")
+    fun verifyResetToken(@Valid @RequestBody request: VerifyPasswordResetTokenRequest): ResponseEntity<Any> {
+        return try {
+            val result = passwordResetService.verifyToken(request.token.trim())
+            result.fold(
+                onSuccess = {
+                    val response = ResetPasswordResponse(
+                        data = mapOf("valid" to true, "message" to "Kode verifikasi valid"),
+                        meta = MetaResponse(
+                            timestamp = passwordResetService.getCurrentTimestamp(),
+                            version = "1.0"
+                        )
+                    )
+                    ResponseEntity.ok(response)
+                },
+                onFailure = { error ->
+                    val errorResponse = ErrorDetail(
+                        type = "https://animaunity.id/errors/invalid-token",
+                        title = "Invalid Token",
+                        status = 422,
+                        detail = error.message ?: "Kode verifikasi tidak valid atau sudah kedaluwarsa",
+                        instance = "/api/v1/auth/password/verify"
+                    )
+                    ResponseEntity.status(HttpStatus.UNPROCESSABLE_ENTITY).body(errorResponse)
+                }
+            )
+        } catch (e: Exception) {
+            val errorResponse = ErrorDetail(
+                type = "https://animaunity.id/errors/internal-error",
+                title = "Internal Server Error",
+                status = 500,
+                detail = e.message ?: "Internal server error",
+                instance = "/api/v1/auth/password/verify"
+            )
+            ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR).body(errorResponse)
+        }
+    }
 }

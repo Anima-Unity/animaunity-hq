@@ -65,3 +65,10 @@ data class ResetPasswordResponse(
     @field:Schema(description = "Metadata informasi API")
     val meta: MetaResponse?
 )
+
+@Schema(description = "Payload verifikasi validitas kode OTP pemulihan kata sandi sebelum input sandi baru")
+data class VerifyPasswordResetTokenRequest(
+    @field:NotBlank(message = "Token is required")
+    @field:Schema(description = "Kode OTP 6 digit yang dikirimkan ke email pengguna", example = "482910", requiredMode = Schema.RequiredMode.REQUIRED)
+    val token: String
+)

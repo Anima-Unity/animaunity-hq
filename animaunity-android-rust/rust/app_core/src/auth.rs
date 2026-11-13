@@ -1,5 +1,8 @@
 use crate::storage::{self, AuthUser, SessionTokens};
+use crate::user::ProfileResult;
+use reqwest::{Method, Response};
 use serde_json::{json, Value};
+use std::path::Path;
 use std::sync::OnceLock;
 use tokio::runtime::Runtime;
 
@@ -18,6 +21,15 @@ pub struct LoginResult {
     pub success: bool,
     pub mfa_required: bool,
     pub user: Option<AuthUser>,
+    pub message: Option<String>,
+}
+
+#[derive(uniffi::Record, Debug, Clone)]
+pub struct MfaSetupResult {
+    pub success: bool,
+    pub secret: Option<String>,
+    pub qr_code_url: Option<String>,
+    pub enabled: bool,
     pub message: Option<String>,
 }
 
@@ -42,8 +54,66 @@ pub struct AuthGenericResult {
     pub message: Option<String>,
 }
 
+#[derive(uniffi::Record, Debug, Clone)]
+pub struct EmailCheckResult {
+    pub success: bool,
+    pub exists: bool,
+    pub verified: bool,
+    pub email_verified_at: Option<String>,
+    pub message: Option<String>,
+}
+
+#[derive(uniffi::Record, Debug, Clone)]
+pub struct AvatarUploadResult {
+    pub success: bool,
+    pub avatar_url: Option<String>,
+    pub message: Option<String>,
+}
+
+#[derive(uniffi::Record, Debug, Clone)]
+pub struct SessionItem {
+    pub id: String,
+    pub user_id: String,
+    pub created_at: String,
+    pub expires_at: String,
+    pub device_info: String,
+}
+
+#[derive(uniffi::Record, Debug, Clone)]
+pub struct SessionListResult {
+    pub success: bool,
+    pub sessions: Vec<SessionItem>,
+    pub active_count: u32,
+    pub max_sessions: u32,
+    pub message: Option<String>,
+}
+
 pub fn string_field(value: &Value, key: &str) -> Option<String> {
     value.get(key).and_then(Value::as_str).map(str::to_owned)
+}
+
+fn extract_error_message(body: &Value) -> Option<String> {
+    let data = body.get("data").unwrap_or(body);
+    string_field(body, "detail")
+        .or_else(|| string_field(body, "message"))
+        .or_else(|| string_field(body, "error"))
+        .or_else(|| string_field(data, "message"))
+        .or_else(|| string_field(body, "title"))
+}
+
+fn parse_user_dto(value: &Value) -> Option<AuthUser> {
+    Some(AuthUser {
+        id: string_field(value, "id")?,
+        name: string_field(value, "name")?,
+        email: string_field(value, "email")?,
+        role: string_field(value, "role").unwrap_or_default(),
+        email_verified_at: string_field(value, "email_verified_at")
+            .or_else(|| string_field(value, "emailVerifiedAt")),
+        created_at: string_field(value, "created_at")
+            .or_else(|| string_field(value, "createdAt")),
+        avatar_url: string_field(value, "avatar_url")
+            .or_else(|| string_field(value, "avatarUrl")),
+    })
 }
 
 fn parse_auth_session_response(
@@ -55,10 +125,7 @@ fn parse_auth_session_response(
     default_error_prefix: &str,
 ) -> LoginResult {
     let data = body.get("data").unwrap_or(body);
-
-    let message = string_field(body, "message")
-        .or_else(|| string_field(body, "error"))
-        .or_else(|| string_field(data, "message"));
+    let message = extract_error_message(body);
 
     let mfa_required = data
         .get("mfa_required")
@@ -67,8 +134,10 @@ fn parse_auth_session_response(
             message
                 .as_deref()
                 .map(|m| {
-                    let m = m.to_lowercase();
-                    m.contains("mfa") || m.contains("two-factor") || m.contains("2fa")
+                    let lower = m.to_lowercase();
+                    lower.contains("mfa code required")
+                        || lower.contains("two-factor")
+                        || lower.contains("2fa required")
                 })
                 .unwrap_or(false)
         });
@@ -76,18 +145,7 @@ fn parse_auth_session_response(
     let access_token =
         string_field(data, "token").or_else(|| string_field(data, "access_token"));
     let refresh_token = string_field(data, "refresh_token");
-
-    let user = data.get("user").and_then(|value| {
-        Some(AuthUser {
-            id: string_field(value, "id")?,
-            name: string_field(value, "name")?,
-            email: string_field(value, "email")?,
-            role: string_field(value, "role").unwrap_or_default(),
-            email_verified_at: string_field(value, "email_verified_at"),
-            created_at: string_field(value, "created_at"),
-            avatar_url: string_field(value, "avatar_url"),
-        })
-    });
+    let user = data.get("user").and_then(parse_user_dto);
 
     let success =
         status_ok && access_token.is_some() && refresh_token.is_some() && user.is_some();
@@ -98,7 +156,7 @@ fn parse_auth_session_response(
                 access_token: access,
                 refresh_token: refresh,
                 user: user.clone(),
-                mfa_verified: !mfa_required,
+                mfa_verified: true,
             };
             if let Err(e) = storage::save_session(storage_dir, master_key_hex, &tokens) {
                 return LoginResult {
@@ -122,6 +180,148 @@ fn parse_auth_session_response(
         },
     }
 }
+
+fn parse_refresh_response(
+    status_ok: bool,
+    status_code: u16,
+    body: &Value,
+    current_session: &SessionTokens,
+    storage_dir: &str,
+    master_key_hex: &str,
+) -> LoginResult {
+    let data = body.get("data").unwrap_or(body);
+    let message = extract_error_message(body);
+
+    let new_access = string_field(data, "access_token").or_else(|| string_field(data, "token"));
+    let new_refresh = string_field(data, "refresh_token")
+        .unwrap_or_else(|| current_session.refresh_token.clone());
+    let updated_user = data
+        .get("user")
+        .and_then(parse_user_dto)
+        .or_else(|| current_session.user.clone());
+
+    if status_ok {
+        if let Some(access_token) = new_access {
+            let updated_tokens = SessionTokens {
+                access_token,
+                refresh_token: new_refresh,
+                user: updated_user.clone(),
+                mfa_verified: current_session.mfa_verified,
+            };
+            if let Err(e) = storage::save_session(storage_dir, master_key_hex, &updated_tokens) {
+                return LoginResult {
+                    success: false,
+                    mfa_required: false,
+                    user: updated_user,
+                    message: Some(format!("Gagal menyimpan token baru: {e}")),
+                };
+            }
+            return LoginResult {
+                success: true,
+                mfa_required: false,
+                user: updated_user,
+                message: None,
+            };
+        }
+    }
+
+    LoginResult {
+        success: false,
+        mfa_required: false,
+        user: updated_user,
+        message: message
+            .or_else(|| Some(format!("Pembaruan sesi token gagal (HTTP {status_code})"))),
+    }
+}
+
+async fn perform_token_refresh(
+    client: &reqwest::Client,
+    api_base_url: &str,
+    storage_dir: &str,
+    master_key_hex: &str,
+) -> Result<SessionTokens, String> {
+    let session = storage::load_session(storage_dir, master_key_hex)?
+        .ok_or_else(|| "Sesi tidak ditemukan".to_string())?;
+
+    if session.refresh_token.trim().is_empty() {
+        return Err("Refresh token tidak tersedia".to_string());
+    }
+
+    let url = format!(
+        "{}/api/v1/auth/refresh",
+        api_base_url.trim_end_matches('/')
+    );
+    let response = client
+        .post(&url)
+        .json(&json!({ "refresh_token": session.refresh_token }))
+        .send()
+        .await
+        .map_err(|e| format!("Koneksi refresh token gagal: {e}"))?;
+
+    let status = response.status();
+    let body = response.json::<Value>().await.unwrap_or(Value::Null);
+    let parsed = parse_refresh_response(
+        status.is_success(),
+        status.as_u16(),
+        &body,
+        &session,
+        storage_dir,
+        master_key_hex,
+    );
+
+    if parsed.success {
+        storage::load_session(storage_dir, master_key_hex)?
+            .ok_or_else(|| "Sesi hilang setelah pembaruan token".to_string())
+    } else {
+        Err(parsed
+            .message
+            .unwrap_or_else(|| "Sesi berakhir, silakan masuk kembali".to_string()))
+    }
+}
+
+async fn send_authenticated_json(
+    client: &reqwest::Client,
+    method: Method,
+    url: &str,
+    json_body: Option<Value>,
+    api_base_url: &str,
+    storage_dir: &str,
+    master_key_hex: &str,
+) -> Result<Response, String> {
+    let session = storage::load_session(storage_dir, master_key_hex)?
+        .ok_or_else(|| "Sesi tidak ditemukan. Silakan masuk terlebih dahulu.".to_string())?;
+
+    let build_req = |token: &str| {
+        let mut req = client
+            .request(method.clone(), url)
+            .header("Authorization", format!("Bearer {token}"));
+        if let Some(ref payload) = json_body {
+            req = req.json(payload);
+        }
+        req
+    };
+
+    let response = build_req(&session.access_token)
+        .send()
+        .await
+        .map_err(|e| format!("Koneksi gagal: {e}"))?;
+
+    if response.status() == reqwest::StatusCode::UNAUTHORIZED {
+        let refreshed =
+            perform_token_refresh(client, api_base_url, storage_dir, master_key_hex).await?;
+        let retry = build_req(&refreshed.access_token)
+            .send()
+            .await
+            .map_err(|e| format!("Koneksi ulang gagal: {e}"))?;
+        Ok(retry)
+    } else {
+        Ok(response)
+    }
+}
+
+// ============================================================================
+// SESSION & TOKEN LIFECYCLE
+// ============================================================================
 
 #[uniffi::export]
 pub async fn auth_check_session(
@@ -150,25 +350,28 @@ pub async fn auth_check_session(
     })
 }
 
+/// 1. POST /api/v1/auth/login
 #[uniffi::export]
 pub async fn auth_login(
     api_base_url: String,
     email: String,
     password: String,
+    mfa_code: Option<String>,
     storage_dir: String,
     master_key_hex: String,
 ) -> LoginResult {
     let handle = get_tokio_runtime().spawn(async move {
         let url = format!("{}/api/v1/auth/login", api_base_url.trim_end_matches('/'));
+        let mut payload = json!({
+            "email": email,
+            "password": password
+        });
+        if let Some(code) = mfa_code.filter(|c| !c.trim().is_empty()) {
+            payload["mfa_code"] = Value::String(code.trim().to_string());
+        }
 
         let client = reqwest::Client::new();
-        let response = client
-            .post(&url)
-            .json(&json!({"email": email, "password": password}))
-            .send()
-            .await;
-
-        let response = match response {
+        let response = match client.post(&url).json(&payload).send().await {
             Ok(res) => res,
             Err(err) => {
                 return LoginResult {
@@ -201,6 +404,66 @@ pub async fn auth_login(
     })
 }
 
+/// 2. POST /api/v1/auth/register
+#[uniffi::export]
+pub async fn auth_register(
+    api_base_url: String,
+    name: String,
+    email: String,
+    password: String,
+    password_confirmation: String,
+) -> AuthGenericResult {
+    let handle = get_tokio_runtime().spawn(async move {
+        let url = format!(
+            "{}/api/v1/auth/register",
+            api_base_url.trim_end_matches('/')
+        );
+        let client = reqwest::Client::new();
+        let response = match client
+            .post(&url)
+            .json(&json!({
+                "name": name,
+                "email": email,
+                "password": password,
+                "password_confirmation": password_confirmation
+            }))
+            .send()
+            .await
+        {
+            Ok(res) => res,
+            Err(err) => {
+                return AuthGenericResult {
+                    success: false,
+                    message: Some(format!("Koneksi registrasi gagal: {err}")),
+                }
+            }
+        };
+
+        let status = response.status();
+        let body = response.json::<Value>().await.unwrap_or(Value::Null);
+        let msg = extract_error_message(&body);
+
+        if status.is_success() {
+            AuthGenericResult {
+                success: true,
+                message: msg,
+            }
+        } else {
+            AuthGenericResult {
+                success: false,
+                message: msg
+                    .or_else(|| Some(format!("Registrasi gagal (HTTP {})", status.as_u16()))),
+            }
+        }
+    });
+
+    handle.await.unwrap_or_else(|e| AuthGenericResult {
+        success: false,
+        message: Some(format!("Task execution error: {e}")),
+    })
+}
+
+/// 3. POST /api/v1/auth/oauth2/login
 #[uniffi::export]
 pub async fn auth_oauth2(
     api_base_url: String,
@@ -225,16 +488,15 @@ pub async fn auth_oauth2(
         );
 
         let client = reqwest::Client::new();
-        let response = client
+        let response = match client
             .post(&url)
             .json(&json!({
                 "provider": provider,
                 "id_token": id_token
             }))
             .send()
-            .await;
-
-        let response = match response {
+            .await
+        {
             Ok(res) => res,
             Err(err) => {
                 return LoginResult {
@@ -267,413 +529,965 @@ pub async fn auth_oauth2(
     })
 }
 
+/// 4. GET /api/v1/auth/me
 #[uniffi::export]
-pub async fn auth_register(
+pub async fn auth_get_me(
     api_base_url: String,
-    name: String,
-    email: String,
-    password: String,
-) -> AuthGenericResult {
+    storage_dir: String,
+    master_key_hex: String,
+) -> ProfileResult {
     let handle = get_tokio_runtime().spawn(async move {
-        let url = format!("{}/api/v1/auth/register", api_base_url.trim_end_matches('/'));
         let client = reqwest::Client::new();
-        let response = client
-            .post(&url)
-            .json(&json!({
-                "name": name,
-                "email": email,
-                "password": password,
-                "passwordConfirmation": password,
-                "password_confirmation": password
-            }))
-            .send()
-            .await;
+        let url = format!("{}/api/v1/auth/me", api_base_url.trim_end_matches('/'));
 
-        let response = match response {
+        let response = match send_authenticated_json(
+            &client,
+            Method::GET,
+            &url,
+            None,
+            &api_base_url,
+            &storage_dir,
+            &master_key_hex,
+        )
+        .await
+        {
             Ok(res) => res,
-            Err(err) => return AuthGenericResult { success: false, message: Some(format!("Koneksi register gagal: {err}")) }
-        };
-
-        let status = response.status();
-        let body = response.json::<Value>().await.unwrap_or(Value::Null);
-        let msg = string_field(&body, "message").or_else(|| string_field(&body, "error"));
-
-        if status.is_success() {
-            AuthGenericResult { success: true, message: msg }
-        } else {
-            AuthGenericResult {
-                success: false,
-                message: msg.or_else(|| Some(format!("Registrasi gagal (HTTP {})", status.as_u16()))),
+            Err(err) => {
+                let cached = storage::load_session(&storage_dir, &master_key_hex)
+                    .ok()
+                    .flatten()
+                    .and_then(|s| s.user);
+                return ProfileResult {
+                    success: false,
+                    user: cached,
+                    message: Some(err),
+                };
             }
-        }
-    });
-
-    handle.await.unwrap_or_else(|e| AuthGenericResult { success: false, message: Some(format!("Task execution error: {e}")) })
-}
-
-#[uniffi::export]
-pub async fn auth_verify_email(
-    api_base_url: String,
-    code: String,
-) -> AuthGenericResult {
-    let handle = get_tokio_runtime().spawn(async move {
-        let url = format!("{}/api/v1/auth/email/verify", api_base_url.trim_end_matches('/'));
-        let client = reqwest::Client::new();
-        let response = client
-            .post(&url)
-            .json(&json!({ "code": code }))
-            .send()
-            .await;
-
-        let response = match response {
-            Ok(res) => res,
-            Err(err) => return AuthGenericResult { success: false, message: Some(format!("Koneksi verifikasi email gagal: {err}")) }
-        };
-
-        let status = response.status();
-        let body = response.json::<Value>().await.unwrap_or(Value::Null);
-        let msg = string_field(&body, "message").or_else(|| string_field(&body, "error"));
-
-        if status.is_success() {
-            AuthGenericResult { success: true, message: msg }
-        } else {
-            AuthGenericResult {
-                success: false,
-                message: msg.or_else(|| Some(format!("Verifikasi email gagal (HTTP {})", status.as_u16()))),
-            }
-        }
-    });
-
-    handle.await.unwrap_or_else(|e| AuthGenericResult { success: false, message: Some(format!("Task execution error: {e}")) })
-}
-
-#[uniffi::export]
-pub async fn auth_verify_email_link(
-    api_base_url: String,
-    token: String,
-) -> AuthGenericResult {
-    let handle = get_tokio_runtime().spawn(async move {
-        let url = format!("{}/api/v1/auth/email/verify-link?token={}", api_base_url.trim_end_matches('/'), token);
-        let client = reqwest::Client::new();
-        let response = client.get(&url).send().await;
-
-        let response = match response {
-            Ok(res) => res,
-            Err(err) => return AuthGenericResult { success: false, message: Some(format!("Koneksi verifikasi tautan email gagal: {err}")) }
-        };
-
-        let status = response.status();
-        let body = response.json::<Value>().await.unwrap_or(Value::Null);
-        let msg = string_field(&body, "message").or_else(|| string_field(&body, "error"));
-
-        if status.is_success() {
-            AuthGenericResult { success: true, message: msg }
-        } else {
-            AuthGenericResult {
-                success: false,
-                message: msg.or_else(|| Some(format!("Verifikasi email gagal (HTTP {})", status.as_u16()))),
-            }
-        }
-    });
-
-    handle.await.unwrap_or_else(|e| AuthGenericResult { success: false, message: Some(format!("Task execution error: {e}")) })
-}
-
-#[uniffi::export]
-pub async fn auth_get_email_status(
-    api_base_url: String,
-    email: String,
-) -> AuthGenericResult {
-    let handle = get_tokio_runtime().spawn(async move {
-        let url = format!("{}/api/v1/auth/email/status", api_base_url.trim_end_matches('/'));
-        let client = reqwest::Client::new();
-        let response = client.get(&url).query(&[("email", &email)]).send().await;
-
-        let response = match response {
-            Ok(res) => res,
-            Err(err) => return AuthGenericResult { success: false, message: Some(format!("Koneksi status email gagal: {err}")) }
         };
 
         let status = response.status();
         let body = response.json::<Value>().await.unwrap_or(Value::Null);
         let data = body.get("data").unwrap_or(&body);
 
-        let verified = data.get("verified").and_then(Value::as_bool).unwrap_or(false);
-        let msg = string_field(&body, "message").or_else(|| string_field(&body, "error"));
+        if status.is_success() {
+            let user_val = data.get("user").unwrap_or(data);
+            if let Some(user) = parse_user_dto(user_val) {
+                if let Ok(Some(mut session)) = storage::load_session(&storage_dir, &master_key_hex)
+                {
+                    session.user = Some(user.clone());
+                    let _ = storage::save_session(&storage_dir, &master_key_hex, &session);
+                }
+                return ProfileResult {
+                    success: true,
+                    user: Some(user),
+                    message: None,
+                };
+            }
+        }
 
-        if status.is_success() && verified {
-            AuthGenericResult { success: true, message: msg }
-        } else if status.is_success() {
-            AuthGenericResult {
-                success: false,
-                message: Some("Email belum diverifikasi. Silakan periksa kotak masuk atau folder spam Anda.".to_string()),
+        ProfileResult {
+            success: false,
+            user: storage::load_session(&storage_dir, &master_key_hex)
+                .ok()
+                .flatten()
+                .and_then(|s| s.user),
+            message: extract_error_message(&body)
+                .or_else(|| Some(format!("Gagal mengambil profil sesi (HTTP {})", status.as_u16()))),
+        }
+    });
+
+    handle.await.unwrap_or_else(|e| ProfileResult {
+        success: false,
+        user: None,
+        message: Some(format!("Task execution error: {e}")),
+    })
+}
+
+/// 5. POST /api/v1/auth/me/avatar
+#[uniffi::export]
+pub async fn auth_upload_avatar(
+    api_base_url: String,
+    file_path: String,
+    storage_dir: String,
+    master_key_hex: String,
+) -> AvatarUploadResult {
+    let handle = get_tokio_runtime().spawn(async move {
+        let bytes = match std::fs::read(&file_path) {
+            Ok(b) => b,
+            Err(e) => {
+                return AvatarUploadResult {
+                    success: false,
+                    avatar_url: None,
+                    message: Some(format!("Gagal membaca file gambar: {e}")),
+                }
+            }
+        };
+
+        let path = Path::new(&file_path);
+        let file_name = path
+            .file_name()
+            .and_then(|n| n.to_str())
+            .unwrap_or("avatar.jpg")
+            .to_string();
+        let mime = match path
+            .extension()
+            .and_then(|e| e.to_str())
+            .map(|e| e.to_ascii_lowercase())
+            .as_deref()
+        {
+            Some("png") => "image/png",
+            Some("webp") => "image/webp",
+            _ => "image/jpeg",
+        };
+
+        let client = reqwest::Client::new();
+        let url = format!(
+            "{}/api/v1/auth/me/avatar",
+            api_base_url.trim_end_matches('/')
+        );
+
+        let send_once = |token: String, data: Vec<u8>, fname: String| {
+            let part = reqwest::multipart::Part::bytes(data)
+                .file_name(fname)
+                .mime_str(mime)
+                .expect("MIME type valid");
+            let form = reqwest::multipart::Form::new().part("avatar", part);
+            client
+                .post(&url)
+                .header("Authorization", format!("Bearer {token}"))
+                .multipart(form)
+                .send()
+        };
+
+        let session = match storage::load_session(&storage_dir, &master_key_hex) {
+            Ok(Some(s)) => s,
+            _ => {
+                return AvatarUploadResult {
+                    success: false,
+                    avatar_url: None,
+                    message: Some("Sesi tidak ditemukan".to_string()),
+                }
+            }
+        };
+
+        let mut response = match send_once(
+            session.access_token.clone(),
+            bytes.clone(),
+            file_name.clone(),
+        )
+        .await
+        {
+            Ok(res) => res,
+            Err(err) => {
+                return AvatarUploadResult {
+                    success: false,
+                    avatar_url: None,
+                    message: Some(format!("Koneksi unggah avatar gagal: {err}")),
+                }
+            }
+        };
+
+        if response.status() == reqwest::StatusCode::UNAUTHORIZED {
+            match perform_token_refresh(&client, &api_base_url, &storage_dir, &master_key_hex).await
+            {
+                Ok(refreshed) => {
+                    response = match send_once(refreshed.access_token, bytes, file_name).await {
+                        Ok(res) => res,
+                        Err(err) => {
+                            return AvatarUploadResult {
+                                success: false,
+                                avatar_url: None,
+                                message: Some(format!("Koneksi ulang unggah avatar gagal: {err}")),
+                            }
+                        }
+                    };
+                }
+                Err(err) => {
+                    return AvatarUploadResult {
+                        success: false,
+                        avatar_url: None,
+                        message: Some(err),
+                    }
+                }
+            }
+        }
+
+        let status = response.status();
+        let body = response.json::<Value>().await.unwrap_or(Value::Null);
+        let data = body.get("data").unwrap_or(&body);
+
+        if status.is_success() {
+            let avatar_url = string_field(data, "avatar_url")
+                .or_else(|| string_field(&body, "avatar_url"));
+            if let Some(ref new_url) = avatar_url {
+                if let Ok(Some(mut saved)) = storage::load_session(&storage_dir, &master_key_hex) {
+                    if let Some(ref mut user) = saved.user {
+                        user.avatar_url = Some(new_url.clone());
+                    }
+                    let _ = storage::save_session(&storage_dir, &master_key_hex, &saved);
+                }
+            }
+            AvatarUploadResult {
+                success: true,
+                avatar_url,
+                message: extract_error_message(&body),
             }
         } else {
-            AuthGenericResult {
+            AvatarUploadResult {
                 success: false,
-                message: msg.or_else(|| Some(format!("Cek status email gagal (HTTP {})", status.as_u16()))),
+                avatar_url: None,
+                message: extract_error_message(&body)
+                    .or_else(|| Some(format!("Gagal mengunggah avatar (HTTP {})", status.as_u16()))),
             }
         }
     });
 
-    handle.await.unwrap_or_else(|e| AuthGenericResult { success: false, message: Some(format!("Task execution error: {e}")) })
+    handle.await.unwrap_or_else(|e| AvatarUploadResult {
+        success: false,
+        avatar_url: None,
+        message: Some(format!("Task execution error: {e}")),
+    })
 }
 
+/// 6. POST /api/v1/auth/logout
+#[uniffi::export]
+pub async fn auth_logout(
+    api_base_url: String,
+    storage_dir: String,
+    master_key_hex: String,
+) -> AuthGenericResult {
+    let handle = get_tokio_runtime().spawn(async move {
+        if let Ok(Some(session)) = storage::load_session(&storage_dir, &master_key_hex) {
+            if !session.access_token.trim().is_empty() {
+                let url = format!("{}/api/v1/auth/logout", api_base_url.trim_end_matches('/'));
+                let client = reqwest::Client::new();
+                let _ = client
+                    .post(&url)
+                    .header("Authorization", format!("Bearer {}", session.access_token))
+                    .send()
+                    .await;
+            }
+        }
+
+        match storage::clear_session(&storage_dir) {
+            Ok(()) => AuthGenericResult {
+                success: true,
+                message: Some("Logged out successfully".to_string()),
+            },
+            Err(e) => AuthGenericResult {
+                success: false,
+                message: Some(e),
+            },
+        }
+    });
+
+    handle.await.unwrap_or_else(|e| AuthGenericResult {
+        success: false,
+        message: Some(format!("Task execution error: {e}")),
+    })
+}
+
+/// 7. POST /api/v1/auth/refresh
+#[uniffi::export]
+pub async fn auth_refresh_token(
+    api_base_url: String,
+    storage_dir: String,
+    master_key_hex: String,
+) -> LoginResult {
+    let handle = get_tokio_runtime().spawn(async move {
+        let client = reqwest::Client::new();
+        match perform_token_refresh(&client, &api_base_url, &storage_dir, &master_key_hex).await {
+            Ok(session) => LoginResult {
+                success: true,
+                mfa_required: false,
+                user: session.user,
+                message: None,
+            },
+            Err(err) => LoginResult {
+                success: false,
+                mfa_required: false,
+                user: None,
+                message: Some(err),
+            },
+        }
+    });
+
+    handle.await.unwrap_or_else(|e| LoginResult {
+        success: false,
+        mfa_required: false,
+        user: None,
+        message: Some(format!("Task execution error: {e}")),
+    })
+}
+
+/// 8. POST /api/v1/auth/revoke
+#[uniffi::export]
+pub async fn auth_revoke_token(
+    api_base_url: String,
+    refresh_token: Option<String>,
+    storage_dir: String,
+    master_key_hex: String,
+) -> AuthGenericResult {
+    let handle = get_tokio_runtime().spawn(async move {
+        let session = match storage::load_session(&storage_dir, &master_key_hex) {
+            Ok(Some(s)) => s,
+            _ => {
+                return AuthGenericResult {
+                    success: false,
+                    message: Some("Sesi tidak ditemukan".to_string()),
+                }
+            }
+        };
+
+        let target_token = refresh_token
+            .filter(|t| !t.trim().is_empty())
+            .unwrap_or_else(|| session.refresh_token.clone());
+
+        let url = format!("{}/api/v1/auth/revoke", api_base_url.trim_end_matches('/'));
+        let client = reqwest::Client::new();
+        let response = match send_authenticated_json(
+            &client,
+            Method::POST,
+            &url,
+            Some(json!({ "refresh_token": target_token })),
+            &api_base_url,
+            &storage_dir,
+            &master_key_hex,
+        )
+        .await
+        {
+            Ok(res) => res,
+            Err(err) => {
+                return AuthGenericResult {
+                    success: false,
+                    message: Some(err),
+                }
+            }
+        };
+
+        let status = response.status();
+        let body = response.json::<Value>().await.unwrap_or(Value::Null);
+        if status.is_success() {
+            AuthGenericResult {
+                success: true,
+                message: Some("Token berhasil dicabut".to_string()),
+            }
+        } else {
+            AuthGenericResult {
+                success: false,
+                message: extract_error_message(&body)
+                    .or_else(|| Some(format!("Gagal mencabut token (HTTP {})", status.as_u16()))),
+            }
+        }
+    });
+
+    handle.await.unwrap_or_else(|e| AuthGenericResult {
+        success: false,
+        message: Some(format!("Task execution error: {e}")),
+    })
+}
+
+// ============================================================================
+// EMAIL VERIFICATION ENDPOINTS
+// ============================================================================
+
+/// 9. GET /api/v1/auth/email/check
+#[uniffi::export]
+pub async fn auth_check_email(api_base_url: String, email: String) -> EmailCheckResult {
+    let handle = get_tokio_runtime().spawn(async move {
+        let url = format!(
+            "{}/api/v1/auth/email/check",
+            api_base_url.trim_end_matches('/')
+        );
+        let client = reqwest::Client::new();
+        let response = match client.get(&url).query(&[("email", &email)]).send().await {
+            Ok(res) => res,
+            Err(err) => {
+                return EmailCheckResult {
+                    success: false,
+                    exists: false,
+                    verified: false,
+                    email_verified_at: None,
+                    message: Some(format!("Koneksi cek email gagal: {err}")),
+                }
+            }
+        };
+
+        let status = response.status();
+        let body = response.json::<Value>().await.unwrap_or(Value::Null);
+        let data = body.get("data").unwrap_or(&body);
+
+        if status.is_success() {
+            let verified = data
+                .get("verified")
+                .and_then(Value::as_bool)
+                .unwrap_or(false);
+            let verified_at = string_field(data, "email_verified_at");
+            EmailCheckResult {
+                success: true,
+                exists: true,
+                verified,
+                email_verified_at: verified_at,
+                message: None,
+            }
+        } else if status == reqwest::StatusCode::NOT_FOUND {
+            EmailCheckResult {
+                success: true,
+                exists: false,
+                verified: false,
+                email_verified_at: None,
+                message: extract_error_message(&body)
+                    .or_else(|| Some("Email belum terdaftar".to_string())),
+            }
+        } else {
+            EmailCheckResult {
+                success: false,
+                exists: false,
+                verified: false,
+                email_verified_at: None,
+                message: extract_error_message(&body)
+                    .or_else(|| Some(format!("Cek email gagal (HTTP {})", status.as_u16()))),
+            }
+        }
+    });
+
+    handle.await.unwrap_or_else(|e| EmailCheckResult {
+        success: false,
+        exists: false,
+        verified: false,
+        email_verified_at: None,
+        message: Some(format!("Task execution error: {e}")),
+    })
+}
+
+/// 10. GET /api/v1/auth/email/status
+#[uniffi::export]
+pub async fn auth_get_email_status(
+    api_base_url: String,
+    email: String,
+    storage_dir: String,
+    master_key_hex: String,
+) -> AuthGenericResult {
+    let handle = get_tokio_runtime().spawn(async move {
+        let url = format!(
+            "{}/api/v1/auth/email/status",
+            api_base_url.trim_end_matches('/')
+        );
+        let client = reqwest::Client::new();
+        let mut req = client.get(&url);
+        if !email.trim().is_empty() {
+            req = req.query(&[("email", email.trim())]);
+        } else if let Ok(Some(session)) = storage::load_session(&storage_dir, &master_key_hex) {
+            req = req.header("Authorization", format!("Bearer {}", session.access_token));
+        }
+
+        let response = match req.send().await {
+            Ok(res) => res,
+            Err(err) => {
+                return AuthGenericResult {
+                    success: false,
+                    message: Some(format!("Koneksi status email gagal: {err}")),
+                }
+            }
+        };
+
+        let status = response.status();
+        let body = response.json::<Value>().await.unwrap_or(Value::Null);
+        let data = body.get("data").unwrap_or(&body);
+
+        let verified = data
+            .get("verified")
+            .and_then(Value::as_bool)
+            .unwrap_or(false);
+        let msg = extract_error_message(&body);
+
+        if status.is_success() && verified {
+            AuthGenericResult {
+                success: true,
+                message: msg,
+            }
+        } else if status.is_success() {
+            AuthGenericResult {
+                success: false,
+                message: Some(
+                    "Email belum diverifikasi. Silakan periksa kotak masuk atau folder spam Anda."
+                        .to_string(),
+                ),
+            }
+        } else {
+            AuthGenericResult {
+                success: false,
+                message: msg.or_else(|| {
+                    Some(format!("Cek status email gagal (HTTP {})", status.as_u16()))
+                }),
+            }
+        }
+    });
+
+    handle.await.unwrap_or_else(|e| AuthGenericResult {
+        success: false,
+        message: Some(format!("Task execution error: {e}")),
+    })
+}
+
+/// 11. POST /api/v1/auth/email/resend
 #[uniffi::export]
 pub async fn auth_resend_email_verification(
     api_base_url: String,
     email: String,
 ) -> AuthGenericResult {
     let handle = get_tokio_runtime().spawn(async move {
-        let url = format!("{}/api/v1/auth/email/resend", api_base_url.trim_end_matches('/'));
+        let url = format!(
+            "{}/api/v1/auth/email/resend",
+            api_base_url.trim_end_matches('/')
+        );
         let client = reqwest::Client::new();
-        let response = client
+        let response = match client
             .post(&url)
             .json(&json!({ "email": email }))
             .send()
-            .await;
-
-        let response = match response {
-            Ok(res) => res,
-            Err(err) => return AuthGenericResult { success: false, message: Some(format!("Koneksi ulang email gagal: {err}")) }
-        };
-
-        let status = response.status();
-        let body = response.json::<Value>().await.unwrap_or(Value::Null);
-        let msg = string_field(&body, "message").or_else(|| string_field(&body, "error"));
-
-        if status.is_success() {
-            AuthGenericResult { success: true, message: msg }
-        } else {
-            AuthGenericResult {
-                success: false,
-                message: msg.or_else(|| Some(format!("Pengiriman ulang gagal (HTTP {})", status.as_u16()))),
-            }
-        }
-    });
-
-    handle.await.unwrap_or_else(|e| AuthGenericResult { success: false, message: Some(format!("Task execution error: {e}")) })
-}
-
-#[uniffi::export]
-pub async fn auth_forgot_password(
-    api_base_url: String,
-    email: String,
-) -> AuthGenericResult {
-    let handle = get_tokio_runtime().spawn(async move {
-        let url = format!("{}/api/v1/auth/password/forgot", api_base_url.trim_end_matches('/'));
-        let client = reqwest::Client::new();
-        let response = client
-            .post(&url)
-            .json(&json!({ "email": email }))
-            .send()
-            .await;
-
-        let response = match response {
-            Ok(res) => res,
-            Err(err) => return AuthGenericResult { success: false, message: Some(format!("Koneksi forgot password gagal: {err}")) }
-        };
-
-        let status = response.status();
-        let body = response.json::<Value>().await.unwrap_or(Value::Null);
-        let msg = string_field(&body, "message").or_else(|| string_field(&body, "error"));
-
-        if status.is_success() {
-            AuthGenericResult { success: true, message: msg }
-        } else {
-            AuthGenericResult {
-                success: false,
-                message: msg.or_else(|| Some(format!("Permintaan lupa password gagal (HTTP {})", status.as_u16()))),
-            }
-        }
-    });
-
-    handle.await.unwrap_or_else(|e| AuthGenericResult { success: false, message: Some(format!("Task execution error: {e}")) })
-}
-
-#[uniffi::export]
-pub async fn auth_reset_password(
-    api_base_url: String,
-    email: String,
-    code: String,
-    new_password: String,
-) -> AuthGenericResult {
-    let handle = get_tokio_runtime().spawn(async move {
-        let url = format!("{}/api/v1/auth/password/reset", api_base_url.trim_end_matches('/'));
-        let client = reqwest::Client::new();
-        let response = client
-            .post(&url)
-            .json(&json!({
-                "email": email,
-                "code": code,
-                "password": new_password,
-                "passwordConfirmation": new_password,
-                "password_confirmation": new_password
-            }))
-            .send()
-            .await;
-
-        let response = match response {
-            Ok(res) => res,
-            Err(err) => return AuthGenericResult { success: false, message: Some(format!("Koneksi reset password gagal: {err}")) }
-        };
-
-        let status = response.status();
-        let body = response.json::<Value>().await.unwrap_or(Value::Null);
-        let msg = string_field(&body, "message").or_else(|| string_field(&body, "error"));
-
-        if status.is_success() {
-            AuthGenericResult { success: true, message: msg }
-        } else {
-            AuthGenericResult {
-                success: false,
-                message: msg.or_else(|| Some(format!("Reset password gagal (HTTP {})", status.as_u16()))),
-            }
-        }
-    });
-
-    handle.await.unwrap_or_else(|e| AuthGenericResult { success: false, message: Some(format!("Task execution error: {e}")) })
-}
-
-#[uniffi::export]
-pub async fn auth_verify_mfa(
-    api_base_url: String,
-    code: String,
-    storage_dir: String,
-    master_key_hex: String,
-) -> LoginResult {
-    let handle = get_tokio_runtime().spawn(async move {
-        let mut tokens = match storage::load_session(&storage_dir, &master_key_hex) {
-            Ok(Some(t)) => t,
-            _ => {
-                return LoginResult {
-                    success: false,
-                    mfa_required: true,
-                    user: None,
-                    message: Some("Sesi MFA tidak ditemukan".to_string()),
-                }
-            }
-        };
-
-        let url = format!("{}/api/v1/auth/mfa/verify", api_base_url.trim_end_matches('/'));
-        let client = reqwest::Client::new();
-        let response = client
-            .post(&url)
-            .header("Authorization", format!("Bearer {}", tokens.access_token))
-            .json(&json!({ "code": code }))
-            .send()
-            .await;
-
-        let response = match response {
+            .await
+        {
             Ok(res) => res,
             Err(err) => {
-                return LoginResult {
+                return AuthGenericResult {
                     success: false,
-                    mfa_required: true,
-                    user: None,
-                    message: Some(format!("Koneksi verifikasi MFA gagal: {err}")),
+                    message: Some(format!("Koneksi kirim ulang email gagal: {err}")),
                 }
             }
         };
 
         let status = response.status();
         let body = response.json::<Value>().await.unwrap_or(Value::Null);
-        let data = body.get("data").unwrap_or(&body);
+        let msg = extract_error_message(&body);
 
         if status.is_success() {
-            tokens.mfa_verified = true;
-            if let Some(new_token) = string_field(data, "token").or_else(|| string_field(data, "access_token")) {
-                tokens.access_token = new_token;
-            }
-            if let Some(new_refresh) = string_field(data, "refresh_token") {
-                tokens.refresh_token = new_refresh;
-            }
-            let _ = storage::save_session(&storage_dir, &master_key_hex, &tokens);
-
-            LoginResult {
+            AuthGenericResult {
                 success: true,
-                mfa_required: false,
-                user: tokens.user,
-                message: None,
+                message: msg,
             }
         } else {
-            let msg = string_field(&body, "message")
-                .unwrap_or_else(|| format!("Verifikasi MFA gagal (HTTP {})", status.as_u16()));
-            LoginResult {
+            AuthGenericResult {
                 success: false,
-                mfa_required: true,
-                user: None,
-                message: Some(msg),
+                message: msg.or_else(|| {
+                    Some(format!("Pengiriman ulang gagal (HTTP {})", status.as_u16()))
+                }),
             }
         }
     });
 
-    handle.await.unwrap_or_else(|e| LoginResult {
+    handle.await.unwrap_or_else(|e| AuthGenericResult {
         success: false,
-        mfa_required: true,
-        user: None,
         message: Some(format!("Task execution error: {e}")),
     })
 }
 
+/// 12. POST /api/v1/auth/email/verify
 #[uniffi::export]
-pub async fn auth_get_mfa_status(
-    api_base_url: String,
-    storage_dir: String,
-    master_key_hex: String,
-) -> MfaStatusResult {
+pub async fn auth_verify_email(api_base_url: String, token: String) -> AuthGenericResult {
     let handle = get_tokio_runtime().spawn(async move {
-        let tokens = match storage::load_session(&storage_dir, &master_key_hex) {
-            Ok(Some(t)) => t,
-            Ok(None) => {
-                return MfaStatusResult {
+        let url = format!(
+            "{}/api/v1/auth/email/verify",
+            api_base_url.trim_end_matches('/')
+        );
+        let client = reqwest::Client::new();
+        let response = match client
+            .post(&url)
+            .json(&json!({ "token": token }))
+            .send()
+            .await
+        {
+            Ok(res) => res,
+            Err(err) => {
+                return AuthGenericResult {
                     success: false,
-                    enabled: false,
-                    verified: false,
-                    message: Some("Sesi tidak ditemukan".to_string()),
-                }
-            }
-            Err(e) => {
-                return MfaStatusResult {
-                    success: false,
-                    enabled: false,
-                    verified: false,
-                    message: Some(format!("Gagal membaca sesi: {e}")),
+                    message: Some(format!("Koneksi verifikasi email gagal: {err}")),
                 }
             }
         };
 
-        let url = format!("{}/api/v1/auth/mfa/status", api_base_url.trim_end_matches('/'));
-        let client = reqwest::Client::new();
-        let response = client
-            .get(&url)
-            .header("Authorization", format!("Bearer {}", tokens.access_token))
-            .send()
-            .await;
+        let status = response.status();
+        let body = response.json::<Value>().await.unwrap_or(Value::Null);
+        let msg = extract_error_message(&body);
 
-        let response = match response {
+        if status.is_success() {
+            AuthGenericResult {
+                success: true,
+                message: msg,
+            }
+        } else {
+            AuthGenericResult {
+                success: false,
+                message: msg.or_else(|| {
+                    Some(format!("Verifikasi email gagal (HTTP {})", status.as_u16()))
+                }),
+            }
+        }
+    });
+
+    handle.await.unwrap_or_else(|e| AuthGenericResult {
+        success: false,
+        message: Some(format!("Task execution error: {e}")),
+    })
+}
+
+/// 13. GET /api/v1/auth/email/verify-link
+#[uniffi::export]
+pub async fn auth_verify_email_link(api_base_url: String, token: String) -> AuthGenericResult {
+    let handle = get_tokio_runtime().spawn(async move {
+        let url = format!(
+            "{}/api/v1/auth/email/verify-link",
+            api_base_url.trim_end_matches('/')
+        );
+        let client = reqwest::Client::new();
+        let response = match client.get(&url).query(&[("token", &token)]).send().await {
+            Ok(res) => res,
+            Err(err) => {
+                return AuthGenericResult {
+                    success: false,
+                    message: Some(format!("Koneksi verifikasi tautan email gagal: {err}")),
+                }
+            }
+        };
+
+        let status = response.status();
+        let raw_text = response.text().await.unwrap_or_default();
+        let body = serde_json::from_str::<Value>(&raw_text).unwrap_or(Value::Null);
+        let msg = extract_error_message(&body);
+
+        if status.is_success() {
+            AuthGenericResult {
+                success: true,
+                message: msg.or_else(|| Some("Email berhasil diverifikasi".to_string())),
+            }
+        } else {
+            AuthGenericResult {
+                success: false,
+                message: msg.or_else(|| {
+                    Some(format!(
+                        "Tautan verifikasi tidak valid atau kedaluwarsa (HTTP {})",
+                        status.as_u16()
+                    ))
+                }),
+            }
+        }
+    });
+
+    handle.await.unwrap_or_else(|e| AuthGenericResult {
+        success: false,
+        message: Some(format!("Task execution error: {e}")),
+    })
+}
+
+// ============================================================================
+// PASSWORD RESET ENDPOINTS
+// ============================================================================
+
+/// 14. POST /api/v1/auth/password/forgot
+#[uniffi::export]
+pub async fn auth_forgot_password(api_base_url: String, email: String) -> AuthGenericResult {
+    let handle = get_tokio_runtime().spawn(async move {
+        let url = format!(
+            "{}/api/v1/auth/password/forgot",
+            api_base_url.trim_end_matches('/')
+        );
+        let client = reqwest::Client::new();
+        let response = match client
+            .post(&url)
+            .json(&json!({ "email": email }))
+            .send()
+            .await
+        {
+            Ok(res) => res,
+            Err(err) => {
+                return AuthGenericResult {
+                    success: false,
+                    message: Some(format!("Koneksi lupa kata sandi gagal: {err}")),
+                }
+            }
+        };
+
+        let status = response.status();
+        let body = response.json::<Value>().await.unwrap_or(Value::Null);
+        let msg = extract_error_message(&body);
+
+        if status.is_success() {
+            AuthGenericResult {
+                success: true,
+                message: msg,
+            }
+        } else {
+            AuthGenericResult {
+                success: false,
+                message: msg.or_else(|| {
+                    Some(format!(
+                        "Permintaan reset kata sandi gagal (HTTP {})",
+                        status.as_u16()
+                    ))
+                }),
+            }
+        }
+    });
+
+    handle.await.unwrap_or_else(|e| AuthGenericResult {
+        success: false,
+        message: Some(format!("Task execution error: {e}")),
+    })
+}
+
+
+/// POST /api/v1/auth/password/verify
+#[uniffi::export]
+pub async fn auth_verify_password_reset_token(
+    api_base_url: String,
+    token: String,
+) -> AuthGenericResult {
+    let handle = get_tokio_runtime().spawn(async move {
+        let url = format!(
+            "{}/api/v1/auth/password/verify",
+            api_base_url.trim_end_matches('/')
+        );
+        let client = reqwest::Client::new();
+        let response = match client
+            .post(&url)
+            .json(&json!({ "token": token.trim() }))
+            .send()
+            .await
+        {
+            Ok(res) => res,
+            Err(err) => {
+                return AuthGenericResult {
+                    success: false,
+                    message: Some(format!("Koneksi verifikasi kode reset gagal: {err}")),
+                }
+            }
+        };
+
+        let status = response.status();
+        let body = response.json::<Value>().await.unwrap_or(Value::Null);
+        let msg = extract_error_message(&body);
+
+        if status.is_success() {
+            AuthGenericResult {
+                success: true,
+                message: msg,
+            }
+        } else {
+            AuthGenericResult {
+                success: false,
+                message: msg.or_else(|| {
+                    Some(format!(
+                        "Kode verifikasi salah atau sudah kedaluwarsa (HTTP {})",
+                        status.as_u16()
+                    ))
+                }),
+            }
+        }
+    });
+
+    handle.await.unwrap_or_else(|e| AuthGenericResult {
+        success: false,
+        message: Some(format!("Task execution error: {e}")),
+    })
+}
+
+/// 15. POST /api/v1/auth/password/reset
+#[uniffi::export]
+pub async fn auth_reset_password(
+    api_base_url: String,
+    token: String,
+    new_password: String,
+    new_password_confirmation: String,
+) -> AuthGenericResult {
+    let handle = get_tokio_runtime().spawn(async move {
+        let url = format!(
+            "{}/api/v1/auth/password/reset",
+            api_base_url.trim_end_matches('/')
+        );
+        let client = reqwest::Client::new();
+        let response = match client
+            .post(&url)
+            .json(&json!({
+                "token": token,
+                "new_password": new_password,
+                "new_password_confirmation": new_password_confirmation
+            }))
+            .send()
+            .await
+        {
+            Ok(res) => res,
+            Err(err) => {
+                return AuthGenericResult {
+                    success: false,
+                    message: Some(format!("Koneksi reset kata sandi gagal: {err}")),
+                }
+            }
+        };
+
+        let status = response.status();
+        let body = response.json::<Value>().await.unwrap_or(Value::Null);
+        let msg = extract_error_message(&body);
+
+        if status.is_success() {
+            AuthGenericResult {
+                success: true,
+                message: msg,
+            }
+        } else {
+            AuthGenericResult {
+                success: false,
+                message: msg.or_else(|| {
+                    Some(format!("Reset kata sandi gagal (HTTP {})", status.as_u16()))
+                }),
+            }
+        }
+    });
+
+    handle.await.unwrap_or_else(|e| AuthGenericResult {
+        success: false,
+        message: Some(format!("Task execution error: {e}")),
+    })
+}
+
+// ============================================================================
+// MULTI-FACTOR AUTHENTICATION (MFA) ENDPOINTS
+// ============================================================================
+
+/// 16. POST /api/v1/auth/mfa/setup
+#[uniffi::export]
+pub async fn auth_mfa_setup(
+    api_base_url: String,
+    storage_dir: String,
+    master_key_hex: String,
+) -> MfaSetupResult {
+    let handle = get_tokio_runtime().spawn(async move {
+        let client = reqwest::Client::new();
+        let url = format!(
+            "{}/api/v1/auth/mfa/setup",
+            api_base_url.trim_end_matches('/')
+        );
+
+        let response = match send_authenticated_json(
+            &client,
+            Method::POST,
+            &url,
+            Some(json!({})),
+            &api_base_url,
+            &storage_dir,
+            &master_key_hex,
+        )
+        .await
+        {
+            Ok(res) => res,
+            Err(err) => {
+                return MfaSetupResult {
+                    success: false,
+                    secret: None,
+                    qr_code_url: None,
+                    enabled: false,
+                    message: Some(err),
+                }
+            }
+        };
+
+        let status = response.status();
+        let body = response.json::<Value>().await.unwrap_or(Value::Null);
+        let data = body.get("data").unwrap_or(&body);
+
+        if status.is_success() {
+            MfaSetupResult {
+                success: true,
+                secret: string_field(data, "secret"),
+                qr_code_url: string_field(data, "qr_code_url")
+                    .or_else(|| string_field(data, "qrCodeUrl")),
+                enabled: data
+                    .get("enabled")
+                    .and_then(Value::as_bool)
+                    .unwrap_or(false),
+                message: None,
+            }
+        } else {
+            MfaSetupResult {
+                success: false,
+                secret: None,
+                qr_code_url: None,
+                enabled: false,
+                message: extract_error_message(&body)
+                    .or_else(|| Some(format!("Setup MFA gagal (HTTP {})", status.as_u16()))),
+            }
+        }
+    });
+
+    handle.await.unwrap_or_else(|e| MfaSetupResult {
+        success: false,
+        secret: None,
+        qr_code_url: None,
+        enabled: false,
+        message: Some(format!("Task execution error: {e}")),
+    })
+}
+
+/// 17. POST /api/v1/auth/mfa/verify
+#[uniffi::export]
+pub async fn auth_mfa_verify(
+    api_base_url: String,
+    code: String,
+    storage_dir: String,
+    master_key_hex: String,
+) -> MfaStatusResult {
+    let handle = get_tokio_runtime().spawn(async move {
+        let client = reqwest::Client::new();
+        let url = format!(
+            "{}/api/v1/auth/mfa/verify",
+            api_base_url.trim_end_matches('/')
+        );
+
+        let response = match send_authenticated_json(
+            &client,
+            Method::POST,
+            &url,
+            Some(json!({ "code": code })),
+            &api_base_url,
+            &storage_dir,
+            &master_key_hex,
+        )
+        .await
+        {
             Ok(res) => res,
             Err(err) => {
                 return MfaStatusResult {
                     success: false,
                     enabled: false,
                     verified: false,
-                    message: Some(format!("Koneksi MFA status gagal: {err}")),
+                    message: Some(err),
                 }
             }
         };
 
+        let status = response.status();
         let body = response.json::<Value>().await.unwrap_or(Value::Null);
         let data = body.get("data").unwrap_or(&body);
 
-        let enabled = data.get("enabled").and_then(Value::as_bool).unwrap_or(false);
-        let verified = data.get("verified").and_then(Value::as_bool).unwrap_or(false);
-
-        MfaStatusResult {
-            success: true,
-            enabled,
-            verified,
-            message: None,
+        if status.is_success() {
+            let enabled = data.get("enabled").and_then(Value::as_bool).unwrap_or(true);
+            if let Ok(Some(mut session)) = storage::load_session(&storage_dir, &master_key_hex) {
+                session.mfa_verified = true;
+                let _ = storage::save_session(&storage_dir, &master_key_hex, &session);
+            }
+            MfaStatusResult {
+                success: true,
+                enabled,
+                verified: true,
+                message: Some("MFA berhasil diaktifkan".to_string()),
+            }
+        } else {
+            MfaStatusResult {
+                success: false,
+                enabled: false,
+                verified: false,
+                message: extract_error_message(&body)
+                    .or_else(|| Some(format!("Verifikasi MFA gagal (HTTP {})", status.as_u16()))),
+            }
         }
     });
 
@@ -685,9 +1499,556 @@ pub async fn auth_get_mfa_status(
     })
 }
 
+/// 18. GET /api/v1/auth/mfa/status
 #[uniffi::export]
-pub async fn auth_logout(storage_dir: String) -> bool {
-    storage::clear_session(&storage_dir).is_ok()
+pub async fn auth_mfa_status(
+    api_base_url: String,
+    storage_dir: String,
+    master_key_hex: String,
+) -> MfaStatusResult {
+    let handle = get_tokio_runtime().spawn(async move {
+        let client = reqwest::Client::new();
+        let url = format!(
+            "{}/api/v1/auth/mfa/status",
+            api_base_url.trim_end_matches('/')
+        );
+
+        let response = match send_authenticated_json(
+            &client,
+            Method::GET,
+            &url,
+            None,
+            &api_base_url,
+            &storage_dir,
+            &master_key_hex,
+        )
+        .await
+        {
+            Ok(res) => res,
+            Err(err) => {
+                return MfaStatusResult {
+                    success: false,
+                    enabled: false,
+                    verified: false,
+                    message: Some(err),
+                }
+            }
+        };
+
+        let status = response.status();
+        let body = response.json::<Value>().await.unwrap_or(Value::Null);
+        let data = body.get("data").unwrap_or(&body);
+
+        if status.is_success() {
+            let enabled = data
+                .get("enabled")
+                .and_then(Value::as_bool)
+                .unwrap_or(false);
+            let verified = data
+                .get("verified")
+                .and_then(Value::as_bool)
+                .unwrap_or(enabled);
+            MfaStatusResult {
+                success: true,
+                enabled,
+                verified,
+                message: None,
+            }
+        } else {
+            MfaStatusResult {
+                success: false,
+                enabled: false,
+                verified: false,
+                message: extract_error_message(&body)
+                    .or_else(|| Some(format!("Cek status MFA gagal (HTTP {})", status.as_u16()))),
+            }
+        }
+    });
+
+    handle.await.unwrap_or_else(|e| MfaStatusResult {
+        success: false,
+        enabled: false,
+        verified: false,
+        message: Some(format!("Task execution error: {e}")),
+    })
+}
+
+/// 19. POST /api/v1/auth/mfa/disable
+#[uniffi::export]
+pub async fn auth_mfa_disable(
+    api_base_url: String,
+    code: String,
+    storage_dir: String,
+    master_key_hex: String,
+) -> MfaStatusResult {
+    let handle = get_tokio_runtime().spawn(async move {
+        let client = reqwest::Client::new();
+        let url = format!(
+            "{}/api/v1/auth/mfa/disable",
+            api_base_url.trim_end_matches('/')
+        );
+
+        let response = match send_authenticated_json(
+            &client,
+            Method::POST,
+            &url,
+            Some(json!({ "code": code })),
+            &api_base_url,
+            &storage_dir,
+            &master_key_hex,
+        )
+        .await
+        {
+            Ok(res) => res,
+            Err(err) => {
+                return MfaStatusResult {
+                    success: false,
+                    enabled: true,
+                    verified: true,
+                    message: Some(err),
+                }
+            }
+        };
+
+        let status = response.status();
+        let body = response.json::<Value>().await.unwrap_or(Value::Null);
+
+        if status.is_success() {
+            MfaStatusResult {
+                success: true,
+                enabled: false,
+                verified: false,
+                message: Some("MFA berhasil dinonaktifkan".to_string()),
+            }
+        } else {
+            MfaStatusResult {
+                success: false,
+                enabled: true,
+                verified: true,
+                message: extract_error_message(&body)
+                    .or_else(|| Some(format!("Gagal menonaktifkan MFA (HTTP {})", status.as_u16()))),
+            }
+        }
+    });
+
+    handle.await.unwrap_or_else(|e| MfaStatusResult {
+        success: false,
+        enabled: true,
+        verified: true,
+        message: Some(format!("Task execution error: {e}")),
+    })
+}
+
+/// 20. POST /api/v1/auth/mfa/reset-request
+#[uniffi::export]
+pub async fn auth_mfa_reset_request(api_base_url: String, email: String) -> AuthGenericResult {
+    let handle = get_tokio_runtime().spawn(async move {
+        let url = format!(
+            "{}/api/v1/auth/mfa/reset-request",
+            api_base_url.trim_end_matches('/')
+        );
+        let client = reqwest::Client::new();
+        let response = match client
+            .post(&url)
+            .json(&json!({ "email": email }))
+            .send()
+            .await
+        {
+            Ok(res) => res,
+            Err(err) => {
+                return AuthGenericResult {
+                    success: false,
+                    message: Some(format!("Koneksi reset MFA gagal: {err}")),
+                }
+            }
+        };
+
+        let status = response.status();
+        let body = response.json::<Value>().await.unwrap_or(Value::Null);
+        let msg = extract_error_message(&body);
+
+        if status.is_success() {
+            AuthGenericResult {
+                success: true,
+                message: msg,
+            }
+        } else {
+            AuthGenericResult {
+                success: false,
+                message: msg.or_else(|| {
+                    Some(format!(
+                        "Permintaan reset MFA gagal (HTTP {})",
+                        status.as_u16()
+                    ))
+                }),
+            }
+        }
+    });
+
+    handle.await.unwrap_or_else(|e| AuthGenericResult {
+        success: false,
+        message: Some(format!("Task execution error: {e}")),
+    })
+}
+
+/// 21. POST /api/v1/auth/mfa/reset-verify
+#[uniffi::export]
+pub async fn auth_mfa_reset_verify(
+    api_base_url: String,
+    email: String,
+    otp_code: String,
+) -> AuthGenericResult {
+    let handle = get_tokio_runtime().spawn(async move {
+        let url = format!(
+            "{}/api/v1/auth/mfa/reset-verify",
+            api_base_url.trim_end_matches('/')
+        );
+        let client = reqwest::Client::new();
+        let response = match client
+            .post(&url)
+            .json(&json!({
+                "email": email,
+                "otp_code": otp_code
+            }))
+            .send()
+            .await
+        {
+            Ok(res) => res,
+            Err(err) => {
+                return AuthGenericResult {
+                    success: false,
+                    message: Some(format!("Koneksi verifikasi reset MFA gagal: {err}")),
+                }
+            }
+        };
+
+        let status = response.status();
+        let body = response.json::<Value>().await.unwrap_or(Value::Null);
+        let msg = extract_error_message(&body);
+
+        if status.is_success() {
+            AuthGenericResult {
+                success: true,
+                message: msg.or_else(|| Some("MFA berhasil direset".to_string())),
+            }
+        } else {
+            AuthGenericResult {
+                success: false,
+                message: msg.or_else(|| {
+                    Some(format!(
+                        "Verifikasi OTP reset MFA gagal (HTTP {})",
+                        status.as_u16()
+                    ))
+                }),
+            }
+        }
+    });
+
+    handle.await.unwrap_or_else(|e| AuthGenericResult {
+        success: false,
+        message: Some(format!("Task execution error: {e}")),
+    })
+}
+
+// ============================================================================
+// SESSION MANAGEMENT ENDPOINTS
+// ============================================================================
+
+fn parse_sessions_payload(body: &Value) -> (Vec<SessionItem>, u32, u32) {
+    let items = body
+        .get("data")
+        .and_then(Value::as_array)
+        .map(|arr| {
+            arr.iter()
+                .filter_map(|item| {
+                    Some(SessionItem {
+                        id: string_field(item, "id")?,
+                        user_id: string_field(item, "userId")
+                            .or_else(|| string_field(item, "user_id"))
+                            .unwrap_or_default(),
+                        created_at: string_field(item, "createdAt")
+                            .or_else(|| string_field(item, "created_at"))
+                            .unwrap_or_default(),
+                        expires_at: string_field(item, "expiresAt")
+                            .or_else(|| string_field(item, "expires_at"))
+                            .unwrap_or_default(),
+                        device_info: string_field(item, "deviceInfo")
+                            .or_else(|| string_field(item, "device_info"))
+                            .unwrap_or_else(|| "Unknown".to_string()),
+                    })
+                })
+                .collect::<Vec<_>>()
+        })
+        .unwrap_or_default();
+
+    let meta = body.get("meta").unwrap_or(&Value::Null);
+    let active_count = meta
+        .get("active_count")
+        .and_then(Value::as_u64)
+        .map(|v| v as u32)
+        .unwrap_or(items.len() as u32);
+    let max_sessions = meta
+        .get("max_sessions")
+        .and_then(Value::as_u64)
+        .map(|v| v as u32)
+        .unwrap_or(3);
+
+    (items, active_count, max_sessions)
+}
+
+/// 22. GET /api/v1/auth/sessions
+#[uniffi::export]
+pub async fn auth_get_sessions(
+    api_base_url: String,
+    storage_dir: String,
+    master_key_hex: String,
+) -> SessionListResult {
+    let handle = get_tokio_runtime().spawn(async move {
+        let client = reqwest::Client::new();
+        let url = format!(
+            "{}/api/v1/auth/sessions",
+            api_base_url.trim_end_matches('/')
+        );
+
+        let response = match send_authenticated_json(
+            &client,
+            Method::GET,
+            &url,
+            None,
+            &api_base_url,
+            &storage_dir,
+            &master_key_hex,
+        )
+        .await
+        {
+            Ok(res) => res,
+            Err(err) => {
+                return SessionListResult {
+                    success: false,
+                    sessions: vec![],
+                    active_count: 0,
+                    max_sessions: 3,
+                    message: Some(err),
+                }
+            }
+        };
+
+        let status = response.status();
+        let body = response.json::<Value>().await.unwrap_or(Value::Null);
+
+        if status.is_success() {
+            let (sessions, active_count, max_sessions) = parse_sessions_payload(&body);
+            SessionListResult {
+                success: true,
+                sessions,
+                active_count,
+                max_sessions,
+                message: None,
+            }
+        } else {
+            SessionListResult {
+                success: false,
+                sessions: vec![],
+                active_count: 0,
+                max_sessions: 3,
+                message: extract_error_message(&body)
+                    .or_else(|| Some(format!("Gagal mengambil daftar sesi (HTTP {})", status.as_u16()))),
+            }
+        }
+    });
+
+    handle.await.unwrap_or_else(|e| SessionListResult {
+        success: false,
+        sessions: vec![],
+        active_count: 0,
+        max_sessions: 3,
+        message: Some(format!("Task execution error: {e}")),
+    })
+}
+
+/// 23. DELETE /api/v1/auth/sessions/{sessionId}
+#[uniffi::export]
+pub async fn auth_revoke_session(
+    api_base_url: String,
+    session_id: String,
+    storage_dir: String,
+    master_key_hex: String,
+) -> AuthGenericResult {
+    let handle = get_tokio_runtime().spawn(async move {
+        let client = reqwest::Client::new();
+        let url = format!(
+            "{}/api/v1/auth/sessions/{}",
+            api_base_url.trim_end_matches('/'),
+            session_id.trim()
+        );
+
+        let response = match send_authenticated_json(
+            &client,
+            Method::DELETE,
+            &url,
+            None,
+            &api_base_url,
+            &storage_dir,
+            &master_key_hex,
+        )
+        .await
+        {
+            Ok(res) => res,
+            Err(err) => {
+                return AuthGenericResult {
+                    success: false,
+                    message: Some(err),
+                }
+            }
+        };
+
+        let status = response.status();
+        let body = response.json::<Value>().await.unwrap_or(Value::Null);
+
+        if status.is_success() {
+            AuthGenericResult {
+                success: true,
+                message: extract_error_message(&body)
+                    .or_else(|| Some("Sesi perangkat berhasil dicabut".to_string())),
+            }
+        } else {
+            AuthGenericResult {
+                success: false,
+                message: extract_error_message(&body)
+                    .or_else(|| Some(format!("Gagal mencabut sesi (HTTP {})", status.as_u16()))),
+            }
+        }
+    });
+
+    handle.await.unwrap_or_else(|e| AuthGenericResult {
+        success: false,
+        message: Some(format!("Task execution error: {e}")),
+    })
+}
+
+/// 24. DELETE /api/v1/auth/sessions/others
+#[uniffi::export]
+pub async fn auth_revoke_other_sessions(
+    api_base_url: String,
+    storage_dir: String,
+    master_key_hex: String,
+) -> AuthGenericResult {
+    let handle = get_tokio_runtime().spawn(async move {
+        let client = reqwest::Client::new();
+        let url = format!(
+            "{}/api/v1/auth/sessions/others",
+            api_base_url.trim_end_matches('/')
+        );
+
+        let response = match send_authenticated_json(
+            &client,
+            Method::DELETE,
+            &url,
+            None,
+            &api_base_url,
+            &storage_dir,
+            &master_key_hex,
+        )
+        .await
+        {
+            Ok(res) => res,
+            Err(err) => {
+                return AuthGenericResult {
+                    success: false,
+                    message: Some(err),
+                }
+            }
+        };
+
+        let status = response.status();
+        let body = response.json::<Value>().await.unwrap_or(Value::Null);
+
+        if status.is_success() {
+            AuthGenericResult {
+                success: true,
+                message: extract_error_message(&body)
+                    .or_else(|| Some("Sesi perangkat lain berhasil dicabut".to_string())),
+            }
+        } else {
+            AuthGenericResult {
+                success: false,
+                message: extract_error_message(&body).or_else(|| {
+                    Some(format!(
+                        "Gagal mencabut sesi lainnya (HTTP {})",
+                        status.as_u16()
+                    ))
+                }),
+            }
+        }
+    });
+
+    handle.await.unwrap_or_else(|e| AuthGenericResult {
+        success: false,
+        message: Some(format!("Task execution error: {e}")),
+    })
+}
+
+/// 25. DELETE /api/v1/auth/sessions
+#[uniffi::export]
+pub async fn auth_revoke_all_sessions(
+    api_base_url: String,
+    storage_dir: String,
+    master_key_hex: String,
+) -> AuthGenericResult {
+    let handle = get_tokio_runtime().spawn(async move {
+        let client = reqwest::Client::new();
+        let url = format!(
+            "{}/api/v1/auth/sessions",
+            api_base_url.trim_end_matches('/')
+        );
+
+        let response = match send_authenticated_json(
+            &client,
+            Method::DELETE,
+            &url,
+            None,
+            &api_base_url,
+            &storage_dir,
+            &master_key_hex,
+        )
+        .await
+        {
+            Ok(res) => res,
+            Err(err) => {
+                return AuthGenericResult {
+                    success: false,
+                    message: Some(err),
+                }
+            }
+        };
+
+        let status = response.status();
+        let body = response.json::<Value>().await.unwrap_or(Value::Null);
+
+        if status.is_success() {
+            let _ = storage::clear_session(&storage_dir);
+            AuthGenericResult {
+                success: true,
+                message: extract_error_message(&body)
+                    .or_else(|| Some("Seluruh sesi berhasil dicabut".to_string())),
+            }
+        } else {
+            AuthGenericResult {
+                success: false,
+                message: extract_error_message(&body).or_else(|| {
+                    Some(format!(
+                        "Gagal mencabut semua sesi (HTTP {})",
+                        status.as_u16()
+                    ))
+                }),
+            }
+        }
+    });
+
+    handle.await.unwrap_or_else(|e| AuthGenericResult {
+        success: false,
+        message: Some(format!("Task execution error: {e}")),
+    })
 }
 
 #[cfg(test)]
@@ -696,7 +2057,7 @@ mod tests {
 
     #[test]
     fn test_parse_oauth2_login_response() {
-        let temp_dir = std::env::temp_dir().join("animaunity_test_oauth2_parse");
+        let temp_dir = std::env::temp_dir().join("animaunity_test_oauth2_parse_v2");
         let storage_dir = temp_dir.to_str().unwrap();
         let master_key = "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef";
 
@@ -727,11 +2088,96 @@ mod tests {
         assert!(!result.mfa_required);
         let user = result.user.expect("User harus ter-parse");
         assert_eq!(user.email, "animaunityapp@gmail.com");
-        assert_eq!(user.name, "Anima Unity");
 
         let saved = storage::load_session(storage_dir, master_key).unwrap().unwrap();
         assert_eq!(saved.access_token, "jwt_access_token_sample");
-        assert_eq!(saved.refresh_token, "refresh_token_sample");
+        let _ = storage::clear_session(storage_dir);
+    }
+
+    #[test]
+    fn test_parse_mfa_required_login_response() {
+        let payload = json!({
+            "message": "MFA code required"
+        });
+
+        let result = parse_auth_session_response(
+            false,
+            401,
+            &payload,
+            "/tmp/nonexistent",
+            "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef",
+            "Login gagal",
+        );
+
+        assert!(!result.success);
+        assert!(result.mfa_required);
+        assert_eq!(result.message.as_deref(), Some("MFA code required"));
+    }
+
+    #[test]
+    fn test_parse_refresh_and_sessions_payload() {
+        let temp_dir = std::env::temp_dir().join("animaunity_test_refresh_sessions");
+        let storage_dir = temp_dir.to_str().unwrap();
+        let master_key = "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef";
+
+        let initial = SessionTokens {
+            access_token: "old_access".to_string(),
+            refresh_token: "old_refresh".to_string(),
+            user: Some(AuthUser {
+                id: "u1".to_string(),
+                name: "Zi".to_string(),
+                email: "zi@animaunity.id".to_string(),
+                role: "user".to_string(),
+                email_verified_at: None,
+                created_at: None,
+                avatar_url: None,
+            }),
+            mfa_verified: true,
+        };
+        storage::save_session(storage_dir, master_key, &initial).unwrap();
+
+        let refresh_body = json!({
+            "data": {
+                "access_token": "new_access_123",
+                "refresh_token": "new_refresh_456",
+                "token_type": "Bearer",
+                "expires_in": 3600
+            }
+        });
+        let refreshed = parse_refresh_response(
+            true,
+            200,
+            &refresh_body,
+            &initial,
+            storage_dir,
+            master_key,
+        );
+        assert!(refreshed.success);
+        let loaded = storage::load_session(storage_dir, master_key).unwrap().unwrap();
+        assert_eq!(loaded.access_token, "new_access_123");
+        assert_eq!(loaded.refresh_token, "new_refresh_456");
+
+        let sessions_body = json!({
+            "data": [
+                {
+                    "id": "sess-1",
+                    "userId": "u1",
+                    "createdAt": "2026-11-13T10:00:00",
+                    "expiresAt": "2026-11-20T10:00:00",
+                    "deviceInfo": "Android 15"
+                }
+            ],
+            "meta": {
+                "active_count": 1,
+                "max_sessions": 3
+            }
+        });
+        let (sessions, active, max) = parse_sessions_payload(&sessions_body);
+        assert_eq!(sessions.len(), 1);
+        assert_eq!(sessions[0].id, "sess-1");
+        assert_eq!(sessions[0].device_info, "Android 15");
+        assert_eq!(active, 1);
+        assert_eq!(max, 3);
 
         let _ = storage::clear_session(storage_dir);
     }

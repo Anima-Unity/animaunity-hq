@@ -37,12 +37,6 @@ private const val RESEND_COOLDOWN_SECONDS = 60
 
 internal enum class OtpIcon { Mail, Shield }
 
-/**
- * Kerangka layar input kode 6 digit, dipakai Verifikasi Email dan MFA.
- * - [onResend] null berarti tombol kirim ulang disembunyikan (mis. MFA authenticator).
- * - [errorMessage] dari luar; kode otomatis dikosongkan saat error muncul, dan [onCodeEdited]
- *   dipanggil saat user mengetik lagi supaya pemanggil bisa menghapus errornya.
- */
 @Composable
 internal fun OtpVerificationScreen(
     title: String,
@@ -56,7 +50,8 @@ internal fun OtpVerificationScreen(
     isLoading: Boolean,
     errorMessage: String?,
     onCodeEdited: () -> Unit,
-    onResend: (() -> Unit)?
+    onResend: (() -> Unit)?,
+    footerContent: (@Composable () -> Unit)? = null
 ) {
     var code by rememberSaveable { mutableStateOf("") }
     val scheme = MaterialTheme.colorScheme
@@ -106,6 +101,8 @@ internal fun OtpVerificationScreen(
         if (onResend != null) {
             ResendButton(onResend = onResend)
         }
+
+        footerContent?.invoke()
 
         TextButton(
             onClick = onSecondary,

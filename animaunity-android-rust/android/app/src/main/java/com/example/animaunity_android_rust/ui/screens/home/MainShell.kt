@@ -38,17 +38,14 @@ enum class HomeTab(val label: String, val icon: AnimaIcon) {
     Profile("Profil", AnimaIcon.Profile)
 }
 
-/**
- * Cangkang halaman utama: 4 tab + bottom navigation.
- * Tab terpilih di-hoist supaya tetap sama setelah kembali dari layar lain (mis. Design System).
- * Scroll tiap tab dipertahankan saat berpindah tab lewat SaveableStateHolder.
- */
 @Composable
 fun MainShell(
     selectedTab: HomeTab,
     onTabSelected: (HomeTab) -> Unit,
     darkTheme: Boolean,
     onDarkThemeChange: (Boolean) -> Unit,
+    onOpenEditProfile: () -> Unit = {},
+    onOpenSecurity: () -> Unit = {},
     onOpenDesignSystem: () -> Unit,
     onLogout: () -> Unit,
     modifier: Modifier = Modifier,
@@ -59,7 +56,6 @@ fun MainShell(
     val displayName = userName.trim().ifBlank { "Sahabat" }
     val firstName = displayName.substringBefore(' ')
 
-    // Back dari tab selain Beranda kembali ke Beranda; back di Beranda keluar aplikasi.
     BackHandler(enabled = selectedTab != HomeTab.Home) {
         onTabSelected(HomeTab.Home)
     }
@@ -67,7 +63,6 @@ fun MainShell(
     Scaffold(
         modifier = modifier,
         containerColor = MaterialTheme.colorScheme.background,
-        // Header pastel menjangkau status bar, jadi inset atas ditangani TabHeader sendiri.
         contentWindowInsets = WindowInsets(0.dp, 0.dp, 0.dp, 0.dp),
         bottomBar = {
             AnimaBottomBar(
@@ -99,13 +94,11 @@ fun MainShell(
 
                         HomeTab.Pets -> PetsTabScreen(
                             pets = SamplePets,
-                            // TODO: layar tambah hewan.
                             onAddPet = {}
                         )
 
                         HomeTab.Community -> CommunityTabScreen(
                             posts = SamplePosts,
-                            // TODO: layar tulis postingan.
                             onNewPost = {}
                         )
 
@@ -114,6 +107,8 @@ fun MainShell(
                             userEmail = userEmail,
                             darkTheme = darkTheme,
                             onDarkThemeChange = onDarkThemeChange,
+                            onOpenEditProfile = onOpenEditProfile,
+                            onOpenSecurity = onOpenSecurity,
                             onOpenDesignSystem = onOpenDesignSystem,
                             onLogout = onLogout
                         )
