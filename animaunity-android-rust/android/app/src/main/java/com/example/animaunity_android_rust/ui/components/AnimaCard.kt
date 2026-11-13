@@ -1,16 +1,13 @@
 package com.example.animaunity_android_rust.ui.components
 
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.ColumnScope
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.unit.dp
+import com.example.animaunity_android_rust.core.designsystem.components.AnimaCard as CoreAnimaCard
 
-/** Card rata dengan border tipis, tanpa elevasi. Isi [onClick] untuk membuatnya bisa diklik. */
+// Compatibility wrapper; single source of truth lives in core.designsystem.components.AnimaCard.kt
 @Composable
 fun AnimaCard(
     modifier: Modifier = Modifier,
@@ -18,26 +15,10 @@ fun AnimaCard(
     containerColor: Color = MaterialTheme.colorScheme.surface,
     content: @Composable ColumnScope.() -> Unit
 ) {
-    val colors = CardDefaults.cardColors(containerColor = containerColor)
-    val border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline)
-    val shape = MaterialTheme.shapes.large
-
-    if (onClick != null) {
-        Card(
-            onClick = onClick,
-            modifier = modifier,
-            shape = shape,
-            colors = colors,
-            border = border,
-            content = content
-        )
-    } else {
-        Card(
-            modifier = modifier,
-            shape = shape,
-            colors = colors,
-            border = border,
-            content = content
-        )
-    }
+    CoreAnimaCard(
+        modifier = modifier,
+        onClick = onClick,
+        containerColor = containerColor,
+        content = content
+    )
 }
