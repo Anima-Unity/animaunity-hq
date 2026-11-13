@@ -65,7 +65,8 @@ fun MainShell(
     onLogout: () -> Unit,
     modifier: Modifier = Modifier,
     userName: String = "",
-    userEmail: String = ""
+    userEmail: String = "",
+    userAvatarUrl: String? = null
 ) {
     val holder = rememberSaveableStateHolder()
     val displayName = userName.trim().ifBlank { "Sahabat" }
@@ -127,6 +128,7 @@ fun MainShell(
                         HomeTab.Profile -> ProfileTabScreen(
                             userName = displayName,
                             userEmail = userEmail,
+                            userAvatarUrl = userAvatarUrl,
                             darkTheme = darkTheme,
                             onDarkThemeChange = onDarkThemeChange,
                             onOpenEditProfile = onOpenEditProfile,
