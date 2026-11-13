@@ -99,7 +99,11 @@ fun EditProfileScreen(
                     horizontalAlignment = Alignment.CenterHorizontally,
                     verticalArrangement = Arrangement.spacedBy(12.dp)
                 ) {
-                    InitialAvatar(name = userName, diameter = 80.dp)
+                    UserAvatar(
+                        name = userName,
+                        avatarUrl = avatarUrl,
+                        diameter = 80.dp
+                    )
                     Text(
                         text = userName,
                         style = MaterialTheme.typography.titleLarge,
@@ -112,14 +116,6 @@ fun EditProfileScreen(
                             color = scheme.onSurfaceVariant
                         )
                     }
-                    if (!avatarUrl.isNullOrBlank()) {
-                        Text(
-                            text = "Avatar tersimpan: $avatarUrl",
-                            style = MaterialTheme.typography.bodySmall,
-                            color = scheme.primary
-                        )
-                    }
-
                     AnimaPrimaryButton(
                         label = "Unggah Foto Profil",
                         onClick = { imagePicker.launch("image/*") },
