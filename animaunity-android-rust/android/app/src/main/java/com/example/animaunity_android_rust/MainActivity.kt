@@ -30,6 +30,8 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalView
 import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen
 import androidx.core.view.WindowCompat
+import com.example.animaunity_android_rust.auth.GoogleSignInHelper
+import com.example.animaunity_android_rust.auth.GoogleSignInOutcome
 import com.example.animaunity_android_rust.ui.screens.DesignSystemShowcase
 import com.example.animaunity_android_rust.ui.screens.OnboardingScreen
 import com.example.animaunity_android_rust.ui.screens.auth.ForgotPasswordCodeScreen
@@ -110,6 +112,70 @@ class MainActivity : ComponentActivity() {
             val enterHome: () -> Unit = {
                 homeTab = HomeTab.Home
                 route = AppRoute.Home
+            }
+
+            val startGoogleOAuth: (fromRegister: Boolean) -> Unit = { fromRegister ->
+                if (!loginLoading && !registerLoading) {
+                    if (fromRegister) {
+                        registerLoading = true
+                        registerError = null
+                    } else {
+                        loginLoading = true
+                        loginError = null
+                    }
+
+                    coroutineScope.launch {
+                        when (val outcome = GoogleSignInHelper.requestIdToken(
+                            context = context,
+                            webClientId = BuildConfig.GOOGLE_WEB_CLIENT_ID
+                        )) {
+                            is GoogleSignInOutcome.Success -> {
+                                try {
+                                    val result = authOauth2(
+                                        apiBaseUrl = API_BASE_URL,
+                                        provider = "google",
+                                        idToken = outcome.idToken,
+                                        storageDir = storageDir,
+                                        masterKeyHex = MVP_MASTER_KEY_HEX
+                                    )
+                                    loginLoading = false
+                                    registerLoading = false
+
+                                    if (result.success && result.user != null) {
+                                        userName = result.user!!.name
+                                        userEmail = result.user!!.email
+                                        enterHome()
+                                    } else if (result.mfaRequired) {
+                                        route = AppRoute.Mfa
+                                    } else {
+                                        val msg = result.message ?: "Autentikasi Google gagal."
+                                        if (fromRegister) registerError = msg else loginError = msg
+                                    }
+                                } catch (e: Exception) {
+                                    loginLoading = false
+                                    registerLoading = false
+                                    val msg = e.message ?: "Terjadi kesalahan saat verifikasi Google."
+                                    if (fromRegister) registerError = msg else loginError = msg
+                                }
+                            }
+
+                            GoogleSignInOutcome.Cancelled -> {
+                                loginLoading = false
+                                registerLoading = false
+                            }
+
+                            is GoogleSignInOutcome.Failure -> {
+                                loginLoading = false
+                                registerLoading = false
+                                if (fromRegister) {
+                                    registerError = outcome.message
+                                } else {
+                                    loginError = outcome.message
+                                }
+                            }
+                        }
+                    }
+                }
             }
 
             onDeepLinkReceived = { token, email ->
@@ -257,7 +323,7 @@ class MainActivity : ComponentActivity() {
                                 verifyInfo = null
                                 route = AppRoute.VerifyEmail
                             },
-                            onGoogleSignIn = {},
+                            onGoogleSignIn = { startGoogleOAuth(false) },
                             initialEmail = loginPrefilledEmail,
                             infoMessage = loginInfoMessage,
                             isLoading = loginLoading,
@@ -301,7 +367,7 @@ class MainActivity : ComponentActivity() {
                                 verifyInfo = null
                                 route = AppRoute.VerifyEmail
                             },
-                            onGoogleSignIn = enterHome,
+                            onGoogleSignIn = { startGoogleOAuth(true) },
                             isLoading = registerLoading,
                             errorMessage = registerError
                         )

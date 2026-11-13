@@ -46,6 +46,83 @@ pub fn string_field(value: &Value, key: &str) -> Option<String> {
     value.get(key).and_then(Value::as_str).map(str::to_owned)
 }
 
+fn parse_auth_session_response(
+    status_ok: bool,
+    status_code: u16,
+    body: &Value,
+    storage_dir: &str,
+    master_key_hex: &str,
+    default_error_prefix: &str,
+) -> LoginResult {
+    let data = body.get("data").unwrap_or(body);
+
+    let message = string_field(body, "message")
+        .or_else(|| string_field(body, "error"))
+        .or_else(|| string_field(data, "message"));
+
+    let mfa_required = data
+        .get("mfa_required")
+        .and_then(Value::as_bool)
+        .unwrap_or_else(|| {
+            message
+                .as_deref()
+                .map(|m| {
+                    let m = m.to_lowercase();
+                    m.contains("mfa") || m.contains("two-factor") || m.contains("2fa")
+                })
+                .unwrap_or(false)
+        });
+
+    let access_token =
+        string_field(data, "token").or_else(|| string_field(data, "access_token"));
+    let refresh_token = string_field(data, "refresh_token");
+
+    let user = data.get("user").and_then(|value| {
+        Some(AuthUser {
+            id: string_field(value, "id")?,
+            name: string_field(value, "name")?,
+            email: string_field(value, "email")?,
+            role: string_field(value, "role").unwrap_or_default(),
+            email_verified_at: string_field(value, "email_verified_at"),
+            created_at: string_field(value, "created_at"),
+            avatar_url: string_field(value, "avatar_url"),
+        })
+    });
+
+    let success =
+        status_ok && access_token.is_some() && refresh_token.is_some() && user.is_some();
+
+    if success {
+        if let (Some(access), Some(refresh)) = (access_token, refresh_token) {
+            let tokens = SessionTokens {
+                access_token: access,
+                refresh_token: refresh,
+                user: user.clone(),
+                mfa_verified: !mfa_required,
+            };
+            if let Err(e) = storage::save_session(storage_dir, master_key_hex, &tokens) {
+                return LoginResult {
+                    success: false,
+                    mfa_required: false,
+                    user: None,
+                    message: Some(format!("Gagal menyimpan sesi terenkripsi: {e}")),
+                };
+            }
+        }
+    }
+
+    LoginResult {
+        success,
+        mfa_required,
+        user,
+        message: if success {
+            None
+        } else {
+            message.or_else(|| Some(format!("{default_error_prefix} (HTTP {status_code})")))
+        },
+    }
+}
+
 #[uniffi::export]
 pub async fn auth_check_session(
     storage_dir: String,
@@ -105,69 +182,81 @@ pub async fn auth_login(
 
         let status = response.status();
         let body = response.json::<Value>().await.unwrap_or(Value::Null);
-        let data = body.get("data").unwrap_or(&body);
 
-        let message = string_field(&body, "message")
-            .or_else(|| string_field(&body, "error"))
-            .or_else(|| string_field(data, "message"));
+        parse_auth_session_response(
+            status.is_success(),
+            status.as_u16(),
+            &body,
+            &storage_dir,
+            &master_key_hex,
+            "Login gagal",
+        )
+    });
 
-        let mfa_required = message
-            .as_deref()
-            .map(|m| {
-                let m = m.to_lowercase();
-                m.contains("mfa") || m.contains("two-factor") || m.contains("2fa")
-            })
-            .unwrap_or(false);
+    handle.await.unwrap_or_else(|e| LoginResult {
+        success: false,
+        mfa_required: false,
+        user: None,
+        message: Some(format!("Task execution error: {e}")),
+    })
+}
 
-        let access_token = string_field(data, "token").or_else(|| string_field(data, "access_token"));
-        let refresh_token = string_field(data, "refresh_token");
+#[uniffi::export]
+pub async fn auth_oauth2(
+    api_base_url: String,
+    provider: String,
+    id_token: String,
+    storage_dir: String,
+    master_key_hex: String,
+) -> LoginResult {
+    if provider.trim().is_empty() || id_token.trim().is_empty() {
+        return LoginResult {
+            success: false,
+            mfa_required: false,
+            user: None,
+            message: Some("Provider atau ID token OAuth2 tidak valid.".to_string()),
+        };
+    }
 
-        let user = data.get("user").and_then(|value| {
-            Some(AuthUser {
-                id: string_field(value, "id")?,
-                name: string_field(value, "name")?,
-                email: string_field(value, "email")?,
-                role: string_field(value, "role").unwrap_or_default(),
-                email_verified_at: string_field(value, "email_verified_at"),
-                created_at: string_field(value, "created_at"),
-                avatar_url: string_field(value, "avatar_url"),
-            })
-        });
+    let handle = get_tokio_runtime().spawn(async move {
+        let url = format!(
+            "{}/api/v1/auth/oauth2/login",
+            api_base_url.trim_end_matches('/')
+        );
 
-        let success = status.is_success()
-            && access_token.is_some()
-            && refresh_token.is_some()
-            && user.is_some();
+        let client = reqwest::Client::new();
+        let response = client
+            .post(&url)
+            .json(&json!({
+                "provider": provider,
+                "id_token": id_token
+            }))
+            .send()
+            .await;
 
-        if success {
-            if let (Some(access), Some(refresh)) = (access_token, refresh_token) {
-                let tokens = SessionTokens {
-                    access_token: access,
-                    refresh_token: refresh,
-                    user: user.clone(),
-                    mfa_verified: !mfa_required,
-                };
-                if let Err(e) = storage::save_session(&storage_dir, &master_key_hex, &tokens) {
-                    return LoginResult {
-                        success: false,
-                        mfa_required: false,
-                        user: None,
-                        message: Some(format!("Gagal menyimpan sesi terenkripsi: {e}")),
-                    };
+        let response = match response {
+            Ok(res) => res,
+            Err(err) => {
+                return LoginResult {
+                    success: false,
+                    mfa_required: false,
+                    user: None,
+                    message: Some(format!("Koneksi OAuth2 gagal: {err}")),
                 }
             }
-        }
+        };
 
-        LoginResult {
-            success,
-            mfa_required,
-            user,
-            message: if success {
-                None
-            } else {
-                message.or_else(|| Some(format!("Login gagal (HTTP {})", status.as_u16())))
-            },
-        }
+        let status = response.status();
+        let body = response.json::<Value>().await.unwrap_or(Value::Null);
+
+        parse_auth_session_response(
+            status.is_success(),
+            status.as_u16(),
+            &body,
+            &storage_dir,
+            &master_key_hex,
+            "Login OAuth2 gagal",
+        )
     });
 
     handle.await.unwrap_or_else(|e| LoginResult {
@@ -599,4 +688,51 @@ pub async fn auth_get_mfa_status(
 #[uniffi::export]
 pub async fn auth_logout(storage_dir: String) -> bool {
     storage::clear_session(&storage_dir).is_ok()
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn test_parse_oauth2_login_response() {
+        let temp_dir = std::env::temp_dir().join("animaunity_test_oauth2_parse");
+        let storage_dir = temp_dir.to_str().unwrap();
+        let master_key = "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef";
+
+        let payload = json!({
+            "message": "OAuth2 login successful",
+            "token": "jwt_access_token_sample",
+            "refresh_token": "refresh_token_sample",
+            "user": {
+                "id": "4542100d-5239-4f51-8e83-1b23ddd13089",
+                "name": "Anima Unity",
+                "email": "animaunityapp@gmail.com",
+                "role": "user",
+                "email_verified_at": "2026-05-21T11:49:49.359807",
+                "created_at": "2026-05-21T11:49:49.359836"
+            }
+        });
+
+        let result = parse_auth_session_response(
+            true,
+            200,
+            &payload,
+            storage_dir,
+            master_key,
+            "Login OAuth2 gagal",
+        );
+
+        assert!(result.success);
+        assert!(!result.mfa_required);
+        let user = result.user.expect("User harus ter-parse");
+        assert_eq!(user.email, "animaunityapp@gmail.com");
+        assert_eq!(user.name, "Anima Unity");
+
+        let saved = storage::load_session(storage_dir, master_key).unwrap().unwrap();
+        assert_eq!(saved.access_token, "jwt_access_token_sample");
+        assert_eq!(saved.refresh_token, "refresh_token_sample");
+
+        let _ = storage::clear_session(storage_dir);
+    }
 }
