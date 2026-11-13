@@ -42,9 +42,9 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.animaunity_android_rust.R
-import com.example.animaunity_android_rust.ui.screens.drawIntroHeart
-import com.example.animaunity_android_rust.ui.screens.drawIntroPaw
-import com.example.animaunity_android_rust.ui.screens.drawIntroSparkle
+import com.example.animaunity_android_rust.core.designsystem.illustrations.drawIntroHeart
+import com.example.animaunity_android_rust.core.designsystem.illustrations.drawIntroPaw
+import com.example.animaunity_android_rust.core.designsystem.illustrations.drawIntroSparkle
 import com.example.animaunity_android_rust.ui.theme.AccentPink
 import com.example.animaunity_android_rust.ui.theme.AccentYellow
 import com.example.animaunity_android_rust.ui.theme.AquaBottom
