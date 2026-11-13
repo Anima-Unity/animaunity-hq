@@ -1,6 +1,14 @@
 package com.example.animaunity_android_rust.ui.screens.home
 
 import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.Canvas
+import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.StrokeJoin
+import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -53,6 +61,7 @@ internal data class TabStyle(val top: Color, val bottom: Color, val accent: Colo
 
 internal val HomeStyle = TabStyle(SunnyTop, SunnyBottom, AccentPink)
 internal val PetsStyle = TabStyle(AquaTop, AquaBottom, InkGreen)
+internal val VetCareStyle = TabStyle(AquaTop, AquaBottom, AccentPink)
 internal val CommunityStyle = TabStyle(BubblegumTop, BubblegumBottom, AccentYellow)
 internal val ProfileStyle = TabStyle(CreamTop, CreamBottom, AccentPink)
 
@@ -203,5 +212,204 @@ internal fun InitialAvatar(name: String, diameter: Dp, modifier: Modifier = Modi
             },
             color = InkGreen
         )
+    }
+}
+
+
+internal enum class UiSymbol {
+    Search, Sliders, Bell, ArrowRight, ChevronRight, ChevronLeft, ChevronDown,
+    Check, HeartOutline, HeartFilled, Pin, Calendar, Comment, Bookmark,
+    Edit, Plus, Sort, Grid, Megaphone, Help
+}
+
+@Composable
+internal fun VectorSymbol(
+    symbol: UiSymbol,
+    tint: Color,
+    modifier: Modifier = Modifier,
+    size: Dp = 16.dp
+) {
+    Canvas(modifier = modifier.size(size)) {
+        val w = this.size.width
+        val h = this.size.height
+        val sw = (w / 16f) * 1.55f
+        val stroke = Stroke(width = sw, cap = StrokeCap.Round, join = StrokeJoin.Round)
+
+        when (symbol) {
+            UiSymbol.Search -> {
+                val r = w * 0.34f
+                drawCircle(tint, r, Offset(r + sw, r + sw), style = stroke)
+                drawLine(tint, Offset(r * 1.72f, r * 1.72f), Offset(w - sw, h - sw), sw, StrokeCap.Round)
+            }
+            UiSymbol.Sliders -> {
+                listOf(0.24f to 0.35f, 0.50f to 0.70f, 0.76f to 0.42f).forEach { (yf, kf) ->
+                    val y = h * yf
+                    drawLine(tint, Offset(sw, y), Offset(w - sw, y), sw * 0.9f, StrokeCap.Round)
+                    drawCircle(tint, w * 0.11f, Offset(w * kf, y))
+                }
+            }
+            UiSymbol.Bell -> {
+                val p = Path().apply {
+                    moveTo(w * 0.22f, h * 0.72f)
+                    lineTo(w * 0.78f, h * 0.72f)
+                    lineTo(w * 0.68f, h * 0.58f)
+                    lineTo(w * 0.68f, h * 0.38f)
+                    cubicTo(w * 0.68f, h * 0.20f, w * 0.32f, h * 0.20f, w * 0.32f, h * 0.38f)
+                    lineTo(w * 0.32f, h * 0.58f)
+                    close()
+                }
+                drawPath(p, tint, style = stroke)
+                drawLine(tint, Offset(w * 0.42f, h * 0.84f), Offset(w * 0.58f, h * 0.84f), sw, StrokeCap.Round)
+            }
+            UiSymbol.ArrowRight -> {
+                drawLine(tint, Offset(w * 0.20f, h * 0.50f), Offset(w * 0.80f, h * 0.50f), sw, StrokeCap.Round)
+                val head = Path().apply {
+                    moveTo(w * 0.55f, h * 0.26f)
+                    lineTo(w * 0.80f, h * 0.50f)
+                    lineTo(w * 0.55f, h * 0.74f)
+                }
+                drawPath(head, tint, style = stroke)
+            }
+            UiSymbol.ChevronRight -> {
+                val p = Path().apply {
+                    moveTo(w * 0.36f, h * 0.22f)
+                    lineTo(w * 0.68f, h * 0.50f)
+                    lineTo(w * 0.36f, h * 0.78f)
+                }
+                drawPath(p, tint, style = stroke)
+            }
+            UiSymbol.ChevronLeft -> {
+                val p = Path().apply {
+                    moveTo(w * 0.64f, h * 0.22f)
+                    lineTo(w * 0.32f, h * 0.50f)
+                    lineTo(w * 0.64f, h * 0.78f)
+                }
+                drawPath(p, tint, style = stroke)
+            }
+            UiSymbol.ChevronDown -> {
+                val p = Path().apply {
+                    moveTo(w * 0.24f, h * 0.36f)
+                    lineTo(w * 0.50f, h * 0.64f)
+                    lineTo(w * 0.76f, h * 0.36f)
+                }
+                drawPath(p, tint, style = stroke)
+            }
+            UiSymbol.Check -> {
+                val p = Path().apply {
+                    moveTo(w * 0.22f, h * 0.52f)
+                    lineTo(w * 0.42f, h * 0.72f)
+                    lineTo(w * 0.78f, h * 0.30f)
+                }
+                drawPath(p, tint, style = stroke)
+            }
+            UiSymbol.HeartOutline, UiSymbol.HeartFilled -> {
+                val p = Path().apply {
+                    moveTo(w * 0.50f, h * 0.82f)
+                    cubicTo(w * 0.14f, h * 0.58f, w * 0.14f, h * 0.24f, w * 0.36f, h * 0.24f)
+                    cubicTo(w * 0.44f, h * 0.24f, w * 0.50f, h * 0.31f, w * 0.50f, h * 0.36f)
+                    cubicTo(w * 0.50f, h * 0.31f, w * 0.56f, h * 0.24f, w * 0.64f, h * 0.24f)
+                    cubicTo(w * 0.86f, h * 0.24f, w * 0.86f, h * 0.58f, w * 0.50f, h * 0.82f)
+                    close()
+                }
+                if (symbol == UiSymbol.HeartFilled) drawPath(p, tint)
+                drawPath(p, tint, style = stroke)
+            }
+            UiSymbol.Pin -> {
+                val p = Path().apply {
+                    moveTo(w * 0.50f, h * 0.88f)
+                    cubicTo(w * 0.22f, h * 0.58f, w * 0.22f, h * 0.20f, w * 0.50f, h * 0.20f)
+                    cubicTo(w * 0.78f, h * 0.20f, w * 0.78f, h * 0.58f, w * 0.50f, h * 0.88f)
+                    close()
+                }
+                drawPath(p, tint, style = stroke)
+                drawCircle(tint, w * 0.10f, Offset(w * 0.50f, h * 0.42f))
+            }
+            UiSymbol.Calendar -> {
+                drawRoundRect(
+                    tint,
+                    topLeft = Offset(w * 0.16f, h * 0.22f),
+                    size = Size(w * 0.68f, h * 0.62f),
+                    cornerRadius = CornerRadius(w * 0.12f),
+                    style = stroke
+                )
+                drawLine(tint, Offset(w * 0.16f, h * 0.42f), Offset(w * 0.84f, h * 0.42f), sw * 0.9f)
+                drawLine(tint, Offset(w * 0.34f, h * 0.14f), Offset(w * 0.34f, h * 0.28f), sw, StrokeCap.Round)
+                drawLine(tint, Offset(w * 0.66f, h * 0.14f), Offset(w * 0.66f, h * 0.28f), sw, StrokeCap.Round)
+            }
+            UiSymbol.Comment -> {
+                val p = Path().apply {
+                    moveTo(w * 0.20f, h * 0.24f)
+                    lineTo(w * 0.80f, h * 0.24f)
+                    lineTo(w * 0.80f, h * 0.66f)
+                    lineTo(w * 0.44f, h * 0.66f)
+                    lineTo(w * 0.26f, h * 0.82f)
+                    lineTo(w * 0.26f, h * 0.66f)
+                    lineTo(w * 0.20f, h * 0.66f)
+                    close()
+                }
+                drawPath(p, tint, style = stroke)
+            }
+            UiSymbol.Bookmark -> {
+                val p = Path().apply {
+                    moveTo(w * 0.28f, h * 0.18f)
+                    lineTo(w * 0.72f, h * 0.18f)
+                    lineTo(w * 0.72f, h * 0.84f)
+                    lineTo(w * 0.50f, h * 0.68f)
+                    lineTo(w * 0.28f, h * 0.84f)
+                    close()
+                }
+                drawPath(p, tint, style = stroke)
+            }
+            UiSymbol.Edit -> {
+                val p = Path().apply {
+                    moveTo(w * 0.22f, h * 0.78f)
+                    lineTo(w * 0.34f, h * 0.76f)
+                    lineTo(w * 0.78f, h * 0.32f)
+                    lineTo(w * 0.68f, h * 0.22f)
+                    lineTo(w * 0.24f, h * 0.66f)
+                    close()
+                }
+                drawPath(p, tint, style = stroke)
+            }
+            UiSymbol.Plus -> {
+                drawLine(tint, Offset(w * 0.50f, h * 0.22f), Offset(w * 0.50f, h * 0.78f), sw * 1.15f, StrokeCap.Round)
+                drawLine(tint, Offset(w * 0.22f, h * 0.50f), Offset(w * 0.78f, h * 0.50f), sw * 1.15f, StrokeCap.Round)
+            }
+            UiSymbol.Sort -> {
+                drawLine(tint, Offset(w * 0.34f, h * 0.22f), Offset(w * 0.34f, h * 0.78f), sw, StrokeCap.Round)
+                drawLine(tint, Offset(w * 0.20f, h * 0.36f), Offset(w * 0.34f, h * 0.22f), sw, StrokeCap.Round)
+                drawLine(tint, Offset(w * 0.48f, h * 0.36f), Offset(w * 0.34f, h * 0.22f), sw, StrokeCap.Round)
+                drawLine(tint, Offset(w * 0.66f, h * 0.22f), Offset(w * 0.66f, h * 0.78f), sw, StrokeCap.Round)
+                drawLine(tint, Offset(w * 0.52f, h * 0.64f), Offset(w * 0.66f, h * 0.78f), sw, StrokeCap.Round)
+                drawLine(tint, Offset(w * 0.80f, h * 0.64f), Offset(w * 0.66f, h * 0.78f), sw, StrokeCap.Round)
+            }
+            UiSymbol.Grid -> {
+                val g = w * 0.12f
+                val cell = (w - g * 3f) / 2f
+                listOf(g to g, (g * 2f + cell) to g, g to (g * 2f + cell), (g * 2f + cell) to (g * 2f + cell)).forEach { (x, y) ->
+                    drawRoundRect(tint, Offset(x, y), Size(cell, cell), CornerRadius(w * 0.10f))
+                }
+            }
+            UiSymbol.Megaphone -> {
+                val p = Path().apply {
+                    moveTo(w * 0.18f, h * 0.44f)
+                    lineTo(w * 0.78f, h * 0.22f)
+                    lineTo(w * 0.78f, h * 0.74f)
+                    lineTo(w * 0.18f, h * 0.58f)
+                    close()
+                }
+                drawPath(p, tint)
+                drawLine(tint, Offset(w * 0.30f, h * 0.60f), Offset(w * 0.36f, h * 0.82f), sw * 1.1f, StrokeCap.Round)
+            }
+            UiSymbol.Help -> {
+                val p = Path().apply {
+                    moveTo(w * 0.36f, h * 0.34f)
+                    cubicTo(w * 0.36f, h * 0.18f, w * 0.66f, h * 0.18f, w * 0.66f, h * 0.36f)
+                    cubicTo(w * 0.66f, h * 0.48f, w * 0.50f, h * 0.50f, w * 0.50f, h * 0.60f)
+                }
+                drawPath(p, tint, style = stroke)
+                drawCircle(tint, w * 0.07f, Offset(w * 0.50f, h * 0.78f))
+            }
+        }
     }
 }
