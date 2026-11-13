@@ -160,6 +160,57 @@ endif
 UI_ENV = UI_COLOR='$(COLOR)' B='$(BOLD)' D='$(GRAY)' R='$(RESET)' RED='$(RED)' GRN='$(GREEN)' YLW='$(YELLOW)' CYN='$(CYAN)' \
          S_OK='$(S_OK)' S_FAIL='$(S_FAIL)' S_WARN='$(S_WARN)' S_ARROW='$(S_ARROW)' S_SEP='$(S_SEP)' S_MID='$(S_MID)' S_PROMPT='$(S_PROMPT)' RULE='$(RULE)'
 
+# ── Tree + extra UI wiring ────────────────────────────────────────────────────
+# Tree glyphs for path output (Unicode, or ASCII when ASCII=1 / non-UTF-8 locale).
+ifneq ($(or $(strip $(ASCII)),$(if $(UTF8),,1)),)
+  S_BR := +-
+  S_LF := +-
+  S_PI := |
+else
+  S_BR := ├─
+  S_LF := └─
+  S_PI := │
+endif
+
+# Extra context handed to every embedded script (tree rendering, doctor).
+UI_ENV += S_BULLET='$(S_BULLET)' S_BR='$(S_BR)' S_LF='$(S_LF)' S_PI='$(S_PI)' \
+          UI_ROOT='$(ROOT)' UI_COMPOSE='$(COMPOSE_PROJECT_NAME)' UI_COMPOSE_FILE='$(COMPOSE_FILE)' \
+          UI_BACKEND='$(BACKEND_DIR)' UI_ANDROID='$(ANDROID_DIR)' UI_WEB='$(WEB_DIR)' \
+          UI_INFRA='$(INFRA_DIR)' UI_MOBILE='$(ROOT)/animaunity-mobile'
+
+# ── Web / Infra UI ────────────────────────────────────────────────────────────
+# Output pnpm, Next.js, ESLint, tsc dan docker compose dialirkan lewat
+# WEB_LOG_SCRIPT / INFRA_LOG_SCRIPT (lihat Embedded scripts).
+#   make dev-web RAW=1      output native, tanpa formatter
+WEB_UI = $(UI_ENV) bash -c "$$WEB_LOG_SCRIPT"
+INFRA_UI = $(UI_ENV) bash -c "$$INFRA_LOG_SCRIPT"
+ifneq ($(strip $(RAW)),)
+  WEB_PIPE :=
+  INFRA_PIPE :=
+else
+  WEB_PIPE = 2>&1 | $(WEB_UI)
+  INFRA_PIPE = 2>&1 | $(INFRA_UI)
+endif
+
+# Linear path tree: monorepo root, then every folder below it.
+#   tree_path /abs/path/to/animaunity-hq/animaunity-web
+TREE_FN = tree_path() { p="$$1"; [ -n "$$p" ] || return 0; p="$${p%/}"; root='$(ROOT)'; \
+  case "$$p" in \
+    "$$root") rel='' ;; \
+    "$$root"/*) rel="$${p/"$$root"\//}" ;; \
+    *) printf '  $(GRAY)$(S_BULLET)$(RESET) $(BOLD)%s$(RESET)\n' "$${p/"$$HOME"/\~}"; return 0 ;; \
+  esac; \
+  printf '  $(GRAY)$(S_BULLET)$(RESET) $(BOLD)%s$(RESET)\n' "$$(basename "$$root")"; \
+  [ -n "$$rel" ] || return 0; \
+  IFS=/ read -ra segs <<< "$$rel"; n=0; for s in "$${segs[@]}"; do n=$$((n + 1)); done; \
+  i=0; pad='  '; \
+  for s in "$${segs[@]}"; do \
+    i=$$((i + 1)); \
+    if [ "$$i" -eq "$$n" ]; then clr='$(BOLD)$(CYAN)'; else clr='$(GRAY)'; fi; \
+    printf '%s$(GRAY)$(S_LF)$(RESET) %s%s$(RESET)\n' "$$pad" "$$clr" "$$s"; \
+    pad="$$pad   "; \
+  done; }
+
 # ── Task runner ───────────────────────────────────────────────────────────────
 # $(call RUN_TASK,<command>,<SECTION>,<description>)
 # Prints a header, streams the native output untouched, then reports the result
@@ -167,19 +218,22 @@ UI_ENV = UI_COLOR='$(COLOR)' B='$(BOLD)' D='$(GRAY)' R='$(RESET)' RED='$(RED)' G
 FMT_TIME = fmt() { if [ "$$1" -ge 60 ]; then printf '%dm %02ds' "$$(($$1 / 60))" "$$(($$1 % 60))"; else printf '%ds' "$$1"; fi; }
 
 define RUN_TASK
-	@{ \
-	  $(FMT_TIME); \
-	  printf '\n  $(BOLD)$(CYAN)$(S_ARROW) %s$(RESET) $(GRAY)$(S_SEP)$(RESET) $(BOLD)%s$(RESET)\n' "$(2)" "$(3)"; \
-	  printf '  $(GRAY)$(RULE)$(RESET)\n\n'; \
-	  trap 'printf "\n  $(YELLOW)$(S_STOP)  STOPPED$(RESET)  %s $(GRAY)$(S_MID) interrupted after %s$(RESET)\n\n" "$(3)" "$$(fmt $$SECONDS)"; exit 130' INT; \
-	  if $(1); then \
-	    printf '\n  $(GREEN)$(S_OK)  SUCCESS$(RESET)  %s $(GRAY)$(S_MID) %s$(RESET)\n\n' "$(3)" "$$(fmt $$SECONDS)"; \
-	  else \
-	    status=$$?; \
-	    printf '\n  $(RED)$(S_FAIL)  FAILED$(RESET)   %s $(GRAY)$(S_MID) exit %s $(S_MID) %s$(RESET)\n\n' "$(3)" "$$status" "$$(fmt $$SECONDS)"; \
-	    exit "$$status"; \
-	  fi; \
-	}
+  @{ \
+    $(FMT_TIME); \
+    $(TREE_FN); \
+    printf '\n  $(BOLD)$(CYAN)$(S_ARROW) %s$(RESET) $(GRAY)$(S_SEP)$(RESET) $(BOLD)%s$(RESET)\n' "$(2)" "$(3)"; \
+    printf '  $(GRAY)$(RULE)$(RESET)\n'; \
+    tree_path '$(or $(4),$(if $(filter cd,$(word 1,$(1))),$(patsubst "%",%,$(word 2,$(1)))))'; \
+    printf '\n'; \
+    trap 'printf "\n  $(YELLOW)$(S_STOP)  STOPPED$(RESET)  %s $(GRAY)$(S_MID) interrupted after %s$(RESET)\n\n" "$(3)" "$$(fmt $$SECONDS)"; exit 130' INT; \
+    if $(1); then \
+      printf '\n  $(GREEN)$(S_OK)  SUCCESS$(RESET)  %s $(GRAY)$(S_MID) %s$(RESET)\n\n' "$(3)" "$$(fmt $$SECONDS)"; \
+    else \
+      status=$$?; \
+      printf '\n  $(RED)$(S_FAIL)  FAILED$(RESET)   %s $(GRAY)$(S_MID) exit %s $(S_MID) %s$(RESET)\n\n' "$(3)" "$$status" "$$(fmt $$SECONDS)"; \
+      exit "$$status"; \
+    fi; \
+  }
 endef
 
 ##@ Start here
@@ -209,16 +263,16 @@ help: _banner ## Show every available command
 
 ##@ Infrastructure
 infra-up: ## Start PostgreSQL, Redis and MailHog
-	$(call RUN_TASK,$(COMPOSE) up -d,INFRASTRUCTURE,Start services)
+	$(call RUN_TASK,$(COMPOSE) up -d $(INFRA_PIPE),INFRASTRUCTURE,Start services,$(COMPOSE_FILE))
 
 infra-down: ## Stop infrastructure (volumes are kept)
-	$(call RUN_TASK,$(COMPOSE) down,INFRASTRUCTURE,Stop services)
+	$(call RUN_TASK,$(COMPOSE) down $(INFRA_PIPE),INFRASTRUCTURE,Stop services,$(COMPOSE_FILE))
 
 infra-ps: ## Show infrastructure status
-	$(call RUN_TASK,$(COMPOSE) ps,INFRASTRUCTURE,Show service status)
+	$(call RUN_TASK,$(COMPOSE) ps $(INFRA_PIPE),INFRASTRUCTURE,Show service status,$(COMPOSE_FILE))
 
 infra-logs: ## Follow infrastructure logs
-	$(call RUN_TASK,$(COMPOSE) logs -f,INFRASTRUCTURE,Stream service logs)
+	$(call RUN_TASK,$(COMPOSE) logs -f $(INFRA_PIPE),INFRASTRUCTURE,Stream service logs,$(COMPOSE_FILE))
 
 ##@ Backend (Spring Boot)
 dev-api: ## Run the development server (LEVEL=WARN, RAW=1)
@@ -264,16 +318,16 @@ lint-android: ## Run Android lint
 
 ##@ Web (Next.js)
 dev-web: ## Run the development server
-	$(call RUN_TASK,cd "$(WEB_DIR)" && pnpm run dev,WEB,Start Next.js)
+	$(call RUN_TASK,cd "$(WEB_DIR)" && pnpm run dev $(WEB_PIPE),WEB,Start Next.js)
 
 build-web: ## Build the Next.js application
-	$(call RUN_TASK,cd "$(WEB_DIR)" && pnpm run build,WEB,Build Next.js)
+	$(call RUN_TASK,cd "$(WEB_DIR)" && pnpm run build $(WEB_PIPE),WEB,Build Next.js)
 
 lint-web: ## Run ESLint
-	$(call RUN_TASK,cd "$(WEB_DIR)" && pnpm run lint,WEB,Run ESLint)
+	$(call RUN_TASK,cd "$(WEB_DIR)" && pnpm run lint $(WEB_PIPE),WEB,Run ESLint)
 
 type-check-web: ## Run TypeScript compiler checks
-	$(call RUN_TASK,cd "$(WEB_DIR)" && pnpm exec tsc --noEmit,WEB,Run TypeScript checks)
+	$(call RUN_TASK,cd "$(WEB_DIR)" && pnpm exec tsc --noEmit $(WEB_PIPE),WEB,Run TypeScript checks)
 
 ##@ Quality
 test: test-api test-android ## Run backend and Android tests
@@ -298,7 +352,7 @@ setup-android: ## Verify the Android and Anvil environment
 	$(call RUN_TASK,cd "$(ANDROID_DIR)" && anvil doctor,ANDROID / ANVIL,Check Android toolchain)
 
 setup-web: ## Install Web dependencies
-	$(call RUN_TASK,cd "$(WEB_DIR)" && pnpm install,WEB,Install dependencies)
+	$(call RUN_TASK,cd "$(WEB_DIR)" && pnpm install $(WEB_PIPE),WEB,Install dependencies)
 
 ##@ Clean
 clean: clean-api clean-android clean-web ## Clean every build artifact
@@ -310,7 +364,7 @@ clean-android: ## Clean Android build artifacts
 	$(call RUN_TASK,cd "$(ANDROID_DIR)" && anvil clean --project-dir .,ANDROID / ANVIL,Clean Android artifacts)
 
 clean-web: ## Clean Next.js build output
-	$(call RUN_TASK,rm -rf "$(WEB_DIR)/.next",WEB,Clean Next.js output)
+	$(call RUN_TASK,rm -rf "$(WEB_DIR)/.next",WEB,Clean Next.js output,$(WEB_DIR)/.next)
 
 ##@ Legacy (Expo reference)
 legacy-setup-mobile: ## Install dependencies
@@ -354,7 +408,7 @@ _banner:
 # ── Embedded scripts ──────────────────────────────────────────────────────────
 # Kept as exported variables so the whole CLI lives in this single file.
 # Make rule: every shell "$" is written "$$" here, and no hash characters.
-export MENU_SCRIPT DOCTOR_SCRIPT API_LOG_SCRIPT ANDROID_LOG_SCRIPT
+export MENU_SCRIPT DOCTOR_SCRIPT API_LOG_SCRIPT ANDROID_LOG_SCRIPT WEB_LOG_SCRIPT INFRA_LOG_SCRIPT
 
 define API_LOG_SCRIPT
   trap '' INT
@@ -622,6 +676,296 @@ define ANDROID_LOG_SCRIPT
   exit 0
 endef
 
+define WEB_LOG_SCRIPT
+  trap '' INT
+  re_ansi=$$'\033\\[[0-9;?]*[A-Za-z]'
+  re_next='Next\.js[[:space:]]+([0-9][^[:space:]]*)(.*)$$'
+  re_url='(Local|Network):[[:space:]]+(http[^[:space:]]+)'
+  re_ready='[Rr]eady[[:space:]]+in[[:space:]]+([0-9.]+[[:space:]]*(ms|s))'
+  re_req='^[[:space:]]*(GET|POST|PUT|PATCH|DELETE|HEAD|OPTIONS)[[:space:]]+([^[:space:]]+)[[:space:]]+([0-9]{3})[[:space:]]+in[[:space:]]+(.*)$$'
+  re_mark='^[[:space:]]*(✓|✔|⚠|⨯|✖|○)[[:space:]]+(.*)$$'
+  re_route='^[[:space:]]*(┌|├|└)[[:space:]]'
+  re_head='^>[[:space:]]+([^[:space:]]+)[[:space:]]+([^[:space:]]+)[[:space:]]+/[^[:space:]]*$$'
+  re_prog='^Progress:[[:space:]]+resolved[[:space:]]+([0-9]+)'
+  re_pkg='^[[:space:]]*\+[[:space:]]+([@A-Za-z0-9._/-]+)[[:space:]]+([0-9][^[:space:]]*)'
+  re_perr='^[[:space:]]*(ERR_PNPM_[A-Z_]+|ELIFECYCLE|ERROR)([[:space:]].*)?$$'
+  re_pwarn='^[[:space:]]*WARN[[:space:]]+(.*)$$'
+  re_file='^(/|\./)[^[:space:]]*\.[A-Za-z0-9]+$$'
+  re_diag='^[[:space:]]+([0-9]+:[0-9]+)[[:space:]]+(error|warning|Error:|Warning:)[[:space:]]+(.*)$$'
+  re_tsc='^(.+)\(([0-9]+),([0-9]+)\):[[:space:]]+(error|warning)[[:space:]]+(TS[0-9]+):[[:space:]]+(.*)$$'
+  re_rule='^(.*[^[:space:]])[[:space:]]{2,}([^[:space:]]+)$$'
+  rootp=$${UI_ROOT:-$$PWD}
+  rb=$$(basename "$$rootp")
+  tty=0; if [ -t 1 ]; then tty=1; fi
+  cols=$$(tput cols 2>/dev/null) || cols=80
+  case "$$cols" in ''|*[^0-9]*) cols=80 ;; esac
+  if [ "$$S_OK" = '+' ]; then fr=('.  ' '.. ' '...' ' ..'); nfr=4; else fr=(⠋ ⠙ ⠹ ⠸ ⠼ ⠴ ⠦ ⠧ ⠇ ⠏); nfr=10; fi
+  i=0; spun=0; ready=0; buf=''; ph='Preparing'; blank=0
+  u_local=''; u_net=''; cur=''; mode=''; tn=0; tf_path=(); tf_diag=(); isl=()
+  ft() {
+    if [ "$$1" -ge 60 ]; then printf -v tm '%dm %02ds' "$$(($$1 / 60))" "$$(($$1 % 60))"; else printf -v tm '%ds' "$$1"; fi
+  }
+  spin() {
+    if [ "$$tty" = 0 ] || [ "$$ready" = 1 ]; then return 0; fi
+    i=$$(( (i + 1) % nfr ))
+    ft "$$SECONDS"
+    body="$$ph $$S_MID $$tm"
+    printf '\r\033[K  %s%s%s %s%s%s' "$$CYN" "$${fr[$$i]}" "$$R" "$$D" "$${body:0:$$((cols - 8))}" "$$R"
+    spun=1
+  }
+  unspin() {
+    if [ "$$spun" = 1 ]; then printf '\r\033[K'; spun=0; fi
+  }
+  next_line() {
+    local part rc
+    while :; do
+      part=''
+      IFS= read -r -t 0.4 part; rc=$$?
+      if [ "$$rc" -gt 128 ]; then buf=$$buf$$part; spin; continue; fi
+      unspin
+      line=$$buf$$part; buf=''
+      if [ "$$rc" -eq 0 ]; then return 0; fi
+      [ -n "$$line" ]; return
+    done
+  }
+  rel_of() {
+    local a=$$1
+    case "$$a" in
+      ./*) a=$$PWD/$${a:2} ;;
+      /*) ;;
+      *) a=$$PWD/$$a ;;
+    esac
+    case "$$a" in
+      "$$rootp"/*) REL=$${a/"$$rootp"\//} ;;
+      *) REL=$${a/\//} ;;
+    esac
+  }
+  fmt_diag() {
+    local lc lvl=$$2 msg=$$3 rule=''
+    case "$$lvl" in error|Error:) lc=$$RED; lvl=error ;; *) lc=$$YLW; lvl=warn ;; esac
+    if [[ $$msg =~ $$re_rule ]]; then msg=$${BASH_REMATCH[1]}; rule=$${BASH_REMATCH[2]}; fi
+    if [ -n "$$rule" ]; then rule="  $$D$$rule$$R"; fi
+    printf -v DIAG '%s%-8s%s %s%-5s%s %s%s' "$$D" "$$1" "$$R" "$$lc" "$$lvl" "$$R" "$$msg" "$$rule"
+  }
+  add_diag() {
+    if [ "$$tn" -gt 0 ] && [ "$${tf_path[$$((tn - 1))]}" = "$$1" ]; then
+      tf_diag[$$((tn - 1))]+=$$'\n'"$$2"
+    else
+      tf_path[$$tn]=$$1; tf_diag[$$tn]=$$2; tn=$$((tn + 1))
+    fi
+  }
+  cp_len() {
+    local x y j=0
+    IFS=/ read -ra x <<< "$$1"; IFS=/ read -ra y <<< "$$2"
+    while [ -n "$${x[$$j]+s}" ] && [ -n "$${y[$$j]+s}" ] && [ "$${x[$$j]}" = "$${y[$$j]}" ]; do j=$$((j + 1)); done
+    CP=$$j
+  }
+  flush_tree() {
+    [ "$$tn" -gt 0 ] || return 0
+    local k=0 j d m c e pre dl g nm
+    local -a CUR
+    printf '  %s%s%s %s%s%s\n' "$$D" "$$S_BULLET" "$$R" "$$B" "$$rb" "$$R"
+    while [ "$$k" -lt "$$tn" ]; do
+      IFS=/ read -ra CUR <<< "$${tf_path[$$k]}"
+      m=0; while [ -n "$${CUR[$$((m + 1))]+s}" ]; do m=$$((m + 1)); done
+      d=0
+      while [ "$$d" -le "$$m" ]; do
+        isl[$$d]=1; j=$$((k + 1))
+        while [ "$$j" -lt "$$tn" ]; do
+          cp_len "$${tf_path[$$k]}" "$${tf_path[$$j]}"
+          if [ "$$CP" -gt "$$d" ]; then j=$$((j + 1)); continue; fi
+          if [ "$$CP" -eq "$$d" ]; then isl[$$d]=0; fi
+          break
+        done
+        d=$$((d + 1))
+      done
+      c=0; if [ "$$k" -gt 0 ]; then cp_len "$${tf_path[$$((k - 1))]}" "$${tf_path[$$k]}"; c=$$CP; fi
+      if [ "$$c" -gt "$$m" ]; then c=$$m; fi
+      d=$$c
+      while [ "$$d" -le "$$m" ]; do
+        pre='  '; e=0
+        while [ "$$e" -lt "$$d" ]; do
+          if [ "$${isl[$$e]}" = 1 ]; then pre=$$pre'   '; else pre=$$pre$$D$$S_PI$$R'  '; fi
+          e=$$((e + 1))
+        done
+        if [ "$${isl[$$d]}" = 1 ]; then g=$$S_LF; else g=$$S_BR; fi
+        if [ "$$d" -eq "$$m" ]; then nm=$$B$${CUR[$$d]}$$R; else nm=$$CYN$${CUR[$$d]}$$R; fi
+        printf '%s%s%s%s %s\n' "$$pre" "$$D" "$$g" "$$R" "$$nm"
+        d=$$((d + 1))
+      done
+      pre='  '; e=0
+      while [ "$$e" -le "$$m" ]; do
+        if [ "$${isl[$$e]}" = 1 ]; then pre=$$pre'   '; else pre=$$pre$$D$$S_PI$$R'  '; fi
+        e=$$((e + 1))
+      done
+      while IFS= read -r dl; do printf '%s%s\n' "$$pre" "$$dl"; done <<< "$${tf_diag[$$k]}"
+      k=$$((k + 1))
+    done
+    tf_path=(); tf_diag=(); tn=0
+    printf '\n'
+  }
+  while next_line; do
+    if [[ $$line == *$$'\r'* ]]; then
+      IFS=$$'\r' read -ra segs <<< "$$line"
+      line=''
+      for seg in "$${segs[@]}"; do line=$$seg; done
+    fi
+    if [[ $$line == *$$'\033'* ]]; then
+      while [[ $$line =~ $$re_ansi ]]; do line=$${line/"$${BASH_REMATCH[0]}"/}; done
+    fi
+    if [ -z "$$line" ]; then
+      if [ "$$tn" -eq 0 ] && [ "$$blank" = 0 ]; then printf '\n'; blank=1; fi
+      continue
+    fi
+    blank=0
+    if [[ $$line =~ $$re_file ]]; then
+      rel_of "$$line"; cur=$$REL; continue
+    fi
+    if [ -n "$$cur" ] && [[ $$line =~ $$re_diag ]]; then
+      fmt_diag "$${BASH_REMATCH[1]}" "$${BASH_REMATCH[2]}" "$${BASH_REMATCH[3]}"; add_diag "$$cur" "$$DIAG"; continue
+    fi
+    if [[ $$line =~ $$re_tsc ]]; then
+      rel_of "$$PWD/$${BASH_REMATCH[1]}"; tp=$$REL
+      fmt_diag "$${BASH_REMATCH[2]}:$${BASH_REMATCH[3]}" "$${BASH_REMATCH[4]}" "$${BASH_REMATCH[5]} $${BASH_REMATCH[6]}"
+      add_diag "$$tp" "$$DIAG"; mode=tsc; continue
+    fi
+    if [ "$$mode" = tsc ] && [ "$$tn" -gt 0 ] && [[ $$line == '  '* ]]; then
+      read -r tl <<< "$$line"
+      tf_diag[$$((tn - 1))]+=$$'\n'"    $$D$$tl$$R"
+      continue
+    fi
+    if [ "$$tn" -gt 0 ]; then flush_tree; fi
+    cur=''; mode=''
+    if [[ $$line =~ $$re_next ]]; then
+      ver=$${BASH_REMATCH[1]}; rest=$${BASH_REMATCH[2]}; read -r rest <<< "$$rest"
+      printf '\n  %s%s%s %sNext.js %s%s  %s%s%s\n' "$$CYN" "$$S_ARROW" "$$R" "$$B" "$$ver" "$$R" "$$D" "$$rest" "$$R"
+    elif [[ $$line =~ $$re_url ]]; then
+      if [ "$${BASH_REMATCH[1]}" = Local ]; then u_local=$${BASH_REMATCH[2]}; else u_net=$${BASH_REMATCH[2]}; fi
+    elif [[ $$line =~ $$re_ready ]]; then
+      ready=1; rt=$${BASH_REMATCH[1]}
+      printf '\n  %s%s  READY%s    %s%s%s  %s%s ready in %s%s\n' "$$GRN" "$$S_OK" "$$R" "$$CYN" "$${u_local:-http://localhost:3000}" "$$R" "$$D" "$$S_MID" "$$rt" "$$R"
+      if [ -n "$$u_net" ]; then printf '  %s            network %s%s\n' "$$D" "$$u_net" "$$R"; fi
+      printf '\n'
+    elif [[ $$line =~ $$re_req ]]; then
+      rm=$${BASH_REMATCH[1]}; rp=$${BASH_REMATCH[2]}; rs=$${BASH_REMATCH[3]}; rd=$${BASH_REMATCH[4]}
+      case "$$rm" in GET) mc=$$GRN ;; POST) mc=$$CYN ;; PUT|PATCH) mc=$$YLW ;; DELETE) mc=$$RED ;; *) mc=$$D ;; esac
+      case "$${rs:0:1}" in 2) sc=$$GRN ;; 3) sc=$$CYN ;; 4) sc=$$YLW ;; *) sc=$$RED ;; esac
+      printf '  %s%-7s%s %s%s%s  %s%s%s  %s%s%s\n' "$$mc" "$$rm" "$$R" "$$sc" "$$rs" "$$R" "$$D" "$$rp" "$$R" "$$D" "$$rd" "$$R"
+    elif [[ $$line =~ $$re_mark ]]; then
+      mk=$${BASH_REMATCH[1]}; msg=$${BASH_REMATCH[2]}; ph=$$msg
+      case "$$mk" in
+        ✓|✔)
+          case "$$msg" in
+            Compiled*|Starting*) printf '  %s%s %s%s\n' "$$D" "$$S_OK" "$$msg" "$$R" ;;
+            *) printf '  %s%s%s %s\n' "$$GRN" "$$S_OK" "$$R" "$$msg" ;;
+          esac ;;
+        ⚠) printf '  %s%s %s%s\n' "$$YLW" "$$S_WARN" "$$msg" "$$R" ;;
+        ⨯|✖) printf '  %s%s %s%s\n' "$$RED" "$$S_FAIL" "$$msg" "$$R" ;;
+        *) printf '  %s%s %s%s\n' "$$D" "$$S_MID" "$$msg" "$$R" ;;
+      esac
+    elif [[ $$line =~ $$re_route ]]; then
+      printf '  %s%s%s\n' "$$D" "$$line" "$$R"
+    elif [[ $$line == Route\ * ]]; then
+      printf '  %s%s%s\n' "$$B" "$$line" "$$R"
+    elif [[ $$line =~ $$re_pkg ]]; then
+      printf '  %s+%s %s %s%s%s\n' "$$GRN" "$$R" "$${BASH_REMATCH[1]}" "$$D" "$${BASH_REMATCH[2]}" "$$R"
+    elif [[ $$line =~ $$re_head ]]; then
+      ph="Running $${BASH_REMATCH[2]}"
+      printf '  %s%s%s %s%s%s %s%s%s\n' "$$CYN" "$$S_ARROW" "$$R" "$$B" "$${BASH_REMATCH[2]}" "$$R" "$$D" "$${BASH_REMATCH[1]}" "$$R"
+    elif [[ $$line =~ $$re_prog ]]; then
+      ph="Installing dependencies $$S_MID $${BASH_REMATCH[1]} resolved"
+    elif [[ $$line =~ $$re_perr ]]; then
+      printf '  %s%s %s%s\n' "$$RED" "$$S_FAIL" "$$line" "$$R"
+    elif [[ $$line =~ $$re_pwarn ]]; then
+      printf '  %s%s %s%s\n' "$$YLW" "$$S_WARN" "$${BASH_REMATCH[1]}" "$$R"
+    elif [[ $$line == Done\ in\ * ]]; then
+      printf '  %s%s %s%s\n' "$$GRN" "$$S_OK" "$$line" "$$R"
+    elif [[ $$line == 'Failed to compile'* || $$line == 'Type error'* || $$line == *'Module not found'* ]]; then
+      printf '  %s%s%s%s\n' "$$B" "$$RED" "$$line" "$$R"
+    elif [[ $$line == '> '* ]]; then
+      printf '  %s%s%s\n' "$$D" "$$line" "$$R"
+    else
+      printf '  %s\n' "$$line"
+    fi
+  done
+  if [ "$$tn" -gt 0 ]; then flush_tree; fi
+  exit 0
+endef
+
+define INFRA_LOG_SCRIPT
+  trap '' INT
+  re_ansi=$$'\033\\[[0-9;?]*[A-Za-z]'
+  re_res='^[[:space:]]*[^[:alnum:][:space:]]*[[:space:]]*(Container|Network|Volume|Image)[[:space:]]+([^[:space:]]+)[[:space:]]+(.+)$$'
+  re_svc='^([A-Za-z0-9][A-Za-z0-9_.-]*)[[:space:]]+\|[[:space:]]?(.*)$$'
+  proj=$${UI_COMPOSE:-}
+  if [ -n "$$UI_COLOR" ]; then
+    e=$$'\033'; pal=("$$e[0;36m" "$$e[0;35m" "$$e[0;34m" "$$e[0;33m" "$$e[0;32m")
+  else
+    pal=('' '' '' '' '')
+  fi
+  declare -A seen
+  npal=0
+  short_name() {
+    local n=$$1
+    if [ -n "$$proj" ]; then
+      case "$$n" in "$$proj"-*) n=$${n/"$$proj"-/} ;; "$$proj"_*) n=$${n/"$$proj"_/} ;; esac
+    fi
+    if [[ $$n =~ ^(.+)-[0-9]+$$ ]]; then n=$${BASH_REMATCH[1]}; fi
+    SVC=$$n
+  }
+  state_style() {
+    case "$$1" in
+      Recreated*|Started*|Running*|Healthy*|Created*|Stopped*|Removed*|Exited*|Pulled*|Built*|Done*) SYM=$$S_OK; CLR=$$GRN ;;
+      Error*|Unhealthy*|Failed*) SYM=$$S_FAIL; CLR=$$RED ;;
+      Waiting*|Starting*|Creating*|Stopping*|Removing*|Restarting*|Recreate*|Pulling*|Building*|Killing*|Killed*) SYM=$$S_ARROW; CLR=$$CYN ;;
+      *) SYM=$$S_MID; CLR=$$D ;;
+    esac
+  }
+  while IFS= read -r line || [ -n "$$line" ]; do
+    if [[ $$line == *$$'\r'* ]]; then
+      IFS=$$'\r' read -ra segs <<< "$$line"
+      line=''
+      for seg in "$${segs[@]}"; do line=$$seg; done
+    fi
+    if [[ $$line == *$$'\033'* ]]; then
+      while [[ $$line =~ $$re_ansi ]]; do line=$${line/"$${BASH_REMATCH[0]}"/}; done
+    fi
+    if [ -z "$$line" ]; then continue; fi
+    if [[ $$line =~ $$re_res ]]; then
+      kind=$${BASH_REMATCH[1]}; nm=$${BASH_REMATCH[2]}; st=$${BASH_REMATCH[3]}
+      read -r st <<< "$$st"
+      short_name "$$nm"; state_style "$$st"
+      printf '  %s%s%s %-10s %-24.24s %s%s%s\n' "$$CLR" "$$SYM" "$$R" "$${kind,,}" "$$SVC" "$$CLR" "$$st" "$$R"
+    elif [[ $$line =~ $$re_svc ]]; then
+      nm=$${BASH_REMATCH[1]}; msg=$${BASH_REMATCH[2]}
+      short_name "$$nm"
+      if [ -z "$${seen[$$SVC]+s}" ]; then seen[$$SVC]=$$npal; npal=$$((npal + 1)); fi
+      c=$${pal[$$(( $${seen[$$SVC]} % 5 ))]}
+      case "$$msg" in
+        *ERROR*|*FATAL*|*PANIC*|*panic*) mc=$$RED ;;
+        *WARN*|*warning*) mc=$$YLW ;;
+        *) mc='' ;;
+      esac
+      printf '  %s%-10.10s%s %s%s%s %s%s%s\n' "$$c" "$$SVC" "$$R" "$$D" "$$S_PI" "$$R" "$$mc" "$$msg" "$$R"
+    elif [[ $$line == NAME\ * || $$line == SERVICE\ * ]]; then
+      printf '  %s%s%s\n' "$$D" "$$line" "$$R"
+    elif [[ $$line == *'level=error'* || $$line == Error* || $$line == error* || $$line == Cannot* || $$line == Failed* ]]; then
+      printf '  %s%s %s%s\n' "$$RED" "$$S_FAIL" "$$line" "$$R"
+    elif [[ $$line == *'level=warning'* || $$line == WARN* ]]; then
+      printf '  %s%s %s%s\n' "$$YLW" "$$S_WARN" "$$line" "$$R"
+    elif [[ $$line == *' Up '* || $$line == *'(healthy)'* || $$line == *' Exited '* || $$line == *'(unhealthy)'* ]]; then
+      l=$${line//'(unhealthy)'/$${RED}(unhealthy)$${R}}
+      l=$${l//'(healthy)'/$${GRN}(healthy)$${R}}
+      l=$${l// Up / $${GRN}Up$${R} }
+      l=$${l// Exited / $${RED}Exited$${R} }
+      printf '  %s\n' "$$l"
+    else
+      printf '  %s\n' "$$line"
+    fi
+  done
+  exit 0
+endef
+
 define DOCTOR_SCRIPT
   v_java()    { java -version 2>&1 | sed -n '1s/.*"\([^"]*\)".*/\1/p'; }
   v_docker()  { docker --version | sed 's/^Docker version \([^,]*\).*/\1/'; }
@@ -640,40 +984,79 @@ define DOCTOR_SCRIPT
       *) command -v "$$1" >/dev/null 2>&1 ;;
     esac
   }
+  short() { printf '%s' "$${1/"$$HOME"/\~}"; }
 
   missing=0
   row() {
-    id=$$1; label=$$2; req=$$3; note=$$4
+    id=$$1; label=$$2; req=$$3; note=$$4; end=$$5
+    if [ "$$end" = 1 ]; then br=$$S_LF; gd='   '; else br=$$S_BR; gd="$$S_PI  "; fi
+    bin=$$id; if [ "$$id" = compose ]; then bin=docker; fi
     if probe "$$id"; then
       ver=$$(v_$$id 2>/dev/null | head -n 1)
-      printf '  %s%s%s  %-16s %-24s %s%s%s\n' "$$GRN" "$$S_OK" "$$R" "$$label" "$${ver:-installed}" "$$D" "$$note" "$$R"
+      printf '  %s%s%s %s%s%s %-15s %-20s %s%s%s\n' "$$D" "$$br" "$$R" "$$GRN" "$$S_OK" "$$R" "$$label" "$${ver:-installed}" "$$D" "$$note" "$$R"
+      printf '  %s%s  %s%s\n' "$$D" "$$gd" "$$(short "$$(command -v "$$bin")")" "$$R"
     elif [ "$$req" = 1 ]; then
-      printf '  %s%s%s  %-16s %-24s %s%s%s\n' "$$RED" "$$S_FAIL" "$$R" "$$label" "not found" "$$D" "$$note" "$$R"
+      printf '  %s%s%s %s%s%s %-15s %-20s %s%s%s\n' "$$D" "$$br" "$$R" "$$RED" "$$S_FAIL" "$$R" "$$label" "not found" "$$D" "$$note" "$$R"
       missing=$$((missing + 1))
     else
-      printf '  %s%s%s  %-16s %-24s %s%s%s\n' "$$YLW" "$$S_WARN" "$$R" "$$label" "not found" "$$D" "$$note" "$$R"
+      printf '  %s%s%s %s%s%s %-15s %-20s %s%s%s\n' "$$D" "$$br" "$$R" "$$YLW" "$$S_WARN" "$$R" "$$label" "not found" "$$D" "$$note" "$$R"
     fi
   }
 
   printf '  %sREQUIRED%s\n' "$$B" "$$R"
-  row java    'Java'           1 'Backend and Android builds'
-  row docker  'Docker'         1 'Infrastructure containers'
-  row pnpm    'pnpm'           1 'Web dependencies and scripts'
-  row anvil   'Anvil'          1 'Android build and run'
+  row java    'Java'           1 'Backend and Android builds' 0
+  row docker  'Docker'         1 'Infrastructure containers' 0
+  row pnpm    'pnpm'           1 'Web dependencies and scripts' 0
+  row anvil   'Anvil'          1 'Android build and run' 1
   printf '\n  %sOPTIONAL%s\n' "$$B" "$$R"
-  row compose 'Docker Compose' 0 'Needed by infra-* commands'
-  row node    'Node.js'        0 'Next.js runtime'
-  row git     'Git'            0 'Branch info in the banner'
-  row jq      'jq'             0 'Needed by api-docs'
-  row curl    'curl'           0 'Needed by api-docs'
-  row fzf     'fzf'            0 'Fuzzy-search menu'
+  row compose 'Docker Compose' 0 'Needed by infra-* commands' 0
+  row node    'Node.js'        0 'Next.js runtime' 0
+  row git     'Git'            0 'Branch info in the banner' 0
+  row jq      'jq'             0 'Needed by api-docs' 0
+  row curl    'curl'           0 'Needed by api-docs' 0
+  row fzf     'fzf'            0 'Fuzzy-search menu' 1
+
+  proj_row() {
+    p=$$1; req=$$2; mark=$$3; note=$$4; child=$$5; end=$$6
+    name=$$(basename "$$p")
+    if [ "$$end" = 1 ]; then br=$$S_LF; gd='   '; else br=$$S_BR; gd="$$S_PI  "; fi
+    if [ -d "$$p" ]; then
+      sym=$$S_OK; clr=$$GRN
+      if [ -n "$$mark" ]; then
+        if [ -e "$$p/$$mark" ]; then :; else sym=$$S_WARN; clr=$$YLW; note="$$mark missing"; fi
+      fi
+    elif [ "$$req" = 1 ]; then
+      sym=$$S_FAIL; clr=$$RED; note='folder not found'; missing=$$((missing + 1))
+    else
+      sym=$$S_WARN; clr=$$YLW; note='folder not found'
+    fi
+    printf '  %s%s%s %s%s%s %-26s %s%s%s\n' "$$D" "$$br" "$$R" "$$clr" "$$sym" "$$R" "$$name" "$$D" "$$note" "$$R"
+    if [ -n "$$child" ]; then
+      if [ -e "$$p/$$child" ]; then csym=$$S_OK; cclr=$$GRN; else csym=$$S_FAIL; cclr=$$RED; missing=$$((missing + 1)); fi
+      printf '  %s%s%s%s %s%s%s %s\n' "$$D" "$$gd" "$$S_LF" "$$R" "$$cclr" "$$csym" "$$R" "$$child"
+    fi
+  }
+
+  root=$${UI_ROOT:-$$PWD}
+  printf '\n  %sPROJECTS%s\n' "$$B" "$$R"
+  printf '  %s%s%s %s%s%s  %s%s%s\n' "$$D" "$$S_BULLET" "$$R" "$$B" "$$(basename "$$root")" "$$R" "$$D" "$$(short "$$root")" "$$R"
+  proj_row "$$UI_BACKEND" 1 gradlew '' '' 0
+  proj_row "$$UI_ANDROID" 1 '' '' '' 0
+  proj_row "$$UI_WEB" 1 package.json '' '' 0
+  proj_row "$$UI_INFRA" 1 '' '' "$${UI_COMPOSE_FILE/"$$UI_INFRA"\//}" 0
+  proj_row "$$UI_MOBILE" 0 '' 'legacy (optional)' '' 0
+  if [ -e "$$root/.env" ]; then
+    printf '  %s%s%s %s%s%s %s\n' "$$D" "$$S_LF" "$$R" "$$GRN" "$$S_OK" "$$R" '.env'
+  else
+    printf '  %s%s%s %s%s%s %-26s %s%s%s\n' "$$D" "$$S_LF" "$$R" "$$YLW" "$$S_WARN" "$$R" '.env' "$$D" 'not found' "$$R"
+  fi
   printf '\n'
 
   if [ "$$missing" -gt 0 ]; then
-    printf '  %s%s%s  %d required tool(s) missing\n' "$$RED" "$$S_FAIL" "$$R" "$$missing"
+    printf '  %s%s%s  %d required item(s) missing\n' "$$RED" "$$S_FAIL" "$$R" "$$missing"
     exit 1
   fi
-  printf '  %s%s%s  All required tools are available\n' "$$GRN" "$$S_OK" "$$R"
+  printf '  %s%s%s  All required tools and projects are available\n' "$$GRN" "$$S_OK" "$$R"
 endef
 
 define MENU_SCRIPT
