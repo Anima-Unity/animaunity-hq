@@ -37,12 +37,12 @@ import androidx.compose.ui.unit.sp
 import com.example.animaunity_android_rust.core.designsystem.illustrations.drawIntroHeart
 import com.example.animaunity_android_rust.core.designsystem.illustrations.drawIntroPaw
 import com.example.animaunity_android_rust.core.designsystem.illustrations.drawIntroSparkle
-import com.example.animaunity_android_rust.ui.theme.CaveatFont
-import com.example.animaunity_android_rust.ui.theme.ForestGreen
-import com.example.animaunity_android_rust.ui.theme.InkGreen
-import com.example.animaunity_android_rust.ui.theme.AccentPink
-import com.example.animaunity_android_rust.ui.theme.AccentYellow
-import com.example.animaunity_android_rust.ui.theme.AccentLavender
+import com.example.animaunity_android_rust.core.designsystem.theme.CaveatFont
+import com.example.animaunity_android_rust.core.designsystem.theme.ForestGreen
+import com.example.animaunity_android_rust.core.designsystem.theme.InkGreen
+import com.example.animaunity_android_rust.core.designsystem.theme.AccentPink
+import com.example.animaunity_android_rust.core.designsystem.theme.AccentYellow
+import com.example.animaunity_android_rust.core.designsystem.theme.AccentLavender
 
 
 private val MascotMint = Color(0xFFC5E8D2)

@@ -13,7 +13,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import com.example.animaunity_android_rust.greet
 import com.example.animaunity_android_rust.uniffiEnsureInitialized
-import com.example.animaunity_android_rust.ui.theme.*
+import com.example.animaunity_android_rust.core.designsystem.theme.*
 
 @Composable
 fun DesignSystemShowcase(

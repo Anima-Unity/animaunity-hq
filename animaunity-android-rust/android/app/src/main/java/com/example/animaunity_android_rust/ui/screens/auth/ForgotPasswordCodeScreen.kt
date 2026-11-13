@@ -2,7 +2,7 @@ package com.example.animaunity_android_rust.ui.screens.auth
 
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.tooling.preview.Preview
-import com.example.animaunity_android_rust.ui.theme.AnimaUnityTheme
+import com.example.animaunity_android_rust.core.designsystem.theme.AnimaUnityTheme
 
 /**
  * Langkah 2: user memasukkan kode 6 digit dari email.

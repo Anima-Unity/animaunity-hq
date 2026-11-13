@@ -15,7 +15,7 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.tooling.preview.Preview
 import com.example.animaunity_android_rust.core.designsystem.components.AnimaPrimaryButton
 import com.example.animaunity_android_rust.core.designsystem.components.AnimaTextField
-import com.example.animaunity_android_rust.ui.theme.AnimaUnityTheme
+import com.example.animaunity_android_rust.core.designsystem.theme.AnimaUnityTheme
 
 /** Langkah 1: user memasukkan email akun untuk menerima kode reset. */
 @Composable

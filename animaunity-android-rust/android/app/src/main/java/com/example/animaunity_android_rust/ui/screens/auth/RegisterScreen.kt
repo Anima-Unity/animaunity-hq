@@ -31,7 +31,7 @@ import com.example.animaunity_android_rust.core.designsystem.components.AnimaGoo
 import com.example.animaunity_android_rust.core.designsystem.components.AnimaOrDivider
 import com.example.animaunity_android_rust.core.designsystem.components.AnimaPrimaryButton
 import com.example.animaunity_android_rust.core.designsystem.components.AnimaTextField
-import com.example.animaunity_android_rust.ui.theme.AnimaUnityTheme
+import com.example.animaunity_android_rust.core.designsystem.theme.AnimaUnityTheme
 
 @Composable
 fun RegisterScreen(

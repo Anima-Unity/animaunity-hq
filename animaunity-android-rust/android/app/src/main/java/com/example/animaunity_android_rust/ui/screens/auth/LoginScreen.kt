@@ -31,7 +31,7 @@ import com.example.animaunity_android_rust.core.designsystem.components.AnimaOrD
 import com.example.animaunity_android_rust.core.designsystem.components.AnimaPrimaryButton
 import com.example.animaunity_android_rust.core.designsystem.components.AnimaTextField
 import com.example.animaunity_android_rust.core.designsystem.components.PerformanceConfetti
-import com.example.animaunity_android_rust.ui.theme.AnimaUnityTheme
+import com.example.animaunity_android_rust.core.designsystem.theme.AnimaUnityTheme
 
 @Composable
 fun LoginScreen(

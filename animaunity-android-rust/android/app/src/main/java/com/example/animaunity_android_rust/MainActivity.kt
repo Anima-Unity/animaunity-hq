@@ -47,7 +47,7 @@ import com.example.animaunity_android_rust.ui.screens.home.AccountSecurityScreen
 import com.example.animaunity_android_rust.ui.screens.home.EditProfileScreen
 import com.example.animaunity_android_rust.ui.screens.home.HomeTab
 import com.example.animaunity_android_rust.ui.screens.home.MainShell
-import com.example.animaunity_android_rust.ui.theme.AnimaUnityTheme
+import com.example.animaunity_android_rust.core.designsystem.theme.AnimaUnityTheme
 import java.io.File
 import kotlinx.coroutines.launch
 

@@ -23,7 +23,7 @@ import com.example.animaunity_android_rust.core.designsystem.components.AnimaOtp
 import com.example.animaunity_android_rust.core.designsystem.components.AnimaPrimaryButton
 import com.example.animaunity_android_rust.core.designsystem.components.AnimaTextField
 import com.example.animaunity_android_rust.core.designsystem.components.OTP_LENGTH
-import com.example.animaunity_android_rust.ui.theme.AnimaUnityTheme
+import com.example.animaunity_android_rust.core.designsystem.theme.AnimaUnityTheme
 
 /**
  * Layar Verifikasi Dua Langkah (MFA) saat login + jalur darurat reset 2FA via Email OTP.

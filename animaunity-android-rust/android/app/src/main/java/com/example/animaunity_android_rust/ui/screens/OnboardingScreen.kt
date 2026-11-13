@@ -59,12 +59,12 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.animaunity_android_rust.R
 import com.example.animaunity_android_rust.core.designsystem.illustrations.drawIntroHeart
-import com.example.animaunity_android_rust.ui.theme.CaveatFont
-import com.example.animaunity_android_rust.ui.theme.ForestGreen
-import com.example.animaunity_android_rust.ui.theme.InkGreen
-import com.example.animaunity_android_rust.ui.theme.AccentPink
-import com.example.animaunity_android_rust.ui.theme.AccentYellow
-import com.example.animaunity_android_rust.ui.theme.AccentLavender
+import com.example.animaunity_android_rust.core.designsystem.theme.CaveatFont
+import com.example.animaunity_android_rust.core.designsystem.theme.ForestGreen
+import com.example.animaunity_android_rust.core.designsystem.theme.InkGreen
+import com.example.animaunity_android_rust.core.designsystem.theme.AccentPink
+import com.example.animaunity_android_rust.core.designsystem.theme.AccentYellow
+import com.example.animaunity_android_rust.core.designsystem.theme.AccentLavender
 import kotlin.math.absoluteValue
 import kotlinx.coroutines.launch
 

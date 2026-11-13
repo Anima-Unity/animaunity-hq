@@ -27,7 +27,7 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import com.example.animaunity_android_rust.core.designsystem.components.AnimaPrimaryButton
 import com.example.animaunity_android_rust.core.designsystem.components.AnimaTextField
-import com.example.animaunity_android_rust.ui.theme.AnimaUnityTheme
+import com.example.animaunity_android_rust.core.designsystem.theme.AnimaUnityTheme
 
 @Composable
 fun VerifyEmailScreen(
