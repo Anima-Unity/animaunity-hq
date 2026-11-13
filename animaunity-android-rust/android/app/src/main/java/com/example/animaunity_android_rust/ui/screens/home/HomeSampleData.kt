@@ -1,9 +1,9 @@
 package com.example.animaunity_android_rust.ui.screens.home
 
 import androidx.compose.ui.graphics.Color
-import com.example.animaunity_android_rust.ui.theme.AccentLavender
-import com.example.animaunity_android_rust.ui.theme.AccentPink
-import com.example.animaunity_android_rust.ui.theme.AccentYellow
+import com.example.animaunity_android_rust.core.designsystem.theme.AccentLavender
+import com.example.animaunity_android_rust.core.designsystem.theme.AccentPink
+import com.example.animaunity_android_rust.core.designsystem.theme.AccentYellow
 
 internal data class PetUi(
     val id: String,

@@ -42,19 +42,19 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.animaunity_android_rust.core.designsystem.illustrations.drawIntroHeart
 import com.example.animaunity_android_rust.core.designsystem.illustrations.drawIntroPaw
-import com.example.animaunity_android_rust.ui.theme.AccentLavender
-import com.example.animaunity_android_rust.ui.theme.AccentPink
-import com.example.animaunity_android_rust.ui.theme.AccentYellow
-import com.example.animaunity_android_rust.ui.theme.AquaBottom
-import com.example.animaunity_android_rust.ui.theme.AquaTop
-import com.example.animaunity_android_rust.ui.theme.BubblegumBottom
-import com.example.animaunity_android_rust.ui.theme.BubblegumTop
-import com.example.animaunity_android_rust.ui.theme.CaveatFont
-import com.example.animaunity_android_rust.ui.theme.CreamBottom
-import com.example.animaunity_android_rust.ui.theme.CreamTop
-import com.example.animaunity_android_rust.ui.theme.InkGreen
-import com.example.animaunity_android_rust.ui.theme.SunnyBottom
-import com.example.animaunity_android_rust.ui.theme.SunnyTop
+import com.example.animaunity_android_rust.core.designsystem.theme.AccentLavender
+import com.example.animaunity_android_rust.core.designsystem.theme.AccentPink
+import com.example.animaunity_android_rust.core.designsystem.theme.AccentYellow
+import com.example.animaunity_android_rust.core.designsystem.theme.AquaBottom
+import com.example.animaunity_android_rust.core.designsystem.theme.AquaTop
+import com.example.animaunity_android_rust.core.designsystem.theme.BubblegumBottom
+import com.example.animaunity_android_rust.core.designsystem.theme.BubblegumTop
+import com.example.animaunity_android_rust.core.designsystem.theme.CaveatFont
+import com.example.animaunity_android_rust.core.designsystem.theme.CreamBottom
+import com.example.animaunity_android_rust.core.designsystem.theme.CreamTop
+import com.example.animaunity_android_rust.core.designsystem.theme.InkGreen
+import com.example.animaunity_android_rust.core.designsystem.theme.SunnyBottom
+import com.example.animaunity_android_rust.core.designsystem.theme.SunnyTop
 
 /** Warna header per tab, mengikuti 4 slide onboarding. [accent] dipakai untuk hati di samping judul. */
 internal data class TabStyle(val top: Color, val bottom: Color, val accent: Color)

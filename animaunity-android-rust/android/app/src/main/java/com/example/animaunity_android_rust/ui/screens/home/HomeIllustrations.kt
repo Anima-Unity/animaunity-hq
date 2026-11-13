@@ -29,19 +29,19 @@ import androidx.compose.ui.unit.sp
 import com.example.animaunity_android_rust.R
 import com.example.animaunity_android_rust.core.designsystem.illustrations.drawIntroHeart
 import com.example.animaunity_android_rust.core.designsystem.illustrations.drawIntroPaw
-import com.example.animaunity_android_rust.ui.theme.AccentLavender
-import com.example.animaunity_android_rust.ui.theme.AccentPink
-import com.example.animaunity_android_rust.ui.theme.AccentYellow
-import com.example.animaunity_android_rust.ui.theme.AquaBottom
-import com.example.animaunity_android_rust.ui.theme.AquaTop
-import com.example.animaunity_android_rust.ui.theme.BrandGreen
-import com.example.animaunity_android_rust.ui.theme.CreamTop
-import com.example.animaunity_android_rust.ui.theme.ForestGreen
-import com.example.animaunity_android_rust.ui.theme.InfoBlue
-import com.example.animaunity_android_rust.ui.theme.InkGreen
-import com.example.animaunity_android_rust.ui.theme.Mint
-import com.example.animaunity_android_rust.ui.theme.SuccessGreen
-import com.example.animaunity_android_rust.ui.theme.WarningAmber
+import com.example.animaunity_android_rust.core.designsystem.theme.AccentLavender
+import com.example.animaunity_android_rust.core.designsystem.theme.AccentPink
+import com.example.animaunity_android_rust.core.designsystem.theme.AccentYellow
+import com.example.animaunity_android_rust.core.designsystem.theme.AquaBottom
+import com.example.animaunity_android_rust.core.designsystem.theme.AquaTop
+import com.example.animaunity_android_rust.core.designsystem.theme.BrandGreen
+import com.example.animaunity_android_rust.core.designsystem.theme.CreamTop
+import com.example.animaunity_android_rust.core.designsystem.theme.ForestGreen
+import com.example.animaunity_android_rust.core.designsystem.theme.InfoBlue
+import com.example.animaunity_android_rust.core.designsystem.theme.InkGreen
+import com.example.animaunity_android_rust.core.designsystem.theme.Mint
+import com.example.animaunity_android_rust.core.designsystem.theme.SuccessGreen
+import com.example.animaunity_android_rust.core.designsystem.theme.WarningAmber
 
 // Palet karakter maskot konsisten dengan OnboardingArt.kt
 private val MascotMint = Color(0xFFC5E8D2)

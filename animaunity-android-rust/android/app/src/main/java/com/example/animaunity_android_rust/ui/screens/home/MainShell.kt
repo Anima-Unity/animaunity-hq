@@ -41,9 +41,9 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.animaunity_android_rust.core.designsystem.components.AnimaIcon
 import com.example.animaunity_android_rust.core.designsystem.components.AnimaIconGlyph
-import com.example.animaunity_android_rust.ui.theme.AnimaUnityTheme
-import com.example.animaunity_android_rust.ui.theme.BrandGreen
-import com.example.animaunity_android_rust.ui.theme.ForestGreen
+import com.example.animaunity_android_rust.core.designsystem.theme.AnimaUnityTheme
+import com.example.animaunity_android_rust.core.designsystem.theme.BrandGreen
+import com.example.animaunity_android_rust.core.designsystem.theme.ForestGreen
 
 enum class HomeTab(val label: String, val icon: AnimaIcon) {
     Home("Home", AnimaIcon.Home),
