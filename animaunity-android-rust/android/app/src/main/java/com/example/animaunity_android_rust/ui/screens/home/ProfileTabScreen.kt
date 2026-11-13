@@ -70,6 +70,7 @@ import com.example.animaunity_android_rust.core.designsystem.theme.WarningAmber
 internal fun ProfileTabScreen(
     userName: String,
     userEmail: String,
+    userAvatarUrl: String? = null,
     darkTheme: Boolean,
     onDarkThemeChange: (Boolean) -> Unit,
     onOpenEditProfile: () -> Unit = {},
@@ -105,6 +106,7 @@ internal fun ProfileTabScreen(
             ProfileHeader(
                 firstName = firstName,
                 userName = userName,
+                userAvatarUrl = userAvatarUrl,
                 membershipLabel = membershipLabel,
                 hasUnread = notificationCount > 0,
                 onEdit = onOpenEditProfile,
@@ -239,6 +241,7 @@ internal fun ProfileTabScreen(
 private fun ProfileHeader(
     firstName: String,
     userName: String,
+    userAvatarUrl: String?,
     membershipLabel: String?,
     hasUnread: Boolean,
     onEdit: () -> Unit,
@@ -317,8 +320,9 @@ private fun ProfileHeader(
                         .padding(AnimaSpacing.xs),
                     contentAlignment = Alignment.Center
                 ) {
-                    InitialAvatar(
+                    UserAvatar(
                         name = userName,
+                        avatarUrl = userAvatarUrl,
                         diameter = AnimaSize.avatarHero - AnimaSpacing.xs * 2 - AnimaSize.avatarRing * 2
                     )
                 }
