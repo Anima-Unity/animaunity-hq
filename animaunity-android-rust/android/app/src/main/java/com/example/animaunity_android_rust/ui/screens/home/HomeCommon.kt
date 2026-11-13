@@ -27,6 +27,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
+import coil.compose.AsyncImage
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -212,6 +213,38 @@ internal fun InitialAvatar(name: String, diameter: Dp, modifier: Modifier = Modi
             },
             color = InkGreen
         )
+    }
+}
+
+
+/** Avatar pengguna berbasis URL dengan fallback inisial. */
+@Composable
+internal fun UserAvatar(
+    name: String,
+    avatarUrl: String?,
+    diameter: Dp,
+    modifier: Modifier = Modifier
+) {
+    val imageUrl = avatarUrl?.trim()?.takeIf { it.isNotEmpty() }
+
+    if (imageUrl == null) {
+        InitialAvatar(name = name, diameter = diameter, modifier = modifier)
+    } else {
+        Box(
+            modifier = modifier
+                .size(diameter)
+                .clip(CircleShape),
+            contentAlignment = Alignment.Center
+        ) {
+            InitialAvatar(name = name, diameter = diameter)
+            AsyncImage(
+                model = imageUrl,
+                contentDescription = "Foto profil $name",
+                modifier = Modifier
+                    .size(diameter)
+                    .clip(CircleShape)
+            )
+        }
     }
 }
 
