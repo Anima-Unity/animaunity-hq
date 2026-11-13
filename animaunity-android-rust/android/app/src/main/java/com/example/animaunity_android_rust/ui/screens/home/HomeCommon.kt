@@ -40,8 +40,8 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.example.animaunity_android_rust.ui.screens.drawIntroHeart
-import com.example.animaunity_android_rust.ui.screens.drawIntroPaw
+import com.example.animaunity_android_rust.core.designsystem.illustrations.drawIntroHeart
+import com.example.animaunity_android_rust.core.designsystem.illustrations.drawIntroPaw
 import com.example.animaunity_android_rust.ui.theme.AccentLavender
 import com.example.animaunity_android_rust.ui.theme.AccentPink
 import com.example.animaunity_android_rust.ui.theme.AccentYellow
