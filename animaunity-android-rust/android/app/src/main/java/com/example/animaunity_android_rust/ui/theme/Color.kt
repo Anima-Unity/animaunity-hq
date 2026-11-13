@@ -1,47 +1,67 @@
 package com.example.animaunity_android_rust.ui.theme
 
-import androidx.compose.ui.graphics.Color
+import com.example.animaunity_android_rust.core.designsystem.theme.AccentLavender as CoreAccentLavender
+import com.example.animaunity_android_rust.core.designsystem.theme.AccentPink as CoreAccentPink
+import com.example.animaunity_android_rust.core.designsystem.theme.AccentYellow as CoreAccentYellow
+import com.example.animaunity_android_rust.core.designsystem.theme.AquaBottom as CoreAquaBottom
+import com.example.animaunity_android_rust.core.designsystem.theme.AquaTop as CoreAquaTop
+import com.example.animaunity_android_rust.core.designsystem.theme.BrandGreen as CoreBrandGreen
+import com.example.animaunity_android_rust.core.designsystem.theme.BubblegumBottom as CoreBubblegumBottom
+import com.example.animaunity_android_rust.core.designsystem.theme.BubblegumTop as CoreBubblegumTop
+import com.example.animaunity_android_rust.core.designsystem.theme.CreamBottom as CoreCreamBottom
+import com.example.animaunity_android_rust.core.designsystem.theme.CreamTop as CoreCreamTop
+import com.example.animaunity_android_rust.core.designsystem.theme.DarkBackground as CoreDarkBackground
+import com.example.animaunity_android_rust.core.designsystem.theme.DarkOutline as CoreDarkOutline
+import com.example.animaunity_android_rust.core.designsystem.theme.DarkSurface as CoreDarkSurface
+import com.example.animaunity_android_rust.core.designsystem.theme.DarkSurfaceVariant as CoreDarkSurfaceVariant
+import com.example.animaunity_android_rust.core.designsystem.theme.ErrorRed as CoreErrorRed
+import com.example.animaunity_android_rust.core.designsystem.theme.ForestGreen as CoreForestGreen
+import com.example.animaunity_android_rust.core.designsystem.theme.HeadingGreen as CoreHeadingGreen
+import com.example.animaunity_android_rust.core.designsystem.theme.InfoBlue as CoreInfoBlue
+import com.example.animaunity_android_rust.core.designsystem.theme.InkGreen as CoreInkGreen
+import com.example.animaunity_android_rust.core.designsystem.theme.LightBackground as CoreLightBackground
+import com.example.animaunity_android_rust.core.designsystem.theme.LightOutline as CoreLightOutline
+import com.example.animaunity_android_rust.core.designsystem.theme.LightSurface as CoreLightSurface
+import com.example.animaunity_android_rust.core.designsystem.theme.LightSurfaceVariant as CoreLightSurfaceVariant
+import com.example.animaunity_android_rust.core.designsystem.theme.Mint as CoreMint
+import com.example.animaunity_android_rust.core.designsystem.theme.SuccessGreen as CoreSuccessGreen
+import com.example.animaunity_android_rust.core.designsystem.theme.SunnyBottom as CoreSunnyBottom
+import com.example.animaunity_android_rust.core.designsystem.theme.SunnyTop as CoreSunnyTop
+import com.example.animaunity_android_rust.core.designsystem.theme.WarningAmber as CoreWarningAmber
 
-// Brand
-val BrandGreen = Color(0xFF14A068)
-val ForestGreen = Color(0xFF093828)
-val HeadingGreen = Color(0xFF0F2E21)
-val Mint = Color(0xFFE8FAF3)
+// Compatibility re-exports; single source of truth lives in core.designsystem.theme.Color.kt
+val BrandGreen = CoreBrandGreen
+val ForestGreen = CoreForestGreen
+val HeadingGreen = CoreHeadingGreen
+val Mint = CoreMint
 
-// Light surfaces
-val LightBackground = Color(0xFFF4FAF7)
-val LightSurface = Color(0xFFFFFFFF)
-val LightSurfaceVariant = Color(0xFFEAF3EE)
-val LightOutline = Color(0xFFD7E5DC)
+val LightBackground = CoreLightBackground
+val LightSurface = CoreLightSurface
+val LightSurfaceVariant = CoreLightSurfaceVariant
+val LightOutline = CoreLightOutline
 
-// Dark surfaces
-val DarkBackground = Color(0xFF101A15)
-val DarkSurface = Color(0xFF18251E)
-val DarkSurfaceVariant = Color(0xFF26382E)
-val DarkOutline = Color(0xFF53685B)
+val DarkBackground = CoreDarkBackground
+val DarkSurface = CoreDarkSurface
+val DarkSurfaceVariant = CoreDarkSurfaceVariant
+val DarkOutline = CoreDarkOutline
 
-// Semantic
-val SuccessGreen = Color(0xFF168653)
-val WarningAmber = Color(0xFFE6A23C)
-val ErrorRed = Color(0xFFBA3434)
-val InfoBlue = Color(0xFF3985C8)
+val SuccessGreen = CoreSuccessGreen
+val WarningAmber = CoreWarningAmber
+val ErrorRed = CoreErrorRed
+val InfoBlue = CoreInfoBlue
 
-// Playful accents (dipakai onboarding & auth)
-val InkGreen = Color(0xFF0B4A38)
-val AccentPink = Color(0xFFF59BB0)
-val AccentYellow = Color(0xFFFFD257)
-val AccentLavender = Color(0xFFC7B6F2)
+val InkGreen = CoreInkGreen
+val AccentPink = CoreAccentPink
+val AccentYellow = CoreAccentYellow
+val AccentLavender = CoreAccentLavender
 
-// Gradien latar per layar (atas, bawah)
-val SunnyTop = Color(0xFFFFD257)
-val SunnyBottom = Color(0xFFFFCB45)
-val BubblegumTop = Color(0xFFFFA8C3)
-val BubblegumBottom = Color(0xFFFFC2D6)
+val SunnyTop = CoreSunnyTop
+val SunnyBottom = CoreSunnyBottom
+val BubblegumTop = CoreBubblegumTop
+val BubblegumBottom = CoreBubblegumBottom
 
-// Gradien teal (slide "Rawat dengan Lebih Baik"), dipakai alur lupa kata sandi
-val AquaTop = Color(0xFF9DEADC)
-val AquaBottom = Color(0xFF7FDACA)
+val AquaTop = CoreAquaTop
+val AquaBottom = CoreAquaBottom
 
-// Gradien krem (slide "Satu Identitas"), dipakai header tab Profil
-val CreamTop = Color(0xFFFCFAF4)
-val CreamBottom = Color(0xFFF7F3EA)
+val CreamTop = CoreCreamTop
+val CreamBottom = CoreCreamBottom
