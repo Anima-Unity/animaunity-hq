@@ -58,6 +58,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.animaunity_android_rust.R
+import com.example.animaunity_android_rust.core.designsystem.illustrations.drawIntroHeart
 import com.example.animaunity_android_rust.ui.theme.CaveatFont
 import com.example.animaunity_android_rust.ui.theme.ForestGreen
 import com.example.animaunity_android_rust.ui.theme.InkGreen
