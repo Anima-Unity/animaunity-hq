@@ -25,7 +25,6 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.StrokeJoin
-import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.ContentScale
@@ -35,14 +34,15 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.example.animaunity_android_rust.core.designsystem.illustrations.drawIntroHeart
+import com.example.animaunity_android_rust.core.designsystem.illustrations.drawIntroPaw
+import com.example.animaunity_android_rust.core.designsystem.illustrations.drawIntroSparkle
 import com.example.animaunity_android_rust.ui.theme.CaveatFont
 import com.example.animaunity_android_rust.ui.theme.ForestGreen
 import com.example.animaunity_android_rust.ui.theme.InkGreen
 import com.example.animaunity_android_rust.ui.theme.AccentPink
 import com.example.animaunity_android_rust.ui.theme.AccentYellow
 import com.example.animaunity_android_rust.ui.theme.AccentLavender
-import kotlin.math.cos
-import kotlin.math.sin
 
 
 private val MascotMint = Color(0xFFC5E8D2)
@@ -302,52 +302,6 @@ private fun TagSticker(modifier: Modifier = Modifier) {
             fontSize = 19.sp,
             lineHeight = 19.sp,
             color = Color.White
-        )
-    }
-}
-
-internal fun DrawScope.drawIntroSparkle(cx: Float, cy: Float, s: Float, color: Color) {
-    val path = Path()
-    for (i in 0 until 8) {
-        val angle = Math.PI / 4 * i - Math.PI / 2
-        val r = if (i % 2 == 0) s / 2f else s / 2f * 0.3f
-        val px = cx + (r * cos(angle)).toFloat()
-        val py = cy + (r * sin(angle)).toFloat()
-        if (i == 0) path.moveTo(px, py) else path.lineTo(px, py)
-    }
-    path.close()
-    drawPath(path, color)
-}
-
-internal fun DrawScope.drawIntroHeart(cx: Float, cy: Float, s: Float, color: Color) {
-    val x0 = cx - s / 2f
-    val y0 = cy - s / 2f
-    fun px(f: Float) = x0 + s * f
-    fun py(f: Float) = y0 + s * f
-
-    val path = Path().apply {
-        moveTo(px(0.5f), py(0.92f))
-        cubicTo(px(0.05f), py(0.58f), px(0.0f), py(0.18f), px(0.27f), py(0.12f))
-        cubicTo(px(0.42f), py(0.09f), px(0.5f), py(0.22f), px(0.5f), py(0.30f))
-        cubicTo(px(0.5f), py(0.22f), px(0.58f), py(0.09f), px(0.73f), py(0.12f))
-        cubicTo(px(1.0f), py(0.18f), px(0.95f), py(0.58f), px(0.5f), py(0.92f))
-        close()
-    }
-    drawPath(path, color)
-}
-
-internal fun DrawScope.drawIntroPaw(cx: Float, cy: Float, s: Float, color: Color) {
-    val x0 = cx - s / 2f
-    val y0 = cy - s / 2f
-
-    drawCircle(color, radius = s * 0.21f, center = Offset(x0 + s * 0.5f, y0 + s * 0.69f))
-
-    val toes = listOf(0.19f to 0.38f, 0.39f to 0.19f, 0.63f to 0.19f, 0.83f to 0.38f)
-    toes.forEachIndexed { index, (fx, fy) ->
-        drawCircle(
-            color = color,
-            radius = if (index == 0 || index == 3) s * 0.105f else s * 0.115f,
-            center = Offset(x0 + s * fx, y0 + s * fy)
         )
     }
 }
