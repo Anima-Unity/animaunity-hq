@@ -108,15 +108,16 @@ INFRA_DIR := $(ROOT)/animaunity-infrastructure
 COMPOSE_FILE := $(INFRA_DIR)/docker/docker-compose.yml
 COMPOSE_PROJECT_NAME := docker
 
-# Load root environment, but expose only variables required by active projects.
+# Load root environment, but expose only non-empty variables required by active projects.
 -include $(ROOT)/.env
 unexport
-export SERVER_PORT SPRING_PROFILE DB_URL DB_USER DB_PASSWORD
-export JWT_SECRET JWT_EXPIRATION JWT_REFRESH_EXPIRATION JWT_MAX_REFRESH_TOKENS
-export CRYPTO_KEY RATE_LIMIT_RPM RATE_LIMIT_BURST GOOGLE_CLIENT_ID FRONTEND_URL MAIL_FROM
-export S3_ENDPOINT S3_REGION S3_ACCESS_KEY S3_SECRET_KEY S3_BUCKET
-export REDIS_HOST REDIS_PORT REDIS_PASSWORD MAIL_HOST MAIL_PORT MAIL_USERNAME MAIL_PASSWORD
-export NEXT_PUBLIC_API_URL
+EXPORT_VARS := SERVER_PORT SPRING_PROFILE DB_URL DB_USER DB_PASSWORD \
+  JWT_SECRET JWT_EXPIRATION JWT_REFRESH_EXPIRATION JWT_MAX_REFRESH_TOKENS \
+  CRYPTO_KEY RATE_LIMIT_RPM RATE_LIMIT_BURST GOOGLE_CLIENT_ID FRONTEND_URL MAIL_FROM \
+  S3_ENDPOINT S3_REGION S3_ACCESS_KEY S3_SECRET_KEY S3_BUCKET \
+  REDIS_HOST REDIS_PORT REDIS_PASSWORD MAIL_HOST MAIL_PORT MAIL_USERNAME MAIL_PASSWORD \
+  NEXT_PUBLIC_API_URL
+$(foreach v,$(EXPORT_VARS),$(if $(strip $($(v))),$(eval export $(v))))
 
 # Compose reads the root environment directly through --env-file.
 COMPOSE_ENV_FILE := $(if $(wildcard $(ROOT)/.env),--env-file "$(ROOT)/.env",)
@@ -276,7 +277,7 @@ infra-logs: ## Follow infrastructure logs
 
 ##@ Backend (Spring Boot)
 dev-api: ## Run the development server (LEVEL=WARN, RAW=1)
-	$(call RUN_TASK,cd "$(BACKEND_DIR)" && $(API_ENV) SPRING_PROFILE=development ./gradlew bootRun $(API_FLAGS) $(API_PIPE),BACKEND,Start Spring Boot)
+	$(call RUN_TASK,cd "$(BACKEND_DIR)" && env $(foreach v,$(EXPORT_VARS),$(if $(strip $($(v))),,-u $(v))) $(API_ENV) SPRING_PROFILE=development ./gradlew bootRun $(API_FLAGS) $(API_PIPE),BACKEND,Start Spring Boot)
 
 build-api: ## Build the backend and run tests
 	$(call RUN_TASK,cd "$(BACKEND_DIR)" && $(API_ENV) ./gradlew build $(API_FLAGS) $(API_PIPE),BACKEND,Build backend)
