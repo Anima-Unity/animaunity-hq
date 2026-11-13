@@ -759,7 +759,8 @@ class MainActivity : ComponentActivity() {
                                 }
                             },
                             userName = userName,
-                            userEmail = userEmail
+                            userEmail = userEmail,
+                            userAvatarUrl = userAvatarUrl
                         )
 
                         AppRoute.EditProfile -> EditProfileScreen(
