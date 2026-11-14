@@ -146,8 +146,7 @@ fun AccountSecurityScreen(
                                             val intent = Intent(Intent.ACTION_VIEW, Uri.parse(mfaSetupQrUrl))
                                             context.startActivity(intent)
                                         } catch (_: Exception) {
-                                            clipboard.setText(AnnotatedString(mfaSetupSecret))
-                                            appLaunchError = "Aplikasi autentikator tidak terdeteksi. Secret key sudah disalin ke clipboard."
+                                            appLaunchError = "Aplikasi autentikator tidak dapat dibuka. Gunakan QR code atau salin secret secara manual."
                                         }
                                     },
                                     modifier = Modifier

@@ -10,6 +10,8 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
@@ -17,7 +19,10 @@ import com.example.animaunity_android_rust.app.navigation.AppRoute
 import com.example.animaunity_android_rust.app.state.AnimaAppState
 import com.example.animaunity_android_rust.feature.auth.state.rememberAuthFlowState
 import com.example.animaunity_android_rust.feature.profile.state.rememberProfileState
+import com.example.animaunity_android_rust.feature.community.state.rememberCommunityState
+import com.example.animaunity_android_rust.feature.pets.state.rememberPetsState
 import com.example.animaunity_android_rust.feature.security.state.rememberSecurityState
+import com.example.animaunity_android_rust.feature.vetcare.state.rememberVetCareState
 import com.example.animaunity_android_rust.app.debug.DesignSystemShowcase
 import com.example.animaunity_android_rust.feature.onboarding.OnboardingScreen
 import com.example.animaunity_android_rust.feature.auth.screens.ForgotPasswordCodeScreen
@@ -63,6 +68,18 @@ fun AppRootContent(appState: AnimaAppState) {
         onSessionInvalidated = { appState.onAllSessionsRevoked() }
     )
 
+    val petsState = rememberPetsState(bridge = appState.bridge)
+    val communityState = rememberCommunityState(bridge = appState.bridge)
+    val vetCareState = rememberVetCareState(bridge = appState.bridge)
+
+    LaunchedEffect(appState.isAuthenticated) {
+        if (appState.isAuthenticated) {
+            petsState.refreshPets()
+            communityState.refreshPosts()
+            vetCareState.refreshVetData()
+        }
+    }
+
     appState.onLeaveMfaRoute = { authState.clearMfaChallengeState() }
     appState.onClearResetToken = { authState.clearResetToken() }
     appState.onDeepLinkVerification = { token, email ->
@@ -72,6 +89,19 @@ fun AppRootContent(appState: AnimaAppState) {
         authState.resetAll()
         profileState.resetAll()
         securityState.resetAll()
+        petsState.resetAll()
+        communityState.resetAll()
+        vetCareState.resetAll()
+    }
+
+    val previousRouteState = remember { mutableStateOf(appState.route) }
+    LaunchedEffect(appState.route) {
+        val previous = previousRouteState.value
+        if (previous == AppRoute.Security && appState.route != AppRoute.Security) {
+            securityState.clearMfaSetup()
+            securityState.clearFeedback()
+        }
+        previousRouteState.value = appState.route
     }
 
     LaunchedEffect(appState.route, authState.resetToken) {
@@ -252,6 +282,7 @@ fun AppRootContent(appState: AnimaAppState) {
                 },
                 onOpenSecurity = {
                     securityState.clearFeedback()
+                    securityState.clearMfaSetup()
                     appState.navigateTo(AppRoute.Security)
                     securityState.refreshSecurityState()
                 },
@@ -259,7 +290,72 @@ fun AppRootContent(appState: AnimaAppState) {
                 onLogout = { appState.logout() },
                 userName = appState.userName,
                 userEmail = appState.userEmail,
-                userAvatarUrl = appState.userAvatarUrl
+                userAvatarUrl = appState.userAvatarUrl,
+                pets = petsState.petUiList,
+                backendPets = petsState.backendPets,
+                useBackendPets = !petsState.usingFallbackSamples,
+                medicalRecordsByPetId = petsState.medicalRecordsByPetId,
+                petsSubmitting = petsState.isSubmitting,
+                petsError = petsState.errorMessage,
+                onCreatePet = { name, kind, breed, birthDateIso, gender, onDone ->
+                    petsState.createPet(
+                        name = name,
+                        categoryLabel = kind,
+                        breed = breed,
+                        birthDateIso = birthDateIso,
+                        genderLabel = gender,
+                        onCreated = { onDone() }
+                    )
+                },
+                onLoadPetMedicalRecords = { petId ->
+                    petsState.loadMedicalRecords(petId)
+                },
+                posts = communityState.postUiList,
+                repliesByPostId = communityState.repliesByPostId,
+                communitySubmitting = communityState.isSubmitting,
+                communityError = communityState.errorMessage,
+                onCreatePost = { title, body, tag, onDone ->
+                    communityState.createPost(
+                        title = title,
+                        body = body,
+                        tagLabel = tag,
+                        onCreated = onDone
+                    )
+                },
+                onTogglePostUpvote = { postId ->
+                    communityState.toggleUpvote(postId)
+                },
+                onLoadPostReplies = { postId ->
+                    communityState.loadReplies(postId)
+                },
+                onCreatePostReply = { postId, body, onDone ->
+                    communityState.createReply(
+                        postId = postId,
+                        body = body,
+                        onSent = onDone
+                    )
+                },
+                vetClinics = vetCareState.clinics,
+                useBackendVetClinics = !vetCareState.usingFallbackClinics,
+                vetAppointments = vetCareState.myAppointments,
+                vetSubmitting = vetCareState.isSubmitting,
+                vetInfo = vetCareState.infoMessage,
+                vetError = vetCareState.errorMessage,
+                onBookVetAppointment = { clinic, petId, petName, date, startTime, endTime, notes, onDone ->
+                    vetCareState.bookAppointment(
+                        clinic = clinic,
+                        petId = petId,
+                        petName = petName,
+                        appointmentDate = date,
+                        startTime = startTime,
+                        endTime = endTime,
+                        notes = notes,
+                        onSuccess = onDone
+                    )
+                },
+                onCancelVetAppointment = { appointmentId ->
+                    vetCareState.cancelAppointment(appointmentId)
+                }
             )
 
             AppRoute.EditProfile -> EditProfileScreen(

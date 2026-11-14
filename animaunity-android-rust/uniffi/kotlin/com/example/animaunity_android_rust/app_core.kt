@@ -737,7 +737,59 @@ internal object IntegrityCheckingUniffiLib {
     ): Int
     external fun uniffi_app_core_checksum_func_auth_verify_password_reset_token(
     ): Int
+    external fun uniffi_app_core_checksum_func_community_create_post(
+    ): Int
+    external fun uniffi_app_core_checksum_func_community_create_reply(
+    ): Int
+    external fun uniffi_app_core_checksum_func_community_delete_post(
+    ): Int
+    external fun uniffi_app_core_checksum_func_community_delete_reply(
+    ): Int
+    external fun uniffi_app_core_checksum_func_community_get_post_detail(
+    ): Int
+    external fun uniffi_app_core_checksum_func_community_get_posts(
+    ): Int
+    external fun uniffi_app_core_checksum_func_community_get_replies(
+    ): Int
+    external fun uniffi_app_core_checksum_func_community_toggle_bookmark(
+    ): Int
+    external fun uniffi_app_core_checksum_func_community_toggle_upvote(
+    ): Int
+    external fun uniffi_app_core_checksum_func_pets_create(
+    ): Int
+    external fun uniffi_app_core_checksum_func_pets_create_medical_record(
+    ): Int
+    external fun uniffi_app_core_checksum_func_pets_delete(
+    ): Int
+    external fun uniffi_app_core_checksum_func_pets_delete_photo(
+    ): Int
+    external fun uniffi_app_core_checksum_func_pets_get_by_id(
+    ): Int
+    external fun uniffi_app_core_checksum_func_pets_get_catalog(
+    ): Int
+    external fun uniffi_app_core_checksum_func_pets_get_medical_records(
+    ): Int
+    external fun uniffi_app_core_checksum_func_pets_get_my_pets(
+    ): Int
+    external fun uniffi_app_core_checksum_func_pets_update(
+    ): Int
+    external fun uniffi_app_core_checksum_func_pets_upload_photo(
+    ): Int
     external fun uniffi_app_core_checksum_func_user_get_profile(
+    ): Int
+    external fun uniffi_app_core_checksum_func_vet_create_appointment(
+    ): Int
+    external fun uniffi_app_core_checksum_func_vet_create_review(
+    ): Int
+    external fun uniffi_app_core_checksum_func_vet_get_clinic_doctors(
+    ): Int
+    external fun uniffi_app_core_checksum_func_vet_get_clinic_reviews(
+    ): Int
+    external fun uniffi_app_core_checksum_func_vet_get_clinics(
+    ): Int
+    external fun uniffi_app_core_checksum_func_vet_get_my_appointments(
+    ): Int
+    external fun uniffi_app_core_checksum_func_vet_update_appointment_status(
     ): Int
     external fun ffi_app_core_uniffi_contract_version(
     ): Int
@@ -810,7 +862,59 @@ internal object UniffiLib {
     ): Long
     external fun uniffi_app_core_fn_func_auth_verify_password_reset_token(`apiBaseUrl`: RustBuffer.ByValue,`token`: RustBuffer.ByValue,
     ): Long
+    external fun uniffi_app_core_fn_func_community_create_post(`apiBaseUrl`: RustBuffer.ByValue,`storageDir`: RustBuffer.ByValue,`masterKeyHex`: RustBuffer.ByValue,`title`: RustBuffer.ByValue,`bodyText`: RustBuffer.ByValue,`category`: RustBuffer.ByValue,
+    ): Long
+    external fun uniffi_app_core_fn_func_community_create_reply(`apiBaseUrl`: RustBuffer.ByValue,`storageDir`: RustBuffer.ByValue,`masterKeyHex`: RustBuffer.ByValue,`postId`: RustBuffer.ByValue,`bodyText`: RustBuffer.ByValue,`parentId`: RustBuffer.ByValue,
+    ): Long
+    external fun uniffi_app_core_fn_func_community_delete_post(`apiBaseUrl`: RustBuffer.ByValue,`storageDir`: RustBuffer.ByValue,`masterKeyHex`: RustBuffer.ByValue,`postId`: RustBuffer.ByValue,
+    ): Long
+    external fun uniffi_app_core_fn_func_community_delete_reply(`apiBaseUrl`: RustBuffer.ByValue,`storageDir`: RustBuffer.ByValue,`masterKeyHex`: RustBuffer.ByValue,`replyId`: RustBuffer.ByValue,
+    ): Long
+    external fun uniffi_app_core_fn_func_community_get_post_detail(`apiBaseUrl`: RustBuffer.ByValue,`storageDir`: RustBuffer.ByValue,`masterKeyHex`: RustBuffer.ByValue,`postId`: RustBuffer.ByValue,`countView`: Byte,
+    ): Long
+    external fun uniffi_app_core_fn_func_community_get_posts(`apiBaseUrl`: RustBuffer.ByValue,`storageDir`: RustBuffer.ByValue,`masterKeyHex`: RustBuffer.ByValue,`category`: RustBuffer.ByValue,`page`: Int,`size`: Int,
+    ): Long
+    external fun uniffi_app_core_fn_func_community_get_replies(`apiBaseUrl`: RustBuffer.ByValue,`postId`: RustBuffer.ByValue,
+    ): Long
+    external fun uniffi_app_core_fn_func_community_toggle_bookmark(`apiBaseUrl`: RustBuffer.ByValue,`storageDir`: RustBuffer.ByValue,`masterKeyHex`: RustBuffer.ByValue,`postId`: RustBuffer.ByValue,
+    ): Long
+    external fun uniffi_app_core_fn_func_community_toggle_upvote(`apiBaseUrl`: RustBuffer.ByValue,`storageDir`: RustBuffer.ByValue,`masterKeyHex`: RustBuffer.ByValue,`postId`: RustBuffer.ByValue,
+    ): Long
+    external fun uniffi_app_core_fn_func_pets_create(`apiBaseUrl`: RustBuffer.ByValue,`storageDir`: RustBuffer.ByValue,`masterKeyHex`: RustBuffer.ByValue,`name`: RustBuffer.ByValue,`species`: RustBuffer.ByValue,`breed`: RustBuffer.ByValue,`color`: RustBuffer.ByValue,`dateOfBirth`: RustBuffer.ByValue,`ageMonths`: RustBuffer.ByValue,`gender`: RustBuffer.ByValue,`size`: RustBuffer.ByValue,`distinctiveFeatures`: RustBuffer.ByValue,`microchipId`: RustBuffer.ByValue,`description`: RustBuffer.ByValue,
+    ): Long
+    external fun uniffi_app_core_fn_func_pets_create_medical_record(`apiBaseUrl`: RustBuffer.ByValue,`storageDir`: RustBuffer.ByValue,`masterKeyHex`: RustBuffer.ByValue,`petId`: RustBuffer.ByValue,`recordType`: RustBuffer.ByValue,`title`: RustBuffer.ByValue,`recordDate`: RustBuffer.ByValue,`diagnosis`: RustBuffer.ByValue,`prescription`: RustBuffer.ByValue,`clinicName`: RustBuffer.ByValue,`vetName`: RustBuffer.ByValue,`notes`: RustBuffer.ByValue,`weightKg`: RustBuffer.ByValue,`nextDueDate`: RustBuffer.ByValue,
+    ): Long
+    external fun uniffi_app_core_fn_func_pets_delete(`apiBaseUrl`: RustBuffer.ByValue,`storageDir`: RustBuffer.ByValue,`masterKeyHex`: RustBuffer.ByValue,`petId`: RustBuffer.ByValue,
+    ): Long
+    external fun uniffi_app_core_fn_func_pets_delete_photo(`apiBaseUrl`: RustBuffer.ByValue,`storageDir`: RustBuffer.ByValue,`masterKeyHex`: RustBuffer.ByValue,`petId`: RustBuffer.ByValue,`photoId`: RustBuffer.ByValue,
+    ): Long
+    external fun uniffi_app_core_fn_func_pets_get_by_id(`apiBaseUrl`: RustBuffer.ByValue,`petId`: RustBuffer.ByValue,
+    ): Long
+    external fun uniffi_app_core_fn_func_pets_get_catalog(`apiBaseUrl`: RustBuffer.ByValue,`status`: RustBuffer.ByValue,`species`: RustBuffer.ByValue,`search`: RustBuffer.ByValue,`page`: Int,`size`: Int,
+    ): Long
+    external fun uniffi_app_core_fn_func_pets_get_medical_records(`apiBaseUrl`: RustBuffer.ByValue,`storageDir`: RustBuffer.ByValue,`masterKeyHex`: RustBuffer.ByValue,`petId`: RustBuffer.ByValue,
+    ): Long
+    external fun uniffi_app_core_fn_func_pets_get_my_pets(`apiBaseUrl`: RustBuffer.ByValue,`storageDir`: RustBuffer.ByValue,`masterKeyHex`: RustBuffer.ByValue,`status`: RustBuffer.ByValue,`search`: RustBuffer.ByValue,`page`: Int,`size`: Int,
+    ): Long
+    external fun uniffi_app_core_fn_func_pets_update(`apiBaseUrl`: RustBuffer.ByValue,`storageDir`: RustBuffer.ByValue,`masterKeyHex`: RustBuffer.ByValue,`petId`: RustBuffer.ByValue,`name`: RustBuffer.ByValue,`species`: RustBuffer.ByValue,`breed`: RustBuffer.ByValue,`color`: RustBuffer.ByValue,`dateOfBirth`: RustBuffer.ByValue,`ageMonths`: RustBuffer.ByValue,`gender`: RustBuffer.ByValue,`size`: RustBuffer.ByValue,`distinctiveFeatures`: RustBuffer.ByValue,`status`: RustBuffer.ByValue,`description`: RustBuffer.ByValue,
+    ): Long
+    external fun uniffi_app_core_fn_func_pets_upload_photo(`apiBaseUrl`: RustBuffer.ByValue,`storageDir`: RustBuffer.ByValue,`masterKeyHex`: RustBuffer.ByValue,`petId`: RustBuffer.ByValue,`filePath`: RustBuffer.ByValue,
+    ): Long
     external fun uniffi_app_core_fn_func_user_get_profile(`apiBaseUrl`: RustBuffer.ByValue,`storageDir`: RustBuffer.ByValue,`masterKeyHex`: RustBuffer.ByValue,
+    ): Long
+    external fun uniffi_app_core_fn_func_vet_create_appointment(`apiBaseUrl`: RustBuffer.ByValue,`storageDir`: RustBuffer.ByValue,`masterKeyHex`: RustBuffer.ByValue,`doctorProfileId`: RustBuffer.ByValue,`petId`: RustBuffer.ByValue,`appointmentDate`: RustBuffer.ByValue,`startTime`: RustBuffer.ByValue,`endTime`: RustBuffer.ByValue,`notes`: RustBuffer.ByValue,
+    ): Long
+    external fun uniffi_app_core_fn_func_vet_create_review(`apiBaseUrl`: RustBuffer.ByValue,`storageDir`: RustBuffer.ByValue,`masterKeyHex`: RustBuffer.ByValue,`appointmentId`: RustBuffer.ByValue,`rating`: Int,`comment`: RustBuffer.ByValue,
+    ): Long
+    external fun uniffi_app_core_fn_func_vet_get_clinic_doctors(`apiBaseUrl`: RustBuffer.ByValue,`clinicId`: RustBuffer.ByValue,
+    ): Long
+    external fun uniffi_app_core_fn_func_vet_get_clinic_reviews(`apiBaseUrl`: RustBuffer.ByValue,`clinicId`: RustBuffer.ByValue,
+    ): Long
+    external fun uniffi_app_core_fn_func_vet_get_clinics(`apiBaseUrl`: RustBuffer.ByValue,`lat`: RustBuffer.ByValue,`lon`: RustBuffer.ByValue,`search`: RustBuffer.ByValue,`city`: RustBuffer.ByValue,
+    ): Long
+    external fun uniffi_app_core_fn_func_vet_get_my_appointments(`apiBaseUrl`: RustBuffer.ByValue,`storageDir`: RustBuffer.ByValue,`masterKeyHex`: RustBuffer.ByValue,
+    ): Long
+    external fun uniffi_app_core_fn_func_vet_update_appointment_status(`apiBaseUrl`: RustBuffer.ByValue,`storageDir`: RustBuffer.ByValue,`masterKeyHex`: RustBuffer.ByValue,`appointmentId`: RustBuffer.ByValue,`status`: RustBuffer.ByValue,
     ): Long
     external fun ffi_app_core_rustbuffer_alloc(`size`: Long,uniffi_out_err: UniffiRustCallStatus, 
     ): RustBuffer.ByValue
@@ -1015,7 +1119,85 @@ private fun uniffiCheckApiChecksums(lib: IntegrityCheckingUniffiLib) {
     if ((lib.uniffi_app_core_checksum_func_auth_verify_password_reset_token() and 0xFFFF) != 11669) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
+    if ((lib.uniffi_app_core_checksum_func_community_create_post() and 0xFFFF) != 14920) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if ((lib.uniffi_app_core_checksum_func_community_create_reply() and 0xFFFF) != 40779) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if ((lib.uniffi_app_core_checksum_func_community_delete_post() and 0xFFFF) != 36369) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if ((lib.uniffi_app_core_checksum_func_community_delete_reply() and 0xFFFF) != 27191) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if ((lib.uniffi_app_core_checksum_func_community_get_post_detail() and 0xFFFF) != 46454) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if ((lib.uniffi_app_core_checksum_func_community_get_posts() and 0xFFFF) != 64647) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if ((lib.uniffi_app_core_checksum_func_community_get_replies() and 0xFFFF) != 57519) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if ((lib.uniffi_app_core_checksum_func_community_toggle_bookmark() and 0xFFFF) != 45862) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if ((lib.uniffi_app_core_checksum_func_community_toggle_upvote() and 0xFFFF) != 43954) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if ((lib.uniffi_app_core_checksum_func_pets_create() and 0xFFFF) != 45061) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if ((lib.uniffi_app_core_checksum_func_pets_create_medical_record() and 0xFFFF) != 28260) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if ((lib.uniffi_app_core_checksum_func_pets_delete() and 0xFFFF) != 58641) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if ((lib.uniffi_app_core_checksum_func_pets_delete_photo() and 0xFFFF) != 12017) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if ((lib.uniffi_app_core_checksum_func_pets_get_by_id() and 0xFFFF) != 52615) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if ((lib.uniffi_app_core_checksum_func_pets_get_catalog() and 0xFFFF) != 53188) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if ((lib.uniffi_app_core_checksum_func_pets_get_medical_records() and 0xFFFF) != 6302) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if ((lib.uniffi_app_core_checksum_func_pets_get_my_pets() and 0xFFFF) != 36543) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if ((lib.uniffi_app_core_checksum_func_pets_update() and 0xFFFF) != 7884) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if ((lib.uniffi_app_core_checksum_func_pets_upload_photo() and 0xFFFF) != 20759) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
     if ((lib.uniffi_app_core_checksum_func_user_get_profile() and 0xFFFF) != 46097) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if ((lib.uniffi_app_core_checksum_func_vet_create_appointment() and 0xFFFF) != 42559) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if ((lib.uniffi_app_core_checksum_func_vet_create_review() and 0xFFFF) != 5087) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if ((lib.uniffi_app_core_checksum_func_vet_get_clinic_doctors() and 0xFFFF) != 16590) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if ((lib.uniffi_app_core_checksum_func_vet_get_clinic_reviews() and 0xFFFF) != 65466) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if ((lib.uniffi_app_core_checksum_func_vet_get_clinics() and 0xFFFF) != 44152) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if ((lib.uniffi_app_core_checksum_func_vet_get_my_appointments() and 0xFFFF) != 25892) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if ((lib.uniffi_app_core_checksum_func_vet_update_appointment_status() and 0xFFFF) != 47665) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
 }
@@ -1171,6 +1353,75 @@ public object FfiConverterUInt: FfiConverter<UInt, Int> {
 
     override fun write(value: UInt, buf: ByteBuffer) {
         buf.putInt(value.toInt())
+    }
+}
+
+/**
+ * @suppress
+ */
+public object FfiConverterInt: FfiConverter<Int, Int> {
+    override fun lift(value: Int): Int {
+        return value
+    }
+
+    override fun read(buf: ByteBuffer): Int {
+        return buf.getInt()
+    }
+
+    override fun lower(value: Int): Int {
+        return value
+    }
+
+    override fun allocationSize(value: Int) = 4UL
+
+    override fun write(value: Int, buf: ByteBuffer) {
+        buf.putInt(value)
+    }
+}
+
+/**
+ * @suppress
+ */
+public object FfiConverterULong: FfiConverter<ULong, Long> {
+    override fun lift(value: Long): ULong {
+        return value.toULong()
+    }
+
+    override fun read(buf: ByteBuffer): ULong {
+        return lift(buf.getLong())
+    }
+
+    override fun lower(value: ULong): Long {
+        return value.toLong()
+    }
+
+    override fun allocationSize(value: ULong) = 8UL
+
+    override fun write(value: ULong, buf: ByteBuffer) {
+        buf.putLong(value.toLong())
+    }
+}
+
+/**
+ * @suppress
+ */
+public object FfiConverterDouble: FfiConverter<Double, Double> {
+    override fun lift(value: Double): Double {
+        return value
+    }
+
+    override fun read(buf: ByteBuffer): Double {
+        return buf.getDouble()
+    }
+
+    override fun lower(value: Double): Double {
+        return value
+    }
+
+    override fun allocationSize(value: Double) = 8UL
+
+    override fun write(value: Double, buf: ByteBuffer) {
+        buf.putDouble(value)
     }
 }
 
@@ -1400,6 +1651,473 @@ public object FfiConverterTypeAvatarUploadResult: FfiConverterRustBuffer<AvatarU
 
 
 
+data class CommunityAuthor (
+    var `id`: kotlin.String
+    , 
+    var `name`: kotlin.String
+    , 
+    var `avatarUrl`: kotlin.String?
+    
+){
+    
+
+    
+
+    
+    companion object
+}
+
+/**
+ * @suppress
+ */
+public object FfiConverterTypeCommunityAuthor: FfiConverterRustBuffer<CommunityAuthor> {
+    override fun read(buf: ByteBuffer): CommunityAuthor {
+        return CommunityAuthor(
+            FfiConverterString.read(buf),
+            FfiConverterString.read(buf),
+            FfiConverterOptionalString.read(buf),
+        )
+    }
+
+    override fun allocationSize(value: CommunityAuthor) = (
+            FfiConverterString.allocationSize(value.`id`) +
+            FfiConverterString.allocationSize(value.`name`) +
+            FfiConverterOptionalString.allocationSize(value.`avatarUrl`)
+    )
+
+    override fun write(value: CommunityAuthor, buf: ByteBuffer) {
+            FfiConverterString.write(value.`id`, buf)
+            FfiConverterString.write(value.`name`, buf)
+            FfiConverterOptionalString.write(value.`avatarUrl`, buf)
+    }
+}
+
+
+
+data class CommunityGenericResult (
+    var `success`: kotlin.Boolean
+    , 
+    var `message`: kotlin.String?
+    
+){
+    
+
+    
+
+    
+    companion object
+}
+
+/**
+ * @suppress
+ */
+public object FfiConverterTypeCommunityGenericResult: FfiConverterRustBuffer<CommunityGenericResult> {
+    override fun read(buf: ByteBuffer): CommunityGenericResult {
+        return CommunityGenericResult(
+            FfiConverterBoolean.read(buf),
+            FfiConverterOptionalString.read(buf),
+        )
+    }
+
+    override fun allocationSize(value: CommunityGenericResult) = (
+            FfiConverterBoolean.allocationSize(value.`success`) +
+            FfiConverterOptionalString.allocationSize(value.`message`)
+    )
+
+    override fun write(value: CommunityGenericResult, buf: ByteBuffer) {
+            FfiConverterBoolean.write(value.`success`, buf)
+            FfiConverterOptionalString.write(value.`message`, buf)
+    }
+}
+
+
+
+data class CommunityPostDetailResult (
+    var `success`: kotlin.Boolean
+    , 
+    var `post`: CommunityPostItem?
+    , 
+    var `message`: kotlin.String?
+    
+){
+    
+
+    
+
+    
+    companion object
+}
+
+/**
+ * @suppress
+ */
+public object FfiConverterTypeCommunityPostDetailResult: FfiConverterRustBuffer<CommunityPostDetailResult> {
+    override fun read(buf: ByteBuffer): CommunityPostDetailResult {
+        return CommunityPostDetailResult(
+            FfiConverterBoolean.read(buf),
+            FfiConverterOptionalTypeCommunityPostItem.read(buf),
+            FfiConverterOptionalString.read(buf),
+        )
+    }
+
+    override fun allocationSize(value: CommunityPostDetailResult) = (
+            FfiConverterBoolean.allocationSize(value.`success`) +
+            FfiConverterOptionalTypeCommunityPostItem.allocationSize(value.`post`) +
+            FfiConverterOptionalString.allocationSize(value.`message`)
+    )
+
+    override fun write(value: CommunityPostDetailResult, buf: ByteBuffer) {
+            FfiConverterBoolean.write(value.`success`, buf)
+            FfiConverterOptionalTypeCommunityPostItem.write(value.`post`, buf)
+            FfiConverterOptionalString.write(value.`message`, buf)
+    }
+}
+
+
+
+data class CommunityPostItem (
+    var `id`: kotlin.String
+    , 
+    var `author`: CommunityAuthor
+    , 
+    var `title`: kotlin.String
+    , 
+    var `bodySnippet`: kotlin.String
+    , 
+    var `body`: kotlin.String?
+    , 
+    var `category`: kotlin.String
+    , 
+    var `viewCount`: kotlin.Int
+    , 
+    var `upvoteCount`: kotlin.Int
+    , 
+    var `replyCount`: kotlin.Int
+    , 
+    var `isPinned`: kotlin.Boolean
+    , 
+    var `isLocked`: kotlin.Boolean
+    , 
+    var `createdAt`: kotlin.String
+    , 
+    var `isUpvotedByMe`: kotlin.Boolean
+    , 
+    var `isBookmarkedByMe`: kotlin.Boolean
+    
+){
+    
+
+    
+
+    
+    companion object
+}
+
+/**
+ * @suppress
+ */
+public object FfiConverterTypeCommunityPostItem: FfiConverterRustBuffer<CommunityPostItem> {
+    override fun read(buf: ByteBuffer): CommunityPostItem {
+        return CommunityPostItem(
+            FfiConverterString.read(buf),
+            FfiConverterTypeCommunityAuthor.read(buf),
+            FfiConverterString.read(buf),
+            FfiConverterString.read(buf),
+            FfiConverterOptionalString.read(buf),
+            FfiConverterString.read(buf),
+            FfiConverterInt.read(buf),
+            FfiConverterInt.read(buf),
+            FfiConverterInt.read(buf),
+            FfiConverterBoolean.read(buf),
+            FfiConverterBoolean.read(buf),
+            FfiConverterString.read(buf),
+            FfiConverterBoolean.read(buf),
+            FfiConverterBoolean.read(buf),
+        )
+    }
+
+    override fun allocationSize(value: CommunityPostItem) = (
+            FfiConverterString.allocationSize(value.`id`) +
+            FfiConverterTypeCommunityAuthor.allocationSize(value.`author`) +
+            FfiConverterString.allocationSize(value.`title`) +
+            FfiConverterString.allocationSize(value.`bodySnippet`) +
+            FfiConverterOptionalString.allocationSize(value.`body`) +
+            FfiConverterString.allocationSize(value.`category`) +
+            FfiConverterInt.allocationSize(value.`viewCount`) +
+            FfiConverterInt.allocationSize(value.`upvoteCount`) +
+            FfiConverterInt.allocationSize(value.`replyCount`) +
+            FfiConverterBoolean.allocationSize(value.`isPinned`) +
+            FfiConverterBoolean.allocationSize(value.`isLocked`) +
+            FfiConverterString.allocationSize(value.`createdAt`) +
+            FfiConverterBoolean.allocationSize(value.`isUpvotedByMe`) +
+            FfiConverterBoolean.allocationSize(value.`isBookmarkedByMe`)
+    )
+
+    override fun write(value: CommunityPostItem, buf: ByteBuffer) {
+            FfiConverterString.write(value.`id`, buf)
+            FfiConverterTypeCommunityAuthor.write(value.`author`, buf)
+            FfiConverterString.write(value.`title`, buf)
+            FfiConverterString.write(value.`bodySnippet`, buf)
+            FfiConverterOptionalString.write(value.`body`, buf)
+            FfiConverterString.write(value.`category`, buf)
+            FfiConverterInt.write(value.`viewCount`, buf)
+            FfiConverterInt.write(value.`upvoteCount`, buf)
+            FfiConverterInt.write(value.`replyCount`, buf)
+            FfiConverterBoolean.write(value.`isPinned`, buf)
+            FfiConverterBoolean.write(value.`isLocked`, buf)
+            FfiConverterString.write(value.`createdAt`, buf)
+            FfiConverterBoolean.write(value.`isUpvotedByMe`, buf)
+            FfiConverterBoolean.write(value.`isBookmarkedByMe`, buf)
+    }
+}
+
+
+
+data class CommunityPostListResult (
+    var `success`: kotlin.Boolean
+    , 
+    var `posts`: List<CommunityPostItem>
+    , 
+    var `totalElements`: kotlin.ULong
+    , 
+    var `totalPages`: kotlin.UInt
+    , 
+    var `message`: kotlin.String?
+    
+){
+    
+
+    
+
+    
+    companion object
+}
+
+/**
+ * @suppress
+ */
+public object FfiConverterTypeCommunityPostListResult: FfiConverterRustBuffer<CommunityPostListResult> {
+    override fun read(buf: ByteBuffer): CommunityPostListResult {
+        return CommunityPostListResult(
+            FfiConverterBoolean.read(buf),
+            FfiConverterSequenceTypeCommunityPostItem.read(buf),
+            FfiConverterULong.read(buf),
+            FfiConverterUInt.read(buf),
+            FfiConverterOptionalString.read(buf),
+        )
+    }
+
+    override fun allocationSize(value: CommunityPostListResult) = (
+            FfiConverterBoolean.allocationSize(value.`success`) +
+            FfiConverterSequenceTypeCommunityPostItem.allocationSize(value.`posts`) +
+            FfiConverterULong.allocationSize(value.`totalElements`) +
+            FfiConverterUInt.allocationSize(value.`totalPages`) +
+            FfiConverterOptionalString.allocationSize(value.`message`)
+    )
+
+    override fun write(value: CommunityPostListResult, buf: ByteBuffer) {
+            FfiConverterBoolean.write(value.`success`, buf)
+            FfiConverterSequenceTypeCommunityPostItem.write(value.`posts`, buf)
+            FfiConverterULong.write(value.`totalElements`, buf)
+            FfiConverterUInt.write(value.`totalPages`, buf)
+            FfiConverterOptionalString.write(value.`message`, buf)
+    }
+}
+
+
+
+data class CommunityReplyDetailResult (
+    var `success`: kotlin.Boolean
+    , 
+    var `reply`: CommunityReplyItem?
+    , 
+    var `message`: kotlin.String?
+    
+){
+    
+
+    
+
+    
+    companion object
+}
+
+/**
+ * @suppress
+ */
+public object FfiConverterTypeCommunityReplyDetailResult: FfiConverterRustBuffer<CommunityReplyDetailResult> {
+    override fun read(buf: ByteBuffer): CommunityReplyDetailResult {
+        return CommunityReplyDetailResult(
+            FfiConverterBoolean.read(buf),
+            FfiConverterOptionalTypeCommunityReplyItem.read(buf),
+            FfiConverterOptionalString.read(buf),
+        )
+    }
+
+    override fun allocationSize(value: CommunityReplyDetailResult) = (
+            FfiConverterBoolean.allocationSize(value.`success`) +
+            FfiConverterOptionalTypeCommunityReplyItem.allocationSize(value.`reply`) +
+            FfiConverterOptionalString.allocationSize(value.`message`)
+    )
+
+    override fun write(value: CommunityReplyDetailResult, buf: ByteBuffer) {
+            FfiConverterBoolean.write(value.`success`, buf)
+            FfiConverterOptionalTypeCommunityReplyItem.write(value.`reply`, buf)
+            FfiConverterOptionalString.write(value.`message`, buf)
+    }
+}
+
+
+
+data class CommunityReplyItem (
+    var `id`: kotlin.String
+    , 
+    var `author`: CommunityAuthor
+    , 
+    var `body`: kotlin.String
+    , 
+    var `createdAt`: kotlin.String
+    , 
+    var `parentId`: kotlin.String?
+    , 
+    var `replyToUsername`: kotlin.String?
+    
+){
+    
+
+    
+
+    
+    companion object
+}
+
+/**
+ * @suppress
+ */
+public object FfiConverterTypeCommunityReplyItem: FfiConverterRustBuffer<CommunityReplyItem> {
+    override fun read(buf: ByteBuffer): CommunityReplyItem {
+        return CommunityReplyItem(
+            FfiConverterString.read(buf),
+            FfiConverterTypeCommunityAuthor.read(buf),
+            FfiConverterString.read(buf),
+            FfiConverterString.read(buf),
+            FfiConverterOptionalString.read(buf),
+            FfiConverterOptionalString.read(buf),
+        )
+    }
+
+    override fun allocationSize(value: CommunityReplyItem) = (
+            FfiConverterString.allocationSize(value.`id`) +
+            FfiConverterTypeCommunityAuthor.allocationSize(value.`author`) +
+            FfiConverterString.allocationSize(value.`body`) +
+            FfiConverterString.allocationSize(value.`createdAt`) +
+            FfiConverterOptionalString.allocationSize(value.`parentId`) +
+            FfiConverterOptionalString.allocationSize(value.`replyToUsername`)
+    )
+
+    override fun write(value: CommunityReplyItem, buf: ByteBuffer) {
+            FfiConverterString.write(value.`id`, buf)
+            FfiConverterTypeCommunityAuthor.write(value.`author`, buf)
+            FfiConverterString.write(value.`body`, buf)
+            FfiConverterString.write(value.`createdAt`, buf)
+            FfiConverterOptionalString.write(value.`parentId`, buf)
+            FfiConverterOptionalString.write(value.`replyToUsername`, buf)
+    }
+}
+
+
+
+data class CommunityReplyListResult (
+    var `success`: kotlin.Boolean
+    , 
+    var `replies`: List<CommunityReplyItem>
+    , 
+    var `message`: kotlin.String?
+    
+){
+    
+
+    
+
+    
+    companion object
+}
+
+/**
+ * @suppress
+ */
+public object FfiConverterTypeCommunityReplyListResult: FfiConverterRustBuffer<CommunityReplyListResult> {
+    override fun read(buf: ByteBuffer): CommunityReplyListResult {
+        return CommunityReplyListResult(
+            FfiConverterBoolean.read(buf),
+            FfiConverterSequenceTypeCommunityReplyItem.read(buf),
+            FfiConverterOptionalString.read(buf),
+        )
+    }
+
+    override fun allocationSize(value: CommunityReplyListResult) = (
+            FfiConverterBoolean.allocationSize(value.`success`) +
+            FfiConverterSequenceTypeCommunityReplyItem.allocationSize(value.`replies`) +
+            FfiConverterOptionalString.allocationSize(value.`message`)
+    )
+
+    override fun write(value: CommunityReplyListResult, buf: ByteBuffer) {
+            FfiConverterBoolean.write(value.`success`, buf)
+            FfiConverterSequenceTypeCommunityReplyItem.write(value.`replies`, buf)
+            FfiConverterOptionalString.write(value.`message`, buf)
+    }
+}
+
+
+
+data class CommunityToggleResult (
+    var `success`: kotlin.Boolean
+    , 
+    var `active`: kotlin.Boolean
+    , 
+    var `count`: kotlin.Int
+    , 
+    var `message`: kotlin.String?
+    
+){
+    
+
+    
+
+    
+    companion object
+}
+
+/**
+ * @suppress
+ */
+public object FfiConverterTypeCommunityToggleResult: FfiConverterRustBuffer<CommunityToggleResult> {
+    override fun read(buf: ByteBuffer): CommunityToggleResult {
+        return CommunityToggleResult(
+            FfiConverterBoolean.read(buf),
+            FfiConverterBoolean.read(buf),
+            FfiConverterInt.read(buf),
+            FfiConverterOptionalString.read(buf),
+        )
+    }
+
+    override fun allocationSize(value: CommunityToggleResult) = (
+            FfiConverterBoolean.allocationSize(value.`success`) +
+            FfiConverterBoolean.allocationSize(value.`active`) +
+            FfiConverterInt.allocationSize(value.`count`) +
+            FfiConverterOptionalString.allocationSize(value.`message`)
+    )
+
+    override fun write(value: CommunityToggleResult, buf: ByteBuffer) {
+            FfiConverterBoolean.write(value.`success`, buf)
+            FfiConverterBoolean.write(value.`active`, buf)
+            FfiConverterInt.write(value.`count`, buf)
+            FfiConverterOptionalString.write(value.`message`, buf)
+    }
+}
+
+
+
 data class EmailCheckResult (
     var `success`: kotlin.Boolean
     , 
@@ -1602,6 +2320,452 @@ public object FfiConverterTypeMfaStatusResult: FfiConverterRustBuffer<MfaStatusR
 
 
 
+data class PetDetailResult (
+    var `success`: kotlin.Boolean
+    , 
+    var `pet`: PetItem?
+    , 
+    var `message`: kotlin.String?
+    
+){
+    
+
+    
+
+    
+    companion object
+}
+
+/**
+ * @suppress
+ */
+public object FfiConverterTypePetDetailResult: FfiConverterRustBuffer<PetDetailResult> {
+    override fun read(buf: ByteBuffer): PetDetailResult {
+        return PetDetailResult(
+            FfiConverterBoolean.read(buf),
+            FfiConverterOptionalTypePetItem.read(buf),
+            FfiConverterOptionalString.read(buf),
+        )
+    }
+
+    override fun allocationSize(value: PetDetailResult) = (
+            FfiConverterBoolean.allocationSize(value.`success`) +
+            FfiConverterOptionalTypePetItem.allocationSize(value.`pet`) +
+            FfiConverterOptionalString.allocationSize(value.`message`)
+    )
+
+    override fun write(value: PetDetailResult, buf: ByteBuffer) {
+            FfiConverterBoolean.write(value.`success`, buf)
+            FfiConverterOptionalTypePetItem.write(value.`pet`, buf)
+            FfiConverterOptionalString.write(value.`message`, buf)
+    }
+}
+
+
+
+data class PetGenericResult (
+    var `success`: kotlin.Boolean
+    , 
+    var `message`: kotlin.String?
+    
+){
+    
+
+    
+
+    
+    companion object
+}
+
+/**
+ * @suppress
+ */
+public object FfiConverterTypePetGenericResult: FfiConverterRustBuffer<PetGenericResult> {
+    override fun read(buf: ByteBuffer): PetGenericResult {
+        return PetGenericResult(
+            FfiConverterBoolean.read(buf),
+            FfiConverterOptionalString.read(buf),
+        )
+    }
+
+    override fun allocationSize(value: PetGenericResult) = (
+            FfiConverterBoolean.allocationSize(value.`success`) +
+            FfiConverterOptionalString.allocationSize(value.`message`)
+    )
+
+    override fun write(value: PetGenericResult, buf: ByteBuffer) {
+            FfiConverterBoolean.write(value.`success`, buf)
+            FfiConverterOptionalString.write(value.`message`, buf)
+    }
+}
+
+
+
+data class PetItem (
+    var `id`: kotlin.String
+    , 
+    var `shelterId`: kotlin.String?
+    , 
+    var `shelterName`: kotlin.String
+    , 
+    var `userId`: kotlin.String?
+    , 
+    var `name`: kotlin.String
+    , 
+    var `species`: kotlin.String?
+    , 
+    var `breed`: kotlin.String?
+    , 
+    var `color`: kotlin.String?
+    , 
+    var `dateOfBirth`: kotlin.String?
+    , 
+    var `ageMonths`: kotlin.Int?
+    , 
+    var `gender`: kotlin.String?
+    , 
+    var `size`: kotlin.String?
+    , 
+    var `distinctiveFeatures`: kotlin.String?
+    , 
+    var `microchipId`: kotlin.String?
+    , 
+    var `photoPath`: kotlin.String?
+    , 
+    var `photoUrls`: List<kotlin.String>
+    , 
+    var `photos`: List<PetPhotoItem>
+    , 
+    var `description`: kotlin.String?
+    , 
+    var `status`: kotlin.String
+    , 
+    var `createdAt`: kotlin.String
+    
+){
+    
+
+    
+
+    
+    companion object
+}
+
+/**
+ * @suppress
+ */
+public object FfiConverterTypePetItem: FfiConverterRustBuffer<PetItem> {
+    override fun read(buf: ByteBuffer): PetItem {
+        return PetItem(
+            FfiConverterString.read(buf),
+            FfiConverterOptionalString.read(buf),
+            FfiConverterString.read(buf),
+            FfiConverterOptionalString.read(buf),
+            FfiConverterString.read(buf),
+            FfiConverterOptionalString.read(buf),
+            FfiConverterOptionalString.read(buf),
+            FfiConverterOptionalString.read(buf),
+            FfiConverterOptionalString.read(buf),
+            FfiConverterOptionalInt.read(buf),
+            FfiConverterOptionalString.read(buf),
+            FfiConverterOptionalString.read(buf),
+            FfiConverterOptionalString.read(buf),
+            FfiConverterOptionalString.read(buf),
+            FfiConverterOptionalString.read(buf),
+            FfiConverterSequenceString.read(buf),
+            FfiConverterSequenceTypePetPhotoItem.read(buf),
+            FfiConverterOptionalString.read(buf),
+            FfiConverterString.read(buf),
+            FfiConverterString.read(buf),
+        )
+    }
+
+    override fun allocationSize(value: PetItem) = (
+            FfiConverterString.allocationSize(value.`id`) +
+            FfiConverterOptionalString.allocationSize(value.`shelterId`) +
+            FfiConverterString.allocationSize(value.`shelterName`) +
+            FfiConverterOptionalString.allocationSize(value.`userId`) +
+            FfiConverterString.allocationSize(value.`name`) +
+            FfiConverterOptionalString.allocationSize(value.`species`) +
+            FfiConverterOptionalString.allocationSize(value.`breed`) +
+            FfiConverterOptionalString.allocationSize(value.`color`) +
+            FfiConverterOptionalString.allocationSize(value.`dateOfBirth`) +
+            FfiConverterOptionalInt.allocationSize(value.`ageMonths`) +
+            FfiConverterOptionalString.allocationSize(value.`gender`) +
+            FfiConverterOptionalString.allocationSize(value.`size`) +
+            FfiConverterOptionalString.allocationSize(value.`distinctiveFeatures`) +
+            FfiConverterOptionalString.allocationSize(value.`microchipId`) +
+            FfiConverterOptionalString.allocationSize(value.`photoPath`) +
+            FfiConverterSequenceString.allocationSize(value.`photoUrls`) +
+            FfiConverterSequenceTypePetPhotoItem.allocationSize(value.`photos`) +
+            FfiConverterOptionalString.allocationSize(value.`description`) +
+            FfiConverterString.allocationSize(value.`status`) +
+            FfiConverterString.allocationSize(value.`createdAt`)
+    )
+
+    override fun write(value: PetItem, buf: ByteBuffer) {
+            FfiConverterString.write(value.`id`, buf)
+            FfiConverterOptionalString.write(value.`shelterId`, buf)
+            FfiConverterString.write(value.`shelterName`, buf)
+            FfiConverterOptionalString.write(value.`userId`, buf)
+            FfiConverterString.write(value.`name`, buf)
+            FfiConverterOptionalString.write(value.`species`, buf)
+            FfiConverterOptionalString.write(value.`breed`, buf)
+            FfiConverterOptionalString.write(value.`color`, buf)
+            FfiConverterOptionalString.write(value.`dateOfBirth`, buf)
+            FfiConverterOptionalInt.write(value.`ageMonths`, buf)
+            FfiConverterOptionalString.write(value.`gender`, buf)
+            FfiConverterOptionalString.write(value.`size`, buf)
+            FfiConverterOptionalString.write(value.`distinctiveFeatures`, buf)
+            FfiConverterOptionalString.write(value.`microchipId`, buf)
+            FfiConverterOptionalString.write(value.`photoPath`, buf)
+            FfiConverterSequenceString.write(value.`photoUrls`, buf)
+            FfiConverterSequenceTypePetPhotoItem.write(value.`photos`, buf)
+            FfiConverterOptionalString.write(value.`description`, buf)
+            FfiConverterString.write(value.`status`, buf)
+            FfiConverterString.write(value.`createdAt`, buf)
+    }
+}
+
+
+
+data class PetListResult (
+    var `success`: kotlin.Boolean
+    , 
+    var `pets`: List<PetItem>
+    , 
+    var `totalElements`: kotlin.ULong
+    , 
+    var `totalPages`: kotlin.UInt
+    , 
+    var `message`: kotlin.String?
+    
+){
+    
+
+    
+
+    
+    companion object
+}
+
+/**
+ * @suppress
+ */
+public object FfiConverterTypePetListResult: FfiConverterRustBuffer<PetListResult> {
+    override fun read(buf: ByteBuffer): PetListResult {
+        return PetListResult(
+            FfiConverterBoolean.read(buf),
+            FfiConverterSequenceTypePetItem.read(buf),
+            FfiConverterULong.read(buf),
+            FfiConverterUInt.read(buf),
+            FfiConverterOptionalString.read(buf),
+        )
+    }
+
+    override fun allocationSize(value: PetListResult) = (
+            FfiConverterBoolean.allocationSize(value.`success`) +
+            FfiConverterSequenceTypePetItem.allocationSize(value.`pets`) +
+            FfiConverterULong.allocationSize(value.`totalElements`) +
+            FfiConverterUInt.allocationSize(value.`totalPages`) +
+            FfiConverterOptionalString.allocationSize(value.`message`)
+    )
+
+    override fun write(value: PetListResult, buf: ByteBuffer) {
+            FfiConverterBoolean.write(value.`success`, buf)
+            FfiConverterSequenceTypePetItem.write(value.`pets`, buf)
+            FfiConverterULong.write(value.`totalElements`, buf)
+            FfiConverterUInt.write(value.`totalPages`, buf)
+            FfiConverterOptionalString.write(value.`message`, buf)
+    }
+}
+
+
+
+data class PetMedicalListResult (
+    var `success`: kotlin.Boolean
+    , 
+    var `records`: List<PetMedicalRecordItem>
+    , 
+    var `message`: kotlin.String?
+    
+){
+    
+
+    
+
+    
+    companion object
+}
+
+/**
+ * @suppress
+ */
+public object FfiConverterTypePetMedicalListResult: FfiConverterRustBuffer<PetMedicalListResult> {
+    override fun read(buf: ByteBuffer): PetMedicalListResult {
+        return PetMedicalListResult(
+            FfiConverterBoolean.read(buf),
+            FfiConverterSequenceTypePetMedicalRecordItem.read(buf),
+            FfiConverterOptionalString.read(buf),
+        )
+    }
+
+    override fun allocationSize(value: PetMedicalListResult) = (
+            FfiConverterBoolean.allocationSize(value.`success`) +
+            FfiConverterSequenceTypePetMedicalRecordItem.allocationSize(value.`records`) +
+            FfiConverterOptionalString.allocationSize(value.`message`)
+    )
+
+    override fun write(value: PetMedicalListResult, buf: ByteBuffer) {
+            FfiConverterBoolean.write(value.`success`, buf)
+            FfiConverterSequenceTypePetMedicalRecordItem.write(value.`records`, buf)
+            FfiConverterOptionalString.write(value.`message`, buf)
+    }
+}
+
+
+
+data class PetMedicalRecordItem (
+    var `id`: kotlin.String
+    , 
+    var `petId`: kotlin.String
+    , 
+    var `recordType`: kotlin.String
+    , 
+    var `title`: kotlin.String
+    , 
+    var `diagnosis`: kotlin.String?
+    , 
+    var `prescription`: kotlin.String?
+    , 
+    var `clinicName`: kotlin.String?
+    , 
+    var `vetName`: kotlin.String?
+    , 
+    var `recordDate`: kotlin.String
+    , 
+    var `nextDueDate`: kotlin.String?
+    , 
+    var `weightKg`: kotlin.Double?
+    , 
+    var `notes`: kotlin.String?
+    , 
+    var `createdAt`: kotlin.String
+    
+){
+    
+
+    
+
+    
+    companion object
+}
+
+/**
+ * @suppress
+ */
+public object FfiConverterTypePetMedicalRecordItem: FfiConverterRustBuffer<PetMedicalRecordItem> {
+    override fun read(buf: ByteBuffer): PetMedicalRecordItem {
+        return PetMedicalRecordItem(
+            FfiConverterString.read(buf),
+            FfiConverterString.read(buf),
+            FfiConverterString.read(buf),
+            FfiConverterString.read(buf),
+            FfiConverterOptionalString.read(buf),
+            FfiConverterOptionalString.read(buf),
+            FfiConverterOptionalString.read(buf),
+            FfiConverterOptionalString.read(buf),
+            FfiConverterString.read(buf),
+            FfiConverterOptionalString.read(buf),
+            FfiConverterOptionalDouble.read(buf),
+            FfiConverterOptionalString.read(buf),
+            FfiConverterString.read(buf),
+        )
+    }
+
+    override fun allocationSize(value: PetMedicalRecordItem) = (
+            FfiConverterString.allocationSize(value.`id`) +
+            FfiConverterString.allocationSize(value.`petId`) +
+            FfiConverterString.allocationSize(value.`recordType`) +
+            FfiConverterString.allocationSize(value.`title`) +
+            FfiConverterOptionalString.allocationSize(value.`diagnosis`) +
+            FfiConverterOptionalString.allocationSize(value.`prescription`) +
+            FfiConverterOptionalString.allocationSize(value.`clinicName`) +
+            FfiConverterOptionalString.allocationSize(value.`vetName`) +
+            FfiConverterString.allocationSize(value.`recordDate`) +
+            FfiConverterOptionalString.allocationSize(value.`nextDueDate`) +
+            FfiConverterOptionalDouble.allocationSize(value.`weightKg`) +
+            FfiConverterOptionalString.allocationSize(value.`notes`) +
+            FfiConverterString.allocationSize(value.`createdAt`)
+    )
+
+    override fun write(value: PetMedicalRecordItem, buf: ByteBuffer) {
+            FfiConverterString.write(value.`id`, buf)
+            FfiConverterString.write(value.`petId`, buf)
+            FfiConverterString.write(value.`recordType`, buf)
+            FfiConverterString.write(value.`title`, buf)
+            FfiConverterOptionalString.write(value.`diagnosis`, buf)
+            FfiConverterOptionalString.write(value.`prescription`, buf)
+            FfiConverterOptionalString.write(value.`clinicName`, buf)
+            FfiConverterOptionalString.write(value.`vetName`, buf)
+            FfiConverterString.write(value.`recordDate`, buf)
+            FfiConverterOptionalString.write(value.`nextDueDate`, buf)
+            FfiConverterOptionalDouble.write(value.`weightKg`, buf)
+            FfiConverterOptionalString.write(value.`notes`, buf)
+            FfiConverterString.write(value.`createdAt`, buf)
+    }
+}
+
+
+
+data class PetPhotoItem (
+    var `id`: kotlin.String
+    , 
+    var `photoUrl`: kotlin.String
+    , 
+    var `isPrimary`: kotlin.Boolean
+    , 
+    var `sortOrder`: kotlin.Int
+    
+){
+    
+
+    
+
+    
+    companion object
+}
+
+/**
+ * @suppress
+ */
+public object FfiConverterTypePetPhotoItem: FfiConverterRustBuffer<PetPhotoItem> {
+    override fun read(buf: ByteBuffer): PetPhotoItem {
+        return PetPhotoItem(
+            FfiConverterString.read(buf),
+            FfiConverterString.read(buf),
+            FfiConverterBoolean.read(buf),
+            FfiConverterInt.read(buf),
+        )
+    }
+
+    override fun allocationSize(value: PetPhotoItem) = (
+            FfiConverterString.allocationSize(value.`id`) +
+            FfiConverterString.allocationSize(value.`photoUrl`) +
+            FfiConverterBoolean.allocationSize(value.`isPrimary`) +
+            FfiConverterInt.allocationSize(value.`sortOrder`)
+    )
+
+    override fun write(value: PetPhotoItem, buf: ByteBuffer) {
+            FfiConverterString.write(value.`id`, buf)
+            FfiConverterString.write(value.`photoUrl`, buf)
+            FfiConverterBoolean.write(value.`isPrimary`, buf)
+            FfiConverterInt.write(value.`sortOrder`, buf)
+    }
+}
+
+
+
 data class ProfileResult (
     var `success`: kotlin.Boolean
     , 
@@ -1794,6 +2958,773 @@ public object FfiConverterTypeSessionListResult: FfiConverterRustBuffer<SessionL
 
 
 
+data class VetAppointmentDetailResult (
+    var `success`: kotlin.Boolean
+    , 
+    var `appointment`: VetAppointmentItem?
+    , 
+    var `message`: kotlin.String?
+    
+){
+    
+
+    
+
+    
+    companion object
+}
+
+/**
+ * @suppress
+ */
+public object FfiConverterTypeVetAppointmentDetailResult: FfiConverterRustBuffer<VetAppointmentDetailResult> {
+    override fun read(buf: ByteBuffer): VetAppointmentDetailResult {
+        return VetAppointmentDetailResult(
+            FfiConverterBoolean.read(buf),
+            FfiConverterOptionalTypeVetAppointmentItem.read(buf),
+            FfiConverterOptionalString.read(buf),
+        )
+    }
+
+    override fun allocationSize(value: VetAppointmentDetailResult) = (
+            FfiConverterBoolean.allocationSize(value.`success`) +
+            FfiConverterOptionalTypeVetAppointmentItem.allocationSize(value.`appointment`) +
+            FfiConverterOptionalString.allocationSize(value.`message`)
+    )
+
+    override fun write(value: VetAppointmentDetailResult, buf: ByteBuffer) {
+            FfiConverterBoolean.write(value.`success`, buf)
+            FfiConverterOptionalTypeVetAppointmentItem.write(value.`appointment`, buf)
+            FfiConverterOptionalString.write(value.`message`, buf)
+    }
+}
+
+
+
+data class VetAppointmentItem (
+    var `id`: kotlin.String
+    , 
+    var `doctorProfileId`: kotlin.String
+    , 
+    var `doctorName`: kotlin.String
+    , 
+    var `clinicId`: kotlin.String?
+    , 
+    var `clinicName`: kotlin.String?
+    , 
+    var `petId`: kotlin.String
+    , 
+    var `petName`: kotlin.String
+    , 
+    var `appointmentDate`: kotlin.String
+    , 
+    var `startTime`: kotlin.String
+    , 
+    var `endTime`: kotlin.String
+    , 
+    var `notes`: kotlin.String?
+    , 
+    var `status`: kotlin.String
+    , 
+    var `createdAt`: kotlin.String
+    
+){
+    
+
+    
+
+    
+    companion object
+}
+
+/**
+ * @suppress
+ */
+public object FfiConverterTypeVetAppointmentItem: FfiConverterRustBuffer<VetAppointmentItem> {
+    override fun read(buf: ByteBuffer): VetAppointmentItem {
+        return VetAppointmentItem(
+            FfiConverterString.read(buf),
+            FfiConverterString.read(buf),
+            FfiConverterString.read(buf),
+            FfiConverterOptionalString.read(buf),
+            FfiConverterOptionalString.read(buf),
+            FfiConverterString.read(buf),
+            FfiConverterString.read(buf),
+            FfiConverterString.read(buf),
+            FfiConverterString.read(buf),
+            FfiConverterString.read(buf),
+            FfiConverterOptionalString.read(buf),
+            FfiConverterString.read(buf),
+            FfiConverterString.read(buf),
+        )
+    }
+
+    override fun allocationSize(value: VetAppointmentItem) = (
+            FfiConverterString.allocationSize(value.`id`) +
+            FfiConverterString.allocationSize(value.`doctorProfileId`) +
+            FfiConverterString.allocationSize(value.`doctorName`) +
+            FfiConverterOptionalString.allocationSize(value.`clinicId`) +
+            FfiConverterOptionalString.allocationSize(value.`clinicName`) +
+            FfiConverterString.allocationSize(value.`petId`) +
+            FfiConverterString.allocationSize(value.`petName`) +
+            FfiConverterString.allocationSize(value.`appointmentDate`) +
+            FfiConverterString.allocationSize(value.`startTime`) +
+            FfiConverterString.allocationSize(value.`endTime`) +
+            FfiConverterOptionalString.allocationSize(value.`notes`) +
+            FfiConverterString.allocationSize(value.`status`) +
+            FfiConverterString.allocationSize(value.`createdAt`)
+    )
+
+    override fun write(value: VetAppointmentItem, buf: ByteBuffer) {
+            FfiConverterString.write(value.`id`, buf)
+            FfiConverterString.write(value.`doctorProfileId`, buf)
+            FfiConverterString.write(value.`doctorName`, buf)
+            FfiConverterOptionalString.write(value.`clinicId`, buf)
+            FfiConverterOptionalString.write(value.`clinicName`, buf)
+            FfiConverterString.write(value.`petId`, buf)
+            FfiConverterString.write(value.`petName`, buf)
+            FfiConverterString.write(value.`appointmentDate`, buf)
+            FfiConverterString.write(value.`startTime`, buf)
+            FfiConverterString.write(value.`endTime`, buf)
+            FfiConverterOptionalString.write(value.`notes`, buf)
+            FfiConverterString.write(value.`status`, buf)
+            FfiConverterString.write(value.`createdAt`, buf)
+    }
+}
+
+
+
+data class VetAppointmentListResult (
+    var `success`: kotlin.Boolean
+    , 
+    var `appointments`: List<VetAppointmentItem>
+    , 
+    var `message`: kotlin.String?
+    
+){
+    
+
+    
+
+    
+    companion object
+}
+
+/**
+ * @suppress
+ */
+public object FfiConverterTypeVetAppointmentListResult: FfiConverterRustBuffer<VetAppointmentListResult> {
+    override fun read(buf: ByteBuffer): VetAppointmentListResult {
+        return VetAppointmentListResult(
+            FfiConverterBoolean.read(buf),
+            FfiConverterSequenceTypeVetAppointmentItem.read(buf),
+            FfiConverterOptionalString.read(buf),
+        )
+    }
+
+    override fun allocationSize(value: VetAppointmentListResult) = (
+            FfiConverterBoolean.allocationSize(value.`success`) +
+            FfiConverterSequenceTypeVetAppointmentItem.allocationSize(value.`appointments`) +
+            FfiConverterOptionalString.allocationSize(value.`message`)
+    )
+
+    override fun write(value: VetAppointmentListResult, buf: ByteBuffer) {
+            FfiConverterBoolean.write(value.`success`, buf)
+            FfiConverterSequenceTypeVetAppointmentItem.write(value.`appointments`, buf)
+            FfiConverterOptionalString.write(value.`message`, buf)
+    }
+}
+
+
+
+data class VetClinicItem (
+    var `id`: kotlin.String
+    , 
+    var `name`: kotlin.String
+    , 
+    var `tagline`: kotlin.String?
+    , 
+    var `address`: kotlin.String
+    , 
+    var `city`: kotlin.String
+    , 
+    var `phone`: kotlin.String
+    , 
+    var `whatsapp`: kotlin.String?
+    , 
+    var `doctorInCharge`: kotlin.String
+    , 
+    var `doctorTitle`: kotlin.String
+    , 
+    var `leadDoctorId`: kotlin.String?
+    , 
+    var `rating`: kotlin.Double
+    , 
+    var `totalReviews`: kotlin.Int
+    , 
+    var `isOpen`: kotlin.Boolean
+    , 
+    var `isEmergency24h`: kotlin.Boolean
+    , 
+    var `isVerified`: kotlin.Boolean
+    , 
+    var `facilities`: List<kotlin.String>
+    , 
+    var `imageUrl`: kotlin.String?
+    , 
+    var `bannerUrl`: kotlin.String?
+    , 
+    var `consultationFee`: kotlin.String?
+    , 
+    var `operatingHours`: kotlin.String?
+    , 
+    var `distanceStr`: kotlin.String?
+    , 
+    var `etaStr`: kotlin.String?
+    
+){
+    
+
+    
+
+    
+    companion object
+}
+
+/**
+ * @suppress
+ */
+public object FfiConverterTypeVetClinicItem: FfiConverterRustBuffer<VetClinicItem> {
+    override fun read(buf: ByteBuffer): VetClinicItem {
+        return VetClinicItem(
+            FfiConverterString.read(buf),
+            FfiConverterString.read(buf),
+            FfiConverterOptionalString.read(buf),
+            FfiConverterString.read(buf),
+            FfiConverterString.read(buf),
+            FfiConverterString.read(buf),
+            FfiConverterOptionalString.read(buf),
+            FfiConverterString.read(buf),
+            FfiConverterString.read(buf),
+            FfiConverterOptionalString.read(buf),
+            FfiConverterDouble.read(buf),
+            FfiConverterInt.read(buf),
+            FfiConverterBoolean.read(buf),
+            FfiConverterBoolean.read(buf),
+            FfiConverterBoolean.read(buf),
+            FfiConverterSequenceString.read(buf),
+            FfiConverterOptionalString.read(buf),
+            FfiConverterOptionalString.read(buf),
+            FfiConverterOptionalString.read(buf),
+            FfiConverterOptionalString.read(buf),
+            FfiConverterOptionalString.read(buf),
+            FfiConverterOptionalString.read(buf),
+        )
+    }
+
+    override fun allocationSize(value: VetClinicItem) = (
+            FfiConverterString.allocationSize(value.`id`) +
+            FfiConverterString.allocationSize(value.`name`) +
+            FfiConverterOptionalString.allocationSize(value.`tagline`) +
+            FfiConverterString.allocationSize(value.`address`) +
+            FfiConverterString.allocationSize(value.`city`) +
+            FfiConverterString.allocationSize(value.`phone`) +
+            FfiConverterOptionalString.allocationSize(value.`whatsapp`) +
+            FfiConverterString.allocationSize(value.`doctorInCharge`) +
+            FfiConverterString.allocationSize(value.`doctorTitle`) +
+            FfiConverterOptionalString.allocationSize(value.`leadDoctorId`) +
+            FfiConverterDouble.allocationSize(value.`rating`) +
+            FfiConverterInt.allocationSize(value.`totalReviews`) +
+            FfiConverterBoolean.allocationSize(value.`isOpen`) +
+            FfiConverterBoolean.allocationSize(value.`isEmergency24h`) +
+            FfiConverterBoolean.allocationSize(value.`isVerified`) +
+            FfiConverterSequenceString.allocationSize(value.`facilities`) +
+            FfiConverterOptionalString.allocationSize(value.`imageUrl`) +
+            FfiConverterOptionalString.allocationSize(value.`bannerUrl`) +
+            FfiConverterOptionalString.allocationSize(value.`consultationFee`) +
+            FfiConverterOptionalString.allocationSize(value.`operatingHours`) +
+            FfiConverterOptionalString.allocationSize(value.`distanceStr`) +
+            FfiConverterOptionalString.allocationSize(value.`etaStr`)
+    )
+
+    override fun write(value: VetClinicItem, buf: ByteBuffer) {
+            FfiConverterString.write(value.`id`, buf)
+            FfiConverterString.write(value.`name`, buf)
+            FfiConverterOptionalString.write(value.`tagline`, buf)
+            FfiConverterString.write(value.`address`, buf)
+            FfiConverterString.write(value.`city`, buf)
+            FfiConverterString.write(value.`phone`, buf)
+            FfiConverterOptionalString.write(value.`whatsapp`, buf)
+            FfiConverterString.write(value.`doctorInCharge`, buf)
+            FfiConverterString.write(value.`doctorTitle`, buf)
+            FfiConverterOptionalString.write(value.`leadDoctorId`, buf)
+            FfiConverterDouble.write(value.`rating`, buf)
+            FfiConverterInt.write(value.`totalReviews`, buf)
+            FfiConverterBoolean.write(value.`isOpen`, buf)
+            FfiConverterBoolean.write(value.`isEmergency24h`, buf)
+            FfiConverterBoolean.write(value.`isVerified`, buf)
+            FfiConverterSequenceString.write(value.`facilities`, buf)
+            FfiConverterOptionalString.write(value.`imageUrl`, buf)
+            FfiConverterOptionalString.write(value.`bannerUrl`, buf)
+            FfiConverterOptionalString.write(value.`consultationFee`, buf)
+            FfiConverterOptionalString.write(value.`operatingHours`, buf)
+            FfiConverterOptionalString.write(value.`distanceStr`, buf)
+            FfiConverterOptionalString.write(value.`etaStr`, buf)
+    }
+}
+
+
+
+data class VetClinicListResult (
+    var `success`: kotlin.Boolean
+    , 
+    var `clinics`: List<VetClinicItem>
+    , 
+    var `message`: kotlin.String?
+    
+){
+    
+
+    
+
+    
+    companion object
+}
+
+/**
+ * @suppress
+ */
+public object FfiConverterTypeVetClinicListResult: FfiConverterRustBuffer<VetClinicListResult> {
+    override fun read(buf: ByteBuffer): VetClinicListResult {
+        return VetClinicListResult(
+            FfiConverterBoolean.read(buf),
+            FfiConverterSequenceTypeVetClinicItem.read(buf),
+            FfiConverterOptionalString.read(buf),
+        )
+    }
+
+    override fun allocationSize(value: VetClinicListResult) = (
+            FfiConverterBoolean.allocationSize(value.`success`) +
+            FfiConverterSequenceTypeVetClinicItem.allocationSize(value.`clinics`) +
+            FfiConverterOptionalString.allocationSize(value.`message`)
+    )
+
+    override fun write(value: VetClinicListResult, buf: ByteBuffer) {
+            FfiConverterBoolean.write(value.`success`, buf)
+            FfiConverterSequenceTypeVetClinicItem.write(value.`clinics`, buf)
+            FfiConverterOptionalString.write(value.`message`, buf)
+    }
+}
+
+
+
+data class VetDoctorItem (
+    var `id`: kotlin.String
+    , 
+    var `userId`: kotlin.String
+    , 
+    var `clinicId`: kotlin.String?
+    , 
+    var `clinicName`: kotlin.String?
+    , 
+    var `fullName`: kotlin.String
+    , 
+    var `title`: kotlin.String?
+    , 
+    var `licenseNumber`: kotlin.String
+    , 
+    var `specialization`: kotlin.String?
+    , 
+    var `bio`: kotlin.String?
+    , 
+    var `photoUrl`: kotlin.String?
+    , 
+    var `consultationFee`: kotlin.String?
+    , 
+    var `isLeadDoctor`: kotlin.Boolean
+    , 
+    var `status`: kotlin.String
+    , 
+    var `schedules`: List<VetDoctorScheduleItem>
+    
+){
+    
+
+    
+
+    
+    companion object
+}
+
+/**
+ * @suppress
+ */
+public object FfiConverterTypeVetDoctorItem: FfiConverterRustBuffer<VetDoctorItem> {
+    override fun read(buf: ByteBuffer): VetDoctorItem {
+        return VetDoctorItem(
+            FfiConverterString.read(buf),
+            FfiConverterString.read(buf),
+            FfiConverterOptionalString.read(buf),
+            FfiConverterOptionalString.read(buf),
+            FfiConverterString.read(buf),
+            FfiConverterOptionalString.read(buf),
+            FfiConverterString.read(buf),
+            FfiConverterOptionalString.read(buf),
+            FfiConverterOptionalString.read(buf),
+            FfiConverterOptionalString.read(buf),
+            FfiConverterOptionalString.read(buf),
+            FfiConverterBoolean.read(buf),
+            FfiConverterString.read(buf),
+            FfiConverterSequenceTypeVetDoctorScheduleItem.read(buf),
+        )
+    }
+
+    override fun allocationSize(value: VetDoctorItem) = (
+            FfiConverterString.allocationSize(value.`id`) +
+            FfiConverterString.allocationSize(value.`userId`) +
+            FfiConverterOptionalString.allocationSize(value.`clinicId`) +
+            FfiConverterOptionalString.allocationSize(value.`clinicName`) +
+            FfiConverterString.allocationSize(value.`fullName`) +
+            FfiConverterOptionalString.allocationSize(value.`title`) +
+            FfiConverterString.allocationSize(value.`licenseNumber`) +
+            FfiConverterOptionalString.allocationSize(value.`specialization`) +
+            FfiConverterOptionalString.allocationSize(value.`bio`) +
+            FfiConverterOptionalString.allocationSize(value.`photoUrl`) +
+            FfiConverterOptionalString.allocationSize(value.`consultationFee`) +
+            FfiConverterBoolean.allocationSize(value.`isLeadDoctor`) +
+            FfiConverterString.allocationSize(value.`status`) +
+            FfiConverterSequenceTypeVetDoctorScheduleItem.allocationSize(value.`schedules`)
+    )
+
+    override fun write(value: VetDoctorItem, buf: ByteBuffer) {
+            FfiConverterString.write(value.`id`, buf)
+            FfiConverterString.write(value.`userId`, buf)
+            FfiConverterOptionalString.write(value.`clinicId`, buf)
+            FfiConverterOptionalString.write(value.`clinicName`, buf)
+            FfiConverterString.write(value.`fullName`, buf)
+            FfiConverterOptionalString.write(value.`title`, buf)
+            FfiConverterString.write(value.`licenseNumber`, buf)
+            FfiConverterOptionalString.write(value.`specialization`, buf)
+            FfiConverterOptionalString.write(value.`bio`, buf)
+            FfiConverterOptionalString.write(value.`photoUrl`, buf)
+            FfiConverterOptionalString.write(value.`consultationFee`, buf)
+            FfiConverterBoolean.write(value.`isLeadDoctor`, buf)
+            FfiConverterString.write(value.`status`, buf)
+            FfiConverterSequenceTypeVetDoctorScheduleItem.write(value.`schedules`, buf)
+    }
+}
+
+
+
+data class VetDoctorListResult (
+    var `success`: kotlin.Boolean
+    , 
+    var `doctors`: List<VetDoctorItem>
+    , 
+    var `message`: kotlin.String?
+    
+){
+    
+
+    
+
+    
+    companion object
+}
+
+/**
+ * @suppress
+ */
+public object FfiConverterTypeVetDoctorListResult: FfiConverterRustBuffer<VetDoctorListResult> {
+    override fun read(buf: ByteBuffer): VetDoctorListResult {
+        return VetDoctorListResult(
+            FfiConverterBoolean.read(buf),
+            FfiConverterSequenceTypeVetDoctorItem.read(buf),
+            FfiConverterOptionalString.read(buf),
+        )
+    }
+
+    override fun allocationSize(value: VetDoctorListResult) = (
+            FfiConverterBoolean.allocationSize(value.`success`) +
+            FfiConverterSequenceTypeVetDoctorItem.allocationSize(value.`doctors`) +
+            FfiConverterOptionalString.allocationSize(value.`message`)
+    )
+
+    override fun write(value: VetDoctorListResult, buf: ByteBuffer) {
+            FfiConverterBoolean.write(value.`success`, buf)
+            FfiConverterSequenceTypeVetDoctorItem.write(value.`doctors`, buf)
+            FfiConverterOptionalString.write(value.`message`, buf)
+    }
+}
+
+
+
+data class VetDoctorScheduleItem (
+    var `id`: kotlin.String?
+    , 
+    var `dayOfWeek`: kotlin.String
+    , 
+    var `startTime`: kotlin.String
+    , 
+    var `endTime`: kotlin.String
+    
+){
+    
+
+    
+
+    
+    companion object
+}
+
+/**
+ * @suppress
+ */
+public object FfiConverterTypeVetDoctorScheduleItem: FfiConverterRustBuffer<VetDoctorScheduleItem> {
+    override fun read(buf: ByteBuffer): VetDoctorScheduleItem {
+        return VetDoctorScheduleItem(
+            FfiConverterOptionalString.read(buf),
+            FfiConverterString.read(buf),
+            FfiConverterString.read(buf),
+            FfiConverterString.read(buf),
+        )
+    }
+
+    override fun allocationSize(value: VetDoctorScheduleItem) = (
+            FfiConverterOptionalString.allocationSize(value.`id`) +
+            FfiConverterString.allocationSize(value.`dayOfWeek`) +
+            FfiConverterString.allocationSize(value.`startTime`) +
+            FfiConverterString.allocationSize(value.`endTime`)
+    )
+
+    override fun write(value: VetDoctorScheduleItem, buf: ByteBuffer) {
+            FfiConverterOptionalString.write(value.`id`, buf)
+            FfiConverterString.write(value.`dayOfWeek`, buf)
+            FfiConverterString.write(value.`startTime`, buf)
+            FfiConverterString.write(value.`endTime`, buf)
+    }
+}
+
+
+
+data class VetGenericResult (
+    var `success`: kotlin.Boolean
+    , 
+    var `message`: kotlin.String?
+    
+){
+    
+
+    
+
+    
+    companion object
+}
+
+/**
+ * @suppress
+ */
+public object FfiConverterTypeVetGenericResult: FfiConverterRustBuffer<VetGenericResult> {
+    override fun read(buf: ByteBuffer): VetGenericResult {
+        return VetGenericResult(
+            FfiConverterBoolean.read(buf),
+            FfiConverterOptionalString.read(buf),
+        )
+    }
+
+    override fun allocationSize(value: VetGenericResult) = (
+            FfiConverterBoolean.allocationSize(value.`success`) +
+            FfiConverterOptionalString.allocationSize(value.`message`)
+    )
+
+    override fun write(value: VetGenericResult, buf: ByteBuffer) {
+            FfiConverterBoolean.write(value.`success`, buf)
+            FfiConverterOptionalString.write(value.`message`, buf)
+    }
+}
+
+
+
+data class VetReviewItem (
+    var `id`: kotlin.String
+    , 
+    var `clinicId`: kotlin.String
+    , 
+    var `clinicName`: kotlin.String
+    , 
+    var `doctorName`: kotlin.String?
+    , 
+    var `reviewerName`: kotlin.String
+    , 
+    var `rating`: kotlin.Int
+    , 
+    var `comment`: kotlin.String?
+    , 
+    var `doctorReply`: kotlin.String?
+    , 
+    var `createdAt`: kotlin.String
+    
+){
+    
+
+    
+
+    
+    companion object
+}
+
+/**
+ * @suppress
+ */
+public object FfiConverterTypeVetReviewItem: FfiConverterRustBuffer<VetReviewItem> {
+    override fun read(buf: ByteBuffer): VetReviewItem {
+        return VetReviewItem(
+            FfiConverterString.read(buf),
+            FfiConverterString.read(buf),
+            FfiConverterString.read(buf),
+            FfiConverterOptionalString.read(buf),
+            FfiConverterString.read(buf),
+            FfiConverterInt.read(buf),
+            FfiConverterOptionalString.read(buf),
+            FfiConverterOptionalString.read(buf),
+            FfiConverterString.read(buf),
+        )
+    }
+
+    override fun allocationSize(value: VetReviewItem) = (
+            FfiConverterString.allocationSize(value.`id`) +
+            FfiConverterString.allocationSize(value.`clinicId`) +
+            FfiConverterString.allocationSize(value.`clinicName`) +
+            FfiConverterOptionalString.allocationSize(value.`doctorName`) +
+            FfiConverterString.allocationSize(value.`reviewerName`) +
+            FfiConverterInt.allocationSize(value.`rating`) +
+            FfiConverterOptionalString.allocationSize(value.`comment`) +
+            FfiConverterOptionalString.allocationSize(value.`doctorReply`) +
+            FfiConverterString.allocationSize(value.`createdAt`)
+    )
+
+    override fun write(value: VetReviewItem, buf: ByteBuffer) {
+            FfiConverterString.write(value.`id`, buf)
+            FfiConverterString.write(value.`clinicId`, buf)
+            FfiConverterString.write(value.`clinicName`, buf)
+            FfiConverterOptionalString.write(value.`doctorName`, buf)
+            FfiConverterString.write(value.`reviewerName`, buf)
+            FfiConverterInt.write(value.`rating`, buf)
+            FfiConverterOptionalString.write(value.`comment`, buf)
+            FfiConverterOptionalString.write(value.`doctorReply`, buf)
+            FfiConverterString.write(value.`createdAt`, buf)
+    }
+}
+
+
+
+data class VetReviewListResult (
+    var `success`: kotlin.Boolean
+    , 
+    var `reviews`: List<VetReviewItem>
+    , 
+    var `message`: kotlin.String?
+    
+){
+    
+
+    
+
+    
+    companion object
+}
+
+/**
+ * @suppress
+ */
+public object FfiConverterTypeVetReviewListResult: FfiConverterRustBuffer<VetReviewListResult> {
+    override fun read(buf: ByteBuffer): VetReviewListResult {
+        return VetReviewListResult(
+            FfiConverterBoolean.read(buf),
+            FfiConverterSequenceTypeVetReviewItem.read(buf),
+            FfiConverterOptionalString.read(buf),
+        )
+    }
+
+    override fun allocationSize(value: VetReviewListResult) = (
+            FfiConverterBoolean.allocationSize(value.`success`) +
+            FfiConverterSequenceTypeVetReviewItem.allocationSize(value.`reviews`) +
+            FfiConverterOptionalString.allocationSize(value.`message`)
+    )
+
+    override fun write(value: VetReviewListResult, buf: ByteBuffer) {
+            FfiConverterBoolean.write(value.`success`, buf)
+            FfiConverterSequenceTypeVetReviewItem.write(value.`reviews`, buf)
+            FfiConverterOptionalString.write(value.`message`, buf)
+    }
+}
+
+
+
+
+/**
+ * @suppress
+ */
+public object FfiConverterOptionalInt: FfiConverterRustBuffer<kotlin.Int?> {
+    override fun read(buf: ByteBuffer): kotlin.Int? {
+        if (buf.get().toInt() == 0) {
+            return null
+        }
+        return FfiConverterInt.read(buf)
+    }
+
+    override fun allocationSize(value: kotlin.Int?): ULong {
+        if (value == null) {
+            return 1UL
+        } else {
+            return 1UL + FfiConverterInt.allocationSize(value)
+        }
+    }
+
+    override fun write(value: kotlin.Int?, buf: ByteBuffer) {
+        if (value == null) {
+            buf.put(0)
+        } else {
+            buf.put(1)
+            FfiConverterInt.write(value, buf)
+        }
+    }
+}
+
+
+
+
+/**
+ * @suppress
+ */
+public object FfiConverterOptionalDouble: FfiConverterRustBuffer<kotlin.Double?> {
+    override fun read(buf: ByteBuffer): kotlin.Double? {
+        if (buf.get().toInt() == 0) {
+            return null
+        }
+        return FfiConverterDouble.read(buf)
+    }
+
+    override fun allocationSize(value: kotlin.Double?): ULong {
+        if (value == null) {
+            return 1UL
+        } else {
+            return 1UL + FfiConverterDouble.allocationSize(value)
+        }
+    }
+
+    override fun write(value: kotlin.Double?, buf: ByteBuffer) {
+        if (value == null) {
+            buf.put(0)
+        } else {
+            buf.put(1)
+            FfiConverterDouble.write(value, buf)
+        }
+    }
+}
+
+
+
 
 /**
  * @suppress
@@ -1862,6 +3793,302 @@ public object FfiConverterOptionalTypeAuthUser: FfiConverterRustBuffer<AuthUser?
 /**
  * @suppress
  */
+public object FfiConverterOptionalTypeCommunityPostItem: FfiConverterRustBuffer<CommunityPostItem?> {
+    override fun read(buf: ByteBuffer): CommunityPostItem? {
+        if (buf.get().toInt() == 0) {
+            return null
+        }
+        return FfiConverterTypeCommunityPostItem.read(buf)
+    }
+
+    override fun allocationSize(value: CommunityPostItem?): ULong {
+        if (value == null) {
+            return 1UL
+        } else {
+            return 1UL + FfiConverterTypeCommunityPostItem.allocationSize(value)
+        }
+    }
+
+    override fun write(value: CommunityPostItem?, buf: ByteBuffer) {
+        if (value == null) {
+            buf.put(0)
+        } else {
+            buf.put(1)
+            FfiConverterTypeCommunityPostItem.write(value, buf)
+        }
+    }
+}
+
+
+
+
+/**
+ * @suppress
+ */
+public object FfiConverterOptionalTypeCommunityReplyItem: FfiConverterRustBuffer<CommunityReplyItem?> {
+    override fun read(buf: ByteBuffer): CommunityReplyItem? {
+        if (buf.get().toInt() == 0) {
+            return null
+        }
+        return FfiConverterTypeCommunityReplyItem.read(buf)
+    }
+
+    override fun allocationSize(value: CommunityReplyItem?): ULong {
+        if (value == null) {
+            return 1UL
+        } else {
+            return 1UL + FfiConverterTypeCommunityReplyItem.allocationSize(value)
+        }
+    }
+
+    override fun write(value: CommunityReplyItem?, buf: ByteBuffer) {
+        if (value == null) {
+            buf.put(0)
+        } else {
+            buf.put(1)
+            FfiConverterTypeCommunityReplyItem.write(value, buf)
+        }
+    }
+}
+
+
+
+
+/**
+ * @suppress
+ */
+public object FfiConverterOptionalTypePetItem: FfiConverterRustBuffer<PetItem?> {
+    override fun read(buf: ByteBuffer): PetItem? {
+        if (buf.get().toInt() == 0) {
+            return null
+        }
+        return FfiConverterTypePetItem.read(buf)
+    }
+
+    override fun allocationSize(value: PetItem?): ULong {
+        if (value == null) {
+            return 1UL
+        } else {
+            return 1UL + FfiConverterTypePetItem.allocationSize(value)
+        }
+    }
+
+    override fun write(value: PetItem?, buf: ByteBuffer) {
+        if (value == null) {
+            buf.put(0)
+        } else {
+            buf.put(1)
+            FfiConverterTypePetItem.write(value, buf)
+        }
+    }
+}
+
+
+
+
+/**
+ * @suppress
+ */
+public object FfiConverterOptionalTypeVetAppointmentItem: FfiConverterRustBuffer<VetAppointmentItem?> {
+    override fun read(buf: ByteBuffer): VetAppointmentItem? {
+        if (buf.get().toInt() == 0) {
+            return null
+        }
+        return FfiConverterTypeVetAppointmentItem.read(buf)
+    }
+
+    override fun allocationSize(value: VetAppointmentItem?): ULong {
+        if (value == null) {
+            return 1UL
+        } else {
+            return 1UL + FfiConverterTypeVetAppointmentItem.allocationSize(value)
+        }
+    }
+
+    override fun write(value: VetAppointmentItem?, buf: ByteBuffer) {
+        if (value == null) {
+            buf.put(0)
+        } else {
+            buf.put(1)
+            FfiConverterTypeVetAppointmentItem.write(value, buf)
+        }
+    }
+}
+
+
+
+
+/**
+ * @suppress
+ */
+public object FfiConverterSequenceString: FfiConverterRustBuffer<List<kotlin.String>> {
+    override fun read(buf: ByteBuffer): List<kotlin.String> {
+        val len = buf.getInt()
+        return List<kotlin.String>(len) {
+            FfiConverterString.read(buf)
+        }
+    }
+
+    override fun allocationSize(value: List<kotlin.String>): ULong {
+        val sizeForLength = 4UL
+        val sizeForItems = value.map { FfiConverterString.allocationSize(it) }.sum()
+        return sizeForLength + sizeForItems
+    }
+
+    override fun write(value: List<kotlin.String>, buf: ByteBuffer) {
+        buf.putInt(value.size)
+        value.iterator().forEach {
+            FfiConverterString.write(it, buf)
+        }
+    }
+}
+
+
+
+
+/**
+ * @suppress
+ */
+public object FfiConverterSequenceTypeCommunityPostItem: FfiConverterRustBuffer<List<CommunityPostItem>> {
+    override fun read(buf: ByteBuffer): List<CommunityPostItem> {
+        val len = buf.getInt()
+        return List<CommunityPostItem>(len) {
+            FfiConverterTypeCommunityPostItem.read(buf)
+        }
+    }
+
+    override fun allocationSize(value: List<CommunityPostItem>): ULong {
+        val sizeForLength = 4UL
+        val sizeForItems = value.map { FfiConverterTypeCommunityPostItem.allocationSize(it) }.sum()
+        return sizeForLength + sizeForItems
+    }
+
+    override fun write(value: List<CommunityPostItem>, buf: ByteBuffer) {
+        buf.putInt(value.size)
+        value.iterator().forEach {
+            FfiConverterTypeCommunityPostItem.write(it, buf)
+        }
+    }
+}
+
+
+
+
+/**
+ * @suppress
+ */
+public object FfiConverterSequenceTypeCommunityReplyItem: FfiConverterRustBuffer<List<CommunityReplyItem>> {
+    override fun read(buf: ByteBuffer): List<CommunityReplyItem> {
+        val len = buf.getInt()
+        return List<CommunityReplyItem>(len) {
+            FfiConverterTypeCommunityReplyItem.read(buf)
+        }
+    }
+
+    override fun allocationSize(value: List<CommunityReplyItem>): ULong {
+        val sizeForLength = 4UL
+        val sizeForItems = value.map { FfiConverterTypeCommunityReplyItem.allocationSize(it) }.sum()
+        return sizeForLength + sizeForItems
+    }
+
+    override fun write(value: List<CommunityReplyItem>, buf: ByteBuffer) {
+        buf.putInt(value.size)
+        value.iterator().forEach {
+            FfiConverterTypeCommunityReplyItem.write(it, buf)
+        }
+    }
+}
+
+
+
+
+/**
+ * @suppress
+ */
+public object FfiConverterSequenceTypePetItem: FfiConverterRustBuffer<List<PetItem>> {
+    override fun read(buf: ByteBuffer): List<PetItem> {
+        val len = buf.getInt()
+        return List<PetItem>(len) {
+            FfiConverterTypePetItem.read(buf)
+        }
+    }
+
+    override fun allocationSize(value: List<PetItem>): ULong {
+        val sizeForLength = 4UL
+        val sizeForItems = value.map { FfiConverterTypePetItem.allocationSize(it) }.sum()
+        return sizeForLength + sizeForItems
+    }
+
+    override fun write(value: List<PetItem>, buf: ByteBuffer) {
+        buf.putInt(value.size)
+        value.iterator().forEach {
+            FfiConverterTypePetItem.write(it, buf)
+        }
+    }
+}
+
+
+
+
+/**
+ * @suppress
+ */
+public object FfiConverterSequenceTypePetMedicalRecordItem: FfiConverterRustBuffer<List<PetMedicalRecordItem>> {
+    override fun read(buf: ByteBuffer): List<PetMedicalRecordItem> {
+        val len = buf.getInt()
+        return List<PetMedicalRecordItem>(len) {
+            FfiConverterTypePetMedicalRecordItem.read(buf)
+        }
+    }
+
+    override fun allocationSize(value: List<PetMedicalRecordItem>): ULong {
+        val sizeForLength = 4UL
+        val sizeForItems = value.map { FfiConverterTypePetMedicalRecordItem.allocationSize(it) }.sum()
+        return sizeForLength + sizeForItems
+    }
+
+    override fun write(value: List<PetMedicalRecordItem>, buf: ByteBuffer) {
+        buf.putInt(value.size)
+        value.iterator().forEach {
+            FfiConverterTypePetMedicalRecordItem.write(it, buf)
+        }
+    }
+}
+
+
+
+
+/**
+ * @suppress
+ */
+public object FfiConverterSequenceTypePetPhotoItem: FfiConverterRustBuffer<List<PetPhotoItem>> {
+    override fun read(buf: ByteBuffer): List<PetPhotoItem> {
+        val len = buf.getInt()
+        return List<PetPhotoItem>(len) {
+            FfiConverterTypePetPhotoItem.read(buf)
+        }
+    }
+
+    override fun allocationSize(value: List<PetPhotoItem>): ULong {
+        val sizeForLength = 4UL
+        val sizeForItems = value.map { FfiConverterTypePetPhotoItem.allocationSize(it) }.sum()
+        return sizeForLength + sizeForItems
+    }
+
+    override fun write(value: List<PetPhotoItem>, buf: ByteBuffer) {
+        buf.putInt(value.size)
+        value.iterator().forEach {
+            FfiConverterTypePetPhotoItem.write(it, buf)
+        }
+    }
+}
+
+
+
+
+/**
+ * @suppress
+ */
 public object FfiConverterSequenceTypeSessionItem: FfiConverterRustBuffer<List<SessionItem>> {
     override fun read(buf: ByteBuffer): List<SessionItem> {
         val len = buf.getInt()
@@ -1880,6 +4107,146 @@ public object FfiConverterSequenceTypeSessionItem: FfiConverterRustBuffer<List<S
         buf.putInt(value.size)
         value.iterator().forEach {
             FfiConverterTypeSessionItem.write(it, buf)
+        }
+    }
+}
+
+
+
+
+/**
+ * @suppress
+ */
+public object FfiConverterSequenceTypeVetAppointmentItem: FfiConverterRustBuffer<List<VetAppointmentItem>> {
+    override fun read(buf: ByteBuffer): List<VetAppointmentItem> {
+        val len = buf.getInt()
+        return List<VetAppointmentItem>(len) {
+            FfiConverterTypeVetAppointmentItem.read(buf)
+        }
+    }
+
+    override fun allocationSize(value: List<VetAppointmentItem>): ULong {
+        val sizeForLength = 4UL
+        val sizeForItems = value.map { FfiConverterTypeVetAppointmentItem.allocationSize(it) }.sum()
+        return sizeForLength + sizeForItems
+    }
+
+    override fun write(value: List<VetAppointmentItem>, buf: ByteBuffer) {
+        buf.putInt(value.size)
+        value.iterator().forEach {
+            FfiConverterTypeVetAppointmentItem.write(it, buf)
+        }
+    }
+}
+
+
+
+
+/**
+ * @suppress
+ */
+public object FfiConverterSequenceTypeVetClinicItem: FfiConverterRustBuffer<List<VetClinicItem>> {
+    override fun read(buf: ByteBuffer): List<VetClinicItem> {
+        val len = buf.getInt()
+        return List<VetClinicItem>(len) {
+            FfiConverterTypeVetClinicItem.read(buf)
+        }
+    }
+
+    override fun allocationSize(value: List<VetClinicItem>): ULong {
+        val sizeForLength = 4UL
+        val sizeForItems = value.map { FfiConverterTypeVetClinicItem.allocationSize(it) }.sum()
+        return sizeForLength + sizeForItems
+    }
+
+    override fun write(value: List<VetClinicItem>, buf: ByteBuffer) {
+        buf.putInt(value.size)
+        value.iterator().forEach {
+            FfiConverterTypeVetClinicItem.write(it, buf)
+        }
+    }
+}
+
+
+
+
+/**
+ * @suppress
+ */
+public object FfiConverterSequenceTypeVetDoctorItem: FfiConverterRustBuffer<List<VetDoctorItem>> {
+    override fun read(buf: ByteBuffer): List<VetDoctorItem> {
+        val len = buf.getInt()
+        return List<VetDoctorItem>(len) {
+            FfiConverterTypeVetDoctorItem.read(buf)
+        }
+    }
+
+    override fun allocationSize(value: List<VetDoctorItem>): ULong {
+        val sizeForLength = 4UL
+        val sizeForItems = value.map { FfiConverterTypeVetDoctorItem.allocationSize(it) }.sum()
+        return sizeForLength + sizeForItems
+    }
+
+    override fun write(value: List<VetDoctorItem>, buf: ByteBuffer) {
+        buf.putInt(value.size)
+        value.iterator().forEach {
+            FfiConverterTypeVetDoctorItem.write(it, buf)
+        }
+    }
+}
+
+
+
+
+/**
+ * @suppress
+ */
+public object FfiConverterSequenceTypeVetDoctorScheduleItem: FfiConverterRustBuffer<List<VetDoctorScheduleItem>> {
+    override fun read(buf: ByteBuffer): List<VetDoctorScheduleItem> {
+        val len = buf.getInt()
+        return List<VetDoctorScheduleItem>(len) {
+            FfiConverterTypeVetDoctorScheduleItem.read(buf)
+        }
+    }
+
+    override fun allocationSize(value: List<VetDoctorScheduleItem>): ULong {
+        val sizeForLength = 4UL
+        val sizeForItems = value.map { FfiConverterTypeVetDoctorScheduleItem.allocationSize(it) }.sum()
+        return sizeForLength + sizeForItems
+    }
+
+    override fun write(value: List<VetDoctorScheduleItem>, buf: ByteBuffer) {
+        buf.putInt(value.size)
+        value.iterator().forEach {
+            FfiConverterTypeVetDoctorScheduleItem.write(it, buf)
+        }
+    }
+}
+
+
+
+
+/**
+ * @suppress
+ */
+public object FfiConverterSequenceTypeVetReviewItem: FfiConverterRustBuffer<List<VetReviewItem>> {
+    override fun read(buf: ByteBuffer): List<VetReviewItem> {
+        val len = buf.getInt()
+        return List<VetReviewItem>(len) {
+            FfiConverterTypeVetReviewItem.read(buf)
+        }
+    }
+
+    override fun allocationSize(value: List<VetReviewItem>): ULong {
+        val sizeForLength = 4UL
+        val sizeForItems = value.map { FfiConverterTypeVetReviewItem.allocationSize(it) }.sum()
+        return sizeForLength + sizeForItems
+    }
+
+    override fun write(value: List<VetReviewItem>, buf: ByteBuffer) {
+        buf.putInt(value.size)
+        value.iterator().forEach {
+            FfiConverterTypeVetReviewItem.write(it, buf)
         }
     }
 }
@@ -2446,6 +4813,389 @@ public object FfiConverterSequenceTypeSessionItem: FfiConverterRustBuffer<List<S
     }
 
     @Suppress("ASSIGNED_BUT_NEVER_ACCESSED_VARIABLE")
+     suspend fun `communityCreatePost`(`apiBaseUrl`: kotlin.String, `storageDir`: kotlin.String, `masterKeyHex`: kotlin.String, `title`: kotlin.String, `bodyText`: kotlin.String, `category`: kotlin.String) : CommunityPostDetailResult {
+        return uniffiRustCallAsync(
+        UniffiLib.uniffi_app_core_fn_func_community_create_post(
+        FfiConverterString.lower(`apiBaseUrl`),
+        FfiConverterString.lower(`storageDir`),
+        FfiConverterString.lower(`masterKeyHex`),
+        FfiConverterString.lower(`title`),
+        FfiConverterString.lower(`bodyText`),
+        FfiConverterString.lower(`category`),),
+        { future, callback, continuation -> UniffiLib.ffi_app_core_rust_future_poll_rust_buffer(future, callback, continuation) },
+        { future, continuation -> UniffiLib.ffi_app_core_rust_future_complete_rust_buffer(future, continuation) },
+        { future -> UniffiLib.ffi_app_core_rust_future_free_rust_buffer(future) },
+        // lift function
+        { FfiConverterTypeCommunityPostDetailResult.lift(it) },
+        // Error FFI converter
+        UniffiNullRustCallStatusErrorHandler,
+    )
+    }
+
+    @Suppress("ASSIGNED_BUT_NEVER_ACCESSED_VARIABLE")
+     suspend fun `communityCreateReply`(`apiBaseUrl`: kotlin.String, `storageDir`: kotlin.String, `masterKeyHex`: kotlin.String, `postId`: kotlin.String, `bodyText`: kotlin.String, `parentId`: kotlin.String?) : CommunityReplyDetailResult {
+        return uniffiRustCallAsync(
+        UniffiLib.uniffi_app_core_fn_func_community_create_reply(
+        FfiConverterString.lower(`apiBaseUrl`),
+        FfiConverterString.lower(`storageDir`),
+        FfiConverterString.lower(`masterKeyHex`),
+        FfiConverterString.lower(`postId`),
+        FfiConverterString.lower(`bodyText`),
+        FfiConverterOptionalString.lower(`parentId`),),
+        { future, callback, continuation -> UniffiLib.ffi_app_core_rust_future_poll_rust_buffer(future, callback, continuation) },
+        { future, continuation -> UniffiLib.ffi_app_core_rust_future_complete_rust_buffer(future, continuation) },
+        { future -> UniffiLib.ffi_app_core_rust_future_free_rust_buffer(future) },
+        // lift function
+        { FfiConverterTypeCommunityReplyDetailResult.lift(it) },
+        // Error FFI converter
+        UniffiNullRustCallStatusErrorHandler,
+    )
+    }
+
+    @Suppress("ASSIGNED_BUT_NEVER_ACCESSED_VARIABLE")
+     suspend fun `communityDeletePost`(`apiBaseUrl`: kotlin.String, `storageDir`: kotlin.String, `masterKeyHex`: kotlin.String, `postId`: kotlin.String) : CommunityGenericResult {
+        return uniffiRustCallAsync(
+        UniffiLib.uniffi_app_core_fn_func_community_delete_post(
+        FfiConverterString.lower(`apiBaseUrl`),
+        FfiConverterString.lower(`storageDir`),
+        FfiConverterString.lower(`masterKeyHex`),
+        FfiConverterString.lower(`postId`),),
+        { future, callback, continuation -> UniffiLib.ffi_app_core_rust_future_poll_rust_buffer(future, callback, continuation) },
+        { future, continuation -> UniffiLib.ffi_app_core_rust_future_complete_rust_buffer(future, continuation) },
+        { future -> UniffiLib.ffi_app_core_rust_future_free_rust_buffer(future) },
+        // lift function
+        { FfiConverterTypeCommunityGenericResult.lift(it) },
+        // Error FFI converter
+        UniffiNullRustCallStatusErrorHandler,
+    )
+    }
+
+    @Suppress("ASSIGNED_BUT_NEVER_ACCESSED_VARIABLE")
+     suspend fun `communityDeleteReply`(`apiBaseUrl`: kotlin.String, `storageDir`: kotlin.String, `masterKeyHex`: kotlin.String, `replyId`: kotlin.String) : CommunityGenericResult {
+        return uniffiRustCallAsync(
+        UniffiLib.uniffi_app_core_fn_func_community_delete_reply(
+        FfiConverterString.lower(`apiBaseUrl`),
+        FfiConverterString.lower(`storageDir`),
+        FfiConverterString.lower(`masterKeyHex`),
+        FfiConverterString.lower(`replyId`),),
+        { future, callback, continuation -> UniffiLib.ffi_app_core_rust_future_poll_rust_buffer(future, callback, continuation) },
+        { future, continuation -> UniffiLib.ffi_app_core_rust_future_complete_rust_buffer(future, continuation) },
+        { future -> UniffiLib.ffi_app_core_rust_future_free_rust_buffer(future) },
+        // lift function
+        { FfiConverterTypeCommunityGenericResult.lift(it) },
+        // Error FFI converter
+        UniffiNullRustCallStatusErrorHandler,
+    )
+    }
+
+    @Suppress("ASSIGNED_BUT_NEVER_ACCESSED_VARIABLE")
+     suspend fun `communityGetPostDetail`(`apiBaseUrl`: kotlin.String, `storageDir`: kotlin.String, `masterKeyHex`: kotlin.String, `postId`: kotlin.String, `countView`: kotlin.Boolean) : CommunityPostDetailResult {
+        return uniffiRustCallAsync(
+        UniffiLib.uniffi_app_core_fn_func_community_get_post_detail(
+        FfiConverterString.lower(`apiBaseUrl`),
+        FfiConverterString.lower(`storageDir`),
+        FfiConverterString.lower(`masterKeyHex`),
+        FfiConverterString.lower(`postId`),
+        FfiConverterBoolean.lower(`countView`),),
+        { future, callback, continuation -> UniffiLib.ffi_app_core_rust_future_poll_rust_buffer(future, callback, continuation) },
+        { future, continuation -> UniffiLib.ffi_app_core_rust_future_complete_rust_buffer(future, continuation) },
+        { future -> UniffiLib.ffi_app_core_rust_future_free_rust_buffer(future) },
+        // lift function
+        { FfiConverterTypeCommunityPostDetailResult.lift(it) },
+        // Error FFI converter
+        UniffiNullRustCallStatusErrorHandler,
+    )
+    }
+
+    @Suppress("ASSIGNED_BUT_NEVER_ACCESSED_VARIABLE")
+     suspend fun `communityGetPosts`(`apiBaseUrl`: kotlin.String, `storageDir`: kotlin.String, `masterKeyHex`: kotlin.String, `category`: kotlin.String?, `page`: kotlin.UInt, `size`: kotlin.UInt) : CommunityPostListResult {
+        return uniffiRustCallAsync(
+        UniffiLib.uniffi_app_core_fn_func_community_get_posts(
+        FfiConverterString.lower(`apiBaseUrl`),
+        FfiConverterString.lower(`storageDir`),
+        FfiConverterString.lower(`masterKeyHex`),
+        FfiConverterOptionalString.lower(`category`),
+        FfiConverterUInt.lower(`page`),
+        FfiConverterUInt.lower(`size`),),
+        { future, callback, continuation -> UniffiLib.ffi_app_core_rust_future_poll_rust_buffer(future, callback, continuation) },
+        { future, continuation -> UniffiLib.ffi_app_core_rust_future_complete_rust_buffer(future, continuation) },
+        { future -> UniffiLib.ffi_app_core_rust_future_free_rust_buffer(future) },
+        // lift function
+        { FfiConverterTypeCommunityPostListResult.lift(it) },
+        // Error FFI converter
+        UniffiNullRustCallStatusErrorHandler,
+    )
+    }
+
+    @Suppress("ASSIGNED_BUT_NEVER_ACCESSED_VARIABLE")
+     suspend fun `communityGetReplies`(`apiBaseUrl`: kotlin.String, `postId`: kotlin.String) : CommunityReplyListResult {
+        return uniffiRustCallAsync(
+        UniffiLib.uniffi_app_core_fn_func_community_get_replies(
+        FfiConverterString.lower(`apiBaseUrl`),
+        FfiConverterString.lower(`postId`),),
+        { future, callback, continuation -> UniffiLib.ffi_app_core_rust_future_poll_rust_buffer(future, callback, continuation) },
+        { future, continuation -> UniffiLib.ffi_app_core_rust_future_complete_rust_buffer(future, continuation) },
+        { future -> UniffiLib.ffi_app_core_rust_future_free_rust_buffer(future) },
+        // lift function
+        { FfiConverterTypeCommunityReplyListResult.lift(it) },
+        // Error FFI converter
+        UniffiNullRustCallStatusErrorHandler,
+    )
+    }
+
+    @Suppress("ASSIGNED_BUT_NEVER_ACCESSED_VARIABLE")
+     suspend fun `communityToggleBookmark`(`apiBaseUrl`: kotlin.String, `storageDir`: kotlin.String, `masterKeyHex`: kotlin.String, `postId`: kotlin.String) : CommunityToggleResult {
+        return uniffiRustCallAsync(
+        UniffiLib.uniffi_app_core_fn_func_community_toggle_bookmark(
+        FfiConverterString.lower(`apiBaseUrl`),
+        FfiConverterString.lower(`storageDir`),
+        FfiConverterString.lower(`masterKeyHex`),
+        FfiConverterString.lower(`postId`),),
+        { future, callback, continuation -> UniffiLib.ffi_app_core_rust_future_poll_rust_buffer(future, callback, continuation) },
+        { future, continuation -> UniffiLib.ffi_app_core_rust_future_complete_rust_buffer(future, continuation) },
+        { future -> UniffiLib.ffi_app_core_rust_future_free_rust_buffer(future) },
+        // lift function
+        { FfiConverterTypeCommunityToggleResult.lift(it) },
+        // Error FFI converter
+        UniffiNullRustCallStatusErrorHandler,
+    )
+    }
+
+    @Suppress("ASSIGNED_BUT_NEVER_ACCESSED_VARIABLE")
+     suspend fun `communityToggleUpvote`(`apiBaseUrl`: kotlin.String, `storageDir`: kotlin.String, `masterKeyHex`: kotlin.String, `postId`: kotlin.String) : CommunityToggleResult {
+        return uniffiRustCallAsync(
+        UniffiLib.uniffi_app_core_fn_func_community_toggle_upvote(
+        FfiConverterString.lower(`apiBaseUrl`),
+        FfiConverterString.lower(`storageDir`),
+        FfiConverterString.lower(`masterKeyHex`),
+        FfiConverterString.lower(`postId`),),
+        { future, callback, continuation -> UniffiLib.ffi_app_core_rust_future_poll_rust_buffer(future, callback, continuation) },
+        { future, continuation -> UniffiLib.ffi_app_core_rust_future_complete_rust_buffer(future, continuation) },
+        { future -> UniffiLib.ffi_app_core_rust_future_free_rust_buffer(future) },
+        // lift function
+        { FfiConverterTypeCommunityToggleResult.lift(it) },
+        // Error FFI converter
+        UniffiNullRustCallStatusErrorHandler,
+    )
+    }
+
+    @Suppress("ASSIGNED_BUT_NEVER_ACCESSED_VARIABLE")
+     suspend fun `petsCreate`(`apiBaseUrl`: kotlin.String, `storageDir`: kotlin.String, `masterKeyHex`: kotlin.String, `name`: kotlin.String, `species`: kotlin.String?, `breed`: kotlin.String?, `color`: kotlin.String?, `dateOfBirth`: kotlin.String?, `ageMonths`: kotlin.Int?, `gender`: kotlin.String?, `size`: kotlin.String?, `distinctiveFeatures`: kotlin.String?, `microchipId`: kotlin.String?, `description`: kotlin.String?) : PetDetailResult {
+        return uniffiRustCallAsync(
+        UniffiLib.uniffi_app_core_fn_func_pets_create(
+        FfiConverterString.lower(`apiBaseUrl`),
+        FfiConverterString.lower(`storageDir`),
+        FfiConverterString.lower(`masterKeyHex`),
+        FfiConverterString.lower(`name`),
+        FfiConverterOptionalString.lower(`species`),
+        FfiConverterOptionalString.lower(`breed`),
+        FfiConverterOptionalString.lower(`color`),
+        FfiConverterOptionalString.lower(`dateOfBirth`),
+        FfiConverterOptionalInt.lower(`ageMonths`),
+        FfiConverterOptionalString.lower(`gender`),
+        FfiConverterOptionalString.lower(`size`),
+        FfiConverterOptionalString.lower(`distinctiveFeatures`),
+        FfiConverterOptionalString.lower(`microchipId`),
+        FfiConverterOptionalString.lower(`description`),),
+        { future, callback, continuation -> UniffiLib.ffi_app_core_rust_future_poll_rust_buffer(future, callback, continuation) },
+        { future, continuation -> UniffiLib.ffi_app_core_rust_future_complete_rust_buffer(future, continuation) },
+        { future -> UniffiLib.ffi_app_core_rust_future_free_rust_buffer(future) },
+        // lift function
+        { FfiConverterTypePetDetailResult.lift(it) },
+        // Error FFI converter
+        UniffiNullRustCallStatusErrorHandler,
+    )
+    }
+
+    @Suppress("ASSIGNED_BUT_NEVER_ACCESSED_VARIABLE")
+     suspend fun `petsCreateMedicalRecord`(`apiBaseUrl`: kotlin.String, `storageDir`: kotlin.String, `masterKeyHex`: kotlin.String, `petId`: kotlin.String, `recordType`: kotlin.String, `title`: kotlin.String, `recordDate`: kotlin.String, `diagnosis`: kotlin.String?, `prescription`: kotlin.String?, `clinicName`: kotlin.String?, `vetName`: kotlin.String?, `notes`: kotlin.String?, `weightKg`: kotlin.Double?, `nextDueDate`: kotlin.String?) : PetGenericResult {
+        return uniffiRustCallAsync(
+        UniffiLib.uniffi_app_core_fn_func_pets_create_medical_record(
+        FfiConverterString.lower(`apiBaseUrl`),
+        FfiConverterString.lower(`storageDir`),
+        FfiConverterString.lower(`masterKeyHex`),
+        FfiConverterString.lower(`petId`),
+        FfiConverterString.lower(`recordType`),
+        FfiConverterString.lower(`title`),
+        FfiConverterString.lower(`recordDate`),
+        FfiConverterOptionalString.lower(`diagnosis`),
+        FfiConverterOptionalString.lower(`prescription`),
+        FfiConverterOptionalString.lower(`clinicName`),
+        FfiConverterOptionalString.lower(`vetName`),
+        FfiConverterOptionalString.lower(`notes`),
+        FfiConverterOptionalDouble.lower(`weightKg`),
+        FfiConverterOptionalString.lower(`nextDueDate`),),
+        { future, callback, continuation -> UniffiLib.ffi_app_core_rust_future_poll_rust_buffer(future, callback, continuation) },
+        { future, continuation -> UniffiLib.ffi_app_core_rust_future_complete_rust_buffer(future, continuation) },
+        { future -> UniffiLib.ffi_app_core_rust_future_free_rust_buffer(future) },
+        // lift function
+        { FfiConverterTypePetGenericResult.lift(it) },
+        // Error FFI converter
+        UniffiNullRustCallStatusErrorHandler,
+    )
+    }
+
+    @Suppress("ASSIGNED_BUT_NEVER_ACCESSED_VARIABLE")
+     suspend fun `petsDelete`(`apiBaseUrl`: kotlin.String, `storageDir`: kotlin.String, `masterKeyHex`: kotlin.String, `petId`: kotlin.String) : PetGenericResult {
+        return uniffiRustCallAsync(
+        UniffiLib.uniffi_app_core_fn_func_pets_delete(
+        FfiConverterString.lower(`apiBaseUrl`),
+        FfiConverterString.lower(`storageDir`),
+        FfiConverterString.lower(`masterKeyHex`),
+        FfiConverterString.lower(`petId`),),
+        { future, callback, continuation -> UniffiLib.ffi_app_core_rust_future_poll_rust_buffer(future, callback, continuation) },
+        { future, continuation -> UniffiLib.ffi_app_core_rust_future_complete_rust_buffer(future, continuation) },
+        { future -> UniffiLib.ffi_app_core_rust_future_free_rust_buffer(future) },
+        // lift function
+        { FfiConverterTypePetGenericResult.lift(it) },
+        // Error FFI converter
+        UniffiNullRustCallStatusErrorHandler,
+    )
+    }
+
+    @Suppress("ASSIGNED_BUT_NEVER_ACCESSED_VARIABLE")
+     suspend fun `petsDeletePhoto`(`apiBaseUrl`: kotlin.String, `storageDir`: kotlin.String, `masterKeyHex`: kotlin.String, `petId`: kotlin.String, `photoId`: kotlin.String) : PetDetailResult {
+        return uniffiRustCallAsync(
+        UniffiLib.uniffi_app_core_fn_func_pets_delete_photo(
+        FfiConverterString.lower(`apiBaseUrl`),
+        FfiConverterString.lower(`storageDir`),
+        FfiConverterString.lower(`masterKeyHex`),
+        FfiConverterString.lower(`petId`),
+        FfiConverterString.lower(`photoId`),),
+        { future, callback, continuation -> UniffiLib.ffi_app_core_rust_future_poll_rust_buffer(future, callback, continuation) },
+        { future, continuation -> UniffiLib.ffi_app_core_rust_future_complete_rust_buffer(future, continuation) },
+        { future -> UniffiLib.ffi_app_core_rust_future_free_rust_buffer(future) },
+        // lift function
+        { FfiConverterTypePetDetailResult.lift(it) },
+        // Error FFI converter
+        UniffiNullRustCallStatusErrorHandler,
+    )
+    }
+
+    @Suppress("ASSIGNED_BUT_NEVER_ACCESSED_VARIABLE")
+     suspend fun `petsGetById`(`apiBaseUrl`: kotlin.String, `petId`: kotlin.String) : PetDetailResult {
+        return uniffiRustCallAsync(
+        UniffiLib.uniffi_app_core_fn_func_pets_get_by_id(
+        FfiConverterString.lower(`apiBaseUrl`),
+        FfiConverterString.lower(`petId`),),
+        { future, callback, continuation -> UniffiLib.ffi_app_core_rust_future_poll_rust_buffer(future, callback, continuation) },
+        { future, continuation -> UniffiLib.ffi_app_core_rust_future_complete_rust_buffer(future, continuation) },
+        { future -> UniffiLib.ffi_app_core_rust_future_free_rust_buffer(future) },
+        // lift function
+        { FfiConverterTypePetDetailResult.lift(it) },
+        // Error FFI converter
+        UniffiNullRustCallStatusErrorHandler,
+    )
+    }
+
+    @Suppress("ASSIGNED_BUT_NEVER_ACCESSED_VARIABLE")
+     suspend fun `petsGetCatalog`(`apiBaseUrl`: kotlin.String, `status`: kotlin.String?, `species`: kotlin.String?, `search`: kotlin.String?, `page`: kotlin.UInt, `size`: kotlin.UInt) : PetListResult {
+        return uniffiRustCallAsync(
+        UniffiLib.uniffi_app_core_fn_func_pets_get_catalog(
+        FfiConverterString.lower(`apiBaseUrl`),
+        FfiConverterOptionalString.lower(`status`),
+        FfiConverterOptionalString.lower(`species`),
+        FfiConverterOptionalString.lower(`search`),
+        FfiConverterUInt.lower(`page`),
+        FfiConverterUInt.lower(`size`),),
+        { future, callback, continuation -> UniffiLib.ffi_app_core_rust_future_poll_rust_buffer(future, callback, continuation) },
+        { future, continuation -> UniffiLib.ffi_app_core_rust_future_complete_rust_buffer(future, continuation) },
+        { future -> UniffiLib.ffi_app_core_rust_future_free_rust_buffer(future) },
+        // lift function
+        { FfiConverterTypePetListResult.lift(it) },
+        // Error FFI converter
+        UniffiNullRustCallStatusErrorHandler,
+    )
+    }
+
+    @Suppress("ASSIGNED_BUT_NEVER_ACCESSED_VARIABLE")
+     suspend fun `petsGetMedicalRecords`(`apiBaseUrl`: kotlin.String, `storageDir`: kotlin.String, `masterKeyHex`: kotlin.String, `petId`: kotlin.String) : PetMedicalListResult {
+        return uniffiRustCallAsync(
+        UniffiLib.uniffi_app_core_fn_func_pets_get_medical_records(
+        FfiConverterString.lower(`apiBaseUrl`),
+        FfiConverterString.lower(`storageDir`),
+        FfiConverterString.lower(`masterKeyHex`),
+        FfiConverterString.lower(`petId`),),
+        { future, callback, continuation -> UniffiLib.ffi_app_core_rust_future_poll_rust_buffer(future, callback, continuation) },
+        { future, continuation -> UniffiLib.ffi_app_core_rust_future_complete_rust_buffer(future, continuation) },
+        { future -> UniffiLib.ffi_app_core_rust_future_free_rust_buffer(future) },
+        // lift function
+        { FfiConverterTypePetMedicalListResult.lift(it) },
+        // Error FFI converter
+        UniffiNullRustCallStatusErrorHandler,
+    )
+    }
+
+    @Suppress("ASSIGNED_BUT_NEVER_ACCESSED_VARIABLE")
+     suspend fun `petsGetMyPets`(`apiBaseUrl`: kotlin.String, `storageDir`: kotlin.String, `masterKeyHex`: kotlin.String, `status`: kotlin.String?, `search`: kotlin.String?, `page`: kotlin.UInt, `size`: kotlin.UInt) : PetListResult {
+        return uniffiRustCallAsync(
+        UniffiLib.uniffi_app_core_fn_func_pets_get_my_pets(
+        FfiConverterString.lower(`apiBaseUrl`),
+        FfiConverterString.lower(`storageDir`),
+        FfiConverterString.lower(`masterKeyHex`),
+        FfiConverterOptionalString.lower(`status`),
+        FfiConverterOptionalString.lower(`search`),
+        FfiConverterUInt.lower(`page`),
+        FfiConverterUInt.lower(`size`),),
+        { future, callback, continuation -> UniffiLib.ffi_app_core_rust_future_poll_rust_buffer(future, callback, continuation) },
+        { future, continuation -> UniffiLib.ffi_app_core_rust_future_complete_rust_buffer(future, continuation) },
+        { future -> UniffiLib.ffi_app_core_rust_future_free_rust_buffer(future) },
+        // lift function
+        { FfiConverterTypePetListResult.lift(it) },
+        // Error FFI converter
+        UniffiNullRustCallStatusErrorHandler,
+    )
+    }
+
+    @Suppress("ASSIGNED_BUT_NEVER_ACCESSED_VARIABLE")
+     suspend fun `petsUpdate`(`apiBaseUrl`: kotlin.String, `storageDir`: kotlin.String, `masterKeyHex`: kotlin.String, `petId`: kotlin.String, `name`: kotlin.String?, `species`: kotlin.String?, `breed`: kotlin.String?, `color`: kotlin.String?, `dateOfBirth`: kotlin.String?, `ageMonths`: kotlin.Int?, `gender`: kotlin.String?, `size`: kotlin.String?, `distinctiveFeatures`: kotlin.String?, `status`: kotlin.String?, `description`: kotlin.String?) : PetDetailResult {
+        return uniffiRustCallAsync(
+        UniffiLib.uniffi_app_core_fn_func_pets_update(
+        FfiConverterString.lower(`apiBaseUrl`),
+        FfiConverterString.lower(`storageDir`),
+        FfiConverterString.lower(`masterKeyHex`),
+        FfiConverterString.lower(`petId`),
+        FfiConverterOptionalString.lower(`name`),
+        FfiConverterOptionalString.lower(`species`),
+        FfiConverterOptionalString.lower(`breed`),
+        FfiConverterOptionalString.lower(`color`),
+        FfiConverterOptionalString.lower(`dateOfBirth`),
+        FfiConverterOptionalInt.lower(`ageMonths`),
+        FfiConverterOptionalString.lower(`gender`),
+        FfiConverterOptionalString.lower(`size`),
+        FfiConverterOptionalString.lower(`distinctiveFeatures`),
+        FfiConverterOptionalString.lower(`status`),
+        FfiConverterOptionalString.lower(`description`),),
+        { future, callback, continuation -> UniffiLib.ffi_app_core_rust_future_poll_rust_buffer(future, callback, continuation) },
+        { future, continuation -> UniffiLib.ffi_app_core_rust_future_complete_rust_buffer(future, continuation) },
+        { future -> UniffiLib.ffi_app_core_rust_future_free_rust_buffer(future) },
+        // lift function
+        { FfiConverterTypePetDetailResult.lift(it) },
+        // Error FFI converter
+        UniffiNullRustCallStatusErrorHandler,
+    )
+    }
+
+    @Suppress("ASSIGNED_BUT_NEVER_ACCESSED_VARIABLE")
+     suspend fun `petsUploadPhoto`(`apiBaseUrl`: kotlin.String, `storageDir`: kotlin.String, `masterKeyHex`: kotlin.String, `petId`: kotlin.String, `filePath`: kotlin.String) : PetDetailResult {
+        return uniffiRustCallAsync(
+        UniffiLib.uniffi_app_core_fn_func_pets_upload_photo(
+        FfiConverterString.lower(`apiBaseUrl`),
+        FfiConverterString.lower(`storageDir`),
+        FfiConverterString.lower(`masterKeyHex`),
+        FfiConverterString.lower(`petId`),
+        FfiConverterString.lower(`filePath`),),
+        { future, callback, continuation -> UniffiLib.ffi_app_core_rust_future_poll_rust_buffer(future, callback, continuation) },
+        { future, continuation -> UniffiLib.ffi_app_core_rust_future_complete_rust_buffer(future, continuation) },
+        { future -> UniffiLib.ffi_app_core_rust_future_free_rust_buffer(future) },
+        // lift function
+        { FfiConverterTypePetDetailResult.lift(it) },
+        // Error FFI converter
+        UniffiNullRustCallStatusErrorHandler,
+    )
+    }
+
+    @Suppress("ASSIGNED_BUT_NEVER_ACCESSED_VARIABLE")
      suspend fun `userGetProfile`(`apiBaseUrl`: kotlin.String, `storageDir`: kotlin.String, `masterKeyHex`: kotlin.String) : ProfileResult {
         return uniffiRustCallAsync(
         UniffiLib.uniffi_app_core_fn_func_user_get_profile(
@@ -2457,6 +5207,136 @@ public object FfiConverterSequenceTypeSessionItem: FfiConverterRustBuffer<List<S
         { future -> UniffiLib.ffi_app_core_rust_future_free_rust_buffer(future) },
         // lift function
         { FfiConverterTypeProfileResult.lift(it) },
+        // Error FFI converter
+        UniffiNullRustCallStatusErrorHandler,
+    )
+    }
+
+    @Suppress("ASSIGNED_BUT_NEVER_ACCESSED_VARIABLE")
+     suspend fun `vetCreateAppointment`(`apiBaseUrl`: kotlin.String, `storageDir`: kotlin.String, `masterKeyHex`: kotlin.String, `doctorProfileId`: kotlin.String, `petId`: kotlin.String, `appointmentDate`: kotlin.String, `startTime`: kotlin.String, `endTime`: kotlin.String, `notes`: kotlin.String?) : VetAppointmentDetailResult {
+        return uniffiRustCallAsync(
+        UniffiLib.uniffi_app_core_fn_func_vet_create_appointment(
+        FfiConverterString.lower(`apiBaseUrl`),
+        FfiConverterString.lower(`storageDir`),
+        FfiConverterString.lower(`masterKeyHex`),
+        FfiConverterString.lower(`doctorProfileId`),
+        FfiConverterString.lower(`petId`),
+        FfiConverterString.lower(`appointmentDate`),
+        FfiConverterString.lower(`startTime`),
+        FfiConverterString.lower(`endTime`),
+        FfiConverterOptionalString.lower(`notes`),),
+        { future, callback, continuation -> UniffiLib.ffi_app_core_rust_future_poll_rust_buffer(future, callback, continuation) },
+        { future, continuation -> UniffiLib.ffi_app_core_rust_future_complete_rust_buffer(future, continuation) },
+        { future -> UniffiLib.ffi_app_core_rust_future_free_rust_buffer(future) },
+        // lift function
+        { FfiConverterTypeVetAppointmentDetailResult.lift(it) },
+        // Error FFI converter
+        UniffiNullRustCallStatusErrorHandler,
+    )
+    }
+
+    @Suppress("ASSIGNED_BUT_NEVER_ACCESSED_VARIABLE")
+     suspend fun `vetCreateReview`(`apiBaseUrl`: kotlin.String, `storageDir`: kotlin.String, `masterKeyHex`: kotlin.String, `appointmentId`: kotlin.String, `rating`: kotlin.Int, `comment`: kotlin.String?) : VetGenericResult {
+        return uniffiRustCallAsync(
+        UniffiLib.uniffi_app_core_fn_func_vet_create_review(
+        FfiConverterString.lower(`apiBaseUrl`),
+        FfiConverterString.lower(`storageDir`),
+        FfiConverterString.lower(`masterKeyHex`),
+        FfiConverterString.lower(`appointmentId`),
+        FfiConverterInt.lower(`rating`),
+        FfiConverterOptionalString.lower(`comment`),),
+        { future, callback, continuation -> UniffiLib.ffi_app_core_rust_future_poll_rust_buffer(future, callback, continuation) },
+        { future, continuation -> UniffiLib.ffi_app_core_rust_future_complete_rust_buffer(future, continuation) },
+        { future -> UniffiLib.ffi_app_core_rust_future_free_rust_buffer(future) },
+        // lift function
+        { FfiConverterTypeVetGenericResult.lift(it) },
+        // Error FFI converter
+        UniffiNullRustCallStatusErrorHandler,
+    )
+    }
+
+    @Suppress("ASSIGNED_BUT_NEVER_ACCESSED_VARIABLE")
+     suspend fun `vetGetClinicDoctors`(`apiBaseUrl`: kotlin.String, `clinicId`: kotlin.String) : VetDoctorListResult {
+        return uniffiRustCallAsync(
+        UniffiLib.uniffi_app_core_fn_func_vet_get_clinic_doctors(
+        FfiConverterString.lower(`apiBaseUrl`),
+        FfiConverterString.lower(`clinicId`),),
+        { future, callback, continuation -> UniffiLib.ffi_app_core_rust_future_poll_rust_buffer(future, callback, continuation) },
+        { future, continuation -> UniffiLib.ffi_app_core_rust_future_complete_rust_buffer(future, continuation) },
+        { future -> UniffiLib.ffi_app_core_rust_future_free_rust_buffer(future) },
+        // lift function
+        { FfiConverterTypeVetDoctorListResult.lift(it) },
+        // Error FFI converter
+        UniffiNullRustCallStatusErrorHandler,
+    )
+    }
+
+    @Suppress("ASSIGNED_BUT_NEVER_ACCESSED_VARIABLE")
+     suspend fun `vetGetClinicReviews`(`apiBaseUrl`: kotlin.String, `clinicId`: kotlin.String) : VetReviewListResult {
+        return uniffiRustCallAsync(
+        UniffiLib.uniffi_app_core_fn_func_vet_get_clinic_reviews(
+        FfiConverterString.lower(`apiBaseUrl`),
+        FfiConverterString.lower(`clinicId`),),
+        { future, callback, continuation -> UniffiLib.ffi_app_core_rust_future_poll_rust_buffer(future, callback, continuation) },
+        { future, continuation -> UniffiLib.ffi_app_core_rust_future_complete_rust_buffer(future, continuation) },
+        { future -> UniffiLib.ffi_app_core_rust_future_free_rust_buffer(future) },
+        // lift function
+        { FfiConverterTypeVetReviewListResult.lift(it) },
+        // Error FFI converter
+        UniffiNullRustCallStatusErrorHandler,
+    )
+    }
+
+    @Suppress("ASSIGNED_BUT_NEVER_ACCESSED_VARIABLE")
+     suspend fun `vetGetClinics`(`apiBaseUrl`: kotlin.String, `lat`: kotlin.Double?, `lon`: kotlin.Double?, `search`: kotlin.String?, `city`: kotlin.String?) : VetClinicListResult {
+        return uniffiRustCallAsync(
+        UniffiLib.uniffi_app_core_fn_func_vet_get_clinics(
+        FfiConverterString.lower(`apiBaseUrl`),
+        FfiConverterOptionalDouble.lower(`lat`),
+        FfiConverterOptionalDouble.lower(`lon`),
+        FfiConverterOptionalString.lower(`search`),
+        FfiConverterOptionalString.lower(`city`),),
+        { future, callback, continuation -> UniffiLib.ffi_app_core_rust_future_poll_rust_buffer(future, callback, continuation) },
+        { future, continuation -> UniffiLib.ffi_app_core_rust_future_complete_rust_buffer(future, continuation) },
+        { future -> UniffiLib.ffi_app_core_rust_future_free_rust_buffer(future) },
+        // lift function
+        { FfiConverterTypeVetClinicListResult.lift(it) },
+        // Error FFI converter
+        UniffiNullRustCallStatusErrorHandler,
+    )
+    }
+
+    @Suppress("ASSIGNED_BUT_NEVER_ACCESSED_VARIABLE")
+     suspend fun `vetGetMyAppointments`(`apiBaseUrl`: kotlin.String, `storageDir`: kotlin.String, `masterKeyHex`: kotlin.String) : VetAppointmentListResult {
+        return uniffiRustCallAsync(
+        UniffiLib.uniffi_app_core_fn_func_vet_get_my_appointments(
+        FfiConverterString.lower(`apiBaseUrl`),
+        FfiConverterString.lower(`storageDir`),
+        FfiConverterString.lower(`masterKeyHex`),),
+        { future, callback, continuation -> UniffiLib.ffi_app_core_rust_future_poll_rust_buffer(future, callback, continuation) },
+        { future, continuation -> UniffiLib.ffi_app_core_rust_future_complete_rust_buffer(future, continuation) },
+        { future -> UniffiLib.ffi_app_core_rust_future_free_rust_buffer(future) },
+        // lift function
+        { FfiConverterTypeVetAppointmentListResult.lift(it) },
+        // Error FFI converter
+        UniffiNullRustCallStatusErrorHandler,
+    )
+    }
+
+    @Suppress("ASSIGNED_BUT_NEVER_ACCESSED_VARIABLE")
+     suspend fun `vetUpdateAppointmentStatus`(`apiBaseUrl`: kotlin.String, `storageDir`: kotlin.String, `masterKeyHex`: kotlin.String, `appointmentId`: kotlin.String, `status`: kotlin.String) : VetAppointmentDetailResult {
+        return uniffiRustCallAsync(
+        UniffiLib.uniffi_app_core_fn_func_vet_update_appointment_status(
+        FfiConverterString.lower(`apiBaseUrl`),
+        FfiConverterString.lower(`storageDir`),
+        FfiConverterString.lower(`masterKeyHex`),
+        FfiConverterString.lower(`appointmentId`),
+        FfiConverterString.lower(`status`),),
+        { future, callback, continuation -> UniffiLib.ffi_app_core_rust_future_poll_rust_buffer(future, callback, continuation) },
+        { future, continuation -> UniffiLib.ffi_app_core_rust_future_complete_rust_buffer(future, continuation) },
+        { future -> UniffiLib.ffi_app_core_rust_future_free_rust_buffer(future) },
+        // lift function
+        { FfiConverterTypeVetAppointmentDetailResult.lift(it) },
         // Error FFI converter
         UniffiNullRustCallStatusErrorHandler,
     )

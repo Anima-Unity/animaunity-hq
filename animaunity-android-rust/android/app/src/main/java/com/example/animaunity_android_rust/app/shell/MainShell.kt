@@ -1,5 +1,11 @@
 package com.example.animaunity_android_rust.app.shell
 
+import com.example.animaunity_android_rust.CommunityReplyItem
+import com.example.animaunity_android_rust.PetItem
+import com.example.animaunity_android_rust.PetMedicalRecordItem
+import com.example.animaunity_android_rust.VetAppointmentItem
+import com.example.animaunity_android_rust.VetClinicItem
+
 import com.example.animaunity_android_rust.feature.community.CommunityTabScreen
 import com.example.animaunity_android_rust.feature.profile.screens.ProfileTabScreen
 import com.example.animaunity_android_rust.feature.vetcare.VetCareTabScreen
@@ -76,7 +82,40 @@ fun MainShell(
     modifier: Modifier = Modifier,
     userName: String = "",
     userEmail: String = "",
-    userAvatarUrl: String? = null
+    userAvatarUrl: String? = null,
+    pets: List<PetUi> = SamplePets,
+    backendPets: List<PetItem> = emptyList(),
+    useBackendPets: Boolean = false,
+    medicalRecordsByPetId: Map<String, List<PetMedicalRecordItem>> = emptyMap(),
+    petsSubmitting: Boolean = false,
+    petsError: String? = null,
+    onCreatePet: ((name: String, kind: String, breed: String, birthDateIso: String, gender: String, onDone: () -> Unit) -> Unit)? = null,
+    onLoadPetMedicalRecords: (String) -> Unit = {},
+    posts: List<PostUi> = SamplePosts,
+    repliesByPostId: Map<String, List<CommunityReplyItem>> = emptyMap(),
+    communitySubmitting: Boolean = false,
+    communityError: String? = null,
+    onCreatePost: ((title: String, body: String, tag: String, onDone: () -> Unit) -> Unit)? = null,
+    onTogglePostUpvote: (String) -> Unit = {},
+    onLoadPostReplies: (String) -> Unit = {},
+    onCreatePostReply: (postId: String, body: String, onDone: () -> Unit) -> Unit = { _, _, _ -> },
+    vetClinics: List<VetClinicItem> = emptyList(),
+    useBackendVetClinics: Boolean = false,
+    vetAppointments: List<VetAppointmentItem> = emptyList(),
+    vetSubmitting: Boolean = false,
+    vetInfo: String? = null,
+    vetError: String? = null,
+    onBookVetAppointment: ((
+        clinic: VetClinicItem,
+        petId: String,
+        petName: String,
+        date: String,
+        startTime: String,
+        endTime: String,
+        notes: String?,
+        onDone: () -> Unit
+    ) -> Unit)? = null,
+    onCancelVetAppointment: (String) -> Unit = {}
 ) {
     val holder = rememberSaveableStateHolder()
     val displayName = userName.trim().ifBlank { "Sahabat" }
@@ -112,27 +151,49 @@ fun MainShell(
                     when (tab) {
                         HomeTab.Home -> HomeTabScreen(
                             firstName = firstName,
-                            pets = SamplePets,
-                            posts = SamplePosts,
+                            pets = pets,
+                            posts = posts,
                             onOpenPets = { onTabSelected(HomeTab.Pets) },
                             onOpenCommunity = { onTabSelected(HomeTab.Community) },
                             onOpenVetCare = { onTabSelected(HomeTab.VetCare) }
                         )
 
                         HomeTab.Pets -> PetsTabScreen(
-                            pets = SamplePets,
+                            pets = pets,
                             onAddPet = {},
-                            onOpenVetCare = { onTabSelected(HomeTab.VetCare) }
+                            onOpenVetCare = { onTabSelected(HomeTab.VetCare) },
+                            backendPets = backendPets,
+                            useBackendSource = useBackendPets,
+                            medicalRecordsByPetId = medicalRecordsByPetId,
+                            isSubmitting = petsSubmitting,
+                            errorMessage = petsError,
+                            onCreatePet = onCreatePet,
+                            onLoadMedicalRecords = onLoadPetMedicalRecords
                         )
 
                         HomeTab.Community -> CommunityTabScreen(
-                            posts = SamplePosts,
-                            onNewPost = {}
+                            posts = posts,
+                            onNewPost = {},
+                            isSubmitting = communitySubmitting,
+                            errorMessage = communityError,
+                            repliesByPostId = repliesByPostId,
+                            onCreatePost = onCreatePost,
+                            onToggleUpvote = onTogglePostUpvote,
+                            onLoadReplies = onLoadPostReplies,
+                            onCreateReply = onCreatePostReply
                         )
 
                         HomeTab.VetCare -> VetCareTabScreen(
-                            pets = SamplePets,
-                            onOpenPets = { onTabSelected(HomeTab.Pets) }
+                            pets = pets,
+                            onOpenPets = { onTabSelected(HomeTab.Pets) },
+                            backendClinics = vetClinics,
+                            useBackendClinics = useBackendVetClinics,
+                            appointments = vetAppointments,
+                            isSubmitting = vetSubmitting,
+                            infoMessage = vetInfo,
+                            errorMessage = vetError,
+                            onBookAppointment = onBookVetAppointment,
+                            onCancelAppointment = onCancelVetAppointment
                         )
 
                         HomeTab.Profile -> ProfileTabScreen(

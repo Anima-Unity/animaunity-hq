@@ -1,5 +1,11 @@
 package com.example.animaunity_android_rust.feature.pets
 
+import com.example.animaunity_android_rust.PetItem
+import com.example.animaunity_android_rust.PetMedicalRecordItem
+import com.example.animaunity_android_rust.feature.pets.mapper.toAccentColor
+import com.example.animaunity_android_rust.feature.pets.mapper.toFormattedAge
+import com.example.animaunity_android_rust.feature.pets.mapper.toLocalizedSpecies
+
 import com.example.animaunity_android_rust.core.model.*
 import com.example.animaunity_android_rust.core.designsystem.illustrations.*
 
@@ -46,6 +52,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.rememberDatePickerState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
@@ -94,6 +101,7 @@ import com.example.animaunity_android_rust.core.designsystem.theme.WarningAmber
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
+import java.util.TimeZone
 
 private enum class PetsScreenRoute { List, PickCategory, AddForm, Detail }
 
@@ -177,15 +185,52 @@ private fun PetUi.toManagedPet(index: Int): ManagedPetItem {
     )
 }
 
+private fun PetItem.toManagedPet(): ManagedPetItem {
+    val localizedKind = toLocalizedSpecies()
+    val localizedGender = when (gender?.trim()?.uppercase()) {
+        "MALE", "JANTAN" -> "Jantan"
+        "FEMALE", "BETINA" -> "Betina"
+        else -> "Jantan"
+    }
+    return ManagedPetItem(
+        id = id,
+        name = name,
+        kind = localizedKind,
+        age = toFormattedAge(),
+        weight = size?.takeIf { it.isNotBlank() } ?: "Normal",
+        gender = localizedGender,
+        breed = breed?.takeIf { it.isNotBlank() } ?: "Campuran",
+        colorCoat = color?.takeIf { it.isNotBlank() } ?: "Alami",
+        birthDate = dateOfBirth?.takeIf { it.isNotBlank() } ?: "-",
+        microchip = microchipId?.takeIf { it.isNotBlank() } ?: "-",
+        about = description?.takeIf { it.isNotBlank() }
+            ?: "$name adalah ${localizedKind.lowercase()} kesayangan yang terdaftar di AnimaUnity.",
+        isHealthy = !status.equals("SUSPENDED", ignoreCase = true),
+        isFavorite = true,
+        accent = toAccentColor()
+    )
+}
+
 @Composable
 fun PetsTabScreen(
     pets: List<PetUi>,
     onAddPet: () -> Unit,
-    onOpenVetCare: () -> Unit = {}
+    onOpenVetCare: () -> Unit = {},
+    backendPets: List<PetItem> = emptyList(),
+    useBackendSource: Boolean = false,
+    medicalRecordsByPetId: Map<String, List<PetMedicalRecordItem>> = emptyMap(),
+    isSubmitting: Boolean = false,
+    errorMessage: String? = null,
+    onCreatePet: ((name: String, kind: String, breed: String, birthDateIso: String, gender: String, onDone: () -> Unit) -> Unit)? = null,
+    onLoadMedicalRecords: (String) -> Unit = {}
 ) {
-    val managedPets = remember(pets) {
+    val managedPets = remember(pets, backendPets, useBackendSource) {
         mutableStateListOf<ManagedPetItem>().apply {
-            addAll(pets.mapIndexed { idx, pet -> pet.toManagedPet(idx) })
+            if (useBackendSource) {
+                addAll(backendPets.map { it.toManagedPet() })
+            } else {
+                addAll(pets.mapIndexed { idx, pet -> pet.toManagedPet(idx) })
+            }
         }
     }
 
@@ -232,33 +277,42 @@ fun PetsTabScreen(
         PetsScreenRoute.AddForm -> {
             AddPetFormContent(
                 initialCategory = draftCategory,
+                isSubmitting = isSubmitting,
+                errorMessage = errorMessage,
                 onBack = { route = PetsScreenRoute.PickCategory },
-                onSavePet = { name, kind, breed, birthDate, gender ->
-                    val newPet = ManagedPetItem(
-                        id = "pet-${managedPets.size + 1}-${name.lowercase()}",
-                        name = name,
-                        kind = kind,
-                        age = "Baru",
-                        weight = "2.2 kg",
-                        gender = gender,
-                        breed = breed.ifBlank { "Campuran" },
-                        colorCoat = "Alami",
-                        birthDate = birthDate.ifBlank { "13 Nov 2026" },
-                        microchip = "#${1234567890L + managedPets.size * 2468L}",
-                        about = "$name baru bergabung di keluarga AnimaUnity.",
-                        isHealthy = true,
-                        isFavorite = true,
-                        accent = when (kind) {
-                            "Anjing" -> BrandGreen
-                            "Kelinci" -> AccentLavender
-                            "Burung" -> AccentYellow
-                            else -> AccentPink
+                onSavePet = { name, kind, breed, birthDateIso, gender ->
+                    if (onCreatePet != null) {
+                        onCreatePet(name, kind, breed, birthDateIso, gender) {
+                            onAddPet()
+                            route = PetsScreenRoute.List
                         }
-                    )
-                    managedPets.add(newPet)
-                    selectedPetId = newPet.id
-                    onAddPet()
-                    route = PetsScreenRoute.List
+                    } else {
+                        val newPet = ManagedPetItem(
+                            id = "pet-${managedPets.size + 1}-${name.lowercase()}",
+                            name = name,
+                            kind = kind,
+                            age = "Baru",
+                            weight = "2.2 kg",
+                            gender = gender,
+                            breed = breed.ifBlank { "Campuran" },
+                            colorCoat = "Alami",
+                            birthDate = birthDateIso.ifBlank { "2026-11-14" },
+                            microchip = "#${1234567890L + managedPets.size * 2468L}",
+                            about = "$name baru bergabung di keluarga AnimaUnity.",
+                            isHealthy = true,
+                            isFavorite = true,
+                            accent = when (kind) {
+                                "Anjing" -> BrandGreen
+                                "Kelinci" -> AccentLavender
+                                "Burung" -> AccentYellow
+                                else -> AccentPink
+                            }
+                        )
+                        managedPets.add(newPet)
+                        selectedPetId = newPet.id
+                        onAddPet()
+                        route = PetsScreenRoute.List
+                    }
                 }
             )
         }
@@ -268,8 +322,12 @@ fun PetsTabScreen(
             if (activePet == null) {
                 route = PetsScreenRoute.List
             } else {
+                LaunchedEffect(activePet.id) {
+                    onLoadMedicalRecords(activePet.id)
+                }
                 PetDetailContent(
                     pet = activePet,
+                    medicalRecords = medicalRecordsByPetId[activePet.id].orEmpty(),
                     onBack = { route = PetsScreenRoute.List },
                     onToggleFavorite = {
                         val idx = managedPets.indexOfFirst { it.id == activePet.id }
@@ -947,6 +1005,8 @@ private fun PickPetCategoryContent(
 @Composable
 private fun AddPetFormContent(
     initialCategory: String,
+    isSubmitting: Boolean = false,
+    errorMessage: String? = null,
     onBack: () -> Unit,
     onSavePet: (name: String, kind: String, breed: String, birthDate: String, gender: String) -> Unit
 ) {
@@ -1197,9 +1257,19 @@ private fun AddPetFormContent(
             }
         }
 
+        if (!errorMessage.isNullOrBlank()) {
+            Text(
+                text = errorMessage,
+                fontSize = 11.sp,
+                color = ErrorRed,
+                modifier = Modifier.fillMaxWidth()
+            )
+        }
+
         Spacer(Modifier.height(2.dp))
 
         Button(
+            enabled = !isSubmitting,
             onClick = {
                 val finalName = name.trim().ifBlank { "Mochi" }
                 onSavePet(finalName, selectedKind, breed.trim(), birthDate.trim(), gender)
@@ -1218,7 +1288,7 @@ private fun AddPetFormContent(
                 horizontalArrangement = Arrangement.spacedBy(8.dp)
             ) {
                 Text(
-                    text = "Simpan Hewan",
+                    text = if (isSubmitting) "Menyimpan..." else "Simpan Hewan",
                     style = MaterialTheme.typography.labelLarge,
                     fontWeight = FontWeight.Bold
                 )
@@ -1235,7 +1305,9 @@ private fun AddPetFormContent(
                 TextButton(
                     onClick = {
                         datePickerState.selectedDateMillis?.let { millis ->
-                            val fmt = SimpleDateFormat("dd MMM yyyy", Locale("id", "ID"))
+                            val fmt = SimpleDateFormat("yyyy-MM-dd", Locale.US).apply {
+                                timeZone = TimeZone.getTimeZone("UTC")
+                            }
                             birthDate = fmt.format(Date(millis))
                         }
                         showDatePicker = false
@@ -1306,6 +1378,7 @@ private fun InlineFormField(
 @Composable
 private fun PetDetailContent(
     pet: ManagedPetItem,
+    medicalRecords: List<PetMedicalRecordItem> = emptyList(),
     onBack: () -> Unit,
     onToggleFavorite: () -> Unit,
     onToggleHealthStatus: () -> Unit,
@@ -1601,9 +1674,24 @@ private fun PetDetailContent(
                         modifier = Modifier.padding(12.dp),
                         verticalArrangement = Arrangement.spacedBy(9.dp)
                     ) {
-                        PetKeyValueLine("12 Okt 2026", "Kontrol Rutin · Anima Vet Care")
-                        HorizontalDivider(color = scheme.outline.copy(alpha = 0.5f))
-                        PetKeyValueLine("14 Agu 2026", "Vaksinasi Tahunan · drh. Nadya")
+                        if (medicalRecords.isEmpty()) {
+                            PetKeyValueLine("Belum ada", "Belum ada riwayat pemeriksaan medis")
+                        } else {
+                            medicalRecords.forEachIndexed { idx, rec ->
+                                if (idx > 0) {
+                                    HorizontalDivider(color = scheme.outline.copy(alpha = 0.5f))
+                                }
+                                val clinicOrVet = listOfNotNull(rec.clinicName, rec.vetName)
+                                    .filter { it.isNotBlank() }
+                                    .joinToString(" · ")
+                                val summary = if (clinicOrVet.isNotBlank()) {
+                                    "${rec.title} · $clinicOrVet"
+                                } else {
+                                    rec.title
+                                }
+                                PetKeyValueLine(rec.recordDate, summary)
+                            }
+                        }
                     }
                 }
             }

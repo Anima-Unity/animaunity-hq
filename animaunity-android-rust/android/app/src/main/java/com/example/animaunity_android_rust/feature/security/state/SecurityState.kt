@@ -37,6 +37,9 @@ class SecurityState(
     fun clearFeedback() {
         securityInfo = null
         securityError = null
+    }
+
+    fun clearMfaSetup() {
         mfaSetupSecret = null
         mfaSetupQrUrl = null
     }
@@ -241,27 +244,32 @@ class SecurityState(
         ) = listSaver<SecurityState, Any?>(
             save = { state ->
                 listOf(
-                    state.securityInfo,
-                    state.securityError,
                     state.mfaEnabled,
-                    state.mfaSetupSecret,
-                    state.mfaSetupQrUrl,
                     state.maxSessions
                 )
             },
             restore = { saved ->
+                val (restoredMfaEnabled, restoredMaxSessions) = when {
+                    saved.size >= 6 -> {
+                        val mfa = saved.getOrNull(2) as? Boolean ?: false
+                        val max = (saved.getOrNull(5) as? Int)?.takeIf { it > 0 } ?: 3
+                        mfa to max
+                    }
+                    saved.size == 2 && saved[0] is Boolean -> {
+                        val mfa = saved[0] as Boolean
+                        val max = (saved.getOrNull(1) as? Int)?.takeIf { it > 0 } ?: 3
+                        mfa to max
+                    }
+                    else -> false to 3
+                }
                 SecurityState(
                     bridge = bridge,
                     coroutineScope = coroutineScope,
                     isSessionActive = isSessionActive,
                     onSessionInvalidated = onSessionInvalidated
                 ).apply {
-                    securityInfo = saved[0] as String?
-                    securityError = saved[1] as String?
-                    mfaEnabled = saved[2] as Boolean
-                    mfaSetupSecret = saved[3] as String?
-                    mfaSetupQrUrl = saved[4] as String?
-                    maxSessions = saved[5] as Int
+                    mfaEnabled = restoredMfaEnabled
+                    maxSessions = restoredMaxSessions
                 }
             }
         )
