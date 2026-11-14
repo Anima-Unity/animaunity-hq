@@ -34,6 +34,7 @@ import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen
 import androidx.core.view.WindowCompat
 import com.example.animaunity_android_rust.auth.GoogleSignInHelper
 import com.example.animaunity_android_rust.auth.GoogleSignInOutcome
+import com.example.animaunity_android_rust.core.bridge.AnimaRustBridge
 import com.example.animaunity_android_rust.ui.screens.DesignSystemShowcase
 import com.example.animaunity_android_rust.ui.screens.OnboardingScreen
 import com.example.animaunity_android_rust.ui.screens.auth.ForgotPasswordCodeScreen
@@ -56,9 +57,6 @@ private enum class AppRoute {
     ForgotPassword, ForgotCode, ResetPassword,
     Home, EditProfile, Security, Showcase
 }
-
-private const val API_BASE_URL = "http://127.0.0.1:8080"
-private const val MVP_MASTER_KEY_HEX = "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef"
 
 class MainActivity : ComponentActivity() {
 
@@ -90,6 +88,7 @@ class MainActivity : ComponentActivity() {
             val context = LocalContext.current
             val coroutineScope = rememberCoroutineScope()
             val storageDir = context.filesDir.absolutePath
+            val bridge = remember(storageDir) { AnimaRustBridge(storageDir) }
 
             var darkTheme by rememberSaveable { mutableStateOf(systemDarkTheme) }
             var route by rememberSaveable { mutableStateOf(AppRoute.Splash) }
@@ -149,11 +148,11 @@ class MainActivity : ComponentActivity() {
                 coroutineScope.launch {
                     securityLoading = true
                     securityError = null
-                    val mfaRes = authMfaStatus(API_BASE_URL, storageDir, MVP_MASTER_KEY_HEX)
+                    val mfaRes = bridge.authMfaStatus()
                     if (mfaRes.success) {
                         mfaEnabled = mfaRes.enabled
                     }
-                    val sessRes = authGetSessions(API_BASE_URL, storageDir, MVP_MASTER_KEY_HEX)
+                    val sessRes = bridge.authGetSessions()
                     securityLoading = false
                     if (sessRes.success) {
                         activeSessions = sessRes.sessions
@@ -181,13 +180,7 @@ class MainActivity : ComponentActivity() {
                         )) {
                             is GoogleSignInOutcome.Success -> {
                                 try {
-                                    val result = authOauth2(
-                                        apiBaseUrl = API_BASE_URL,
-                                        provider = "google",
-                                        idToken = outcome.idToken,
-                                        storageDir = storageDir,
-                                        masterKeyHex = MVP_MASTER_KEY_HEX
-                                    )
+                                    val result = bridge.authOauth2(provider = "google", idToken = outcome.idToken)
                                     loginLoading = false
                                     registerLoading = false
 
@@ -238,7 +231,7 @@ class MainActivity : ComponentActivity() {
                         verifyLoading = true
                         verifyError = null
                         try {
-                            val res = authVerifyEmailLink(API_BASE_URL, token)
+                            val res = bridge.authVerifyEmailLink(token)
                             verifyLoading = false
                             if (res.success) {
                                 loginPrefilledEmail = email ?: pendingEmail
@@ -264,7 +257,7 @@ class MainActivity : ComponentActivity() {
             LaunchedEffect(Unit) {
                 handleDeepLink(intent)
                 try {
-                    val sessionCheck = authCheckSession(storageDir, MVP_MASTER_KEY_HEX)
+                    val sessionCheck = bridge.authCheckSession()
                     if (sessionCheck.hasSession && sessionCheck.user != null) {
                         userName = sessionCheck.user!!.name
                         userEmail = sessionCheck.user!!.email
@@ -275,7 +268,7 @@ class MainActivity : ComponentActivity() {
                         } else {
                             enterHome()
                             coroutineScope.launch {
-                                val me = authGetMe(API_BASE_URL, storageDir, MVP_MASTER_KEY_HEX)
+                                val me = bridge.authGetMe()
                                 if (me.success && me.user != null) {
                                     userName = me.user!!.name
                                     userEmail = me.user!!.email
@@ -348,14 +341,7 @@ class MainActivity : ComponentActivity() {
 
                                     coroutineScope.launch {
                                         try {
-                                            val result = authLogin(
-                                                apiBaseUrl = API_BASE_URL,
-                                                email = email,
-                                                password = password,
-                                                mfaCode = null,
-                                                storageDir = storageDir,
-                                                masterKeyHex = MVP_MASTER_KEY_HEX
-                                            )
+                                            val result = bridge.authLogin(email = email, password = password, mfaCode = null)
                                             loginLoading = false
 
                                             if (result.success && result.user != null) {
@@ -409,13 +395,7 @@ class MainActivity : ComponentActivity() {
 
                                     coroutineScope.launch {
                                         try {
-                                            val res = authRegister(
-                                                apiBaseUrl = API_BASE_URL,
-                                                name = name,
-                                                email = email,
-                                                password = password,
-                                                passwordConfirmation = password
-                                            )
+                                            val res = bridge.authRegister(name = name, email = email, password = password, passwordConfirmation = password)
                                             registerLoading = false
                                             if (res.success) {
                                                 userName = name
@@ -457,19 +437,14 @@ class MainActivity : ComponentActivity() {
                                     verifyError = null
                                     coroutineScope.launch {
                                         try {
-                                            val checkRes = authCheckEmail(API_BASE_URL, targetEmail)
+                                            val checkRes = bridge.authCheckEmail(targetEmail)
                                             if (checkRes.success && checkRes.verified) {
                                                 verifyLoading = false
                                                 loginPrefilledEmail = targetEmail
                                                 loginInfoMessage = "Email sudah diverifikasi! Silakan masuk."
                                                 route = AppRoute.Login
                                             } else {
-                                                val statusRes = authGetEmailStatus(
-                                                    API_BASE_URL,
-                                                    targetEmail,
-                                                    storageDir,
-                                                    MVP_MASTER_KEY_HEX
-                                                )
+                                                val statusRes = bridge.authGetEmailStatus(targetEmail)
                                                 verifyLoading = false
                                                 if (statusRes.success) {
                                                     loginPrefilledEmail = targetEmail
@@ -492,7 +467,7 @@ class MainActivity : ComponentActivity() {
                                 verifyInfo = null
                                 verifyError = null
                                 coroutineScope.launch {
-                                    val res = authResendEmailVerification(API_BASE_URL, targetEmail)
+                                    val res = bridge.authResendEmailVerification(targetEmail)
                                     if (res.success) {
                                         verifyInfo = "Email verifikasi baru berhasil dikirim!"
                                     } else {
@@ -519,14 +494,7 @@ class MainActivity : ComponentActivity() {
                                     mfaError = null
                                     coroutineScope.launch {
                                         if (mfaPendingEmail.isNotBlank() && mfaPendingPassword.isNotBlank()) {
-                                            val res = authLogin(
-                                                apiBaseUrl = API_BASE_URL,
-                                                email = mfaPendingEmail,
-                                                password = mfaPendingPassword,
-                                                mfaCode = code,
-                                                storageDir = storageDir,
-                                                masterKeyHex = MVP_MASTER_KEY_HEX
-                                            )
+                                            val res = bridge.authLogin(email = mfaPendingEmail, password = mfaPendingPassword, mfaCode = code)
                                             mfaLoading = false
                                             if (res.success && res.user != null) {
                                                 mfaPendingPassword = ""
@@ -538,12 +506,7 @@ class MainActivity : ComponentActivity() {
                                                 mfaError = res.message ?: "Kode MFA tidak valid."
                                             }
                                         } else {
-                                            val res = authMfaVerify(
-                                                API_BASE_URL,
-                                                code,
-                                                storageDir,
-                                                MVP_MASTER_KEY_HEX
-                                            )
+                                            val res = bridge.authMfaVerify(code)
                                             mfaLoading = false
                                             if (res.success) {
                                                 enterHome()
@@ -568,7 +531,7 @@ class MainActivity : ComponentActivity() {
                                     mfaError = null
                                     mfaInfo = null
                                     coroutineScope.launch {
-                                        val res = authMfaResetRequest(API_BASE_URL, targetEmail)
+                                        val res = bridge.authMfaResetRequest(targetEmail)
                                         mfaLoading = false
                                         if (res.success) {
                                             mfaEmergencyOtpSent = true
@@ -584,21 +547,14 @@ class MainActivity : ComponentActivity() {
                                     mfaLoading = true
                                     mfaError = null
                                     coroutineScope.launch {
-                                        val resetRes = authMfaResetVerify(API_BASE_URL, targetEmail, otpCode)
+                                        val resetRes = bridge.authMfaResetVerify(targetEmail, otpCode)
                                         if (resetRes.success) {
                                             mfaEmergencyOtpSent = false
                                             mfaInfo = null
                                             if (mfaPendingEmail.equals(targetEmail, ignoreCase = true) &&
                                                 mfaPendingPassword.isNotBlank()
                                             ) {
-                                                val loginRes = authLogin(
-                                                    apiBaseUrl = API_BASE_URL,
-                                                    email = mfaPendingEmail,
-                                                    password = mfaPendingPassword,
-                                                    mfaCode = null,
-                                                    storageDir = storageDir,
-                                                    masterKeyHex = MVP_MASTER_KEY_HEX
-                                                )
+                                                val loginRes = bridge.authLogin(email = mfaPendingEmail, password = mfaPendingPassword, mfaCode = null)
                                                 mfaLoading = false
                                                 mfaPendingPassword = ""
                                                 if (loginRes.success && loginRes.user != null) {
@@ -642,7 +598,7 @@ class MainActivity : ComponentActivity() {
                                     resetLoading = true
                                     resetError = null
                                     coroutineScope.launch {
-                                        val res = authForgotPassword(API_BASE_URL, email)
+                                        val res = bridge.authForgotPassword(email)
                                         resetLoading = false
                                         if (res.success) {
                                             resetEmail = email
@@ -666,7 +622,7 @@ class MainActivity : ComponentActivity() {
                                     resetLoading = true
                                     resetError = null
                                     coroutineScope.launch {
-                                        val res = authVerifyPasswordResetToken(API_BASE_URL, code)
+                                        val res = bridge.authVerifyPasswordResetToken(code)
                                         resetLoading = false
                                         if (res.success) {
                                             resetToken = code
@@ -682,7 +638,7 @@ class MainActivity : ComponentActivity() {
                             onResend = {
                                 resetError = null
                                 coroutineScope.launch {
-                                    authForgotPassword(API_BASE_URL, resetEmail)
+                                    bridge.authForgotPassword(resetEmail)
                                 }
                             },
                             onChangeEmail = {
@@ -700,12 +656,7 @@ class MainActivity : ComponentActivity() {
                                     resetLoading = true
                                     resetError = null
                                     coroutineScope.launch {
-                                        val res = authResetPassword(
-                                            apiBaseUrl = API_BASE_URL,
-                                            token = resetToken,
-                                            newPassword = newPassword,
-                                            newPasswordConfirmation = newPassword
-                                        )
+                                        val res = bridge.authResetPassword(token = resetToken, newPassword = newPassword, newPasswordConfirmation = newPassword)
                                         resetLoading = false
                                         if (res.success) {
                                             resetToken = ""
@@ -748,7 +699,7 @@ class MainActivity : ComponentActivity() {
                             onOpenDesignSystem = { route = AppRoute.Showcase },
                             onLogout = {
                                 coroutineScope.launch {
-                                    authLogout(API_BASE_URL, storageDir, MVP_MASTER_KEY_HEX)
+                                    bridge.authLogout()
                                     loginError = null
                                     registerError = null
                                     userName = ""
@@ -777,12 +728,7 @@ class MainActivity : ComponentActivity() {
                                     profileError = null
                                     coroutineScope.launch {
                                         try {
-                                            val res = authUploadAvatar(
-                                                apiBaseUrl = API_BASE_URL,
-                                                filePath = localPath,
-                                                storageDir = storageDir,
-                                                masterKeyHex = MVP_MASTER_KEY_HEX
-                                            )
+                                            val res = bridge.authUploadAvatar(filePath = localPath)
                                             profileLoading = false
                                             if (res.success) {
                                                 if (!res.avatarUrl.isNullOrBlank()) {
@@ -804,7 +750,7 @@ class MainActivity : ComponentActivity() {
                                     profileInfo = null
                                     profileError = null
                                     coroutineScope.launch {
-                                        val me = authGetMe(API_BASE_URL, storageDir, MVP_MASTER_KEY_HEX)
+                                        val me = bridge.authGetMe()
                                         profileLoading = false
                                         if (me.success && me.user != null) {
                                             userName = me.user!!.name
@@ -834,7 +780,7 @@ class MainActivity : ComponentActivity() {
                                     securityLoading = true
                                     securityError = null
                                     securityInfo = null
-                                    val res = authMfaSetup(API_BASE_URL, storageDir, MVP_MASTER_KEY_HEX)
+                                    val res = bridge.authMfaSetup()
                                     securityLoading = false
                                     if (res.success) {
                                         mfaSetupSecret = res.secret
@@ -850,7 +796,7 @@ class MainActivity : ComponentActivity() {
                                     securityLoading = true
                                     securityError = null
                                     securityInfo = null
-                                    val res = authMfaVerify(API_BASE_URL, code, storageDir, MVP_MASTER_KEY_HEX)
+                                    val res = bridge.authMfaVerify(code)
                                     securityLoading = false
                                     if (res.success) {
                                         mfaEnabled = true
@@ -867,7 +813,7 @@ class MainActivity : ComponentActivity() {
                                     securityLoading = true
                                     securityError = null
                                     securityInfo = null
-                                    val res = authMfaDisable(API_BASE_URL, code, storageDir, MVP_MASTER_KEY_HEX)
+                                    val res = bridge.authMfaDisable(code)
                                     securityLoading = false
                                     if (res.success) {
                                         mfaEnabled = false
@@ -882,7 +828,7 @@ class MainActivity : ComponentActivity() {
                                 coroutineScope.launch {
                                     securityLoading = true
                                     securityError = null
-                                    val res = authRevokeSession(API_BASE_URL, sessionId, storageDir, MVP_MASTER_KEY_HEX)
+                                    val res = bridge.authRevokeSession(sessionId)
                                     securityLoading = false
                                     if (res.success) {
                                         securityInfo = res.message
@@ -896,7 +842,7 @@ class MainActivity : ComponentActivity() {
                                 coroutineScope.launch {
                                     securityLoading = true
                                     securityError = null
-                                    val res = authRevokeOtherSessions(API_BASE_URL, storageDir, MVP_MASTER_KEY_HEX)
+                                    val res = bridge.authRevokeOtherSessions()
                                     securityLoading = false
                                     if (res.success) {
                                         securityInfo = res.message
@@ -909,7 +855,7 @@ class MainActivity : ComponentActivity() {
                             onRevokeAllSessions = {
                                 coroutineScope.launch {
                                     securityLoading = true
-                                    val res = authRevokeAllSessions(API_BASE_URL, storageDir, MVP_MASTER_KEY_HEX)
+                                    val res = bridge.authRevokeAllSessions()
                                     securityLoading = false
                                     if (res.success) {
                                         userName = ""
