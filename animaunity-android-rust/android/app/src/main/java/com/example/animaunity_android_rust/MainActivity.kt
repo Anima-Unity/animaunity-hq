@@ -1,6 +1,5 @@
 package com.example.animaunity_android_rust
 
-import android.app.Activity
 import android.content.Intent
 import android.net.Uri
 import android.os.Bundle
@@ -18,7 +17,6 @@ import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -29,12 +27,13 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.platform.LocalView
 import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen
-import androidx.core.view.WindowCompat
 import com.example.animaunity_android_rust.auth.GoogleSignInHelper
 import com.example.animaunity_android_rust.auth.GoogleSignInOutcome
 import com.example.animaunity_android_rust.core.bridge.AnimaRustBridge
+import com.example.animaunity_android_rust.ui.navigation.AppRoute
+import com.example.animaunity_android_rust.ui.navigation.SystemBarsEffect
+import com.example.animaunity_android_rust.ui.navigation.resolveBackTarget
 import com.example.animaunity_android_rust.ui.screens.DesignSystemShowcase
 import com.example.animaunity_android_rust.ui.screens.OnboardingScreen
 import com.example.animaunity_android_rust.ui.screens.auth.ForgotPasswordCodeScreen
@@ -51,12 +50,6 @@ import com.example.animaunity_android_rust.ui.screens.home.MainShell
 import com.example.animaunity_android_rust.core.designsystem.theme.AnimaUnityTheme
 import java.io.File
 import kotlinx.coroutines.launch
-
-private enum class AppRoute {
-    Splash, Onboarding, Login, Register, VerifyEmail, Mfa,
-    ForgotPassword, ForgotCode, ResetPassword,
-    Home, EditProfile, Security, Showcase
-}
 
 class MainActivity : ComponentActivity() {
 
@@ -286,14 +279,7 @@ class MainActivity : ComponentActivity() {
                 }
             }
 
-            val backTarget = when (route) {
-                AppRoute.Register, AppRoute.Mfa,
-                AppRoute.ForgotPassword, AppRoute.ResetPassword -> AppRoute.Login
-                AppRoute.VerifyEmail -> AppRoute.Register
-                AppRoute.ForgotCode -> AppRoute.ForgotPassword
-                AppRoute.EditProfile, AppRoute.Security, AppRoute.Showcase -> AppRoute.Home
-                else -> null
-            }
+            val backTarget = resolveBackTarget(route)
             BackHandler(enabled = backTarget != null) {
                 if (route == AppRoute.ResetPassword) resetToken = ""
                 if (route == AppRoute.ForgotCode) resetError = null
@@ -877,31 +863,6 @@ class MainActivity : ComponentActivity() {
                         )
                     }
                 }
-            }
-        }
-    }
-}
-
-@Composable
-private fun SystemBarsEffect(route: AppRoute, darkTheme: Boolean) {
-    val view = LocalView.current
-    SideEffect {
-        val window = (view.context as? Activity)?.window ?: return@SideEffect
-        val controller = WindowCompat.getInsetsController(window, view)
-        when (route) {
-            AppRoute.Splash, AppRoute.Onboarding -> {
-                controller.isAppearanceLightStatusBars = true
-                controller.isAppearanceLightNavigationBars = true
-            }
-            AppRoute.Login, AppRoute.Register, AppRoute.VerifyEmail, AppRoute.Mfa,
-            AppRoute.ForgotPassword, AppRoute.ForgotCode, AppRoute.ResetPassword,
-            AppRoute.Home, AppRoute.EditProfile, AppRoute.Security -> {
-                controller.isAppearanceLightStatusBars = true
-                controller.isAppearanceLightNavigationBars = !darkTheme
-            }
-            AppRoute.Showcase -> {
-                controller.isAppearanceLightStatusBars = !darkTheme
-                controller.isAppearanceLightNavigationBars = !darkTheme
             }
         }
     }
