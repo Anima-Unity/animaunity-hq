@@ -1,7 +1,5 @@
 package com.example.animaunity_android_rust.app
 
-import com.example.animaunity_android_rust.app.navigation.AppRoute
-
 import androidx.compose.animation.Crossfade
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
@@ -10,10 +8,16 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import com.example.animaunity_android_rust.app.navigation.AppRoute
 import com.example.animaunity_android_rust.app.state.AnimaAppState
+import com.example.animaunity_android_rust.feature.auth.state.rememberAuthFlowState
+import com.example.animaunity_android_rust.feature.profile.state.rememberProfileState
+import com.example.animaunity_android_rust.feature.security.state.rememberSecurityState
 import com.example.animaunity_android_rust.ui.screens.DesignSystemShowcase
 import com.example.animaunity_android_rust.ui.screens.OnboardingScreen
 import com.example.animaunity_android_rust.ui.screens.auth.ForgotPasswordCodeScreen
@@ -30,6 +34,52 @@ import com.example.animaunity_android_rust.ui.screens.home.MainShell
 @Composable
 fun AppRootContent(appState: AnimaAppState) {
     val context = LocalContext.current
+
+    val authState = rememberAuthFlowState(
+        bridge = appState.bridge,
+        onAuthenticated = { name, email, avatarUrl ->
+            appState.enterHome(name = name, email = email, avatarUrl = avatarUrl)
+        },
+        onNavigateToMfa = { appState.navigateTo(AppRoute.Mfa) },
+        onNavigateToVerifyEmail = { appState.navigateTo(AppRoute.VerifyEmail) },
+        onNavigateToLogin = { appState.navigateTo(AppRoute.Login) },
+        onNavigateToForgotCode = { appState.navigateTo(AppRoute.ForgotCode) },
+        onNavigateToResetPassword = { appState.navigateTo(AppRoute.ResetPassword) }
+    )
+
+    val profileState = rememberProfileState(
+        bridge = appState.bridge,
+        onUserProfileSynced = { name, email, avatarUrl ->
+            appState.updateAuthenticatedUser(name = name, email = email, avatarUrl = avatarUrl)
+        },
+        onAvatarUpdated = { avatarUrl ->
+            appState.updateUserAvatar(avatarUrl)
+        }
+    )
+
+    val securityState = rememberSecurityState(
+        bridge = appState.bridge,
+        isSessionActive = { appState.isAuthenticated },
+        onSessionInvalidated = { appState.onAllSessionsRevoked() }
+    )
+
+    appState.onLeaveMfaRoute = { authState.clearMfaChallengeState() }
+    appState.onClearResetToken = { authState.clearResetToken() }
+    appState.onDeepLinkVerification = { token, email ->
+        authState.handleEmailVerificationDeepLink(token = token, email = email)
+    }
+    appState.onResetFeatureStates = {
+        authState.resetAll()
+        profileState.resetAll()
+        securityState.resetAll()
+    }
+
+    LaunchedEffect(appState.route, authState.resetToken) {
+        if (appState.route == AppRoute.ResetPassword && authState.resetToken.isBlank()) {
+            authState.resetError = "Sesi pemulihan berakhir. Masukkan ulang kode verifikasi."
+            appState.navigateTo(AppRoute.ForgotCode)
+        }
+    }
 
     Crossfade(
         targetState = appState.route,
@@ -57,130 +107,138 @@ fun AppRootContent(appState: AnimaAppState) {
 
             AppRoute.Login -> LoginScreen(
                 onLogin = { email, password ->
-                    appState.login(email = email, password = password)
+                    authState.login(email = email, password = password)
                 },
                 onGoToRegister = {
-                    appState.registerError = null
+                    authState.registerError = null
                     appState.navigateTo(AppRoute.Register)
                 },
                 onForgotPassword = {
-                    appState.resetError = null
+                    authState.resetError = null
                     appState.navigateTo(AppRoute.ForgotPassword)
                 },
                 onResendVerification = { email ->
-                    if (email.isNotBlank()) appState.pendingEmail = email
-                    appState.verifyError = null
-                    appState.verifyInfo = null
+                    if (email.isNotBlank()) authState.pendingEmail = email
+                    authState.verifyError = null
+                    authState.verifyInfo = null
                     appState.navigateTo(AppRoute.VerifyEmail)
                 },
-                onGoogleSignIn = { appState.startGoogleOAuth(context = context, fromRegister = false) },
-                initialEmail = appState.loginPrefilledEmail,
-                infoMessage = appState.loginInfoMessage,
-                isLoading = appState.loginLoading,
-                errorMessage = appState.loginError
+                onGoogleSignIn = {
+                    authState.startGoogleOAuth(context = context, fromRegister = false)
+                },
+                initialEmail = authState.loginPrefilledEmail,
+                infoMessage = authState.loginInfoMessage,
+                isLoading = authState.loginLoading,
+                errorMessage = authState.loginError
             )
 
             AppRoute.Register -> RegisterScreen(
                 onRegister = { name, email, password ->
-                    appState.register(name = name, email = email, password = password)
+                    authState.register(name = name, email = email, password = password)
                 },
                 onGoToLogin = {
-                    appState.registerError = null
+                    authState.registerError = null
                     appState.navigateTo(AppRoute.Login)
                 },
                 onResendVerification = { email ->
-                    if (email.isNotBlank()) appState.pendingEmail = email
-                    appState.verifyError = null
-                    appState.verifyInfo = null
+                    if (email.isNotBlank()) authState.pendingEmail = email
+                    authState.verifyError = null
+                    authState.verifyInfo = null
                     appState.navigateTo(AppRoute.VerifyEmail)
                 },
-                onGoogleSignIn = { appState.startGoogleOAuth(context = context, fromRegister = true) },
-                isLoading = appState.registerLoading,
-                errorMessage = appState.registerError
+                onGoogleSignIn = {
+                    authState.startGoogleOAuth(context = context, fromRegister = true)
+                },
+                isLoading = authState.registerLoading,
+                errorMessage = authState.registerError
             )
 
             AppRoute.VerifyEmail -> VerifyEmailScreen(
-                email = appState.pendingEmail,
+                email = authState.pendingEmail,
                 onCheckStatus = { targetEmail ->
-                    appState.checkEmailVerified(targetEmail)
+                    authState.checkEmailVerified(targetEmail)
                 },
                 onResend = { targetEmail ->
-                    appState.resendVerificationEmail(targetEmail)
+                    authState.resendVerificationEmail(targetEmail)
                 },
                 onChangeEmail = {
-                    if (appState.pendingEmail.isNotBlank()) {
+                    if (authState.pendingEmail.isNotBlank()) {
                         appState.navigateTo(AppRoute.Register)
                     } else {
                         appState.navigateTo(AppRoute.Login)
                     }
                 },
-                isLoading = appState.verifyLoading,
-                errorMessage = appState.verifyError,
-                infoMessage = appState.verifyInfo
+                isLoading = authState.verifyLoading,
+                errorMessage = authState.verifyError,
+                infoMessage = authState.verifyInfo
             )
 
-            AppRoute.Mfa -> MfaScreen(
-                onVerify = { code ->
-                    appState.submitMfaChallenge(code)
-                },
-                onBackToLogin = {
-                    appState.mfaPendingPassword = ""
-                    appState.mfaError = null
-                    appState.mfaInfo = null
-                    appState.mfaEmergencyOtpSent = false
-                    appState.navigateTo(AppRoute.Login)
-                },
-                initialEmail = appState.mfaPendingEmail.ifBlank { appState.userEmail },
-                onRequestEmergencyReset = { targetEmail ->
-                    appState.requestEmergencyMfaReset(targetEmail)
-                },
-                onVerifyEmergencyReset = { targetEmail, otpCode ->
-                    appState.verifyEmergencyMfaReset(targetEmail, otpCode)
-                },
-                onCodeEdited = { appState.mfaError = null },
-                isLoading = appState.mfaLoading,
-                errorMessage = appState.mfaError,
-                infoMessage = appState.mfaInfo,
-                emergencyOtpSent = appState.mfaEmergencyOtpSent
-            )
+            AppRoute.Mfa -> {
+                DisposableEffect(Unit) {
+                    onDispose {
+                        authState.clearMfaChallengeState()
+                    }
+                }
+                MfaScreen(
+                    onVerify = { code ->
+                        authState.submitMfaChallenge(code)
+                    },
+                    onBackToLogin = {
+                        authState.clearMfaChallengeState()
+                        appState.navigateTo(AppRoute.Login)
+                    },
+                    initialEmail = authState.mfaPendingEmail.ifBlank { appState.userEmail },
+                    onRequestEmergencyReset = { targetEmail ->
+                        authState.requestEmergencyMfaReset(targetEmail)
+                    },
+                    onVerifyEmergencyReset = { targetEmail, otpCode ->
+                        authState.verifyEmergencyMfaReset(targetEmail, otpCode)
+                    },
+                    onCodeEdited = { authState.mfaError = null },
+                    isLoading = authState.mfaLoading,
+                    errorMessage = authState.mfaError,
+                    infoMessage = authState.mfaInfo,
+                    emergencyOtpSent = authState.mfaEmergencyOtpSent
+                )
+            }
 
             AppRoute.ForgotPassword -> ForgotPasswordScreen(
                 onSendCode = { email ->
-                    appState.sendPasswordResetCode(email)
+                    authState.sendPasswordResetCode(email)
                 },
                 onBackToLogin = { appState.navigateTo(AppRoute.Login) },
-                isLoading = appState.resetLoading,
-                errorMessage = appState.resetError
+                isLoading = authState.resetLoading,
+                errorMessage = authState.resetError
             )
 
             AppRoute.ForgotCode -> ForgotPasswordCodeScreen(
-                email = appState.resetEmail,
+                email = authState.resetEmail,
                 onVerify = { code ->
-                    appState.verifyPasswordResetCode(code)
+                    authState.verifyPasswordResetCode(code)
                 },
                 onResend = {
-                    appState.resendPasswordResetCode()
+                    authState.resendPasswordResetCode()
                 },
                 onChangeEmail = {
-                    appState.resetError = null
+                    authState.resetError = null
                     appState.navigateTo(AppRoute.ForgotPassword)
                 },
-                isLoading = appState.resetLoading,
-                errorMessage = appState.resetError,
-                onCodeEdited = { appState.resetError = null }
+                isLoading = authState.resetLoading,
+                errorMessage = authState.resetError,
+                onCodeEdited = { authState.resetError = null }
             )
 
             AppRoute.ResetPassword -> ResetPasswordScreen(
                 onSubmit = { newPassword ->
-                    appState.submitNewPassword(newPassword)
+                    authState.submitNewPassword(newPassword)
                 },
                 onBackToLogin = {
-                    appState.resetToken = ""
-                    appState.resetError = null
+                    authState.clearResetToken()
+                    authState.resetError = null
                     appState.navigateTo(AppRoute.Login)
                 },
-                isLoading = appState.resetLoading,
-                errorMessage = appState.resetError
+                isLoading = authState.resetLoading,
+                errorMessage = authState.resetError
             )
 
             AppRoute.Home -> MainShell(
@@ -189,17 +247,13 @@ fun AppRootContent(appState: AnimaAppState) {
                 darkTheme = appState.darkTheme,
                 onDarkThemeChange = { appState.darkTheme = it },
                 onOpenEditProfile = {
-                    appState.profileInfo = null
-                    appState.profileError = null
+                    profileState.clearFeedback()
                     appState.navigateTo(AppRoute.EditProfile)
                 },
                 onOpenSecurity = {
-                    appState.securityInfo = null
-                    appState.securityError = null
-                    appState.mfaSetupSecret = null
-                    appState.mfaSetupQrUrl = null
+                    securityState.clearFeedback()
                     appState.navigateTo(AppRoute.Security)
-                    appState.refreshSecurityState()
+                    securityState.refreshSecurityState()
                 },
                 onOpenDesignSystem = { appState.navigateTo(AppRoute.Showcase) },
                 onLogout = { appState.logout() },
@@ -212,34 +266,34 @@ fun AppRootContent(appState: AnimaAppState) {
                 userName = appState.userName.ifBlank { "Sahabat" },
                 userEmail = appState.userEmail,
                 avatarUrl = appState.userAvatarUrl,
-                isUploading = appState.profileLoading,
-                infoMessage = appState.profileInfo,
-                errorMessage = appState.profileError,
+                isUploading = profileState.profileLoading,
+                infoMessage = profileState.profileInfo,
+                errorMessage = profileState.profileError,
                 onUploadAvatarFile = { localPath ->
-                    appState.uploadAvatar(localPath)
+                    profileState.uploadAvatar(localPath)
                 },
                 onRefreshProfile = {
-                    appState.refreshProfile()
+                    profileState.refreshProfile()
                 },
                 onBack = { appState.navigateTo(AppRoute.Home) }
             )
 
             AppRoute.Security -> AccountSecurityScreen(
-                mfaEnabled = appState.mfaEnabled,
-                mfaSetupSecret = appState.mfaSetupSecret,
-                mfaSetupQrUrl = appState.mfaSetupQrUrl,
-                sessions = appState.activeSessions,
-                maxSessions = appState.maxSessions,
-                isLoading = appState.securityLoading,
-                infoMessage = appState.securityInfo,
-                errorMessage = appState.securityError,
-                onSetupMfa = { appState.setupMfa() },
-                onVerifyEnableMfa = { code -> appState.verifyEnableMfa(code) },
-                onDisableMfa = { code -> appState.disableMfa(code) },
-                onRefreshSessions = { appState.refreshSecurityState() },
-                onRevokeSession = { sessionId -> appState.revokeSession(sessionId) },
-                onRevokeOtherSessions = { appState.revokeOtherSessions() },
-                onRevokeAllSessions = { appState.revokeAllSessions() },
+                mfaEnabled = securityState.mfaEnabled,
+                mfaSetupSecret = securityState.mfaSetupSecret,
+                mfaSetupQrUrl = securityState.mfaSetupQrUrl,
+                sessions = securityState.activeSessions,
+                maxSessions = securityState.maxSessions,
+                isLoading = securityState.securityLoading,
+                infoMessage = securityState.securityInfo,
+                errorMessage = securityState.securityError,
+                onSetupMfa = { securityState.setupMfa() },
+                onVerifyEnableMfa = { code -> securityState.verifyEnableMfa(code) },
+                onDisableMfa = { code -> securityState.disableMfa(code) },
+                onRefreshSessions = { securityState.refreshSecurityState() },
+                onRevokeSession = { sessionId -> securityState.revokeSession(sessionId) },
+                onRevokeOtherSessions = { securityState.revokeOtherSessions() },
+                onRevokeAllSessions = { securityState.revokeAllSessions() },
                 onBack = { appState.navigateTo(AppRoute.Home) }
             )
 
