@@ -27,6 +27,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.animaunity_android_rust.R
+import com.example.animaunity_android_rust.core.designsystem.illustrations.drawCatEar
 import com.example.animaunity_android_rust.core.designsystem.illustrations.drawIntroHeart
 import com.example.animaunity_android_rust.core.designsystem.illustrations.drawIntroPaw
 import com.example.animaunity_android_rust.core.designsystem.theme.AccentLavender
@@ -192,14 +193,16 @@ internal fun HeroWelcomeCatMascot(modifier: Modifier = Modifier) {
             baseLeft = Offset(cx - headRx * 0.90f, cy - headRy * 0.42f),
             baseRight = Offset(cx - headRx * 0.22f, cy - headRy * 0.82f),
             outerColor = MascotMint,
-            innerColor = AccentPink
+            innerColor = AccentPink,
+            strokeColor = MascotInk
         )
         drawCatEar(
             tip = Offset(cx + headRx * 0.76f, cy - headRy * 1.44f),
             baseLeft = Offset(cx + headRx * 0.22f, cy - headRy * 0.82f),
             baseRight = Offset(cx + headRx * 0.90f, cy - headRy * 0.42f),
             outerColor = MascotMint,
-            innerColor = AccentPink
+            innerColor = AccentPink,
+            strokeColor = MascotInk
         )
 
         // Kepala & moncong putih
@@ -445,14 +448,16 @@ internal fun CutePetPortrait(
                 baseLeft = Offset(cx - r * 0.90f, cy - r * 0.38f),
                 baseRight = Offset(cx - r * 0.22f, cy - r * 0.76f),
                 outerColor = WarningAmber.copy(alpha = 0.85f),
-                innerColor = AccentPink
+                innerColor = AccentPink,
+                strokeColor = MascotInk
             )
             drawCatEar(
                 tip = Offset(cx + r * 0.74f, cy - r * 1.36f),
                 baseLeft = Offset(cx + r * 0.22f, cy - r * 0.76f),
                 baseRight = Offset(cx + r * 0.90f, cy - r * 0.38f),
                 outerColor = WarningAmber.copy(alpha = 0.85f),
-                innerColor = AccentPink
+                innerColor = AccentPink,
+                strokeColor = MascotInk
             )
         }
 
@@ -513,14 +518,16 @@ internal fun SleepingVetCatIllustration(modifier: Modifier = Modifier) {
             baseLeft = Offset(cx - rx * 0.86f, cy - ry * 0.38f),
             baseRight = Offset(cx - rx * 0.22f, cy - ry * 0.76f),
             outerColor = MascotMint,
-            innerColor = AccentPink
+            innerColor = AccentPink,
+            strokeColor = MascotInk
         )
         drawCatEar(
             tip = Offset(cx + rx * 0.72f, cy - ry * 1.35f),
             baseLeft = Offset(cx + rx * 0.22f, cy - ry * 0.76f),
             baseRight = Offset(cx + rx * 0.86f, cy - ry * 0.38f),
             outerColor = MascotMint,
-            innerColor = AccentPink
+            innerColor = AccentPink,
+            strokeColor = MascotInk
         )
 
         // Kepala kucing tertidur damai
@@ -563,14 +570,16 @@ internal fun HuggingPetsIllustration(modifier: Modifier = Modifier) {
             baseLeft = Offset(catCx - catR * 0.85f, catCy - catR * 0.35f),
             baseRight = Offset(catCx - catR * 0.2f, catCy - catR * 0.7f),
             outerColor = MascotMintDeep,
-            innerColor = AccentPink
+            innerColor = AccentPink,
+            strokeColor = MascotInk
         )
         drawCatEar(
             tip = Offset(catCx + catR * 0.7f, catCy - catR * 1.35f),
             baseLeft = Offset(catCx + catR * 0.2f, catCy - catR * 0.7f),
             baseRight = Offset(catCx + catR * 0.85f, catCy - catR * 0.35f),
             outerColor = MascotMintDeep,
-            innerColor = AccentPink
+            innerColor = AccentPink,
+            strokeColor = MascotInk
         )
         drawCircle(color = MascotMint, radius = catR, center = Offset(catCx, catCy))
         drawCircle(color = MascotInk, radius = catR, center = Offset(catCx, catCy), style = Stroke(1.3.dp.toPx()))
@@ -636,27 +645,3 @@ private fun DrawScope.drawMiniPetHouse(
     )
 }
 
-private fun DrawScope.drawCatEar(
-    tip: Offset,
-    baseLeft: Offset,
-    baseRight: Offset,
-    outerColor: Color,
-    innerColor: Color
-) {
-    val outer = Path().apply {
-        moveTo(tip.x, tip.y)
-        lineTo(baseLeft.x, baseLeft.y)
-        lineTo(baseRight.x, baseRight.y)
-        close()
-    }
-    drawPath(outer, outerColor)
-    drawPath(outer, MascotInk, style = Stroke(width = 1.5.dp.toPx(), join = StrokeJoin.Round))
-
-    val inner = Path().apply {
-        moveTo(tip.x * 0.72f + (baseLeft.x + baseRight.x) * 0.14f, tip.y * 0.72f + (baseLeft.y + baseRight.y) * 0.14f)
-        lineTo(baseLeft.x * 0.75f + baseRight.x * 0.25f, baseLeft.y * 0.75f + baseRight.y * 0.25f)
-        lineTo(baseRight.x * 0.75f + baseLeft.x * 0.25f, baseRight.y * 0.75f + baseLeft.y * 0.25f)
-        close()
-    }
-    drawPath(inner, innerColor)
-}
