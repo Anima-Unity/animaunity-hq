@@ -15,6 +15,7 @@ import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.rotate
 import androidx.compose.ui.unit.dp
+import com.example.animaunity_android_rust.core.designsystem.illustrations.drawCatEar
 import com.example.animaunity_android_rust.core.designsystem.illustrations.drawIntroHeart
 import com.example.animaunity_android_rust.core.designsystem.illustrations.drawIntroPaw
 import com.example.animaunity_android_rust.core.designsystem.illustrations.drawIntroSparkle
@@ -63,19 +64,21 @@ internal fun PeekingPetsMascot(modifier: Modifier = Modifier) {
         }
 
         // Telinga
-        drawPetsCatEar(
+        drawCatEar(
             tip = Offset(cx - headRx * 0.76f, cy - headRy * 1.46f),
             baseLeft = Offset(cx - headRx * 0.90f, cy - headRy * 0.44f),
             baseRight = Offset(cx - headRx * 0.22f, cy - headRy * 0.82f),
             outerColor = PetMascotMint,
-            innerColor = AccentPink
+            innerColor = AccentPink,
+            strokeColor = PetMascotInk
         )
-        drawPetsCatEar(
+        drawCatEar(
             tip = Offset(cx + headRx * 0.76f, cy - headRy * 1.46f),
             baseLeft = Offset(cx + headRx * 0.22f, cy - headRy * 0.82f),
             baseRight = Offset(cx + headRx * 0.90f, cy - headRy * 0.44f),
             outerColor = PetMascotMint,
-            innerColor = AccentPink
+            innerColor = AccentPink,
+            strokeColor = PetMascotInk
         )
 
         // Kepala & moncong putih
@@ -183,19 +186,21 @@ internal fun WinkingCategoryMascot(modifier: Modifier = Modifier) {
             )
         }
 
-        drawPetsCatEar(
+        drawCatEar(
             tip = Offset(cx - rx * 0.75f, cy - ry * 1.42f),
             baseLeft = Offset(cx - rx * 0.88f, cy - ry * 0.42f),
             baseRight = Offset(cx - rx * 0.22f, cy - ry * 0.80f),
             outerColor = PetMascotMint,
-            innerColor = AccentPink
+            innerColor = AccentPink,
+            strokeColor = PetMascotInk
         )
-        drawPetsCatEar(
+        drawCatEar(
             tip = Offset(cx + rx * 0.75f, cy - ry * 1.42f),
             baseLeft = Offset(cx + rx * 0.22f, cy - ry * 0.80f),
             baseRight = Offset(cx + rx * 0.88f, cy - ry * 0.42f),
             outerColor = PetMascotMint,
-            innerColor = AccentPink
+            innerColor = AccentPink,
+            strokeColor = PetMascotInk
         )
 
         drawOval(color = PetMascotMint, topLeft = Offset(cx - rx, cy - ry), size = Size(rx * 2f, ry * 2f))
@@ -250,19 +255,21 @@ internal fun SleepingEmptyPetsIllustration(modifier: Modifier = Modifier) {
         )
 
         // Telinga
-        drawPetsCatEar(
+        drawCatEar(
             tip = Offset(cx - rx * 0.74f, cy - ry * 1.38f),
             baseLeft = Offset(cx - rx * 0.90f, cy - ry * 0.38f),
             baseRight = Offset(cx - rx * 0.22f, cy - ry * 0.78f),
             outerColor = PetMascotMint,
-            innerColor = AccentPink
+            innerColor = AccentPink,
+            strokeColor = PetMascotInk
         )
-        drawPetsCatEar(
+        drawCatEar(
             tip = Offset(cx + rx * 0.74f, cy - ry * 1.38f),
             baseLeft = Offset(cx + rx * 0.22f, cy - ry * 0.78f),
             baseRight = Offset(cx + rx * 0.90f, cy - ry * 0.38f),
             outerColor = PetMascotMint,
-            innerColor = AccentPink
+            innerColor = AccentPink,
+            strokeColor = PetMascotInk
         )
 
         // Kepala kucing tertidur
@@ -404,19 +411,21 @@ internal fun MiniVetDoctorIllustration(modifier: Modifier = Modifier) {
         val cy = h * 0.44f
         val r = size.minDimension * 0.28f
 
-        drawPetsCatEar(
+        drawCatEar(
             tip = Offset(cx - r * 0.72f, cy - r * 1.32f),
             baseLeft = Offset(cx - r * 0.86f, cy - r * 0.38f),
             baseRight = Offset(cx - r * 0.22f, cy - r * 0.74f),
             outerColor = WarningAmber.copy(alpha = 0.85f),
-            innerColor = AccentPink
+            innerColor = AccentPink,
+            strokeColor = PetMascotInk
         )
-        drawPetsCatEar(
+        drawCatEar(
             tip = Offset(cx + r * 0.72f, cy - r * 1.32f),
             baseLeft = Offset(cx + r * 0.22f, cy - r * 0.74f),
             baseRight = Offset(cx + r * 0.86f, cy - r * 0.38f),
             outerColor = WarningAmber.copy(alpha = 0.85f),
-            innerColor = AccentPink
+            innerColor = AccentPink,
+            strokeColor = PetMascotInk
         )
 
         // Jas dokter putih di bagian bawah
@@ -440,27 +449,3 @@ internal fun MiniVetDoctorIllustration(modifier: Modifier = Modifier) {
     }
 }
 
-private fun DrawScope.drawPetsCatEar(
-    tip: Offset,
-    baseLeft: Offset,
-    baseRight: Offset,
-    outerColor: Color,
-    innerColor: Color
-) {
-    val outer = Path().apply {
-        moveTo(tip.x, tip.y)
-        lineTo(baseLeft.x, baseLeft.y)
-        lineTo(baseRight.x, baseRight.y)
-        close()
-    }
-    drawPath(outer, outerColor)
-    drawPath(outer, PetMascotInk, style = Stroke(width = 1.5.dp.toPx(), join = StrokeJoin.Round))
-
-    val inner = Path().apply {
-        moveTo(tip.x * 0.72f + (baseLeft.x + baseRight.x) * 0.14f, tip.y * 0.72f + (baseLeft.y + baseRight.y) * 0.14f)
-        lineTo(baseLeft.x * 0.75f + baseRight.x * 0.25f, baseLeft.y * 0.75f + baseRight.y * 0.25f)
-        lineTo(baseRight.x * 0.75f + baseLeft.x * 0.25f, baseRight.y * 0.75f + baseLeft.y * 0.25f)
-        close()
-    }
-    drawPath(inner, innerColor)
-}
