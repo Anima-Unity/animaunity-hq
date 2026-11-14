@@ -12,7 +12,7 @@ import androidx.compose.runtime.setValue
 import com.example.animaunity_android_rust.app.navigation.AppRoute
 import com.example.animaunity_android_rust.app.navigation.resolveBackTarget
 import com.example.animaunity_android_rust.core.bridge.AnimaRustBridge
-import com.example.animaunity_android_rust.ui.screens.home.HomeTab
+import com.example.animaunity_android_rust.app.shell.HomeTab
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
 

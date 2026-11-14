@@ -29,7 +29,7 @@ import com.example.animaunity_android_rust.feature.auth.screens.ResetPasswordScr
 import com.example.animaunity_android_rust.feature.auth.screens.VerifyEmailScreen
 import com.example.animaunity_android_rust.feature.profile.screens.EditProfileScreen
 import com.example.animaunity_android_rust.feature.security.screens.AccountSecurityScreen
-import com.example.animaunity_android_rust.ui.screens.home.MainShell
+import com.example.animaunity_android_rust.app.shell.MainShell
 
 @Composable
 fun AppRootContent(appState: AnimaAppState) {

@@ -1,4 +1,4 @@
-package com.example.animaunity_android_rust.ui.screens.home
+package com.example.animaunity_android_rust.app.shell
 
 import com.example.animaunity_android_rust.feature.community.CommunityTabScreen
 import com.example.animaunity_android_rust.feature.profile.screens.ProfileTabScreen
