@@ -1,5 +1,8 @@
 package com.example.animaunity_android_rust.ui.screens.home
 
+import com.example.animaunity_android_rust.app.model.*
+import com.example.animaunity_android_rust.core.designsystem.illustrations.*
+
 import com.example.animaunity_android_rust.core.designsystem.components.*
 
 import androidx.compose.foundation.Canvas

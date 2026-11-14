@@ -1,11 +1,11 @@
-package com.example.animaunity_android_rust.ui.screens.home
+package com.example.animaunity_android_rust.app.model
 
 import androidx.compose.ui.graphics.Color
 import com.example.animaunity_android_rust.core.designsystem.theme.AccentLavender
 import com.example.animaunity_android_rust.core.designsystem.theme.AccentPink
 import com.example.animaunity_android_rust.core.designsystem.theme.AccentYellow
 
-internal data class PetUi(
+data class PetUi(
     val id: String,
     val name: String,
     val kind: String,
@@ -14,7 +14,7 @@ internal data class PetUi(
     val accent: Color
 )
 
-internal data class PostUi(
+data class PostUi(
     val id: String,
     val author: String,
     val time: String,
@@ -25,13 +25,13 @@ internal data class PostUi(
 )
 
 // TODO: ganti dengan data dari Rust core (UniFFI). Sementara data contoh supaya UI bisa dinilai.
-internal val SamplePets = listOf(
+val SamplePets = listOf(
     PetUi("AU-0001", "Mochi", "Kucing", "Domestik", "2 tahun", AccentYellow),
     PetUi("AU-0002", "Bruno", "Anjing", "Golden Retriever", "4 tahun", AccentPink),
     PetUi("AU-0003", "Kiko", "Kelinci", "Holland Lop", "8 bulan", AccentLavender)
 )
 
-internal val SamplePosts = listOf(
+val SamplePosts = listOf(
     PostUi(
         id = "p1",
         author = "Dita Pramesti",

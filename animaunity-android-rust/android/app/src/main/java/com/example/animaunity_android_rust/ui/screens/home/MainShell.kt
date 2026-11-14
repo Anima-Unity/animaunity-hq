@@ -1,5 +1,8 @@
 package com.example.animaunity_android_rust.ui.screens.home
 
+import com.example.animaunity_android_rust.app.model.*
+import com.example.animaunity_android_rust.core.designsystem.illustrations.*
+
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.Crossfade
 import androidx.compose.animation.core.tween
