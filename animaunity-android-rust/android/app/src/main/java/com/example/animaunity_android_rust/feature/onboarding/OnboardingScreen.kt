@@ -1,4 +1,4 @@
-package com.example.animaunity_android_rust.ui.screens
+package com.example.animaunity_android_rust.feature.onboarding
 
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.Crossfade
