@@ -1,6 +1,5 @@
-package com.example.animaunity_android_rust.ui.screens.home
+package com.example.animaunity_android_rust.core.designsystem.components
 
-import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.Canvas
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
@@ -58,17 +57,17 @@ import com.example.animaunity_android_rust.core.designsystem.theme.SunnyBottom
 import com.example.animaunity_android_rust.core.designsystem.theme.SunnyTop
 
 /** Warna header per tab, mengikuti 4 slide onboarding. [accent] dipakai untuk hati di samping judul. */
-internal data class TabStyle(val top: Color, val bottom: Color, val accent: Color)
+data class TabStyle(val top: Color, val bottom: Color, val accent: Color)
 
-internal val HomeStyle = TabStyle(SunnyTop, SunnyBottom, AccentPink)
-internal val PetsStyle = TabStyle(AquaTop, AquaBottom, InkGreen)
-internal val VetCareStyle = TabStyle(AquaTop, AquaBottom, AccentPink)
-internal val CommunityStyle = TabStyle(BubblegumTop, BubblegumBottom, AccentYellow)
-internal val ProfileStyle = TabStyle(CreamTop, CreamBottom, AccentPink)
+val HomeStyle = TabStyle(SunnyTop, SunnyBottom, AccentPink)
+val PetsStyle = TabStyle(AquaTop, AquaBottom, InkGreen)
+val VetCareStyle = TabStyle(AquaTop, AquaBottom, AccentPink)
+val CommunityStyle = TabStyle(BubblegumTop, BubblegumBottom, AccentYellow)
+val ProfileStyle = TabStyle(CreamTop, CreamBottom, AccentPink)
 
 /** Header pastel bersudut bawah membulat. Gradien menjangkau status bar (edge-to-edge). */
 @Composable
-internal fun TabHeader(
+fun TabHeader(
     title: String,
     style: TabStyle,
     modifier: Modifier = Modifier,
@@ -130,7 +129,7 @@ internal fun TabHeader(
 
 /** Tombol pill kecil di pojok kanan header, mis. "+ Tambah". */
 @Composable
-internal fun HeaderPill(label: String, onClick: () -> Unit, modifier: Modifier = Modifier) {
+fun HeaderPill(label: String, onClick: () -> Unit, modifier: Modifier = Modifier) {
     Box(
         modifier = modifier
             .heightIn(min = 48.dp)
@@ -149,7 +148,7 @@ internal fun HeaderPill(label: String, onClick: () -> Unit, modifier: Modifier =
 }
 
 @Composable
-internal fun SectionHeader(
+fun SectionHeader(
     title: String,
     modifier: Modifier = Modifier,
     actionLabel: String? = null,
@@ -177,7 +176,7 @@ internal fun SectionHeader(
 
 /** Avatar bulat berwarna dengan cap kaki, untuk hewan. */
 @Composable
-internal fun PetAvatar(accent: Color, diameter: Dp, modifier: Modifier = Modifier) {
+fun PetAvatar(accent: Color, diameter: Dp, modifier: Modifier = Modifier) {
     Box(
         modifier = modifier
             .size(diameter)
@@ -195,7 +194,7 @@ private val AvatarPalette = listOf(AccentYellow, AccentPink, AccentLavender)
 
 /** Avatar bulat dengan huruf pertama nama; warnanya konsisten per nama. */
 @Composable
-internal fun InitialAvatar(name: String, diameter: Dp, modifier: Modifier = Modifier) {
+fun InitialAvatar(name: String, diameter: Dp, modifier: Modifier = Modifier) {
     val color = AvatarPalette[(name.hashCode() and 0x7fffffff) % AvatarPalette.size]
     Box(
         modifier = modifier
@@ -219,7 +218,7 @@ internal fun InitialAvatar(name: String, diameter: Dp, modifier: Modifier = Modi
 
 /** Avatar pengguna berbasis URL dengan fallback inisial. */
 @Composable
-internal fun UserAvatar(
+fun UserAvatar(
     name: String,
     avatarUrl: String?,
     diameter: Dp,
@@ -249,14 +248,14 @@ internal fun UserAvatar(
 }
 
 
-internal enum class UiSymbol {
+enum class UiSymbol {
     Search, Sliders, Bell, ArrowRight, ChevronRight, ChevronLeft, ChevronDown,
     Check, HeartOutline, HeartFilled, Pin, Calendar, Comment, Bookmark,
     Edit, Plus, Sort, Grid, Megaphone, Help
 }
 
 @Composable
-internal fun VectorSymbol(
+fun VectorSymbol(
     symbol: UiSymbol,
     tint: Color,
     modifier: Modifier = Modifier,
