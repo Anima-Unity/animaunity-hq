@@ -16,8 +16,8 @@ import com.example.animaunity_android_rust.SessionItem
 import com.example.animaunity_android_rust.auth.GoogleSignInHelper
 import com.example.animaunity_android_rust.auth.GoogleSignInOutcome
 import com.example.animaunity_android_rust.core.bridge.AnimaRustBridge
-import com.example.animaunity_android_rust.ui.navigation.AppRoute
-import com.example.animaunity_android_rust.ui.navigation.resolveBackTarget
+import com.example.animaunity_android_rust.app.navigation.AppRoute
+import com.example.animaunity_android_rust.app.navigation.resolveBackTarget
 import com.example.animaunity_android_rust.ui.screens.home.HomeTab
 import java.io.File
 import kotlinx.coroutines.CoroutineScope

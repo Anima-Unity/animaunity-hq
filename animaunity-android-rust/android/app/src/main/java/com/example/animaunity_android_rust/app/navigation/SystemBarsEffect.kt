@@ -1,25 +1,10 @@
-package com.example.animaunity_android_rust.ui.navigation
+package com.example.animaunity_android_rust.app.navigation
 
 import android.app.Activity
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.SideEffect
 import androidx.compose.ui.platform.LocalView
 import androidx.core.view.WindowCompat
-
-enum class AppRoute {
-    Splash, Onboarding, Login, Register, VerifyEmail, Mfa,
-    ForgotPassword, ForgotCode, ResetPassword,
-    Home, EditProfile, Security, Showcase
-}
-
-fun resolveBackTarget(route: AppRoute): AppRoute? = when (route) {
-    AppRoute.Register, AppRoute.Mfa,
-    AppRoute.ForgotPassword, AppRoute.ResetPassword -> AppRoute.Login
-    AppRoute.VerifyEmail -> AppRoute.Register
-    AppRoute.ForgotCode -> AppRoute.ForgotPassword
-    AppRoute.EditProfile, AppRoute.Security, AppRoute.Showcase -> AppRoute.Home
-    else -> null
-}
 
 @Composable
 fun SystemBarsEffect(route: AppRoute, darkTheme: Boolean) {

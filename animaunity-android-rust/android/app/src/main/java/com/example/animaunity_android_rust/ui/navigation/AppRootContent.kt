@@ -1,5 +1,7 @@
 package com.example.animaunity_android_rust.ui.navigation
 
+import com.example.animaunity_android_rust.app.navigation.AppRoute
+
 import androidx.compose.animation.Crossfade
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
