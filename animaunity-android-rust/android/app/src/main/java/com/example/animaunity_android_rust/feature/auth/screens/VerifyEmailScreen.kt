@@ -1,4 +1,7 @@
-package com.example.animaunity_android_rust.ui.screens.auth
+package com.example.animaunity_android_rust.feature.auth.screens
+
+import com.example.animaunity_android_rust.feature.auth.components.*
+import com.example.animaunity_android_rust.feature.auth.validation.*
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement

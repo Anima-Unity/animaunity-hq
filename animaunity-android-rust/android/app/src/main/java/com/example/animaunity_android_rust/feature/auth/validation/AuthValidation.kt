@@ -1,4 +1,4 @@
-package com.example.animaunity_android_rust.ui.screens.auth
+package com.example.animaunity_android_rust.feature.auth.validation
 
 private val EmailRegex = Regex("^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$")
 

@@ -1,4 +1,7 @@
-package com.example.animaunity_android_rust.ui.screens.auth
+package com.example.animaunity_android_rust.feature.auth.screens
+
+import com.example.animaunity_android_rust.feature.auth.components.*
+import com.example.animaunity_android_rust.feature.auth.validation.*
 
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.MaterialTheme

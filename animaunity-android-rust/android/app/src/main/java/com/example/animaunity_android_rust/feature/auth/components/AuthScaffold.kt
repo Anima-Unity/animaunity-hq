@@ -1,4 +1,4 @@
-package com.example.animaunity_android_rust.ui.screens.auth
+package com.example.animaunity_android_rust.feature.auth.components
 
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.Image
