@@ -1,4 +1,4 @@
-package com.example.animaunity_android_rust.ui.screens.home
+package com.example.animaunity_android_rust.feature.pets
 
 import com.example.animaunity_android_rust.app.model.*
 import com.example.animaunity_android_rust.core.designsystem.illustrations.*
@@ -178,7 +178,7 @@ private fun PetUi.toManagedPet(index: Int): ManagedPetItem {
 }
 
 @Composable
-internal fun PetsTabScreen(
+fun PetsTabScreen(
     pets: List<PetUi>,
     onAddPet: () -> Unit,
     onOpenVetCare: () -> Unit = {}

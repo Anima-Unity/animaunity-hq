@@ -1,4 +1,4 @@
-package com.example.animaunity_android_rust.ui.screens.home
+package com.example.animaunity_android_rust.feature.home
 
 import com.example.animaunity_android_rust.app.model.*
 import com.example.animaunity_android_rust.core.designsystem.illustrations.*
@@ -114,7 +114,7 @@ private val AdoptionRecommendations = listOf(
 )
 
 @Composable
-internal fun HomeTabScreen(
+fun HomeTabScreen(
     firstName: String,
     pets: List<PetUi>,
     posts: List<PostUi>,

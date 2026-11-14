@@ -1,4 +1,4 @@
-package com.example.animaunity_android_rust.ui.screens.home
+package com.example.animaunity_android_rust.feature.home
 
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.Image
