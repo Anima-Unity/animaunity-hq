@@ -11,8 +11,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
-import com.example.animaunity_android_rust.greet
-import com.example.animaunity_android_rust.uniffiEnsureInitialized
+import com.example.animaunity_android_rust.core.bridge.AnimaRustBridge
 import com.example.animaunity_android_rust.core.designsystem.theme.*
 
 @Composable
@@ -211,8 +210,8 @@ fun DesignSystemShowcase(
             Button(
                 onClick = {
                     rustResult = runCatching {
-                        uniffiEnsureInitialized()
-                        greet("Anima Unity")
+                        AnimaRustBridge.ensureInitialized()
+                        AnimaRustBridge.greet("Anima Unity")
                     }.fold(
                         onSuccess = { it },
                         onFailure = {
