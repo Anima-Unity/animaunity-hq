@@ -27,8 +27,8 @@ import com.example.animaunity_android_rust.ui.screens.auth.MfaScreen
 import com.example.animaunity_android_rust.ui.screens.auth.RegisterScreen
 import com.example.animaunity_android_rust.ui.screens.auth.ResetPasswordScreen
 import com.example.animaunity_android_rust.ui.screens.auth.VerifyEmailScreen
-import com.example.animaunity_android_rust.ui.screens.home.AccountSecurityScreen
-import com.example.animaunity_android_rust.ui.screens.home.EditProfileScreen
+import com.example.animaunity_android_rust.feature.profile.screens.EditProfileScreen
+import com.example.animaunity_android_rust.feature.security.screens.AccountSecurityScreen
 import com.example.animaunity_android_rust.ui.screens.home.MainShell
 
 @Composable
