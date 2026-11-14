@@ -18,7 +18,7 @@ import com.example.animaunity_android_rust.app.state.AnimaAppState
 import com.example.animaunity_android_rust.feature.auth.state.rememberAuthFlowState
 import com.example.animaunity_android_rust.feature.profile.state.rememberProfileState
 import com.example.animaunity_android_rust.feature.security.state.rememberSecurityState
-import com.example.animaunity_android_rust.ui.screens.DesignSystemShowcase
+import com.example.animaunity_android_rust.app.debug.DesignSystemShowcase
 import com.example.animaunity_android_rust.ui.screens.OnboardingScreen
 import com.example.animaunity_android_rust.ui.screens.auth.ForgotPasswordCodeScreen
 import com.example.animaunity_android_rust.ui.screens.auth.ForgotPasswordScreen

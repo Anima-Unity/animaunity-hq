@@ -1,4 +1,4 @@
-package com.example.animaunity_android_rust.ui.screens
+package com.example.animaunity_android_rust.app.debug
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
