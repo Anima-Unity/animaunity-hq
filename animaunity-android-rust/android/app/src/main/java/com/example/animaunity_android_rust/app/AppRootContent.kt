@@ -1,4 +1,4 @@
-package com.example.animaunity_android_rust.ui.navigation
+package com.example.animaunity_android_rust.app
 
 import com.example.animaunity_android_rust.app.navigation.AppRoute
 

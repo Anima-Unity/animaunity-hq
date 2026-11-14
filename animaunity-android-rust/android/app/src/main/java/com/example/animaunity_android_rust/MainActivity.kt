@@ -13,7 +13,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen
 import com.example.animaunity_android_rust.app.state.rememberAnimaAppState
 import com.example.animaunity_android_rust.core.designsystem.theme.AnimaUnityTheme
-import com.example.animaunity_android_rust.ui.navigation.AppRootContent
+import com.example.animaunity_android_rust.app.AppRootContent
 import com.example.animaunity_android_rust.app.navigation.SystemBarsEffect
 
 class MainActivity : ComponentActivity() {
