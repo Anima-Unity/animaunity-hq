@@ -1,4 +1,4 @@
-package com.example.animaunity_android_rust.ui.screens.home
+package com.example.animaunity_android_rust.feature.community
 
 import com.example.animaunity_android_rust.app.model.*
 import com.example.animaunity_android_rust.core.designsystem.illustrations.*
@@ -41,7 +41,7 @@ import com.example.animaunity_android_rust.core.designsystem.theme.AccentPink
 private val Filters = listOf("Semua", "Kesehatan", "Tips", "Adopsi")
 
 @Composable
-internal fun CommunityTabScreen(
+fun CommunityTabScreen(
     posts: List<PostUi>,
     onNewPost: () -> Unit
 ) {

@@ -1,5 +1,9 @@
 package com.example.animaunity_android_rust.ui.screens.home
 
+import com.example.animaunity_android_rust.feature.community.CommunityTabScreen
+import com.example.animaunity_android_rust.feature.profile.screens.ProfileTabScreen
+import com.example.animaunity_android_rust.feature.vetcare.VetCareTabScreen
+
 import com.example.animaunity_android_rust.feature.home.HomeTabScreen
 import com.example.animaunity_android_rust.feature.pets.PetsTabScreen
 

@@ -1,4 +1,4 @@
-package com.example.animaunity_android_rust.ui.screens.home
+package com.example.animaunity_android_rust.feature.vetcare
 
 import com.example.animaunity_android_rust.app.model.*
 import com.example.animaunity_android_rust.core.designsystem.illustrations.*
@@ -98,7 +98,7 @@ private val PartnerClinics = listOf(
 )
 
 @Composable
-internal fun VetCareTabScreen(
+fun VetCareTabScreen(
     pets: List<PetUi>,
     onOpenPets: () -> Unit
 ) {

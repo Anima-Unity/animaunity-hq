@@ -1,4 +1,4 @@
-package com.example.animaunity_android_rust.ui.screens.home
+package com.example.animaunity_android_rust.feature.profile.screens
 
 import com.example.animaunity_android_rust.app.model.*
 import com.example.animaunity_android_rust.core.designsystem.illustrations.*
@@ -72,7 +72,7 @@ import com.example.animaunity_android_rust.core.designsystem.theme.WarningAmber
  * (TODO: sambungkan ke Rust core). Callback dan state lama tidak berubah.
  */
 @Composable
-internal fun ProfileTabScreen(
+fun ProfileTabScreen(
     userName: String,
     userEmail: String,
     userAvatarUrl: String? = null,
