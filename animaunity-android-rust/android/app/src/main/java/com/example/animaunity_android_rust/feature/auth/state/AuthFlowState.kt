@@ -10,8 +10,8 @@ import androidx.compose.runtime.saveable.listSaver
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import com.example.animaunity_android_rust.BuildConfig
-import com.example.animaunity_android_rust.auth.GoogleSignInHelper
-import com.example.animaunity_android_rust.auth.GoogleSignInOutcome
+import com.example.animaunity_android_rust.feature.auth.GoogleSignInHelper
+import com.example.animaunity_android_rust.feature.auth.GoogleSignInOutcome
 import com.example.animaunity_android_rust.core.bridge.AnimaRustBridge
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch

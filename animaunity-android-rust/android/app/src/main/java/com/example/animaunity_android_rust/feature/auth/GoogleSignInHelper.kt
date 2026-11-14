@@ -1,4 +1,4 @@
-package com.example.animaunity_android_rust.auth
+package com.example.animaunity_android_rust.feature.auth
 
 import android.app.Activity
 import android.content.Context
