@@ -1,4 +1,4 @@
-package com.example.animaunity_android_rust.app.model
+package com.example.animaunity_android_rust.core.model
 
 import androidx.compose.ui.graphics.Color
 import com.example.animaunity_android_rust.core.designsystem.theme.AccentLavender

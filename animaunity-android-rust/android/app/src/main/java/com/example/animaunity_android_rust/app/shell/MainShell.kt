@@ -7,7 +7,7 @@ import com.example.animaunity_android_rust.feature.vetcare.VetCareTabScreen
 import com.example.animaunity_android_rust.feature.home.HomeTabScreen
 import com.example.animaunity_android_rust.feature.pets.PetsTabScreen
 
-import com.example.animaunity_android_rust.app.model.*
+import com.example.animaunity_android_rust.core.model.*
 import com.example.animaunity_android_rust.core.designsystem.illustrations.*
 
 import androidx.activity.compose.BackHandler
