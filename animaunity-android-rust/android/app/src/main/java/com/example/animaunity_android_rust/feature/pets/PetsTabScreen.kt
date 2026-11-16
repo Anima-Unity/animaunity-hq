@@ -1,5 +1,7 @@
 package com.example.animaunity_android_rust.feature.pets
 
+import com.example.animaunity_android_rust.feature.pets.components.PetsFieldLabelComponent
+
 import com.example.animaunity_android_rust.feature.pets.components.PetsTopBarComponent
 
 import com.example.animaunity_android_rust.feature.pets.components.PetsSearchPillComponent
@@ -1019,7 +1021,7 @@ private fun AddPetFormContent(
 
         // 5. Jenis Kelamin
         Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-            PetsFieldLabel("Jenis Kelamin")
+            PetsFieldLabelComponent("Jenis Kelamin")
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.spacedBy(10.dp)
@@ -1128,16 +1130,6 @@ private fun AddPetFormContent(
     }
 }
 
-@Composable
-private fun PetsFieldLabel(text: String) {
-    Text(
-        text = text,
-        fontSize = 12.sp,
-        fontWeight = FontWeight.SemiBold,
-        color = MaterialTheme.colorScheme.onBackground
-    )
-}
-
 /** Field berbentuk pill yang bisa diketuk (dropdown / date picker). */
 @Composable
 private fun PetsPickerField(
@@ -1150,7 +1142,7 @@ private fun PetsPickerField(
 ) {
     val scheme = MaterialTheme.colorScheme
     Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-        PetsFieldLabel(label)
+        PetsFieldLabelComponent(label)
         Row(
             modifier = Modifier
                 .fillMaxWidth()
@@ -1187,7 +1179,7 @@ private fun InlineFormField(
     val scheme = MaterialTheme.colorScheme
     var focused by remember { mutableStateOf(false) }
     Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-        PetsFieldLabel(label)
+        PetsFieldLabelComponent(label)
         Row(
             modifier = Modifier
                 .fillMaxWidth()
