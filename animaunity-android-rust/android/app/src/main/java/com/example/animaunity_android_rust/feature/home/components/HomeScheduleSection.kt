@@ -47,7 +47,7 @@ internal fun HomeScheduleSection(
             .clickable(role = Role.Button, onClick = onClick),
         shape = RoundedCornerShape(18.dp),
         color = Mint,
-        border = BorderStroke(1.dp, BrandGreen.copy(alpha = 0.24f))
+        border = BorderStroke(1.dp, ForestGreen.copy(alpha = 0.24f))
     ) {
         Row(
             modifier = Modifier
@@ -68,7 +68,7 @@ internal fun HomeScheduleSection(
                 modifier = Modifier
                     .size(46.dp)
                     .clip(CircleShape)
-                    .background(BrandGreen),
+                    .background(ForestGreen),
                 contentAlignment = Alignment.Center
             ) {
                 VectorSymbol(

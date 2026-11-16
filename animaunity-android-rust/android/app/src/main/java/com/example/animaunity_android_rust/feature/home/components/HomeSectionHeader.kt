@@ -1,6 +1,8 @@
 package com.example.animaunity_android_rust.feature.home.components
 import com.example.animaunity_android_rust.core.designsystem.theme.AnimaFont
 import com.example.animaunity_android_rust.core.designsystem.theme.AnimaSpacing
+import com.example.animaunity_android_rust.core.designsystem.theme.CaveatFont
+import com.example.animaunity_android_rust.core.designsystem.theme.inkStrong
 
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -48,9 +50,11 @@ fun HomeSectionHeader(
             Text(
                 text = title,
                 style = MaterialTheme.typography.titleSmall,
-                fontSize = AnimaFont.title,
+                fontFamily = CaveatFont,
+                fontSize = 24.sp,
+                lineHeight = 28.sp,
                 fontWeight = FontWeight.Bold,
-                color = scheme.onBackground,
+                color = scheme.inkStrong,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis
             )
@@ -71,13 +75,13 @@ fun HomeSectionHeader(
                 text = actionLabel,
                 fontSize = AnimaFont.label,
                 fontWeight = FontWeight.SemiBold,
-                color = BrandGreen,
+                color = scheme.primary,
                 maxLines = 1
             )
 
             VectorSymbol(
                 symbol = UiSymbol.ArrowRight,
-                tint = BrandGreen,
+                tint = scheme.primary,
                 size = 12.dp
             )
         }

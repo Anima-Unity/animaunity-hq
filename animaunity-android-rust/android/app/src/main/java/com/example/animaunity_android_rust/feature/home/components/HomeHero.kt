@@ -3,6 +3,7 @@ import com.example.animaunity_android_rust.core.designsystem.theme.MascotEarInne
 import com.example.animaunity_android_rust.core.designsystem.theme.MascotFurSlate
 import com.example.animaunity_android_rust.core.designsystem.theme.AnimaFont
 import com.example.animaunity_android_rust.core.designsystem.theme.AnimaSpacing
+import com.example.animaunity_android_rust.core.designsystem.theme.CaveatFont
 
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
@@ -118,11 +119,10 @@ fun HomeHero(
                 ) {
                     Text(
                         text = "Selamat Datang\ndi AnimaUnity",
-                        fontWeight = FontWeight.SemiBold,
-                        fontStyle = FontStyle.Italic,
-                        fontSize = AnimaFont.display,
-                        lineHeight = 27.sp,
-                        letterSpacing = (-0.3).sp,
+                        fontFamily = CaveatFont,
+                        fontWeight = FontWeight.Bold,
+                        fontSize = 30.sp,
+                        lineHeight = 32.sp,
                         color = InkGreen
                     )
 

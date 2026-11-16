@@ -211,7 +211,7 @@ private fun AdoptionCard(
                         .padding(top = 5.dp)
                         .fillMaxWidth()
                         .clip(CircleShape)
-                        .background(Mint)
+                        .background(scheme.primary)
                         .padding(horizontal = 10.dp, vertical = 6.dp),
                     horizontalArrangement = Arrangement.Center,
                     verticalAlignment = Alignment.CenterVertically
@@ -220,12 +220,12 @@ private fun AdoptionCard(
                         text = "Adopsi Sekarang",
                         fontSize = AnimaFont.small,
                         fontWeight = FontWeight.SemiBold,
-                        color = InkGreen,
+                        color = scheme.onPrimary,
                         maxLines = 1
                     )
                     VectorSymbol(
                         symbol = UiSymbol.ArrowRight,
-                        tint = InkGreen,
+                        tint = scheme.onPrimary,
                         size = 11.dp,
                         modifier = Modifier.padding(start = AnimaSpacing.xs)
                     )

@@ -109,12 +109,12 @@ internal fun HomePetsSection(
                             modifier = Modifier
                                 .size(30.dp)
                                 .clip(CircleShape)
-                                .background(BrandGreen),
+                                .background(MaterialTheme.colorScheme.primary),
                             contentAlignment = Alignment.Center
                         ) {
                             VectorSymbol(
                                 symbol = UiSymbol.Plus,
-                                tint = Color.White,
+                                tint = MaterialTheme.colorScheme.onPrimary,
                                 size = 16.dp
                             )
                         }
@@ -154,7 +154,7 @@ private fun PetSummaryCard(
         color = scheme.surface,
         border = BorderStroke(
             width = if (isSelected) 1.5.dp else 1.dp,
-            color = if (isSelected) BrandGreen else scheme.outline.copy(alpha = AnimaAlpha.outlineSoft)
+            color = if (isSelected) scheme.primary else scheme.outline.copy(alpha = AnimaAlpha.outlineSoft)
         ),
         shadowElevation = if (isSelected) 2.dp else 1.dp,
         modifier = Modifier

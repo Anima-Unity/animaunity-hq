@@ -34,6 +34,7 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.unit.dp
+import com.example.animaunity_android_rust.core.designsystem.theme.SuccessGreen
 
 /** Field dengan label di atas, sudut membulat, pesan error/hint, dan toggle lihat kata sandi. */
 @Composable
@@ -50,7 +51,8 @@ fun AnimaTextField(
     imeAction: ImeAction = ImeAction.Next,
     onImeAction: () -> Unit = {},
     isPassword: Boolean = false,
-    enabled: Boolean = true
+    enabled: Boolean = true,
+    success: Boolean = false
 ) {
     val scheme = MaterialTheme.colorScheme
     val focusManager = LocalFocusManager.current
@@ -74,7 +76,7 @@ fun AnimaTextField(
             enabled = enabled,
             singleLine = true,
             isError = error != null,
-            shape = MaterialTheme.shapes.large,
+            shape = MaterialTheme.shapes.medium,
             textStyle = MaterialTheme.typography.bodyLarge,
             placeholder = if (placeholder != null) { { Text(placeholder) } } else null,
             trailingIcon = if (isPassword) {
@@ -89,6 +91,8 @@ fun AnimaTextField(
                         EyeIcon(open = revealed, tint = scheme.onSurfaceVariant)
                     }
                 }
+            } else if (success && error == null) {
+                { CheckIcon(tint = SuccessGreen) }
             } else null,
             visualTransformation = if (masked) PasswordVisualTransformation() else VisualTransformation.None,
             keyboardOptions = KeyboardOptions(
@@ -109,7 +113,7 @@ fun AnimaTextField(
                 errorContainerColor = scheme.background,
                 disabledContainerColor = scheme.background,
                 focusedBorderColor = scheme.primary,
-                unfocusedBorderColor = scheme.outline,
+                unfocusedBorderColor = if (success) SuccessGreen else scheme.outline,
                 errorBorderColor = scheme.error,
                 focusedTextColor = scheme.onSurface,
                 unfocusedTextColor = scheme.onSurface,
@@ -141,5 +145,19 @@ private fun EyeIcon(open: Boolean, tint: Color) {
         if (!open) {
             drawLine(tint, Offset(w * 0.14f, h * 0.88f), Offset(w * 0.86f, h * 0.12f), strokeWidth = sw, cap = StrokeCap.Round)
         }
+    }
+}
+
+@Composable
+private fun CheckIcon(tint: Color) {
+    Canvas(Modifier.size(20.dp)) {
+        val w = size.width
+        val h = size.height
+        val check = Path().apply {
+            moveTo(w * 0.16f, h * 0.54f)
+            lineTo(w * 0.42f, h * 0.78f)
+            lineTo(w * 0.86f, h * 0.24f)
+        }
+        drawPath(check, tint, style = Stroke(width = 2.dp.toPx(), cap = StrokeCap.Round, join = StrokeJoin.Round))
     }
 }

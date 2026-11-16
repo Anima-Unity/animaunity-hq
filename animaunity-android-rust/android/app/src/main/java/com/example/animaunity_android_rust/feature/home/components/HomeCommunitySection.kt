@@ -72,12 +72,12 @@ internal fun HomeCommunitySection(
                     modifier = Modifier
                         .size(20.dp)
                         .clip(RoundedCornerShape(6.dp))
-                        .background(BrandGreen),
+                        .background(scheme.primary),
                     contentAlignment = Alignment.Center
                 ) {
                     VectorSymbol(
                         symbol = UiSymbol.Comment,
-                        tint = Color.White,
+                        tint = scheme.onPrimary,
                         size = 12.dp
                     )
                 }

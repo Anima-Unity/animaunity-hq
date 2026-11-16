@@ -156,10 +156,10 @@ private fun FeatureCard(
 
 @Composable
 private fun FeatureGlyph(key: String) {
-    Canvas(modifier = Modifier.size(22.dp)) {
+    Canvas(modifier = Modifier.size(24.dp)) {
         val w = size.width
         val h = size.height
-        val sw = 1.8.dp.toPx()
+        val sw = 2.dp.toPx()
         val stroke = Stroke(width = sw, cap = StrokeCap.Round, join = StrokeJoin.Round)
 
         when (key) {

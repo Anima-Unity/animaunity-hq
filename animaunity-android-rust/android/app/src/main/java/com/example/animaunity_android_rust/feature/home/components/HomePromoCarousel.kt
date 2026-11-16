@@ -5,6 +5,9 @@ import androidx.compose.material3.MaterialTheme
 import com.example.animaunity_android_rust.core.designsystem.theme.ink
 import com.example.animaunity_android_rust.core.designsystem.theme.AnimaFont
 import com.example.animaunity_android_rust.core.designsystem.theme.AnimaSpacing
+import com.example.animaunity_android_rust.core.designsystem.theme.CaveatFont
+import com.example.animaunity_android_rust.core.designsystem.theme.ForestGreen
+import com.example.animaunity_android_rust.core.designsystem.theme.MintGreen
 
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
@@ -78,7 +81,7 @@ private val PromoSlides = listOf(
         subtitle = "Terhubung dengan ribuan\npecinta hewan se-Indonesia.",
         ctaLabel = "Gabung Forum",
         startColor = Mint,
-        endColor = BrandGreen.copy(alpha = 0.25f)
+        endColor = MintGreen.copy(alpha = 0.6f)
     )
 )
 
@@ -128,7 +131,7 @@ internal fun HomePromoCarousel(
                 ) {
                     Canvas(modifier = Modifier.fillMaxSize()) {
                         drawCircle(
-                            color = BrandGreen.copy(alpha = 0.14f),
+                            color = ForestGreen.copy(alpha = 0.08f),
                             radius = size.height * 0.65f,
                             center = Offset(size.width * 0.82f, size.height * 0.45f)
                         )
@@ -136,13 +139,13 @@ internal fun HomePromoCarousel(
                             cx = size.width * 0.54f,
                             cy = size.height * 0.22f,
                             s = 13.dp.toPx(),
-                            color = BrandGreen
+                            color = AccentPink
                         )
                         drawIntroHeart(
                             cx = size.width * 0.48f,
                             cy = size.height * 0.46f,
                             s = 12.dp.toPx(),
-                            color = BrandGreen
+                            color = AccentPink
                         )
                     }
 
@@ -161,8 +164,9 @@ internal fun HomePromoCarousel(
                     ) {
                         Text(
                             text = slide.title,
-                            fontSize = AnimaFont.titleLg,
-                            lineHeight = 19.sp,
+                            fontFamily = CaveatFont,
+                            fontSize = 22.sp,
+                            lineHeight = 24.sp,
                             fontWeight = FontWeight.Bold,
                             color = InkGreen
                         )

@@ -3,6 +3,8 @@ import com.example.animaunity_android_rust.core.designsystem.theme.MascotEarInne
 import com.example.animaunity_android_rust.core.designsystem.theme.MascotFurSlate
 import com.example.animaunity_android_rust.core.designsystem.theme.AnimaFont
 import com.example.animaunity_android_rust.core.designsystem.theme.AnimaSpacing
+import com.example.animaunity_android_rust.core.designsystem.theme.CaveatFont
+import com.example.animaunity_android_rust.core.designsystem.theme.MintGreen
 
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
@@ -66,7 +68,7 @@ internal fun HomeFooterBanner(
                         colors = listOf(
                             Mint,
                             AquaTop.copy(alpha = 0.55f),
-                            BrandGreen.copy(alpha = 0.24f)
+                            MintGreen.copy(alpha = 0.55f)
                         )
                     )
                 )
@@ -98,7 +100,8 @@ internal fun HomeFooterBanner(
                 Column(verticalArrangement = Arrangement.spacedBy(AnimaSpacing.xxs)) {
                     Text(
                         text = "Bersama AnimaUnity",
-                        fontSize = AnimaFont.bodyLg,
+                        fontFamily = CaveatFont,
+                        fontSize = 22.sp,
                         fontWeight = FontWeight.Bold,
                         color = InkGreen
                     )

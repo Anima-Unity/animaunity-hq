@@ -55,6 +55,8 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.animaunity_android_rust.core.designsystem.theme.BrandGreen
 import com.example.animaunity_android_rust.core.designsystem.theme.ForestGreen
+import com.example.animaunity_android_rust.core.designsystem.theme.MintGreen
+import com.example.animaunity_android_rust.core.designsystem.theme.SlateGray
 import kotlin.math.abs
 
 /*
@@ -96,22 +98,22 @@ internal fun AnimaBottomBar(
 
     // Token warna tidak berubah, hanya cara pakainya yang dirapikan.
     val activeColor = if (darkTheme) scheme.primary else ForestGreen
-    val accent = if (darkTheme) scheme.primary else BrandGreen
-    val idleColor = scheme.onSurfaceVariant.copy(alpha = 0.9f)
+    val accent = if (darkTheme) scheme.primary else ForestGreen
+    val idleColor = if (darkTheme) scheme.onSurfaceVariant.copy(alpha = 0.9f) else SlateGray
 
     // Palet ikon dua-tone: tubuh (primary), sisi lembut (soft), detail (accent).
     val iconPalette = NavIconPalette(
         primary = activeColor,
-        soft = lerp(scheme.surface, accent, if (darkTheme) 0.45f else 0.50f),
+        soft = if (darkTheme) lerp(scheme.surface, accent, 0.45f) else MintGreen,
         accent = accent
     )
 
     // Isi indikator solid (tidak transparan) dengan gradasi tipis.
-    val fillTop = lerp(scheme.surface, accent, if (darkTheme) 0.22f else 0.10f)
-    val fillBottom = lerp(scheme.surface, accent, if (darkTheme) 0.34f else 0.22f)
+    val fillTop = lerp(scheme.surface, if (darkTheme) accent else MintGreen, if (darkTheme) 0.22f else 0.30f)
+    val fillBottom = lerp(scheme.surface, if (darkTheme) accent else MintGreen, if (darkTheme) 0.34f else 0.55f)
     val ringColor = if (darkTheme) accent.copy(alpha = 0.35f) else Color.White.copy(alpha = 0.9f)
 
-    val shadowTint = if (darkTheme) Color.Black else BrandGreen.copy(alpha = 0.40f)
+    val shadowTint = if (darkTheme) Color.Black else ForestGreen.copy(alpha = 0.30f)
     val shape = RoundedCornerShape(percent = 50)
 
     // Satu-satunya sumber posisi. Indikator DAN semua item membaca nilai ini

@@ -1,6 +1,8 @@
 package com.example.animaunity_android_rust.feature.home.components
 import com.example.animaunity_android_rust.core.designsystem.theme.AnimaFont
 import com.example.animaunity_android_rust.core.designsystem.theme.AnimaSpacing
+import com.example.animaunity_android_rust.core.designsystem.theme.CaveatFont
+import com.example.animaunity_android_rust.core.designsystem.theme.ForestGreen
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -60,7 +62,8 @@ internal fun HomePawHelpSection(
                 )
                 Text(
                     text = "PawHelp",
-                    fontSize = AnimaFont.label,
+                    fontFamily = CaveatFont,
+                    fontSize = 20.sp,
                     fontWeight = FontWeight.Bold,
                     color = scheme.onSurface
                 )
@@ -78,11 +81,11 @@ internal fun HomePawHelpSection(
                     text = "Kampanye",
                     fontSize = AnimaFont.caption,
                     fontWeight = FontWeight.SemiBold,
-                    color = BrandGreen
+                    color = scheme.primary
                 )
                 VectorSymbol(
                     symbol = UiSymbol.ChevronRight,
-                    tint = BrandGreen,
+                    tint = scheme.primary,
                     size = 11.dp
                 )
             }
@@ -127,7 +130,7 @@ internal fun HomePawHelpSection(
                                 .fillMaxWidth(0.62f)
                                 .fillMaxHeight()
                                 .clip(CircleShape)
-                                .background(BrandGreen)
+                                .background(ForestGreen)
                         )
                     }
 
@@ -156,7 +159,7 @@ internal fun HomePawHelpSection(
                 ) {
                     VectorSymbol(
                         symbol = UiSymbol.HeartFilled,
-                        tint = BrandGreen,
+                        tint = ForestGreen,
                         size = 27.dp
                     )
                 }

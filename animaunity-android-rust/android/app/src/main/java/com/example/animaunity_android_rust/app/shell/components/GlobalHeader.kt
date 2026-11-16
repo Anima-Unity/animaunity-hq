@@ -14,6 +14,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
@@ -35,14 +36,17 @@ import com.example.animaunity_android_rust.core.designsystem.components.UserAvat
 import com.example.animaunity_android_rust.core.designsystem.components.VectorSymbol
 import com.example.animaunity_android_rust.core.designsystem.illustrations.AnimaBrandMark
 import com.example.animaunity_android_rust.core.designsystem.theme.ErrorRed
+import com.example.animaunity_android_rust.core.designsystem.theme.ink
+import com.example.animaunity_android_rust.core.designsystem.theme.inkStrong
 import kotlin.math.PI
 import kotlin.math.cos
 import kotlin.math.sin
 
 private val ActionSize = 40.dp
+private val ActionShape = RoundedCornerShape(14.dp)
 private val TouchTarget = 48.dp
 private val TouchInset = (TouchTarget - ActionSize) / 2
-private val BellIconSize = 20.dp
+private val BellIconSize = 24.dp
 private val DotSize = 8.dp
 private val DotRing = 1.5.dp
 private val AvatarInset = 3.dp
@@ -66,7 +70,7 @@ fun GlobalHeader(
         horizontalArrangement = Arrangement.SpaceBetween,
         verticalAlignment = Alignment.CenterVertically
     ) {
-        AnimaBrandMark(textColor = scheme.onBackground)
+        AnimaBrandMark(textColor = scheme.inkStrong)
 
         Row(
             horizontalArrangement = Arrangement.spacedBy(4.dp),
@@ -108,11 +112,11 @@ private fun SettingsAction(onClick: () -> Unit) {
         Box(
             modifier = Modifier
                 .size(ActionSize)
-                .background(scheme.surface.copy(alpha = 0.92f), CircleShape)
-                .border(1.dp, scheme.outline, CircleShape),
+                .background(scheme.primaryContainer, ActionShape)
+                .border(1.dp, scheme.outline, ActionShape),
             contentAlignment = Alignment.Center
         ) {
-            GearSymbol(tint = scheme.onSurface, size = 20.dp)
+            GearSymbol(tint = scheme.ink, size = 24.dp)
         }
     }
 }
@@ -172,11 +176,11 @@ private fun NotificationAction(
             Box(
                 modifier = Modifier
                     .size(ActionSize)
-                    .background(scheme.surface.copy(alpha = 0.92f), CircleShape)
-                    .border(1.dp, scheme.outline, CircleShape),
+                    .background(scheme.primaryContainer, ActionShape)
+                    .border(1.dp, scheme.outline, ActionShape),
                 contentAlignment = Alignment.Center
             ) {
-                VectorSymbol(UiSymbol.Bell, scheme.onSurface, size = BellIconSize)
+                VectorSymbol(UiSymbol.Bell, scheme.ink, size = BellIconSize)
             }
         }
 
@@ -191,7 +195,7 @@ private fun NotificationAction(
                     scaleY = s
                     alpha = s.coerceIn(0f, 1f)
                 }
-                .background(scheme.surface, CircleShape)
+                .background(scheme.background, CircleShape)
                 .padding(DotRing)
                 .background(ErrorRed, CircleShape)
         )

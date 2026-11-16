@@ -49,7 +49,7 @@ fun HomeSearchBar(
         modifier = modifier
             .fillMaxWidth()
             .height(50.dp),
-        shape = CircleShape,
+        shape = MaterialTheme.shapes.medium,
         color = scheme.surface,
         border = BorderStroke(1.dp, scheme.outline.copy(alpha = 0.7f)),
         shadowElevation = 4.dp
@@ -64,7 +64,7 @@ fun HomeSearchBar(
             VectorSymbol(
                 symbol = UiSymbol.Search,
                 tint = androidx.compose.material3.MaterialTheme.colorScheme.ink,
-                size = 19.dp
+                size = 20.dp
             )
 
             Box(
@@ -89,7 +89,7 @@ fun HomeSearchBar(
                         color = scheme.onSurface,
                         fontSize = AnimaFont.bodyLg
                     ),
-                    cursorBrush = SolidColor(BrandGreen),
+                    cursorBrush = SolidColor(scheme.primary),
                     modifier = Modifier.fillMaxWidth()
                 )
             }
@@ -125,7 +125,7 @@ fun HomeSearchBar(
                 VectorSymbol(
                     symbol = UiSymbol.Sliders,
                     tint = androidx.compose.material3.MaterialTheme.colorScheme.ink,
-                    size = 18.dp
+                    size = 20.dp
                 )
             }
         }

@@ -29,6 +29,8 @@ import com.example.animaunity_android_rust.core.designsystem.theme.BrandGreen
 import com.example.animaunity_android_rust.core.designsystem.theme.CreamTop
 import com.example.animaunity_android_rust.core.designsystem.theme.InfoBlue
 import com.example.animaunity_android_rust.core.designsystem.theme.Mint
+import com.example.animaunity_android_rust.core.designsystem.theme.Peach
+import com.example.animaunity_android_rust.core.designsystem.theme.SkyBlue
 import com.example.animaunity_android_rust.core.model.PetUi
 import com.example.animaunity_android_rust.core.model.PostUi
 import com.example.animaunity_android_rust.core.model.SamplePosts
@@ -53,8 +55,8 @@ private data class CompactFeatureItem(
 
 private val CompactFeatures = listOf(
     CompactFeatureItem("adopt", "Adopsi\nHewan", Mint, AquaTop.copy(alpha = 0.55f)),
-    CompactFeatureItem("consult", "Jadwalkan\nKonsultasi", AccentPink.copy(alpha = 0.18f), AccentPink.copy(alpha = 0.34f)),
-    CompactFeatureItem("medical", "Rekam\nMedis", InfoBlue.copy(alpha = 0.14f), InfoBlue.copy(alpha = 0.26f)),
+    CompactFeatureItem("consult", "Jadwalkan\nKonsultasi", Peach.copy(alpha = 0.35f), Peach.copy(alpha = 0.70f)),
+    CompactFeatureItem("medical", "Rekam\nMedis", SkyBlue.copy(alpha = 0.22f), SkyBlue.copy(alpha = 0.42f)),
     CompactFeatureItem("donate", "Donasi\nPawHelp", CreamTop, AccentYellow.copy(alpha = 0.38f)),
     CompactFeatureItem("community", "Gabung\nKomunitas", AccentLavender.copy(alpha = 0.22f), AccentLavender.copy(alpha = 0.38f)),
     CompactFeatureItem("clinic", "Cari Klinik &\nDokter", Mint, BrandGreen.copy(alpha = 0.22f))
