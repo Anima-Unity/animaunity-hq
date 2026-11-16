@@ -29,12 +29,11 @@ import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.lazy.LazyRow
-import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -65,22 +64,23 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.PathEffect
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.StrokeCap
-import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.ui.graphics.drawscope.Stroke
-import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.compose.ui.zIndex
 import com.example.animaunity_android_rust.core.designsystem.components.AnimaIcon
 import com.example.animaunity_android_rust.core.designsystem.components.AnimaIconGlyph
 import com.example.animaunity_android_rust.core.designsystem.illustrations.drawIntroHeart
@@ -88,7 +88,6 @@ import com.example.animaunity_android_rust.core.designsystem.illustrations.drawI
 import com.example.animaunity_android_rust.core.designsystem.theme.AccentLavender
 import com.example.animaunity_android_rust.core.designsystem.theme.AccentPink
 import com.example.animaunity_android_rust.core.designsystem.theme.AccentYellow
-import com.example.animaunity_android_rust.core.designsystem.theme.AquaBottom
 import com.example.animaunity_android_rust.core.designsystem.theme.AquaTop
 import com.example.animaunity_android_rust.core.designsystem.theme.BrandGreen
 import com.example.animaunity_android_rust.core.designsystem.theme.CaveatFont
@@ -145,6 +144,9 @@ private val PetCategoryOptions = listOf(
     PetCategoryOption("Kelinci", "Lucu dan mudah\ndirawat", AccentLavender.copy(alpha = 0.24f), AccentLavender.copy(alpha = 0.42f), AccentLavender),
     PetCategoryOption("Burung", "Meriahkan hari\ndengan kicauan", CreamTop, AccentYellow.copy(alpha = 0.40f), AccentYellow)
 )
+
+// Teks status "Perawatan" (amber gelap) agar kontras di atas chip kuning lembut.
+private val AmberInk = Color(0xFF8A5A00)
 
 private fun PetUi.toManagedPet(index: Int): ManagedPetItem {
     val isLuna = name.equals("Luna", ignoreCase = true) || kind.contains("anjing", ignoreCase = true)
@@ -212,6 +214,10 @@ private fun PetItem.toManagedPet(): ManagedPetItem {
         accent = toAccentColor()
     )
 }
+
+// ─────────────────────────────────────────────────────────────────────────────
+// Entry point: state & routing TIDAK diubah, hanya UI di bawahnya.
+// ─────────────────────────────────────────────────────────────────────────────
 
 @Composable
 fun PetsTabScreen(
@@ -354,6 +360,94 @@ fun PetsTabScreen(
     }
 }
 
+// ─────────────────────────────────────────────────────────────────────────────
+// Shared UI building blocks
+// ─────────────────────────────────────────────────────────────────────────────
+
+/** Latar halaman: gradasi mint lembut di atas + watermark paw samar (mengikuti referensi). */
+@Composable
+private fun Modifier.petsScreenBackground(): Modifier {
+    val base = MaterialTheme.colorScheme.background
+    val isDark = base.luminance() < 0.5f
+    val topTint = Mint.copy(alpha = if (isDark) 0.10f else 0.55f)
+    val midTint = AquaTop.copy(alpha = if (isDark) 0.04f else 0.14f)
+    val pawTint = BrandGreen.copy(alpha = if (isDark) 0.08f else 0.06f)
+    return this
+        .background(Brush.verticalGradient(listOf(topTint, midTint, base)))
+        .drawBehind {
+            drawIntroPaw(size.width * 0.07f, size.height * 0.30f, 36.dp.toPx(), pawTint)
+            drawIntroPaw(size.width * 0.95f, size.height * 0.52f, 40.dp.toPx(), pawTint)
+            drawIntroPaw(size.width * 0.06f, size.height * 0.80f, 44.dp.toPx(), pawTint)
+        }
+}
+
+/** Chip status yang dipakai di kartu list dan header detail. */
+@Composable
+private fun PetsStatusChip(isHealthy: Boolean, modifier: Modifier = Modifier) {
+    val bg = if (isHealthy) Mint.copy(alpha = 0.60f) else WarningAmber.copy(alpha = 0.20f)
+    val fg = if (isHealthy) ForestGreen else AmberInk
+    Row(
+        modifier = modifier
+            .clip(CircleShape)
+            .background(bg)
+            .padding(horizontal = 10.dp, vertical = 4.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(5.dp)
+    ) {
+        VectorSymbol(
+            symbol = if (isHealthy) UiSymbol.HeartFilled else UiSymbol.Calendar,
+            tint = if (isHealthy) SuccessGreen else WarningAmber,
+            size = 12.dp
+        )
+        Text(
+            text = if (isHealthy) "Sehat" else "Perawatan",
+            fontSize = 11.sp,
+            fontWeight = FontWeight.SemiBold,
+            color = fg
+        )
+    }
+}
+
+/** Top bar sub-layar: tombol kembali bulat, judul di tengah, slot kanan opsional. */
+@Composable
+private fun PetsTopBar(
+    title: String,
+    onBack: () -> Unit,
+    trailing: @Composable () -> Unit = { Spacer(Modifier.size(40.dp)) }
+) {
+    val scheme = MaterialTheme.colorScheme
+    Row(
+        modifier = Modifier.fillMaxWidth(),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.SpaceBetween
+    ) {
+        Box(
+            modifier = Modifier
+                .size(40.dp)
+                .clip(CircleShape)
+                .background(scheme.surface)
+                .border(1.dp, scheme.outline, CircleShape)
+                .clickable(onClickLabel = "Kembali", role = Role.Button, onClick = onBack),
+            contentAlignment = Alignment.Center
+        ) {
+            VectorSymbol(UiSymbol.ChevronLeft, scheme.onBackground, size = 18.dp)
+        }
+        Text(
+            text = title,
+            style = MaterialTheme.typography.titleMedium,
+            fontWeight = FontWeight.Bold,
+            color = scheme.onBackground
+        )
+        Box(modifier = Modifier.size(40.dp), contentAlignment = Alignment.Center) {
+            trailing()
+        }
+    }
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
+// List
+// ─────────────────────────────────────────────────────────────────────────────
+
 @Composable
 private fun PetsListContent(
     pets: List<ManagedPetItem>,
@@ -391,296 +485,288 @@ private fun PetsListContent(
     Column(
         modifier = Modifier
             .fillMaxSize()
-            .background(scheme.background)
+            .petsScreenBackground()
             .verticalScroll(rememberScrollState())
-            .padding(bottom = 14.dp),
-        verticalArrangement = Arrangement.spacedBy(10.dp)
     ) {
-        // 1. Compact Hero Header (166dp) + Search Bar (38dp)
-        Box(modifier = Modifier.fillMaxWidth()) {
-            Box(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .height(166.dp)
-                    .background(
-                        Brush.verticalGradient(
-                            colors = listOf(
-                                AquaTop.copy(alpha = 0.26f),
-                                Mint.copy(alpha = 0.62f)
-                            )
-                        )
-                    )
-            ) {
-                Column(
-                    modifier = Modifier
-                        .fillMaxSize()
-                        .statusBarsPadding()
-                        .padding(start = 16.dp, end = 16.dp, top = 4.dp)
-                ) {
-                    GlobalHeader(
-                        userName = userName,
-                        userAvatarUrl = userAvatarUrl,
-                        onNotifications = onOpenVetCare
-                    )
+        PetsListHero(
+            userName = userName,
+            userAvatarUrl = userAvatarUrl,
+            onNotifications = onOpenVetCare
+        )
 
-                    Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .weight(1f),
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        Column(
-                            modifier = Modifier
-                                .weight(0.56f)
-                                .padding(bottom = 16.dp),
-                            verticalArrangement = Arrangement.spacedBy(3.dp)
-                        ) {
-                            Row(verticalAlignment = Alignment.CenterVertically) {
-                                Text(
-                                    text = "Pets",
-                                    fontFamily = CaveatFont,
-                                    fontWeight = FontWeight.Bold,
-                                    fontSize = 32.sp,
-                                    lineHeight = 32.sp,
-                                    color = InkGreen,
-                                    modifier = Modifier
-                                        .graphicsLayer {
-                                            rotationZ = -2.5f
-                                            transformOrigin = TransformOrigin(0f, 0.5f)
-                                        }
-                                        .drawBehind {
-                                            val y = size.height + 1.dp.toPx()
-                                            val swoosh = Path().apply {
-                                                moveTo(size.width * 0.04f, y)
-                                                cubicTo(
-                                                    size.width * 0.35f, y - 3.5.dp.toPx(),
-                                                    size.width * 0.70f, y + 1.5.dp.toPx(),
-                                                    size.width * 0.96f, y - 2.dp.toPx()
-                                                )
-                                            }
-                                            drawPath(
-                                                path = swoosh,
-                                                color = AquaBottom,
-                                                style = Stroke(width = 2.2.dp.toPx(), cap = StrokeCap.Round)
-                                            )
-                                        }
-                                )
-                                Spacer(Modifier.width(5.dp))
-                                Canvas(modifier = Modifier.size(16.dp)) {
-                                    drawIntroHeart(size.width / 2f, size.height / 2f, size.minDimension, AccentPink)
-                                }
-                            }
-
-                            Row(verticalAlignment = Alignment.CenterVertically) {
-                                Text(
-                                    text = "Kelola hewan kesayanganmu\ndengan penuh cinta",
-                                    fontSize = 10.sp,
-                                    lineHeight = 13.sp,
-                                    color = InkGreen.copy(alpha = 0.85f)
-                                )
-                                Spacer(Modifier.width(4.dp))
-                                Canvas(
-                                    modifier = Modifier
-                                        .align(Alignment.Bottom)
-                                        .size(11.dp)
-                                ) {
-                                    drawIntroHeart(size.width / 2f, size.height / 2f, size.minDimension, BrandGreen)
-                                }
-                            }
-                        }
-
-                        PeekingPetsMascot(
-                            modifier = Modifier
-                                .weight(0.44f)
-                                .fillMaxHeight()
-                        )
-                    }
-                }
-            }
-
-            PetsSearchPill(
-                query = searchQuery,
-                onQueryChange = { searchQuery = it },
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(horizontal = 16.dp)
-                    .padding(top = 146.dp)
-            )
-        }
-
-        // 2. Filter Chips + Sort Button
-        Row(
+        // "Sheet" semi-transparan tempat search, filter, dan daftar hewan berada.
+        Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(horizontal = 16.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(6.dp)
+                .clip(RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp))
+                .background(scheme.surface.copy(alpha = 0.55f))
+                .padding(start = 16.dp, end = 16.dp, top = 18.dp, bottom = 20.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
-            LazyRow(
-                modifier = Modifier.weight(1f),
-                horizontalArrangement = Arrangement.spacedBy(6.dp)
-            ) {
-                items(filters) { filter ->
-                    val selected = filter == selectedFilter
-                    Box(
-                        modifier = Modifier
-                            .clip(CircleShape)
-                            .background(if (selected) ForestGreen else scheme.surface)
-                            .border(
-                                width = 1.dp,
-                                color = if (selected) ForestGreen else scheme.outline,
-                                shape = CircleShape
-                            )
-                            .clickable(role = Role.Tab) { selectedFilter = filter }
-                            .padding(horizontal = 11.dp, vertical = 5.dp)
-                    ) {
-                        Text(
-                            text = filter,
-                            fontSize = 10.5.sp,
-                            fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium,
-                            color = if (selected) Color.White else scheme.onSurface
-                        )
-                    }
-                }
-            }
-
-            Box(
-                modifier = Modifier
-                    .size(28.dp)
-                    .clip(RoundedCornerShape(8.dp))
-                    .background(if (sortAscending) Mint else scheme.surface)
-                    .border(1.dp, scheme.outline, RoundedCornerShape(8.dp))
-                    .clickable(role = Role.Button) { sortAscending = !sortAscending },
-                contentAlignment = Alignment.Center
-            ) {
-                VectorSymbol(UiSymbol.Sort, InkGreen, size = 14.dp)
-            }
-        }
-
-        // 3. Tombol Penuh "+ Tambah Hewan Peliharaan"
-        Surface(
-            onClick = onStartAddPet,
-            shape = RoundedCornerShape(12.dp),
-            color = Mint,
-            border = BorderStroke(1.dp, BrandGreen.copy(alpha = 0.35f)),
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(horizontal = 16.dp)
-                .height(38.dp)
-        ) {
-            Row(
-                modifier = Modifier
-                    .fillMaxSize()
-                    .padding(horizontal = 12.dp),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.SpaceBetween
-            ) {
-                Spacer(Modifier.width(14.dp))
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(7.dp)
-                ) {
-                    Box(
-                        modifier = Modifier
-                            .size(18.dp)
-                            .clip(CircleShape)
-                            .background(ForestGreen),
-                        contentAlignment = Alignment.Center
-                    ) {
-                        VectorSymbol(UiSymbol.Plus, Color.White, size = 10.dp)
-                    }
-                    Text(
-                        text = "Tambah Hewan Peliharaan",
-                        fontSize = 11.5.sp,
-                        fontWeight = FontWeight.Bold,
-                        color = InkGreen
-                    )
-                }
-                VectorSymbol(UiSymbol.ChevronRight, ForestGreen, size = 14.dp)
-            }
-        }
-
-        // 4. Daftar Kartu Hewan atau Empty State
-        if (displayedPets.isEmpty()) {
-            PetsEmptyStateCard(
-                onAddPet = onStartAddPet,
-                modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp)
-            )
-        } else {
-            Column(
-                modifier = Modifier.padding(horizontal = 16.dp),
-                verticalArrangement = Arrangement.spacedBy(8.dp)
-            ) {
-                displayedPets.forEachIndexed { index, pet ->
-                    CompactPetListCard(
-                        pet = pet,
-                        highlighted = index == 0,
-                        onClick = { onSelectPet(pet) },
-                        onToggleFavorite = { onToggleFavorite(pet.id) }
-                    )
-                }
-            }
-        }
-
-        // 5. Banner Konsultasi Dokter Hewan
-        Box(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(horizontal = 16.dp)
-                .clip(RoundedCornerShape(14.dp))
-                .background(
-                    Brush.horizontalGradient(
-                        colors = listOf(Mint, AquaTop.copy(alpha = 0.40f))
-                    )
-                )
-                .border(1.dp, BrandGreen.copy(alpha = 0.25f), RoundedCornerShape(14.dp))
-                .clickable(role = Role.Button, onClick = onOpenVetCare)
-                .padding(start = 10.dp, end = 8.dp, top = 6.dp, bottom = 6.dp)
-        ) {
+            // Search + tombol urutkan dalam satu baris
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(8.dp)
+                horizontalArrangement = Arrangement.spacedBy(10.dp)
+            ) {
+                PetsSearchPill(
+                    query = searchQuery,
+                    onQueryChange = { searchQuery = it },
+                    modifier = Modifier.weight(1f)
+                )
+                Box(
+                    modifier = Modifier
+                        .size(44.dp)
+                        .clip(RoundedCornerShape(16.dp))
+                        .background(if (sortAscending) Mint else scheme.surface)
+                        .border(
+                            width = 1.dp,
+                            color = if (sortAscending) BrandGreen else scheme.outline,
+                            shape = RoundedCornerShape(16.dp)
+                        )
+                        .clickable(onClickLabel = "Urutkan nama A-Z", role = Role.Button) {
+                            sortAscending = !sortAscending
+                        },
+                    contentAlignment = Alignment.Center
+                ) {
+                    VectorSymbol(UiSymbol.Sort, InkGreen, size = 18.dp)
+                }
+            }
+
+            // Filter chips berikon, lebar sama rata
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(6.dp)
+            ) {
+                filters.forEach { filter ->
+                    PetsFilterChip(
+                        label = filter,
+                        selected = filter == selectedFilter,
+                        onClick = { selectedFilter = filter },
+                        modifier = Modifier.weight(1f)
+                    )
+                }
+            }
+
+            // Tombol "+ Tambah Hewan Peliharaan"
+            Surface(
+                onClick = onStartAddPet,
+                shape = RoundedCornerShape(16.dp),
+                color = Mint.copy(alpha = 0.55f),
+                border = BorderStroke(1.dp, BrandGreen.copy(alpha = 0.20f)),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(48.dp)
             ) {
                 Box(
                     modifier = Modifier
-                        .size(30.dp)
-                        .clip(CircleShape)
-                        .background(ForestGreen),
-                    contentAlignment = Alignment.Center
+                        .fillMaxSize()
+                        .padding(horizontal = 14.dp)
                 ) {
-                    Canvas(modifier = Modifier.size(16.dp)) {
-                        drawIntroPaw(size.width / 2f, size.height / 2f, size.minDimension, Color.White)
+                    Row(
+                        modifier = Modifier.align(Alignment.Center),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        Box(
+                            modifier = Modifier
+                                .size(22.dp)
+                                .clip(CircleShape)
+                                .background(BrandGreen),
+                            contentAlignment = Alignment.Center
+                        ) {
+                            VectorSymbol(UiSymbol.Plus, Color.White, size = 12.dp)
+                        }
+                        Text(
+                            text = "Tambah Hewan Peliharaan",
+                            fontSize = 13.sp,
+                            fontWeight = FontWeight.Bold,
+                            color = InkGreen
+                        )
+                    }
+                    VectorSymbol(
+                        UiSymbol.ChevronRight,
+                        BrandGreen,
+                        size = 16.dp,
+                        modifier = Modifier.align(Alignment.CenterEnd)
+                    )
+                }
+            }
+
+            // Daftar kartu atau empty state
+            if (displayedPets.isEmpty()) {
+                PetsEmptyStateCard(
+                    onAddPet = onStartAddPet,
+                    modifier = Modifier.padding(vertical = 4.dp)
+                )
+            } else {
+                Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                    displayedPets.forEachIndexed { index, pet ->
+                        PetsListCard(
+                            pet = pet,
+                            highlighted = index == 0,
+                            onClick = { onSelectPet(pet) },
+                            onToggleFavorite = { onToggleFavorite(pet.id) }
+                        )
+                    }
+                }
+            }
+
+            PetsConsultBanner(onClick = onOpenVetCare)
+        }
+    }
+}
+
+@Composable
+private fun PetsListHero(
+    userName: String,
+    userAvatarUrl: String?,
+    onNotifications: () -> Unit
+) {
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            // Di atas sheet supaya kaki maskot "bertumpu" di tepi sheet seperti referensi.
+            .zIndex(1f)
+            .statusBarsPadding()
+            .padding(start = 16.dp, end = 16.dp, top = 4.dp)
+    ) {
+        GlobalHeader(
+            userName = userName,
+            userAvatarUrl = userAvatarUrl,
+            onNotifications = onNotifications
+        )
+
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .height(104.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Column(
+                modifier = Modifier
+                    .weight(0.54f)
+                    .padding(bottom = 14.dp),
+                verticalArrangement = Arrangement.spacedBy(4.dp)
+            ) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Text(
+                        text = "Pets",
+                        fontFamily = CaveatFont,
+                        fontWeight = FontWeight.Bold,
+                        fontSize = 36.sp,
+                        lineHeight = 38.sp,
+                        color = InkGreen
+                    )
+                    Spacer(Modifier.width(6.dp))
+                    Canvas(modifier = Modifier.size(20.dp)) {
+                        drawIntroHeart(size.width / 2f, size.height / 2f, size.minDimension, AccentPink)
                     }
                 }
 
-                Text(
-                    text = "Jadwalkan Konsultasi\ndengan Dokter Hewan",
-                    fontSize = 11.sp,
-                    lineHeight = 13.5.sp,
-                    fontWeight = FontWeight.Bold,
-                    color = InkGreen,
-                    modifier = Modifier.weight(1f)
-                )
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Text(
+                        text = "Kelola hewan kesayanganmu\ndengan penuh cinta",
+                        fontSize = 11.5.sp,
+                        lineHeight = 15.sp,
+                        color = InkGreen.copy(alpha = 0.85f)
+                    )
+                    Spacer(Modifier.width(4.dp))
+                    Canvas(
+                        modifier = Modifier
+                            .align(Alignment.Bottom)
+                            .size(13.dp)
+                    ) {
+                        drawIntroPaw(size.width / 2f, size.height / 2f, size.minDimension, BrandGreen)
+                    }
+                }
+            }
 
-                MiniVetDoctorIllustration(modifier = Modifier.size(width = 52.dp, height = 42.dp))
+            PeekingPetsMascot(
+                modifier = Modifier
+                    .weight(0.46f)
+                    .fillMaxHeight()
+                    .offset(y = 8.dp)
+            )
+        }
+    }
+}
 
+@Composable
+private fun PetsFilterChip(
+    label: String,
+    selected: Boolean,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier
+) {
+    val scheme = MaterialTheme.colorScheme
+    Row(
+        modifier = modifier
+            .height(38.dp)
+            .clip(CircleShape)
+            .background(if (selected) BrandGreen else scheme.surface)
+            .border(
+                width = 1.dp,
+                color = if (selected) BrandGreen else scheme.outline.copy(alpha = 0.7f),
+                shape = CircleShape
+            )
+            .clickable(role = Role.Tab, onClick = onClick)
+            .padding(horizontal = 6.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.Center
+    ) {
+        PetsFilterGlyph(label = label, selected = selected)
+        Spacer(Modifier.width(5.dp))
+        Text(
+            text = label,
+            fontSize = 11.5.sp,
+            fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium,
+            color = if (selected) Color.White else scheme.onSurface,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis
+        )
+    }
+}
+
+@Composable
+private fun PetsFilterGlyph(label: String, selected: Boolean) {
+    val tint = if (selected) Color.White else ForestGreen
+    when (label) {
+        "Semua" -> Canvas(modifier = Modifier.size(14.dp)) {
+            drawIntroPaw(size.width / 2f, size.height / 2f, size.minDimension, tint)
+        }
+
+        "Kucing" -> CategoryPetPortrait(
+            category = "Kucing",
+            accent = AccentPink,
+            modifier = Modifier
+                .size(18.dp)
+                .clip(CircleShape)
+        )
+
+        "Anjing" -> CategoryPetPortrait(
+            category = "Anjing",
+            accent = BrandGreen,
+            modifier = Modifier
+                .size(18.dp)
+                .clip(CircleShape)
+        )
+
+        else -> Row(horizontalArrangement = Arrangement.spacedBy(2.dp)) {
+            repeat(3) {
                 Box(
                     modifier = Modifier
-                        .size(22.dp)
+                        .size(3.dp)
                         .clip(CircleShape)
-                        .background(Color.White.copy(alpha = 0.9f)),
-                    contentAlignment = Alignment.Center
-                ) {
-                    VectorSymbol(UiSymbol.ArrowRight, InkGreen, size = 11.dp)
-                }
+                        .background(tint)
+                )
             }
         }
     }
 }
 
 @Composable
-private fun CompactPetListCard(
+private fun PetsListCard(
     pet: ManagedPetItem,
     highlighted: Boolean,
     onClick: () -> Unit,
@@ -691,117 +777,183 @@ private fun CompactPetListCard(
 
     Surface(
         onClick = onClick,
-        shape = RoundedCornerShape(14.dp),
+        shape = RoundedCornerShape(20.dp),
         color = scheme.surface,
-        border = BorderStroke(
-            width = if (highlighted) 1.5.dp else 1.dp,
-            color = if (highlighted) BrandGreen else scheme.outline
-        ),
-        shadowElevation = 1.dp,
+        border = BorderStroke(1.dp, scheme.outline.copy(alpha = 0.55f)),
+        shadowElevation = 2.dp,
         modifier = Modifier.fillMaxWidth()
     ) {
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(8.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(10.dp)
+        Box(
+            modifier = Modifier.drawBehind {
+                // Watermark paw di sisi kanan kartu
+                drawIntroPaw(size.width * 0.78f, size.height * 0.60f, 46.dp.toPx(), Mint.copy(alpha = 0.55f))
+            }
         ) {
-            CategoryPetPortrait(
-                category = pet.kind,
-                accent = pet.accent,
+            Row(
                 modifier = Modifier
-                    .size(56.dp)
-                    .clip(RoundedCornerShape(12.dp))
-            )
-
-            Column(
-                modifier = Modifier.weight(1f),
-                verticalArrangement = Arrangement.spacedBy(2.dp)
+                    .fillMaxWidth()
+                    .padding(10.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(12.dp)
             ) {
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(4.dp)
-                ) {
-                    Text(
-                        text = pet.name,
-                        fontSize = 13.sp,
-                        fontWeight = FontWeight.Bold,
-                        color = scheme.onSurface
+                Box(modifier = Modifier.size(68.dp)) {
+                    CategoryPetPortrait(
+                        category = pet.kind,
+                        accent = pet.accent,
+                        modifier = Modifier
+                            .fillMaxSize()
+                            .clip(RoundedCornerShape(16.dp))
                     )
-                    Text(
-                        text = if (isMale) "♂" else "♀",
-                        fontSize = 12.sp,
-                        fontWeight = FontWeight.Bold,
-                        color = if (isMale) InfoBlue else AccentPink
-                    )
+                    if (highlighted) {
+                        Box(
+                            modifier = Modifier
+                                .align(Alignment.BottomEnd)
+                                .offset(x = 4.dp, y = 4.dp)
+                                .size(22.dp)
+                                .clip(CircleShape)
+                                .background(Color.White)
+                                .padding(2.dp)
+                                .clip(CircleShape)
+                                .background(SuccessGreen),
+                            contentAlignment = Alignment.Center
+                        ) {
+                            VectorSymbol(UiSymbol.Check, Color.White, size = 11.dp)
+                        }
+                    }
                 }
 
-                Text(
-                    text = "${pet.kind} • ${pet.age}",
-                    fontSize = 10.5.sp,
-                    color = scheme.onSurfaceVariant
-                )
+                Column(
+                    modifier = Modifier.weight(1f),
+                    verticalArrangement = Arrangement.spacedBy(3.dp)
+                ) {
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(4.dp)
+                    ) {
+                        Text(
+                            text = pet.name,
+                            fontSize = 15.sp,
+                            fontWeight = FontWeight.Bold,
+                            color = scheme.onSurface,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                            modifier = Modifier.weight(1f, fill = false)
+                        )
+                        Text(
+                            text = if (isMale) "♂" else "♀",
+                            fontSize = 13.sp,
+                            fontWeight = FontWeight.Bold,
+                            color = if (isMale) InfoBlue else AccentPink
+                        )
+                    }
 
-                val badgeBg = if (pet.isHealthy) SuccessGreen.copy(alpha = 0.14f) else WarningAmber.copy(alpha = 0.22f)
-                val badgeFg = if (pet.isHealthy) SuccessGreen else WarningAmber
-                Row(
-                    modifier = Modifier
-                        .clip(CircleShape)
-                        .background(badgeBg)
-                        .padding(horizontal = 7.dp, vertical = 2.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(4.dp)
+                    Text(
+                        text = "${pet.kind} • ${pet.age}",
+                        fontSize = 12.sp,
+                        color = scheme.onSurfaceVariant,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
+                    )
+
+                    PetsStatusChip(isHealthy = pet.isHealthy)
+                }
+
+                // Favorit di atas, chevron di bawah (sesuai referensi)
+                Column(
+                    modifier = Modifier.height(68.dp),
+                    horizontalAlignment = Alignment.End,
+                    verticalArrangement = Arrangement.SpaceBetween
                 ) {
                     Box(
                         modifier = Modifier
-                            .size(10.dp)
+                            .size(32.dp)
                             .clip(CircleShape)
-                            .background(badgeFg),
+                            .clickable(
+                                onClickLabel = "Ubah favorit",
+                                role = Role.Button,
+                                onClick = onToggleFavorite
+                            ),
                         contentAlignment = Alignment.Center
                     ) {
                         VectorSymbol(
-                            symbol = if (pet.isHealthy) UiSymbol.Check else UiSymbol.Calendar,
-                            tint = Color.White,
-                            size = 6.5.dp
+                            symbol = if (pet.isFavorite) UiSymbol.HeartFilled else UiSymbol.HeartOutline,
+                            tint = if (pet.isFavorite) SuccessGreen else scheme.onSurfaceVariant,
+                            size = 16.dp
                         )
                     }
-                    Text(
-                        text = if (pet.isHealthy) "Sehat" else "Perawatan",
-                        fontSize = 9.5.sp,
-                        fontWeight = FontWeight.SemiBold,
-                        color = if (pet.isHealthy) SuccessGreen else InkGreen
-                    )
+
+                    Box(
+                        modifier = Modifier
+                            .size(30.dp)
+                            .clip(CircleShape)
+                            .background(Mint),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        VectorSymbol(UiSymbol.ChevronRight, ForestGreen, size = 14.dp)
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun PetsConsultBanner(onClick: () -> Unit) {
+    Box(
+        modifier = Modifier
+            .fillMaxWidth()
+            .height(68.dp)
+            .clip(RoundedCornerShape(20.dp))
+            .background(
+                Brush.horizontalGradient(
+                    colors = listOf(Mint, AquaTop.copy(alpha = 0.40f))
+                )
+            )
+            .border(1.dp, BrandGreen.copy(alpha = 0.25f), RoundedCornerShape(20.dp))
+            .clickable(role = Role.Button, onClick = onClick)
+    ) {
+        Row(
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(start = 12.dp, end = 10.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(10.dp)
+        ) {
+            Box(
+                modifier = Modifier
+                    .size(40.dp)
+                    .clip(CircleShape)
+                    .background(BrandGreen),
+                contentAlignment = Alignment.Center
+            ) {
+                Canvas(modifier = Modifier.size(20.dp)) {
+                    drawIntroPaw(size.width / 2f, size.height / 2f, size.minDimension, Color.White)
                 }
             }
 
-            Column(
-                horizontalAlignment = Alignment.CenterHorizontally,
-                verticalArrangement = Arrangement.spacedBy(6.dp)
-            ) {
-                Box(
-                    modifier = Modifier
-                        .size(22.dp)
-                        .clip(CircleShape)
-                        .clickable(role = Role.Button, onClick = onToggleFavorite),
-                    contentAlignment = Alignment.Center
-                ) {
-                    VectorSymbol(
-                        symbol = if (pet.isFavorite) UiSymbol.HeartFilled else UiSymbol.HeartOutline,
-                        tint = if (pet.isFavorite) BrandGreen else scheme.onSurfaceVariant,
-                        size = 12.dp
-                    )
-                }
+            Text(
+                text = "Jadwalkan Konsultasi\ndengan Dokter Hewan",
+                fontSize = 13.sp,
+                lineHeight = 17.sp,
+                fontWeight = FontWeight.Bold,
+                color = InkGreen,
+                modifier = Modifier.weight(1f)
+            )
 
-                Box(
-                    modifier = Modifier
-                        .size(22.dp)
-                        .clip(CircleShape)
-                        .background(Mint),
-                    contentAlignment = Alignment.Center
-                ) {
-                    VectorSymbol(UiSymbol.ArrowRight, ForestGreen, size = 11.dp)
-                }
+            MiniVetDoctorIllustration(
+                modifier = Modifier
+                    .align(Alignment.Bottom)
+                    .size(width = 64.dp, height = 58.dp)
+            )
+
+            Box(
+                modifier = Modifier
+                    .size(34.dp)
+                    .clip(CircleShape)
+                    .background(Color.White.copy(alpha = 0.92f)),
+                contentAlignment = Alignment.Center
+            ) {
+                VectorSymbol(UiSymbol.ArrowRight, InkGreen, size = 14.dp)
             }
         }
     }
@@ -841,10 +993,11 @@ private fun PetsEmptyStateCard(
             onClick = onAddPet,
             shape = CircleShape,
             colors = ButtonDefaults.buttonColors(
-                containerColor = ForestGreen,
+                containerColor = BrandGreen,
                 contentColor = Color.White
             ),
-            contentPadding = PaddingValues(horizontal = 22.dp, vertical = 9.dp)
+            contentPadding = PaddingValues(horizontal = 24.dp, vertical = 10.dp),
+            modifier = Modifier.height(46.dp)
         ) {
             Row(
                 verticalAlignment = Alignment.CenterVertically,
@@ -862,6 +1015,86 @@ private fun PetsEmptyStateCard(
 }
 
 @Composable
+private fun PetsSearchPill(
+    query: String,
+    onQueryChange: (String) -> Unit,
+    modifier: Modifier = Modifier
+) {
+    val scheme = MaterialTheme.colorScheme
+    var focused by remember { mutableStateOf(false) }
+    val clearTint = scheme.onSurfaceVariant
+
+    Surface(
+        shape = CircleShape,
+        color = scheme.surface,
+        border = BorderStroke(
+            width = if (focused) 1.5.dp else 1.dp,
+            color = if (focused) BrandGreen else scheme.outline
+        ),
+        shadowElevation = 1.dp,
+        modifier = modifier.height(44.dp)
+    ) {
+        Row(
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(horizontal = 14.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(10.dp)
+        ) {
+            VectorSymbol(UiSymbol.Search, scheme.onSurfaceVariant, size = 16.dp)
+
+            Box(modifier = Modifier.weight(1f), contentAlignment = Alignment.CenterStart) {
+                if (query.isEmpty()) {
+                    Text(
+                        text = "Cari hewan peliharaan...",
+                        fontSize = 13.sp,
+                        color = scheme.onSurfaceVariant.copy(alpha = 0.75f),
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                }
+                BasicTextField(
+                    value = query,
+                    onValueChange = onQueryChange,
+                    singleLine = true,
+                    textStyle = MaterialTheme.typography.bodySmall.copy(
+                        fontSize = 13.sp,
+                        color = scheme.onSurface
+                    ),
+                    cursorBrush = SolidColor(BrandGreen),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .onFocusChanged { focused = it.isFocused }
+                )
+            }
+
+            if (query.isNotEmpty()) {
+                Box(
+                    modifier = Modifier
+                        .size(22.dp)
+                        .clip(CircleShape)
+                        .background(scheme.outline.copy(alpha = 0.45f))
+                        .clickable(onClickLabel = "Hapus pencarian", role = Role.Button) {
+                            onQueryChange("")
+                        },
+                    contentAlignment = Alignment.Center
+                ) {
+                    Canvas(modifier = Modifier.size(8.dp)) {
+                        val w = 1.6.dp.toPx()
+                        drawLine(clearTint, Offset(0f, 0f), Offset(size.width, size.height), strokeWidth = w, cap = StrokeCap.Round)
+                        drawLine(clearTint, Offset(size.width, 0f), Offset(0f, size.height), strokeWidth = w, cap = StrokeCap.Round)
+                    }
+                }
+            }
+        }
+    }
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
+// Pick category
+// ─────────────────────────────────────────────────────────────────────────────
+
+@Composable
 private fun PickPetCategoryContent(
     onBack: () -> Unit,
     onChooseCategory: (String) -> Unit
@@ -870,47 +1103,26 @@ private fun PickPetCategoryContent(
     Column(
         modifier = Modifier
             .fillMaxSize()
-            .background(scheme.background)
+            .petsScreenBackground()
             .statusBarsPadding()
             .verticalScroll(rememberScrollState())
-            .padding(horizontal = 16.dp, vertical = 6.dp),
-        verticalArrangement = Arrangement.spacedBy(12.dp)
+            .padding(horizontal = 16.dp, vertical = 8.dp),
+        verticalArrangement = Arrangement.spacedBy(14.dp)
     ) {
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.SpaceBetween
-        ) {
-            Box(
-                modifier = Modifier
-                    .size(32.dp)
-                    .clip(CircleShape)
-                    .clickable(role = Role.Button, onClick = onBack),
-                contentAlignment = Alignment.Center
-            ) {
-                VectorSymbol(UiSymbol.ChevronLeft, scheme.onBackground, size = 18.dp)
-            }
-            Text(
-                text = "Pilih Kategori",
-                style = MaterialTheme.typography.titleMedium,
-                fontWeight = FontWeight.Bold,
-                color = scheme.onBackground
-            )
-            Spacer(Modifier.size(32.dp))
-        }
+        PetsTopBar(title = "Pilih Kategori", onBack = onBack)
 
         Box(
             modifier = Modifier
                 .fillMaxWidth()
-                .height(104.dp)
-                .clip(RoundedCornerShape(18.dp))
+                .height(112.dp)
+                .clip(RoundedCornerShape(24.dp))
                 .background(
                     Brush.horizontalGradient(
                         colors = listOf(Mint, AccentYellow.copy(alpha = 0.34f))
                     )
                 )
-                .border(1.dp, BrandGreen.copy(alpha = 0.22f), RoundedCornerShape(18.dp))
-                .padding(start = 14.dp, end = 6.dp)
+                .border(1.dp, BrandGreen.copy(alpha = 0.22f), RoundedCornerShape(24.dp))
+                .padding(start = 16.dp, end = 6.dp)
         ) {
             Row(
                 modifier = Modifier.fillMaxSize(),
@@ -922,8 +1134,8 @@ private fun PickPetCategoryContent(
                 ) {
                     Text(
                         text = "Hewan mana\nyang ingin kamu\npelihara?",
-                        fontSize = 15.sp,
-                        lineHeight = 19.sp,
+                        fontSize = 16.sp,
+                        lineHeight = 20.sp,
                         fontWeight = FontWeight.Bold,
                         color = InkGreen
                     )
@@ -941,34 +1153,34 @@ private fun PickPetCategoryContent(
         PetCategoryOptions.chunked(2).forEach { rowItems ->
             Row(
                 modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(10.dp)
+                horizontalArrangement = Arrangement.spacedBy(12.dp)
             ) {
                 rowItems.forEach { option ->
                     Box(
                         modifier = Modifier
                             .weight(1f)
-                            .clip(RoundedCornerShape(18.dp))
+                            .clip(RoundedCornerShape(22.dp))
                             .background(Brush.verticalGradient(listOf(option.bgStart, option.bgEnd)))
-                            .border(1.dp, scheme.outline.copy(alpha = 0.6f), RoundedCornerShape(18.dp))
+                            .border(1.dp, scheme.outline.copy(alpha = 0.6f), RoundedCornerShape(22.dp))
                             .clickable(role = Role.Button) { onChooseCategory(option.title) }
                             .padding(10.dp)
                     ) {
                         Column(
                             horizontalAlignment = Alignment.CenterHorizontally,
-                            verticalArrangement = Arrangement.spacedBy(6.dp)
+                            verticalArrangement = Arrangement.spacedBy(8.dp)
                         ) {
                             CategoryPetPortrait(
                                 category = option.title,
                                 accent = option.accent,
                                 modifier = Modifier
                                     .fillMaxWidth()
-                                    .height(92.dp)
-                                    .clip(RoundedCornerShape(12.dp))
+                                    .height(96.dp)
+                                    .clip(RoundedCornerShape(16.dp))
                             )
 
                             Text(
                                 text = option.title,
-                                fontSize = 13.5.sp,
+                                fontSize = 15.sp,
                                 fontWeight = FontWeight.Bold,
                                 color = InkGreen
                             )
@@ -980,12 +1192,20 @@ private fun PickPetCategoryContent(
                             ) {
                                 Text(
                                     text = option.subtitle,
-                                    fontSize = 9.5.sp,
-                                    lineHeight = 12.sp,
+                                    fontSize = 11.sp,
+                                    lineHeight = 14.sp,
                                     color = InkGreen.copy(alpha = 0.8f),
                                     modifier = Modifier.weight(1f)
                                 )
-                                VectorSymbol(UiSymbol.ArrowRight, InkGreen, size = 12.dp)
+                                Box(
+                                    modifier = Modifier
+                                        .size(26.dp)
+                                        .clip(CircleShape)
+                                        .background(Color.White.copy(alpha = 0.85f)),
+                                    contentAlignment = Alignment.Center
+                                ) {
+                                    VectorSymbol(UiSymbol.ArrowRight, InkGreen, size = 12.dp)
+                                }
                             }
                         }
                     }
@@ -994,6 +1214,10 @@ private fun PickPetCategoryContent(
         }
     }
 }
+
+// ─────────────────────────────────────────────────────────────────────────────
+// Add form
+// ─────────────────────────────────────────────────────────────────────────────
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -1019,50 +1243,34 @@ private fun AddPetFormContent(
     Column(
         modifier = Modifier
             .fillMaxSize()
-            .background(scheme.background)
+            .petsScreenBackground()
             .statusBarsPadding()
             .verticalScroll(rememberScrollState())
-            .padding(horizontal = 16.dp, vertical = 6.dp),
-        verticalArrangement = Arrangement.spacedBy(10.dp)
+            .padding(horizontal = 16.dp, vertical = 8.dp),
+        verticalArrangement = Arrangement.spacedBy(14.dp)
     ) {
-        // Top App Bar
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.SpaceBetween
-        ) {
-            Box(
-                modifier = Modifier
-                    .size(32.dp)
-                    .clip(CircleShape)
-                    .clickable(role = Role.Button, onClick = onBack),
-                contentAlignment = Alignment.Center
-            ) {
-                VectorSymbol(UiSymbol.ChevronLeft, scheme.onBackground, size = 18.dp)
+        PetsTopBar(
+            title = "Tambah Hewan Peliharaan",
+            onBack = onBack,
+            trailing = {
+                Box(
+                    modifier = Modifier
+                        .size(28.dp)
+                        .clip(CircleShape)
+                        .background(BrandGreen),
+                    contentAlignment = Alignment.Center
+                ) {
+                    VectorSymbol(UiSymbol.Help, Color.White, size = 14.dp)
+                }
             }
-            Text(
-                text = "Tambah Hewan Peliharaan",
-                style = MaterialTheme.typography.titleMedium,
-                fontWeight = FontWeight.Bold,
-                color = scheme.onBackground
-            )
-            Box(
-                modifier = Modifier
-                    .size(24.dp)
-                    .clip(CircleShape)
-                    .background(ForestGreen),
-                contentAlignment = Alignment.Center
-            ) {
-                VectorSymbol(UiSymbol.Help, Color.White, size = 13.dp)
-            }
-        }
+        )
 
-        // Kotak Unggah Foto Hewan
+        // Kotak unggah foto
         Box(
             modifier = Modifier
                 .fillMaxWidth()
-                .height(124.dp)
-                .clip(RoundedCornerShape(16.dp))
+                .height(132.dp)
+                .clip(RoundedCornerShape(24.dp))
                 .background(Mint.copy(alpha = 0.50f))
                 .drawBehind {
                     drawRoundRect(
@@ -1071,7 +1279,7 @@ private fun AddPetFormContent(
                             width = 1.4.dp.toPx(),
                             pathEffect = PathEffect.dashPathEffect(floatArrayOf(10f, 8f), 0f)
                         ),
-                        cornerRadius = CornerRadius(16.dp.toPx())
+                        cornerRadius = CornerRadius(24.dp.toPx())
                     )
                 }
                 .clickable(role = Role.Button) { photoSelected = !photoSelected }
@@ -1080,28 +1288,28 @@ private fun AddPetFormContent(
         ) {
             Column(
                 horizontalAlignment = Alignment.CenterHorizontally,
-                verticalArrangement = Arrangement.spacedBy(3.dp)
+                verticalArrangement = Arrangement.spacedBy(4.dp)
             ) {
                 if (photoSelected) {
                     CategoryPetPortrait(
                         category = selectedKind,
                         accent = BrandGreen,
                         modifier = Modifier
-                            .size(62.dp)
-                            .clip(RoundedCornerShape(12.dp))
+                            .size(64.dp)
+                            .clip(RoundedCornerShape(16.dp))
                     )
                 } else {
                     UploadCameraIllustration(modifier = Modifier.size(width = 128.dp, height = 64.dp))
                 }
                 Text(
                     text = if (photoSelected) "Foto Pratinjau Siap (Ketuk untuk ganti)" else "Unggah Foto Hewan",
-                    fontSize = 12.sp,
+                    fontSize = 13.sp,
                     fontWeight = FontWeight.Bold,
                     color = InkGreen
                 )
                 Text(
                     text = "JPG, PNG (maks. 5MB)",
-                    fontSize = 9.5.sp,
+                    fontSize = 11.sp,
                     color = scheme.onSurfaceVariant
                 )
             }
@@ -1109,12 +1317,12 @@ private fun AddPetFormContent(
 
         Text(
             text = "Informasi Hewan",
-            fontSize = 13.5.sp,
+            fontSize = 15.sp,
             fontWeight = FontWeight.Bold,
             color = scheme.onBackground
         )
 
-        // 1. Nama Hewan (Full-width field dengan ikon inline)
+        // 1. Nama Hewan
         InlineFormField(
             label = "Nama Hewan",
             icon = AnimaIcon.Pets,
@@ -1123,51 +1331,31 @@ private fun AddPetFormContent(
             placeholder = "Contoh: Milo"
         )
 
-        // 2. Jenis Hewan (Dropdown selector full-width)
-        Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-            Text(
-                text = "Jenis Hewan",
-                fontSize = 11.sp,
-                fontWeight = FontWeight.SemiBold,
-                color = scheme.onBackground
-            )
-            Box {
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .height(40.dp)
-                        .clip(RoundedCornerShape(12.dp))
-                        .background(scheme.surface)
-                        .border(1.dp, scheme.outline, RoundedCornerShape(12.dp))
-                        .clickable(role = Role.Button) { kindMenuExpanded = true }
-                        .padding(horizontal = 12.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(10.dp)
-                ) {
-                    AnimaIconGlyph(icon = AnimaIcon.Home, tint = ForestGreen, iconSize = 16.dp)
-                    Text(
-                        text = selectedKind,
-                        fontSize = 12.sp,
-                        fontWeight = FontWeight.Medium,
-                        color = scheme.onSurface,
-                        modifier = Modifier.weight(1f)
-                    )
-                    VectorSymbol(UiSymbol.ChevronDown, scheme.onSurfaceVariant, size = 14.dp)
+        // 2. Jenis Hewan (dropdown)
+        Box {
+            PetsPickerField(
+                label = "Jenis Hewan",
+                icon = AnimaIcon.Home,
+                text = selectedKind,
+                isPlaceholder = false,
+                onClick = { kindMenuExpanded = true },
+                trailing = {
+                    VectorSymbol(UiSymbol.ChevronDown, scheme.onSurfaceVariant, size = 16.dp)
                 }
+            )
 
-                DropdownMenu(
-                    expanded = kindMenuExpanded,
-                    onDismissRequest = { kindMenuExpanded = false }
-                ) {
-                    kinds.forEach { option ->
-                        DropdownMenuItem(
-                            text = { Text(option, fontSize = 12.sp) },
-                            onClick = {
-                                selectedKind = option
-                                kindMenuExpanded = false
-                            }
-                        )
-                    }
+            DropdownMenu(
+                expanded = kindMenuExpanded,
+                onDismissRequest = { kindMenuExpanded = false }
+            ) {
+                kinds.forEach { option ->
+                    DropdownMenuItem(
+                        text = { Text(option, fontSize = 13.sp) },
+                        onClick = {
+                            selectedKind = option
+                            kindMenuExpanded = false
+                        }
+                    )
                 }
             }
         }
@@ -1182,67 +1370,52 @@ private fun AddPetFormContent(
         )
 
         // 4. Tanggal Lahir (DatePickerDialog)
-        Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-            Text(
-                text = "Tanggal Lahir",
-                fontSize = 11.sp,
-                fontWeight = FontWeight.SemiBold,
-                color = scheme.onBackground
-            )
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .height(40.dp)
-                    .clip(RoundedCornerShape(12.dp))
-                    .background(scheme.surface)
-                    .border(1.dp, scheme.outline, RoundedCornerShape(12.dp))
-                    .clickable(role = Role.Button) { showDatePicker = true }
-                    .padding(horizontal = 12.dp),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(10.dp)
-            ) {
-                AnimaIconGlyph(icon = AnimaIcon.Calendar, tint = ForestGreen, iconSize = 16.dp)
-                Text(
-                    text = birthDate.ifBlank { "Pilih Tanggal" },
-                    fontSize = 12.sp,
-                    color = if (birthDate.isBlank()) scheme.onSurfaceVariant.copy(alpha = 0.7f) else scheme.onSurface,
-                    modifier = Modifier.weight(1f)
-                )
-                VectorSymbol(UiSymbol.Calendar, scheme.onSurfaceVariant, size = 14.dp)
+        PetsPickerField(
+            label = "Tanggal Lahir",
+            icon = AnimaIcon.Calendar,
+            text = birthDate.ifBlank { "Pilih Tanggal" },
+            isPlaceholder = birthDate.isBlank(),
+            onClick = { showDatePicker = true },
+            trailing = {
+                VectorSymbol(UiSymbol.ChevronDown, scheme.onSurfaceVariant, size = 16.dp)
             }
-        }
+        )
 
-        // 5. Jenis Kelamin (Segmented Pills proporsional)
-        Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-            Text(
-                text = "Jenis Kelamin",
-                fontSize = 11.sp,
-                fontWeight = FontWeight.SemiBold,
-                color = scheme.onBackground
-            )
+        // 5. Jenis Kelamin
+        Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+            PetsFieldLabel("Jenis Kelamin")
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.spacedBy(10.dp)
             ) {
                 listOf("Jantan", "Betina").forEach { g ->
                     val selected = gender == g
-                    Box(
+                    val isMaleOption = g == "Jantan"
+                    Row(
                         modifier = Modifier
                             .weight(1f)
-                            .height(36.dp)
+                            .height(44.dp)
                             .clip(CircleShape)
                             .background(if (selected) Mint else scheme.surface)
                             .border(
-                                1.dp,
-                                if (selected) BrandGreen else scheme.outline,
-                                CircleShape
+                                width = if (selected) 1.5.dp else 1.dp,
+                                color = if (selected) BrandGreen else scheme.outline,
+                                shape = CircleShape
                             )
                             .clickable(role = Role.RadioButton) { gender = g },
-                        contentAlignment = Alignment.Center
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.Center
                     ) {
                         Text(
+                            text = if (isMaleOption) "♂" else "♀",
+                            fontSize = 14.sp,
+                            fontWeight = FontWeight.Bold,
+                            color = if (isMaleOption) InfoBlue else AccentPink
+                        )
+                        Spacer(Modifier.width(6.dp))
+                        Text(
                             text = g,
-                            fontSize = 11.5.sp,
+                            fontSize = 13.sp,
                             fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium,
                             color = InkGreen
                         )
@@ -1254,7 +1427,7 @@ private fun AddPetFormContent(
         if (!errorMessage.isNullOrBlank()) {
             Text(
                 text = errorMessage,
-                fontSize = 11.sp,
+                fontSize = 12.sp,
                 color = ErrorRed,
                 modifier = Modifier.fillMaxWidth()
             )
@@ -1270,12 +1443,12 @@ private fun AddPetFormContent(
             },
             shape = CircleShape,
             colors = ButtonDefaults.buttonColors(
-                containerColor = ForestGreen,
+                containerColor = BrandGreen,
                 contentColor = Color.White
             ),
             modifier = Modifier
                 .fillMaxWidth()
-                .height(44.dp)
+                .height(52.dp)
         ) {
             Row(
                 verticalAlignment = Alignment.CenterVertically,
@@ -1289,6 +1462,8 @@ private fun AddPetFormContent(
                 VectorSymbol(UiSymbol.ArrowRight, Color.White, size = 14.dp)
             }
         }
+
+        Spacer(Modifier.height(8.dp))
     }
 
     if (showDatePicker) {
@@ -1318,6 +1493,54 @@ private fun AddPetFormContent(
 }
 
 @Composable
+private fun PetsFieldLabel(text: String) {
+    Text(
+        text = text,
+        fontSize = 12.sp,
+        fontWeight = FontWeight.SemiBold,
+        color = MaterialTheme.colorScheme.onBackground
+    )
+}
+
+/** Field berbentuk pill yang bisa diketuk (dropdown / date picker). */
+@Composable
+private fun PetsPickerField(
+    label: String,
+    icon: AnimaIcon,
+    text: String,
+    isPlaceholder: Boolean,
+    onClick: () -> Unit,
+    trailing: @Composable () -> Unit
+) {
+    val scheme = MaterialTheme.colorScheme
+    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+        PetsFieldLabel(label)
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .height(48.dp)
+                .clip(CircleShape)
+                .background(scheme.surface)
+                .border(1.dp, scheme.outline, CircleShape)
+                .clickable(role = Role.Button, onClick = onClick)
+                .padding(horizontal = 16.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(10.dp)
+        ) {
+            AnimaIconGlyph(icon = icon, tint = ForestGreen, iconSize = 18.dp)
+            Text(
+                text = text,
+                fontSize = 13.sp,
+                fontWeight = if (isPlaceholder) FontWeight.Normal else FontWeight.Medium,
+                color = if (isPlaceholder) scheme.onSurfaceVariant.copy(alpha = 0.7f) else scheme.onSurface,
+                modifier = Modifier.weight(1f)
+            )
+            trailing()
+        }
+    }
+}
+
+@Composable
 private fun InlineFormField(
     label: String,
     icon: AnimaIcon,
@@ -1326,30 +1549,30 @@ private fun InlineFormField(
     placeholder: String
 ) {
     val scheme = MaterialTheme.colorScheme
-    Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-        Text(
-            text = label,
-            fontSize = 11.sp,
-            fontWeight = FontWeight.SemiBold,
-            color = scheme.onBackground
-        )
+    var focused by remember { mutableStateOf(false) }
+    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+        PetsFieldLabel(label)
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .height(40.dp)
-                .clip(RoundedCornerShape(12.dp))
+                .height(48.dp)
+                .clip(CircleShape)
                 .background(scheme.surface)
-                .border(1.dp, scheme.outline, RoundedCornerShape(12.dp))
-                .padding(horizontal = 12.dp),
+                .border(
+                    width = if (focused) 1.5.dp else 1.dp,
+                    color = if (focused) BrandGreen else scheme.outline,
+                    shape = CircleShape
+                )
+                .padding(horizontal = 16.dp),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(10.dp)
         ) {
-            AnimaIconGlyph(icon = icon, tint = ForestGreen, iconSize = 16.dp)
+            AnimaIconGlyph(icon = icon, tint = ForestGreen, iconSize = 18.dp)
             Box(modifier = Modifier.weight(1f), contentAlignment = Alignment.CenterStart) {
                 if (value.isEmpty()) {
                     Text(
                         text = placeholder,
-                        fontSize = 12.sp,
+                        fontSize = 13.sp,
                         color = scheme.onSurfaceVariant.copy(alpha = 0.7f)
                     )
                 }
@@ -1358,16 +1581,22 @@ private fun InlineFormField(
                     onValueChange = onValueChange,
                     singleLine = true,
                     textStyle = MaterialTheme.typography.bodySmall.copy(
-                        fontSize = 12.sp,
+                        fontSize = 13.sp,
                         color = scheme.onSurface
                     ),
                     cursorBrush = SolidColor(BrandGreen),
-                    modifier = Modifier.fillMaxWidth()
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .onFocusChanged { focused = it.isFocused }
                 )
             }
         }
     }
 }
+
+// ─────────────────────────────────────────────────────────────────────────────
+// Detail
+// ─────────────────────────────────────────────────────────────────────────────
 
 @Composable
 private fun PetDetailContent(
@@ -1385,16 +1614,17 @@ private fun PetDetailContent(
     Column(
         modifier = Modifier
             .fillMaxSize()
-            .background(scheme.background)
+            .petsScreenBackground()
             .verticalScroll(rememberScrollState())
-            .padding(bottom = 16.dp),
-        verticalArrangement = Arrangement.spacedBy(10.dp)
+            .padding(bottom = 20.dp),
+        verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
-        // 1. Hero Potret Hewan dengan Top Scrim Kontras
+        // 1. Hero potret dengan sudut bawah membulat + scrim atas untuk kontras
         Box(
             modifier = Modifier
                 .fillMaxWidth()
-                .height(192.dp)
+                .height(208.dp)
+                .clip(RoundedCornerShape(bottomStart = 28.dp, bottomEnd = 28.dp))
         ) {
             CategoryPetPortrait(
                 category = pet.kind,
@@ -1405,7 +1635,7 @@ private fun PetDetailContent(
             Box(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .height(74.dp)
+                    .height(84.dp)
                     .background(
                         Brush.verticalGradient(
                             colors = listOf(Color.Black.copy(alpha = 0.42f), Color.Transparent)
@@ -1423,13 +1653,13 @@ private fun PetDetailContent(
             ) {
                 Box(
                     modifier = Modifier
-                        .size(32.dp)
+                        .size(40.dp)
                         .clip(CircleShape)
                         .background(Color.Black.copy(alpha = 0.32f))
-                        .clickable(role = Role.Button, onClick = onBack),
+                        .clickable(onClickLabel = "Kembali", role = Role.Button, onClick = onBack),
                     contentAlignment = Alignment.Center
                 ) {
-                    VectorSymbol(UiSymbol.ChevronLeft, Color.White, size = 16.dp)
+                    VectorSymbol(UiSymbol.ChevronLeft, Color.White, size = 18.dp)
                 }
 
                 Text(
@@ -1441,35 +1671,39 @@ private fun PetDetailContent(
 
                 Box(
                     modifier = Modifier
-                        .size(32.dp)
+                        .size(40.dp)
                         .clip(CircleShape)
-                        .background(ForestGreen)
-                        .clickable(role = Role.Button, onClick = onToggleHealthStatus),
+                        .background(BrandGreen)
+                        .clickable(
+                            onClickLabel = "Ubah status kesehatan",
+                            role = Role.Button,
+                            onClick = onToggleHealthStatus
+                        ),
                     contentAlignment = Alignment.Center
                 ) {
-                    VectorSymbol(UiSymbol.Edit, Color.White, size = 14.dp)
+                    VectorSymbol(UiSymbol.Edit, Color.White, size = 16.dp)
                 }
             }
 
             Box(
                 modifier = Modifier
                     .align(Alignment.BottomEnd)
-                    .padding(12.dp)
-                    .size(30.dp)
+                    .padding(14.dp)
+                    .size(38.dp)
                     .clip(CircleShape)
                     .background(Color.White.copy(alpha = 0.94f))
-                    .clickable(role = Role.Button, onClick = onToggleFavorite),
+                    .clickable(onClickLabel = "Ubah favorit", role = Role.Button, onClick = onToggleFavorite),
                 contentAlignment = Alignment.Center
             ) {
                 VectorSymbol(
                     symbol = if (pet.isFavorite) UiSymbol.HeartFilled else UiSymbol.HeartOutline,
                     tint = if (pet.isFavorite) AccentPink else InkGreen,
-                    size = 14.dp
+                    size = 16.dp
                 )
             }
         }
 
-        // 2. Identitas Ringkas + Badge Sehat
+        // 2. Identitas ringkas + chip status
         Row(
             modifier = Modifier
                 .fillMaxWidth()
@@ -1477,56 +1711,53 @@ private fun PetDetailContent(
             horizontalArrangement = Arrangement.SpaceBetween,
             verticalAlignment = Alignment.CenterVertically
         ) {
-            Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+            Column(
+                modifier = Modifier.weight(1f),
+                verticalArrangement = Arrangement.spacedBy(2.dp)
+            ) {
                 Row(
                     verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(5.dp)
+                    horizontalArrangement = Arrangement.spacedBy(6.dp)
                 ) {
                     Text(
                         text = pet.name,
                         style = MaterialTheme.typography.headlineSmall,
-                        fontSize = 21.sp,
+                        fontSize = 22.sp,
                         fontWeight = FontWeight.Bold,
-                        color = scheme.onBackground
+                        color = scheme.onBackground,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                        modifier = Modifier.weight(1f, fill = false)
                     )
                     Text(
                         text = if (isMale) "♂" else "♀",
-                        fontSize = 17.sp,
+                        fontSize = 18.sp,
                         fontWeight = FontWeight.Bold,
                         color = if (isMale) InfoBlue else AccentPink
                     )
                 }
                 Text(
                     text = "${pet.kind} • ${pet.age} • ${pet.weight}",
-                    fontSize = 11.5.sp,
+                    fontSize = 12.sp,
                     color = scheme.onSurfaceVariant
                 )
             }
 
-            Row(
+            Spacer(Modifier.width(8.dp))
+
+            PetsStatusChip(
+                isHealthy = pet.isHealthy,
                 modifier = Modifier
                     .clip(CircleShape)
-                    .background(if (pet.isHealthy) Mint else WarningAmber.copy(alpha = 0.22f))
-                    .clickable(role = Role.Button, onClick = onToggleHealthStatus)
-                    .padding(horizontal = 11.dp, vertical = 5.dp),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(5.dp)
-            ) {
-                VectorSymbol(
-                    symbol = if (pet.isHealthy) UiSymbol.HeartFilled else UiSymbol.Calendar,
-                    tint = if (pet.isHealthy) ForestGreen else InkGreen,
-                    size = 11.dp
-                )
-                Text(
-                    text = if (pet.isHealthy) "Sehat" else "Perawatan",
-                    fontSize = 11.sp,
-                    fontWeight = FontWeight.Bold,
-                    color = if (pet.isHealthy) ForestGreen else InkGreen
-                )
-            }
+                    .clickable(
+                        onClickLabel = "Ubah status kesehatan",
+                        role = Role.Button,
+                        onClick = onToggleHealthStatus
+                    )
+            )
         }
 
-        // 3. Baris 4 Sub-Tab
+        // 3. Sub-tab
         Row(
             modifier = Modifier
                 .fillMaxWidth()
@@ -1538,12 +1769,12 @@ private fun PetDetailContent(
                 Box(
                     modifier = Modifier
                         .weight(1f)
-                        .height(30.dp)
+                        .height(36.dp)
                         .clip(CircleShape)
-                        .background(if (selected) ForestGreen else scheme.surface)
+                        .background(if (selected) BrandGreen else scheme.surface)
                         .border(
                             1.dp,
-                            if (selected) ForestGreen else scheme.outline,
+                            if (selected) BrandGreen else scheme.outline,
                             CircleShape
                         )
                         .clickable(role = Role.Tab) { activeSubTab = tab },
@@ -1551,7 +1782,7 @@ private fun PetDetailContent(
                 ) {
                     Text(
                         text = tab.label,
-                        fontSize = 10.5.sp,
+                        fontSize = 12.sp,
                         fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium,
                         color = if (selected) Color.White else scheme.onSurface
                     )
@@ -1559,11 +1790,11 @@ private fun PetDetailContent(
             }
         }
 
-        // 4. Konten Sub-Tab Aktif
+        // 4. Konten sub-tab aktif
         when (activeSubTab) {
             PetDetailSubTab.Profil -> {
                 Surface(
-                    shape = RoundedCornerShape(16.dp),
+                    shape = RoundedCornerShape(20.dp),
                     color = Mint.copy(alpha = 0.55f),
                     border = BorderStroke(1.dp, BrandGreen.copy(alpha = 0.22f)),
                     modifier = Modifier
@@ -1571,8 +1802,8 @@ private fun PetDetailContent(
                         .padding(horizontal = 16.dp)
                 ) {
                     Column(
-                        modifier = Modifier.padding(12.dp),
-                        verticalArrangement = Arrangement.spacedBy(8.dp)
+                        modifier = Modifier.padding(16.dp),
+                        verticalArrangement = Arrangement.spacedBy(10.dp)
                     ) {
                         PetKeyValueLine("Ras", pet.breed)
                         HorizontalDivider(color = BrandGreen.copy(alpha = 0.14f))
@@ -1587,16 +1818,17 @@ private fun PetDetailContent(
                 }
 
                 Surface(
-                    shape = RoundedCornerShape(16.dp),
+                    shape = RoundedCornerShape(20.dp),
                     color = scheme.surface,
-                    border = BorderStroke(1.dp, scheme.outline),
+                    border = BorderStroke(1.dp, scheme.outline.copy(alpha = 0.55f)),
+                    shadowElevation = 1.dp,
                     modifier = Modifier
                         .fillMaxWidth()
                         .padding(horizontal = 16.dp)
                 ) {
                     Column(
-                        modifier = Modifier.padding(12.dp),
-                        verticalArrangement = Arrangement.spacedBy(5.dp)
+                        modifier = Modifier.padding(16.dp),
+                        verticalArrangement = Arrangement.spacedBy(6.dp)
                     ) {
                         Row(
                             modifier = Modifier.fillMaxWidth(),
@@ -1605,16 +1837,16 @@ private fun PetDetailContent(
                         ) {
                             Text(
                                 text = "Tentang ${pet.name}",
-                                fontSize = 12.5.sp,
+                                fontSize = 14.sp,
                                 fontWeight = FontWeight.Bold,
                                 color = scheme.onSurface
                             )
-                            VectorSymbol(UiSymbol.HeartOutline, AccentPink, size = 13.dp)
+                            VectorSymbol(UiSymbol.HeartOutline, AccentPink, size = 14.dp)
                         }
                         Text(
                             text = pet.about,
-                            fontSize = 11.sp,
-                            lineHeight = 16.sp,
+                            fontSize = 12.sp,
+                            lineHeight = 18.sp,
                             color = scheme.onSurfaceVariant
                         )
                     }
@@ -1623,16 +1855,17 @@ private fun PetDetailContent(
 
             PetDetailSubTab.Kesehatan -> {
                 Surface(
-                    shape = RoundedCornerShape(16.dp),
+                    shape = RoundedCornerShape(20.dp),
                     color = scheme.surface,
-                    border = BorderStroke(1.dp, scheme.outline),
+                    border = BorderStroke(1.dp, scheme.outline.copy(alpha = 0.55f)),
+                    shadowElevation = 1.dp,
                     modifier = Modifier
                         .fillMaxWidth()
                         .padding(horizontal = 16.dp)
                 ) {
                     Column(
-                        modifier = Modifier.padding(12.dp),
-                        verticalArrangement = Arrangement.spacedBy(9.dp)
+                        modifier = Modifier.padding(16.dp),
+                        verticalArrangement = Arrangement.spacedBy(10.dp)
                     ) {
                         PetKeyValueLine("Vaksin Rabies", "Aktif s/d Nov 2027")
                         PetKeyValueLine("Obat Cacing", "Selesai • 10 Okt 2026")
@@ -1640,15 +1873,24 @@ private fun PetDetailContent(
                         Button(
                             onClick = onOpenVetCare,
                             shape = CircleShape,
-                            colors = ButtonDefaults.buttonColors(containerColor = ForestGreen),
-                            modifier = Modifier.fillMaxWidth()
+                            colors = ButtonDefaults.buttonColors(
+                                containerColor = BrandGreen,
+                                contentColor = Color.White
+                            ),
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .height(46.dp)
                         ) {
                             Row(
                                 verticalAlignment = Alignment.CenterVertically,
                                 horizontalArrangement = Arrangement.spacedBy(6.dp)
                             ) {
-                                Text("Jadwalkan Pemeriksaan Vet Care", fontSize = 11.sp)
-                                VectorSymbol(UiSymbol.ArrowRight, Color.White, size = 12.dp)
+                                Text(
+                                    text = "Jadwalkan Pemeriksaan Vet Care",
+                                    fontSize = 12.5.sp,
+                                    fontWeight = FontWeight.Bold
+                                )
+                                VectorSymbol(UiSymbol.ArrowRight, Color.White, size = 13.dp)
                             }
                         }
                     }
@@ -1657,19 +1899,20 @@ private fun PetDetailContent(
 
             PetDetailSubTab.Riwayat -> {
                 Surface(
-                    shape = RoundedCornerShape(16.dp),
+                    shape = RoundedCornerShape(20.dp),
                     color = scheme.surface,
-                    border = BorderStroke(1.dp, scheme.outline),
+                    border = BorderStroke(1.dp, scheme.outline.copy(alpha = 0.55f)),
+                    shadowElevation = 1.dp,
                     modifier = Modifier
                         .fillMaxWidth()
                         .padding(horizontal = 16.dp)
                 ) {
                     Column(
-                        modifier = Modifier.padding(12.dp),
-                        verticalArrangement = Arrangement.spacedBy(9.dp)
+                        modifier = Modifier.padding(16.dp),
+                        verticalArrangement = Arrangement.spacedBy(10.dp)
                     ) {
                         if (medicalRecords.isEmpty()) {
-                            PetKeyValueLine("Belum ada", "Belum ada riwayat pemeriksaan medis")
+                            PetKeyValueLine("Belum ada", "Belum ada riwayat pemeriksaan medis", maxLines = 2)
                         } else {
                             medicalRecords.forEachIndexed { idx, rec ->
                                 if (idx > 0) {
@@ -1683,7 +1926,7 @@ private fun PetDetailContent(
                                 } else {
                                     rec.title
                                 }
-                                PetKeyValueLine(rec.recordDate, summary)
+                                PetKeyValueLine(rec.recordDate, summary, maxLines = 3)
                             }
                         }
                     }
@@ -1695,7 +1938,7 @@ private fun PetDetailContent(
                     modifier = Modifier
                         .fillMaxWidth()
                         .padding(horizontal = 16.dp),
-                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                    horizontalArrangement = Arrangement.spacedBy(10.dp)
                 ) {
                     listOf(pet.accent, AccentYellow, AquaTop).forEach { tone ->
                         CategoryPetPortrait(
@@ -1703,8 +1946,8 @@ private fun PetDetailContent(
                             accent = tone,
                             modifier = Modifier
                                 .weight(1f)
-                                .height(96.dp)
-                                .clip(RoundedCornerShape(12.dp))
+                                .height(104.dp)
+                                .clip(RoundedCornerShape(16.dp))
                         )
                     }
                 }
@@ -1714,99 +1957,26 @@ private fun PetDetailContent(
 }
 
 @Composable
-private fun PetKeyValueLine(label: String, value: String) {
+private fun PetKeyValueLine(label: String, value: String, maxLines: Int = 1) {
     val scheme = MaterialTheme.colorScheme
     Row(
         modifier = Modifier.fillMaxWidth(),
-        verticalAlignment = Alignment.CenterVertically
+        verticalAlignment = Alignment.Top
     ) {
         Text(
             text = label,
-            fontSize = 11.sp,
+            fontSize = 12.sp,
             color = scheme.onSurfaceVariant,
-            modifier = Modifier.width(96.dp)
+            modifier = Modifier.width(104.dp)
         )
         Text(
             text = ":  $value",
-            fontSize = 11.sp,
+            fontSize = 12.sp,
             fontWeight = FontWeight.SemiBold,
             color = scheme.onSurface,
-            maxLines = 1,
+            maxLines = maxLines,
             overflow = TextOverflow.Ellipsis,
             modifier = Modifier.weight(1f)
         )
-    }
-}
-
-@Composable
-private fun PetsBellBadge(onClick: () -> Unit) {
-    val scheme = MaterialTheme.colorScheme
-    Box(
-        modifier = Modifier
-            .size(32.dp)
-            .clip(CircleShape)
-            .background(scheme.surface.copy(alpha = 0.92f))
-            .border(1.dp, scheme.outline, CircleShape)
-            .clickable(role = Role.Button, onClick = onClick),
-        contentAlignment = Alignment.Center
-    ) {
-        VectorSymbol(UiSymbol.Bell, scheme.onSurface, size = 16.dp)
-        Box(
-            modifier = Modifier
-                .align(Alignment.TopEnd)
-                .padding(top = 6.dp, end = 6.dp)
-                .size(6.dp)
-                .clip(CircleShape)
-                .background(ErrorRed)
-        )
-    }
-}
-
-@Composable
-private fun PetsSearchPill(
-    query: String,
-    onQueryChange: (String) -> Unit,
-    modifier: Modifier = Modifier
-) {
-    val scheme = MaterialTheme.colorScheme
-    Surface(
-        shape = CircleShape,
-        color = scheme.surface,
-        border = BorderStroke(1.dp, scheme.outline),
-        shadowElevation = 2.dp,
-        modifier = modifier.height(38.dp)
-    ) {
-        Row(
-            modifier = Modifier
-                .fillMaxSize()
-                .padding(horizontal = 12.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(8.dp)
-        ) {
-            VectorSymbol(UiSymbol.Search, scheme.onSurfaceVariant, size = 14.dp)
-
-            Box(modifier = Modifier.weight(1f), contentAlignment = Alignment.CenterStart) {
-                if (query.isEmpty()) {
-                    Text(
-                        text = "Cari hewan peliharaan...",
-                        fontSize = 11.sp,
-                        color = scheme.onSurfaceVariant.copy(alpha = 0.75f),
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis
-                    )
-                }
-                BasicTextField(
-                    value = query,
-                    onValueChange = onQueryChange,
-                    singleLine = true,
-                    textStyle = MaterialTheme.typography.bodySmall.copy(
-                        fontSize = 11.sp,
-                        color = scheme.onSurface
-                    ),
-                    cursorBrush = SolidColor(BrandGreen),
-                    modifier = Modifier.fillMaxWidth()
-                )
-            }
-        }
     }
 }
