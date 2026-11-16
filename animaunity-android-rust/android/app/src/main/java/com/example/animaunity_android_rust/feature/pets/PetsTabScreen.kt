@@ -1,5 +1,7 @@
 package com.example.animaunity_android_rust.feature.pets
 
+import com.example.animaunity_android_rust.feature.pets.components.InlineFormFieldComponent
+
 import com.example.animaunity_android_rust.feature.pets.components.PetsPickerFieldComponent
 
 import com.example.animaunity_android_rust.feature.pets.components.PetsFieldLabelComponent
@@ -963,7 +965,7 @@ private fun AddPetFormContent(
         )
 
         // 1. Nama Hewan
-        InlineFormField(
+        InlineFormFieldComponent(
             label = "Nama Hewan",
             icon = AnimaIcon.Pets,
             value = name,
@@ -1001,7 +1003,7 @@ private fun AddPetFormContent(
         }
 
         // 3. Ras
-        InlineFormField(
+        InlineFormFieldComponent(
             label = "Ras",
             icon = AnimaIcon.IdCard,
             value = breed,
@@ -1128,60 +1130,6 @@ private fun AddPetFormContent(
             }
         ) {
             DatePicker(state = datePickerState)
-        }
-    }
-}
-
-@Composable
-private fun InlineFormField(
-    label: String,
-    icon: AnimaIcon,
-    value: String,
-    onValueChange: (String) -> Unit,
-    placeholder: String
-) {
-    val scheme = MaterialTheme.colorScheme
-    var focused by remember { mutableStateOf(false) }
-    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-        PetsFieldLabelComponent(label)
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .height(48.dp)
-                .clip(CircleShape)
-                .background(scheme.surface)
-                .border(
-                    width = if (focused) 1.5.dp else 1.dp,
-                    color = if (focused) BrandGreen else scheme.outline,
-                    shape = CircleShape
-                )
-                .padding(horizontal = 16.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(10.dp)
-        ) {
-            AnimaIconGlyph(icon = icon, tint = ForestGreen, iconSize = 18.dp)
-            Box(modifier = Modifier.weight(1f), contentAlignment = Alignment.CenterStart) {
-                if (value.isEmpty()) {
-                    Text(
-                        text = placeholder,
-                        fontSize = 13.sp,
-                        color = scheme.onSurfaceVariant.copy(alpha = 0.7f)
-                    )
-                }
-                BasicTextField(
-                    value = value,
-                    onValueChange = onValueChange,
-                    singleLine = true,
-                    textStyle = MaterialTheme.typography.bodySmall.copy(
-                        fontSize = 13.sp,
-                        color = scheme.onSurface
-                    ),
-                    cursorBrush = SolidColor(BrandGreen),
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .onFocusChanged { focused = it.isFocused }
-                )
-            }
         }
     }
 }
