@@ -129,7 +129,9 @@ fun MainShell(
                             posts = posts,
                             onOpenPets = { onTabSelected(HomeTab.Pets) },
                             onOpenCommunity = { onTabSelected(HomeTab.Community) },
-                            onOpenVetCare = { onTabSelected(HomeTab.VetCare) }
+                            onOpenVetCare = { onTabSelected(HomeTab.VetCare) },
+                            userName = displayName,
+                            userAvatarUrl = userAvatarUrl
                         )
 
                         HomeTab.Pets -> PetsTabScreen(
