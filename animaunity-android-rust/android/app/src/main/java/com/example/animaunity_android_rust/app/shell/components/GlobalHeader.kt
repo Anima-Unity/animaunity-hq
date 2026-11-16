@@ -28,7 +28,8 @@ fun GlobalHeader(
     userAvatarUrl: String?,
     onNotifications: () -> Unit,
     modifier: Modifier = Modifier,
-    showNotificationDot: Boolean = true
+    showNotificationDot: Boolean = true,
+    trailingAction: (@Composable () -> Unit)? = null
 ) {
     val scheme = MaterialTheme.colorScheme
 
@@ -64,6 +65,8 @@ fun GlobalHeader(
                     )
                 }
             }
+
+            trailingAction?.invoke()
 
             UserAvatar(
                 name = userName.ifBlank { "Sahabat" },
