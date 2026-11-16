@@ -1,5 +1,7 @@
 package com.example.animaunity_android_rust.feature.pets
 
+import com.example.animaunity_android_rust.feature.pets.components.PetsEmptyStateComponent
+
 import com.example.animaunity_android_rust.app.shell.components.GlobalHeader
 
 import com.example.animaunity_android_rust.PetItem
@@ -595,7 +597,7 @@ private fun PetsListContent(
 
             // Daftar kartu atau empty state
             if (displayedPets.isEmpty()) {
-                PetsEmptyStateCard(
+                PetsEmptyStateComponent(
                     onAddPet = onStartAddPet,
                     modifier = Modifier.padding(vertical = 4.dp)
                 )
@@ -954,61 +956,6 @@ private fun PetsConsultBanner(onClick: () -> Unit) {
                 contentAlignment = Alignment.Center
             ) {
                 VectorSymbol(UiSymbol.ArrowRight, InkGreen, size = 14.dp)
-            }
-        }
-    }
-}
-
-@Composable
-private fun PetsEmptyStateCard(
-    onAddPet: () -> Unit,
-    modifier: Modifier = Modifier
-) {
-    val scheme = MaterialTheme.colorScheme
-    Column(
-        modifier = modifier
-            .fillMaxWidth()
-            .padding(vertical = 8.dp),
-        horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.spacedBy(8.dp)
-    ) {
-        SleepingEmptyPetsIllustration(modifier = Modifier.size(width = 200.dp, height = 140.dp))
-
-        Text(
-            text = "Belum ada hewan peliharaan",
-            style = MaterialTheme.typography.titleMedium,
-            fontWeight = FontWeight.Bold,
-            color = scheme.onBackground,
-            textAlign = TextAlign.Center
-        )
-
-        Text(
-            text = "Yuk, tambahkan hewan peliharaan\npertama kamu di sini!",
-            style = MaterialTheme.typography.bodySmall,
-            color = scheme.onSurfaceVariant,
-            textAlign = TextAlign.Center
-        )
-
-        Button(
-            onClick = onAddPet,
-            shape = CircleShape,
-            colors = ButtonDefaults.buttonColors(
-                containerColor = BrandGreen,
-                contentColor = Color.White
-            ),
-            contentPadding = PaddingValues(horizontal = 24.dp, vertical = 10.dp),
-            modifier = Modifier.height(46.dp)
-        ) {
-            Row(
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(6.dp)
-            ) {
-                VectorSymbol(UiSymbol.Plus, Color.White, size = 12.dp)
-                Text(
-                    text = "Tambah Hewan",
-                    style = MaterialTheme.typography.labelLarge,
-                    fontWeight = FontWeight.Bold
-                )
             }
         }
     }
