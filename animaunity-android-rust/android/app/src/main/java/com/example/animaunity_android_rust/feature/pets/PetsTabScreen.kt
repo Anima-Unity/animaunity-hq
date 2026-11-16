@@ -1,5 +1,7 @@
 package com.example.animaunity_android_rust.feature.pets
 
+import com.example.animaunity_android_rust.feature.pets.components.PetKeyValueLineComponent
+
 import com.example.animaunity_android_rust.feature.pets.components.InlineFormFieldComponent
 
 import com.example.animaunity_android_rust.feature.pets.components.PetsPickerFieldComponent
@@ -1345,15 +1347,15 @@ private fun PetDetailContent(
                         modifier = Modifier.padding(16.dp),
                         verticalArrangement = Arrangement.spacedBy(10.dp)
                     ) {
-                        PetKeyValueLine("Ras", pet.breed)
+                        PetKeyValueLineComponent("Ras", pet.breed)
                         HorizontalDivider(color = BrandGreen.copy(alpha = 0.14f))
-                        PetKeyValueLine("Warna", pet.colorCoat)
+                        PetKeyValueLineComponent("Warna", pet.colorCoat)
                         HorizontalDivider(color = BrandGreen.copy(alpha = 0.14f))
-                        PetKeyValueLine("Tanggal Lahir", pet.birthDate)
+                        PetKeyValueLineComponent("Tanggal Lahir", pet.birthDate)
                         HorizontalDivider(color = BrandGreen.copy(alpha = 0.14f))
-                        PetKeyValueLine("Jenis Kelamin", pet.gender)
+                        PetKeyValueLineComponent("Jenis Kelamin", pet.gender)
                         HorizontalDivider(color = BrandGreen.copy(alpha = 0.14f))
-                        PetKeyValueLine("Microchip", pet.microchip)
+                        PetKeyValueLineComponent("Microchip", pet.microchip)
                     }
                 }
 
@@ -1407,9 +1409,9 @@ private fun PetDetailContent(
                         modifier = Modifier.padding(16.dp),
                         verticalArrangement = Arrangement.spacedBy(10.dp)
                     ) {
-                        PetKeyValueLine("Vaksin Rabies", "Aktif s/d Nov 2027")
-                        PetKeyValueLine("Obat Cacing", "Selesai • 10 Okt 2026")
-                        PetKeyValueLine("Berat Terakhir", pet.weight)
+                        PetKeyValueLineComponent("Vaksin Rabies", "Aktif s/d Nov 2027")
+                        PetKeyValueLineComponent("Obat Cacing", "Selesai • 10 Okt 2026")
+                        PetKeyValueLineComponent("Berat Terakhir", pet.weight)
                         Button(
                             onClick = onOpenVetCare,
                             shape = CircleShape,
@@ -1452,7 +1454,7 @@ private fun PetDetailContent(
                         verticalArrangement = Arrangement.spacedBy(10.dp)
                     ) {
                         if (medicalRecords.isEmpty()) {
-                            PetKeyValueLine("Belum ada", "Belum ada riwayat pemeriksaan medis", maxLines = 2)
+                            PetKeyValueLineComponent("Belum ada", "Belum ada riwayat pemeriksaan medis", maxLines = 2)
                         } else {
                             medicalRecords.forEachIndexed { idx, rec ->
                                 if (idx > 0) {
@@ -1466,7 +1468,7 @@ private fun PetDetailContent(
                                 } else {
                                     rec.title
                                 }
-                                PetKeyValueLine(rec.recordDate, summary, maxLines = 3)
+                                PetKeyValueLineComponent(rec.recordDate, summary, maxLines = 3)
                             }
                         }
                     }
@@ -1496,27 +1498,4 @@ private fun PetDetailContent(
     }
 }
 
-@Composable
-private fun PetKeyValueLine(label: String, value: String, maxLines: Int = 1) {
-    val scheme = MaterialTheme.colorScheme
-    Row(
-        modifier = Modifier.fillMaxWidth(),
-        verticalAlignment = Alignment.Top
-    ) {
-        Text(
-            text = label,
-            fontSize = 12.sp,
-            color = scheme.onSurfaceVariant,
-            modifier = Modifier.width(104.dp)
-        )
-        Text(
-            text = ":  $value",
-            fontSize = 12.sp,
-            fontWeight = FontWeight.SemiBold,
-            color = scheme.onSurface,
-            maxLines = maxLines,
-            overflow = TextOverflow.Ellipsis,
-            modifier = Modifier.weight(1f)
-        )
-    }
-}
+
