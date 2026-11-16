@@ -1,5 +1,7 @@
 package com.example.animaunity_android_rust.feature.pets
 
+import com.example.animaunity_android_rust.app.shell.components.GlobalHeader
+
 import com.example.animaunity_android_rust.PetItem
 import com.example.animaunity_android_rust.PetMedicalRecordItem
 import com.example.animaunity_android_rust.feature.pets.mapper.toAccentColor
@@ -222,7 +224,9 @@ fun PetsTabScreen(
     isSubmitting: Boolean = false,
     errorMessage: String? = null,
     onCreatePet: ((name: String, kind: String, breed: String, birthDateIso: String, gender: String, onDone: () -> Unit) -> Unit)? = null,
-    onLoadMedicalRecords: (String) -> Unit = {}
+    onLoadMedicalRecords: (String) -> Unit = {},
+    userName: String = "Sahabat",
+    userAvatarUrl: String? = null
 ) {
     val managedPets = remember(pets, backendPets, useBackendSource) {
         mutableStateListOf<ManagedPetItem>().apply {
@@ -249,6 +253,8 @@ fun PetsTabScreen(
         PetsScreenRoute.List -> {
             PetsListContent(
                 pets = managedPets,
+                userName = userName,
+                userAvatarUrl = userAvatarUrl,
                 onSelectPet = { pet ->
                     selectedPetId = pet.id
                     route = PetsScreenRoute.Detail
@@ -351,6 +357,8 @@ fun PetsTabScreen(
 @Composable
 private fun PetsListContent(
     pets: List<ManagedPetItem>,
+    userName: String,
+    userAvatarUrl: String?,
     onSelectPet: (ManagedPetItem) -> Unit,
     onToggleFavorite: (String) -> Unit,
     onStartAddPet: () -> Unit,
@@ -409,25 +417,11 @@ private fun PetsListContent(
                         .statusBarsPadding()
                         .padding(start = 16.dp, end = 16.dp, top = 4.dp)
                 ) {
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.SpaceBetween,
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        AnimaBrandMark(textColor = scheme.onBackground)
-
-                        Row(
-                            horizontalArrangement = Arrangement.spacedBy(8.dp),
-                            verticalAlignment = Alignment.CenterVertically
-                        ) {
-                            PetsBellBadge(onClick = onOpenVetCare)
-                            InitialAvatar(
-                                name = "Dita",
-                                diameter = 32.dp,
-                                modifier = Modifier.border(1.5.dp, scheme.surface, CircleShape)
-                            )
-                        }
-                    }
+                    GlobalHeader(
+                        userName = userName,
+                        userAvatarUrl = userAvatarUrl,
+                        onNotifications = onOpenVetCare
+                    )
 
                     Row(
                         modifier = Modifier
