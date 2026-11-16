@@ -1,4 +1,6 @@
 package com.example.animaunity_android_rust.feature.home.components
+import com.example.animaunity_android_rust.core.designsystem.theme.AnimaFont
+import com.example.animaunity_android_rust.core.designsystem.theme.AnimaSpacing
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -49,7 +51,7 @@ internal fun HomePawHelpSection(
         ) {
             Row(
                 verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(4.dp)
+                horizontalArrangement = Arrangement.spacedBy(AnimaSpacing.xs)
             ) {
                 VectorSymbol(
                     symbol = UiSymbol.HeartFilled,
@@ -58,7 +60,7 @@ internal fun HomePawHelpSection(
                 )
                 Text(
                     text = "PawHelp",
-                    fontSize = 10.5.sp,
+                    fontSize = AnimaFont.label,
                     fontWeight = FontWeight.Bold,
                     color = scheme.onSurface
                 )
@@ -68,13 +70,13 @@ internal fun HomePawHelpSection(
                 modifier = Modifier
                     .clip(CircleShape)
                     .clickable(role = Role.Button, onClick = onClick)
-                    .padding(horizontal = 6.dp, vertical = 4.dp),
+                    .padding(horizontal = 6.dp, vertical = AnimaSpacing.xs),
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(3.dp)
             ) {
                 Text(
                     text = "Kampanye",
-                    fontSize = 9.sp,
+                    fontSize = AnimaFont.caption,
                     fontWeight = FontWeight.SemiBold,
                     color = BrandGreen
                 )
@@ -99,7 +101,7 @@ internal fun HomePawHelpSection(
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(8.dp)
+                horizontalArrangement = Arrangement.spacedBy(AnimaSpacing.sm)
             ) {
                 Column(
                     modifier = Modifier.weight(1f),
@@ -107,7 +109,7 @@ internal fun HomePawHelpSection(
                 ) {
                     Text(
                         text = "Bantu Perawatan\nHewan Terlantar",
-                        fontSize = 10.sp,
+                        fontSize = AnimaFont.small,
                         lineHeight = 13.sp,
                         fontWeight = FontWeight.Bold,
                         color = InkGreen
@@ -132,13 +134,13 @@ internal fun HomePawHelpSection(
                     Column(verticalArrangement = Arrangement.spacedBy(1.dp)) {
                         Text(
                             text = "Rp 12.500.000",
-                            fontSize = 10.sp,
+                            fontSize = AnimaFont.small,
                             fontWeight = FontWeight.Bold,
                             color = InkGreen
                         )
                         Text(
                             text = "dari Rp 20.000.000 (62%)",
-                            fontSize = 8.sp,
+                            fontSize = AnimaFont.micro,
                             color = InkGreen.copy(alpha = 0.78f),
                             maxLines = 1
                         )

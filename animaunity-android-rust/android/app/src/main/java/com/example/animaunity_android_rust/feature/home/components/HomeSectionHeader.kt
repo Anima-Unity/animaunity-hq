@@ -1,4 +1,6 @@
 package com.example.animaunity_android_rust.feature.home.components
+import com.example.animaunity_android_rust.core.designsystem.theme.AnimaFont
+import com.example.animaunity_android_rust.core.designsystem.theme.AnimaSpacing
 
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -39,14 +41,14 @@ fun HomeSectionHeader(
         Row(
             modifier = Modifier.weight(1f),
             verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(8.dp)
+            horizontalArrangement = Arrangement.spacedBy(AnimaSpacing.sm)
         ) {
             leadingIcon()
 
             Text(
                 text = title,
                 style = MaterialTheme.typography.titleSmall,
-                fontSize = 14.sp,
+                fontSize = AnimaFont.title,
                 fontWeight = FontWeight.Bold,
                 color = scheme.onBackground,
                 maxLines = 1,
@@ -61,13 +63,13 @@ fun HomeSectionHeader(
                     role = Role.Button,
                     onClick = onAction
                 )
-                .padding(start = 8.dp, end = 4.dp, top = 8.dp, bottom = 8.dp),
+                .padding(start = AnimaSpacing.sm, end = AnimaSpacing.xs, top = AnimaSpacing.sm, bottom = AnimaSpacing.sm),
             verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(4.dp)
+            horizontalArrangement = Arrangement.spacedBy(AnimaSpacing.xs)
         ) {
             Text(
                 text = actionLabel,
-                fontSize = 11.sp,
+                fontSize = AnimaFont.label,
                 fontWeight = FontWeight.SemiBold,
                 color = BrandGreen,
                 maxLines = 1

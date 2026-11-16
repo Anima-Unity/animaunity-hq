@@ -37,6 +37,7 @@ object AnimaSize {
 
 /** Nilai alpha semantik. */
 object AnimaAlpha {
+    const val outlineSoft = 0.65f
     const val errorBorder = 0.6f
     const val errorFill = 0.10f
     const val tint = 0.16f

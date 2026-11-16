@@ -1,4 +1,7 @@
 package com.example.animaunity_android_rust.feature.home.components
+import com.example.animaunity_android_rust.core.designsystem.theme.inkStrong
+import com.example.animaunity_android_rust.core.designsystem.theme.AnimaFont
+import com.example.animaunity_android_rust.core.designsystem.theme.AnimaSpacing
 
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
@@ -65,7 +68,7 @@ internal fun HomeFeatureGrid(
             leadingIcon = {
                 VectorSymbol(
                     symbol = UiSymbol.Grid,
-                    tint = ForestGreen,
+                    tint = androidx.compose.material3.MaterialTheme.colorScheme.inkStrong,
                     size = 17.dp
                 )
             }
@@ -99,7 +102,7 @@ private fun FeatureCard(
     modifier: Modifier = Modifier
 ) {
     val scheme = MaterialTheme.colorScheme
-    val shape = RoundedCornerShape(16.dp)
+    val shape = MaterialTheme.shapes.medium
 
     Row(
         modifier = modifier
@@ -119,7 +122,7 @@ private fun FeatureCard(
                 role = Role.Button,
                 onClick = onClick
             )
-            .padding(horizontal = 12.dp, vertical = 8.dp),
+            .padding(horizontal = AnimaSpacing.md, vertical = AnimaSpacing.sm),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(10.dp)
     ) {
@@ -136,7 +139,7 @@ private fun FeatureCard(
         Text(
             text = item.title,
             modifier = Modifier.weight(1f),
-            fontSize = 12.sp,
+            fontSize = AnimaFont.body,
             lineHeight = 15.sp,
             fontWeight = FontWeight.SemiBold,
             color = InkGreen,

@@ -1,4 +1,7 @@
 package com.example.animaunity_android_rust.feature.home.components
+import com.example.animaunity_android_rust.core.designsystem.theme.ink
+import com.example.animaunity_android_rust.core.designsystem.theme.AnimaFont
+import com.example.animaunity_android_rust.core.designsystem.theme.AnimaSpacing
 
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
@@ -54,13 +57,13 @@ fun HomeSearchBar(
         Row(
             modifier = Modifier
                 .fillMaxSize()
-                .padding(start = 16.dp, end = 10.dp),
+                .padding(start = AnimaSpacing.lg, end = 10.dp),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(10.dp)
         ) {
             VectorSymbol(
                 symbol = UiSymbol.Search,
-                tint = InkGreen,
+                tint = androidx.compose.material3.MaterialTheme.colorScheme.ink,
                 size = 19.dp
             )
 
@@ -72,7 +75,7 @@ fun HomeSearchBar(
                     Text(
                         text = "Cari hewan, klinik, komunitas, atau layanan",
                         color = scheme.onSurfaceVariant,
-                        fontSize = 12.sp,
+                        fontSize = AnimaFont.body,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis
                     )
@@ -84,7 +87,7 @@ fun HomeSearchBar(
                     singleLine = true,
                     textStyle = MaterialTheme.typography.bodyMedium.copy(
                         color = scheme.onSurface,
-                        fontSize = 13.sp
+                        fontSize = AnimaFont.bodyLg
                     ),
                     cursorBrush = SolidColor(BrandGreen),
                     modifier = Modifier.fillMaxWidth()
@@ -100,13 +103,13 @@ fun HomeSearchBar(
                             role = Role.Button,
                             onClick = { onQueryChange("") }
                         )
-                        .padding(horizontal = 8.dp, vertical = 4.dp),
+                        .padding(horizontal = AnimaSpacing.sm, vertical = AnimaSpacing.xs),
                     contentAlignment = Alignment.Center
                 ) {
                     Text(
                         text = "Hapus",
                         color = scheme.onSurfaceVariant,
-                        fontSize = 10.sp
+                        fontSize = AnimaFont.small
                     )
                 }
             }
@@ -121,7 +124,7 @@ fun HomeSearchBar(
             ) {
                 VectorSymbol(
                     symbol = UiSymbol.Sliders,
-                    tint = InkGreen,
+                    tint = androidx.compose.material3.MaterialTheme.colorScheme.ink,
                     size = 18.dp
                 )
             }

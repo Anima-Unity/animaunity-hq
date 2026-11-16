@@ -1,4 +1,6 @@
 package com.example.animaunity_android_rust.feature.home.components
+import com.example.animaunity_android_rust.core.designsystem.theme.AnimaFont
+import com.example.animaunity_android_rust.core.designsystem.theme.AnimaSpacing
 
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
@@ -60,7 +62,7 @@ internal fun HomeScheduleSection(
                 )
                 .padding(horizontal = 14.dp, vertical = 14.dp),
             verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(12.dp)
+            horizontalArrangement = Arrangement.spacedBy(AnimaSpacing.md)
         ) {
             Box(
                 modifier = Modifier
@@ -78,17 +80,17 @@ internal fun HomeScheduleSection(
 
             Column(
                 modifier = Modifier.weight(1f),
-                verticalArrangement = Arrangement.spacedBy(4.dp)
+                verticalArrangement = Arrangement.spacedBy(AnimaSpacing.xs)
             ) {
                 Text(
                     text = "Jadwal Berikutnya",
-                    fontSize = 10.5.sp,
+                    fontSize = AnimaFont.label,
                     color = InkGreen.copy(alpha = 0.78f)
                 )
 
                 Text(
                     text = "Kontrol Rutin – $petName",
-                    fontSize = 14.sp,
+                    fontSize = AnimaFont.title,
                     fontWeight = FontWeight.Bold,
                     color = InkGreen
                 )
@@ -104,7 +106,7 @@ internal fun HomeScheduleSection(
                     )
                     Text(
                         text = "Rab, 20 Nov 2026 • 10:00",
-                        fontSize = 10.5.sp,
+                        fontSize = AnimaFont.label,
                         color = InkGreen.copy(alpha = 0.88f)
                     )
                 }
@@ -112,7 +114,7 @@ internal fun HomeScheduleSection(
 
             Column(
                 horizontalAlignment = Alignment.CenterHorizontally,
-                verticalArrangement = Arrangement.spacedBy(4.dp)
+                verticalArrangement = Arrangement.spacedBy(AnimaSpacing.xs)
             ) {
                 Box(
                     modifier = Modifier
@@ -130,7 +132,7 @@ internal fun HomeScheduleSection(
 
                 Text(
                     text = "Detail",
-                    fontSize = 9.5.sp,
+                    fontSize = AnimaFont.small,
                     fontWeight = FontWeight.SemiBold,
                     color = InkGreen
                 )
