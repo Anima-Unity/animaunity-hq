@@ -144,7 +144,9 @@ fun MainShell(
                             isSubmitting = petsSubmitting,
                             errorMessage = petsError,
                             onCreatePet = onCreatePet,
-                            onLoadMedicalRecords = onLoadPetMedicalRecords
+                            onLoadMedicalRecords = onLoadPetMedicalRecords,
+                            userName = displayName,
+                            userAvatarUrl = userAvatarUrl
                         )
 
                         HomeTab.Community -> CommunityTabScreen(
