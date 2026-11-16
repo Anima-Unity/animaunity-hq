@@ -1,5 +1,7 @@
 package com.example.animaunity_android_rust.feature.pets
 
+import com.example.animaunity_android_rust.feature.pets.components.PetsListHeroComponent
+
 import com.example.animaunity_android_rust.feature.pets.components.PetsEmptyStateComponent
 
 import com.example.animaunity_android_rust.app.shell.components.GlobalHeader
@@ -490,7 +492,7 @@ private fun PetsListContent(
             .petsScreenBackground()
             .verticalScroll(rememberScrollState())
     ) {
-        PetsListHero(
+        PetsListHeroComponent(
             userName = userName,
             userAvatarUrl = userAvatarUrl,
             onNotifications = onOpenVetCare
@@ -615,81 +617,6 @@ private fun PetsListContent(
             }
 
             PetsConsultBanner(onClick = onOpenVetCare)
-        }
-    }
-}
-
-@Composable
-private fun PetsListHero(
-    userName: String,
-    userAvatarUrl: String?,
-    onNotifications: () -> Unit
-) {
-    Column(
-        modifier = Modifier
-            .fillMaxWidth()
-            // Di atas sheet supaya kaki maskot "bertumpu" di tepi sheet seperti referensi.
-            .zIndex(1f)
-            .statusBarsPadding()
-            .padding(start = 16.dp, end = 16.dp, top = 4.dp)
-    ) {
-        GlobalHeader(
-            userName = userName,
-            userAvatarUrl = userAvatarUrl,
-            onNotifications = onNotifications
-        )
-
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .height(104.dp),
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            Column(
-                modifier = Modifier
-                    .weight(0.54f)
-                    .padding(bottom = 14.dp),
-                verticalArrangement = Arrangement.spacedBy(4.dp)
-            ) {
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Text(
-                        text = "Pets",
-                        fontFamily = CaveatFont,
-                        fontWeight = FontWeight.Bold,
-                        fontSize = 36.sp,
-                        lineHeight = 38.sp,
-                        color = InkGreen
-                    )
-                    Spacer(Modifier.width(6.dp))
-                    Canvas(modifier = Modifier.size(20.dp)) {
-                        drawIntroHeart(size.width / 2f, size.height / 2f, size.minDimension, AccentPink)
-                    }
-                }
-
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Text(
-                        text = "Kelola hewan kesayanganmu\ndengan penuh cinta",
-                        fontSize = 11.5.sp,
-                        lineHeight = 15.sp,
-                        color = InkGreen.copy(alpha = 0.85f)
-                    )
-                    Spacer(Modifier.width(4.dp))
-                    Canvas(
-                        modifier = Modifier
-                            .align(Alignment.Bottom)
-                            .size(13.dp)
-                    ) {
-                        drawIntroPaw(size.width / 2f, size.height / 2f, size.minDimension, BrandGreen)
-                    }
-                }
-            }
-
-            PeekingPetsMascot(
-                modifier = Modifier
-                    .weight(0.46f)
-                    .fillMaxHeight()
-                    .offset(y = 8.dp)
-            )
         }
     }
 }
