@@ -1,5 +1,7 @@
 package com.example.animaunity_android_rust.feature.pets
 
+import com.example.animaunity_android_rust.feature.pets.components.PetsListCardComponent
+
 import com.example.animaunity_android_rust.feature.pets.components.PetsListHeroComponent
 
 import com.example.animaunity_android_rust.feature.pets.components.PetsEmptyStateComponent
@@ -606,7 +608,7 @@ private fun PetsListContent(
             } else {
                 Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                     displayedPets.forEachIndexed { index, pet ->
-                        PetsListCard(
+                        PetsListCardComponent(
                             pet = pet,
                             highlighted = index == 0,
                             onClick = { onSelectPet(pet) },
@@ -689,138 +691,6 @@ private fun PetsFilterGlyph(label: String, selected: Boolean) {
                         .clip(CircleShape)
                         .background(tint)
                 )
-            }
-        }
-    }
-}
-
-@Composable
-private fun PetsListCard(
-    pet: ManagedPetItem,
-    highlighted: Boolean,
-    onClick: () -> Unit,
-    onToggleFavorite: () -> Unit
-) {
-    val scheme = MaterialTheme.colorScheme
-    val isMale = pet.gender.equals("Jantan", ignoreCase = true)
-
-    Surface(
-        onClick = onClick,
-        shape = RoundedCornerShape(20.dp),
-        color = scheme.surface,
-        border = BorderStroke(1.dp, scheme.outline.copy(alpha = 0.55f)),
-        shadowElevation = 2.dp,
-        modifier = Modifier.fillMaxWidth()
-    ) {
-        Box(
-            modifier = Modifier.drawBehind {
-                // Watermark paw di sisi kanan kartu
-                drawIntroPaw(size.width * 0.78f, size.height * 0.60f, 46.dp.toPx(), Mint.copy(alpha = 0.55f))
-            }
-        ) {
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(10.dp),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(12.dp)
-            ) {
-                Box(modifier = Modifier.size(68.dp)) {
-                    CategoryPetPortrait(
-                        category = pet.kind,
-                        accent = pet.accent,
-                        modifier = Modifier
-                            .fillMaxSize()
-                            .clip(RoundedCornerShape(16.dp))
-                    )
-                    if (highlighted) {
-                        Box(
-                            modifier = Modifier
-                                .align(Alignment.BottomEnd)
-                                .offset(x = 4.dp, y = 4.dp)
-                                .size(22.dp)
-                                .clip(CircleShape)
-                                .background(Color.White)
-                                .padding(2.dp)
-                                .clip(CircleShape)
-                                .background(SuccessGreen),
-                            contentAlignment = Alignment.Center
-                        ) {
-                            VectorSymbol(UiSymbol.Check, Color.White, size = 11.dp)
-                        }
-                    }
-                }
-
-                Column(
-                    modifier = Modifier.weight(1f),
-                    verticalArrangement = Arrangement.spacedBy(3.dp)
-                ) {
-                    Row(
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(4.dp)
-                    ) {
-                        Text(
-                            text = pet.name,
-                            fontSize = 15.sp,
-                            fontWeight = FontWeight.Bold,
-                            color = scheme.onSurface,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis,
-                            modifier = Modifier.weight(1f, fill = false)
-                        )
-                        Text(
-                            text = if (isMale) "♂" else "♀",
-                            fontSize = 13.sp,
-                            fontWeight = FontWeight.Bold,
-                            color = if (isMale) InfoBlue else AccentPink
-                        )
-                    }
-
-                    Text(
-                        text = "${pet.kind} • ${pet.age}",
-                        fontSize = 12.sp,
-                        color = scheme.onSurfaceVariant,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis
-                    )
-
-                    PetsStatusChip(isHealthy = pet.isHealthy)
-                }
-
-                // Favorit di atas, chevron di bawah (sesuai referensi)
-                Column(
-                    modifier = Modifier.height(68.dp),
-                    horizontalAlignment = Alignment.End,
-                    verticalArrangement = Arrangement.SpaceBetween
-                ) {
-                    Box(
-                        modifier = Modifier
-                            .size(32.dp)
-                            .clip(CircleShape)
-                            .clickable(
-                                onClickLabel = "Ubah favorit",
-                                role = Role.Button,
-                                onClick = onToggleFavorite
-                            ),
-                        contentAlignment = Alignment.Center
-                    ) {
-                        VectorSymbol(
-                            symbol = if (pet.isFavorite) UiSymbol.HeartFilled else UiSymbol.HeartOutline,
-                            tint = if (pet.isFavorite) SuccessGreen else scheme.onSurfaceVariant,
-                            size = 16.dp
-                        )
-                    }
-
-                    Box(
-                        modifier = Modifier
-                            .size(30.dp)
-                            .clip(CircleShape)
-                            .background(Mint),
-                        contentAlignment = Alignment.Center
-                    ) {
-                        VectorSymbol(UiSymbol.ChevronRight, ForestGreen, size = 14.dp)
-                    }
-                }
             }
         }
     }
