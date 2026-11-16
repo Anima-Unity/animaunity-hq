@@ -1,5 +1,7 @@
 package com.example.animaunity_android_rust.feature.pets
 
+import com.example.animaunity_android_rust.feature.pets.components.PetsPickerFieldComponent
+
 import com.example.animaunity_android_rust.feature.pets.components.PetsFieldLabelComponent
 
 import com.example.animaunity_android_rust.feature.pets.components.PetsTopBarComponent
@@ -971,7 +973,7 @@ private fun AddPetFormContent(
 
         // 2. Jenis Hewan (dropdown)
         Box {
-            PetsPickerField(
+            PetsPickerFieldComponent(
                 label = "Jenis Hewan",
                 icon = AnimaIcon.Home,
                 text = selectedKind,
@@ -1008,7 +1010,7 @@ private fun AddPetFormContent(
         )
 
         // 4. Tanggal Lahir (DatePickerDialog)
-        PetsPickerField(
+        PetsPickerFieldComponent(
             label = "Tanggal Lahir",
             icon = AnimaIcon.Calendar,
             text = birthDate.ifBlank { "Pilih Tanggal" },
@@ -1126,44 +1128,6 @@ private fun AddPetFormContent(
             }
         ) {
             DatePicker(state = datePickerState)
-        }
-    }
-}
-
-/** Field berbentuk pill yang bisa diketuk (dropdown / date picker). */
-@Composable
-private fun PetsPickerField(
-    label: String,
-    icon: AnimaIcon,
-    text: String,
-    isPlaceholder: Boolean,
-    onClick: () -> Unit,
-    trailing: @Composable () -> Unit
-) {
-    val scheme = MaterialTheme.colorScheme
-    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-        PetsFieldLabelComponent(label)
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .height(48.dp)
-                .clip(CircleShape)
-                .background(scheme.surface)
-                .border(1.dp, scheme.outline, CircleShape)
-                .clickable(role = Role.Button, onClick = onClick)
-                .padding(horizontal = 16.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(10.dp)
-        ) {
-            AnimaIconGlyph(icon = icon, tint = ForestGreen, iconSize = 18.dp)
-            Text(
-                text = text,
-                fontSize = 13.sp,
-                fontWeight = if (isPlaceholder) FontWeight.Normal else FontWeight.Medium,
-                color = if (isPlaceholder) scheme.onSurfaceVariant.copy(alpha = 0.7f) else scheme.onSurface,
-                modifier = Modifier.weight(1f)
-            )
-            trailing()
         }
     }
 }
