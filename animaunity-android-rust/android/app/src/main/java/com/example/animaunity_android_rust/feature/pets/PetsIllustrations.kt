@@ -1,5 +1,6 @@
 package com.example.animaunity_android_rust.feature.pets
 
+import com.example.animaunity_android_rust.core.designsystem.components.PetPortraitPlaceholder
 import com.example.animaunity_android_rust.core.model.*
 import com.example.animaunity_android_rust.core.designsystem.illustrations.*
 
@@ -361,7 +362,7 @@ internal fun CategoryPetPortrait(
     modifier: Modifier = Modifier
 ) {
     if (!category.equals("Burung", ignoreCase = true)) {
-        CutePetPortrait(kind = category, accent = accent, modifier = modifier)
+        PetPortraitPlaceholder(kind = category, accent = accent, modifier = modifier)
         return
     }
 

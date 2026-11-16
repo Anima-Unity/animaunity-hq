@@ -49,7 +49,7 @@ import com.example.animaunity_android_rust.core.designsystem.components.AnimaCar
 import com.example.animaunity_android_rust.core.designsystem.components.MascotRemoteImage
 import com.example.animaunity_android_rust.core.designsystem.components.UiSymbol
 import com.example.animaunity_android_rust.core.designsystem.components.VectorSymbol
-import com.example.animaunity_android_rust.core.designsystem.illustrations.CutePetPortrait
+import com.example.animaunity_android_rust.core.designsystem.components.PetPortraitPlaceholder
 import com.example.animaunity_android_rust.core.designsystem.illustrations.drawIntroHeart
 import com.example.animaunity_android_rust.core.designsystem.illustrations.drawIntroPaw
 import com.example.animaunity_android_rust.core.designsystem.theme.AccentLavender
@@ -277,7 +277,7 @@ internal fun VetPatientsCard(
                                         .clip(CircleShape)
                                         .border(1.5.dp, pet.accent.copy(alpha = 0.8f), CircleShape)
                                 ) {
-                                    CutePetPortrait(
+                                    PetPortraitPlaceholder(
                                         kind = pet.kind,
                                         accent = pet.accent,
                                         modifier = Modifier.fillMaxSize()

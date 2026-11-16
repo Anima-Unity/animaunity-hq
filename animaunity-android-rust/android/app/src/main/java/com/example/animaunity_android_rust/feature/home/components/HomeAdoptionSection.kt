@@ -37,7 +37,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.animaunity_android_rust.core.designsystem.components.UiSymbol
 import com.example.animaunity_android_rust.core.designsystem.components.VectorSymbol
-import com.example.animaunity_android_rust.core.designsystem.illustrations.CutePetPortrait
+import com.example.animaunity_android_rust.core.designsystem.components.PetPortraitPlaceholder
 import com.example.animaunity_android_rust.core.designsystem.theme.AccentPink
 import com.example.animaunity_android_rust.core.designsystem.theme.ErrorRed
 import com.example.animaunity_android_rust.core.designsystem.theme.ForestGreen
@@ -122,7 +122,7 @@ private fun AdoptionCard(
                     .padding(6.dp)
                     .clip(MaterialTheme.shapes.small)
             ) {
-                CutePetPortrait(
+                PetPortraitPlaceholder(
                     kind = item.kind,
                     accent = item.accent,
                     modifier = Modifier.fillMaxSize()

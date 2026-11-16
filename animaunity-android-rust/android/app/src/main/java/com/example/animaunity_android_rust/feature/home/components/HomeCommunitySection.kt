@@ -38,7 +38,7 @@ import androidx.compose.ui.unit.sp
 import com.example.animaunity_android_rust.core.designsystem.components.InitialAvatar
 import com.example.animaunity_android_rust.core.designsystem.components.UiSymbol
 import com.example.animaunity_android_rust.core.designsystem.components.VectorSymbol
-import com.example.animaunity_android_rust.core.designsystem.illustrations.CutePetPortrait
+import com.example.animaunity_android_rust.core.designsystem.components.PetPortraitPlaceholder
 import com.example.animaunity_android_rust.core.designsystem.theme.AccentYellow
 import com.example.animaunity_android_rust.core.designsystem.theme.BrandGreen
 import com.example.animaunity_android_rust.core.designsystem.theme.ErrorRed
@@ -171,7 +171,7 @@ internal fun HomeCommunitySection(
                             .size(72.dp)
                             .clip(RoundedCornerShape(14.dp))
                     ) {
-                        CutePetPortrait(
+                        PetPortraitPlaceholder(
                             kind = "Anjing",
                             accent = AccentYellow,
                             modifier = Modifier.matchParentSize()

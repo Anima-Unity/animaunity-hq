@@ -129,37 +129,12 @@ internal fun HomePromoCarousel(
                             )
                         )
                 ) {
-                    Canvas(modifier = Modifier.fillMaxSize()) {
-                        drawCircle(
-                            color = ForestGreen.copy(alpha = 0.08f),
-                            radius = size.height * 0.65f,
-                            center = Offset(size.width * 0.82f, size.height * 0.45f)
-                        )
-                        drawIntroHeart(
-                            cx = size.width * 0.54f,
-                            cy = size.height * 0.22f,
-                            s = 13.dp.toPx(),
-                            color = AccentPink
-                        )
-                        drawIntroHeart(
-                            cx = size.width * 0.48f,
-                            cy = size.height * 0.46f,
-                            s = 12.dp.toPx(),
-                            color = AccentPink
-                        )
-                    }
 
-                    WavingKittenIllustration(
-                        modifier = Modifier
-                            .align(Alignment.BottomEnd)
-                            .padding(end = 6.dp)
-                            .size(width = 138.dp, height = 136.dp)
-                    )
 
                     Column(
                         modifier = Modifier
                             .align(Alignment.CenterStart)
-                            .padding(start = AnimaSpacing.lg, end = 126.dp, top = AnimaSpacing.md, bottom = AnimaSpacing.md),
+                            .padding(start = AnimaSpacing.lg, end = AnimaSpacing.lg, top = AnimaSpacing.md, bottom = AnimaSpacing.md),
                         verticalArrangement = Arrangement.spacedBy(6.dp)
                     ) {
                         Text(
@@ -221,70 +196,5 @@ internal fun HomePromoCarousel(
                 )
             }
         }
-    }
-}
-
-@Composable
-private fun WavingKittenIllustration(modifier: Modifier = Modifier) {
-    Canvas(modifier = modifier) {
-        val w = size.width
-        val h = size.height
-        val tabbyTan = MascotTabbyTan
-        val tabbyDark = MascotTabbyDark
-        val stroke = Stroke(width = 1.6.dp.toPx(), cap = StrokeCap.Round, join = StrokeJoin.Round)
-
-        val headCx = w * 0.64f
-        val headCy = h * 0.42f
-        val headR = w * 0.23f
-
-        drawOval(
-            color = tabbyTan,
-            topLeft = Offset(headCx - headR * 0.95f, headCy + headR * 0.65f),
-            size = Size(headR * 1.9f, h * 0.45f)
-        )
-
-        val raisedPaw = Path().apply {
-            moveTo(headCx - headR * 0.85f, headCy + headR * 0.90f)
-            lineTo(w * 0.22f, h * 0.34f)
-            quadraticTo(w * 0.16f, h * 0.24f, w * 0.27f, h * 0.22f)
-            lineTo(headCx - headR * 0.42f, headCy + headR * 0.55f)
-            close()
-        }
-        drawPath(raisedPaw, tabbyTan)
-        drawPath(raisedPaw, tabbyDark, style = stroke)
-        drawCircle(AccentPink.copy(alpha = 0.85f), 4.5.dp.toPx(), Offset(w * 0.25f, h * 0.30f))
-
-        val leftEar = Path().apply {
-            moveTo(headCx - headR * 0.82f, headCy - headR * 0.32f)
-            lineTo(headCx - headR * 0.72f, headCy - headR * 1.25f)
-            lineTo(headCx - headR * 0.15f, headCy - headR * 0.78f)
-            close()
-        }
-        val rightEar = Path().apply {
-            moveTo(headCx + headR * 0.82f, headCy - headR * 0.32f)
-            lineTo(headCx + headR * 0.72f, headCy - headR * 1.25f)
-            lineTo(headCx + headR * 0.15f, headCy - headR * 0.78f)
-            close()
-        }
-        drawPath(leftEar, tabbyTan)
-        drawPath(rightEar, tabbyTan)
-        drawPath(leftEar, tabbyDark, style = stroke)
-        drawPath(rightEar, tabbyDark, style = stroke)
-
-        drawCircle(tabbyTan, headR, Offset(headCx, headCy))
-        drawCircle(Color.White.copy(alpha = 0.75f), headR * 0.48f, Offset(headCx, headCy + headR * 0.25f))
-        drawCircle(tabbyDark, headR, Offset(headCx, headCy), style = stroke)
-
-        listOf(headCx - headR * 0.36f, headCx + headR * 0.36f).forEach { ex ->
-            drawCircle(InkGreen, headR * 0.17f, Offset(ex, headCy - headR * 0.05f))
-            drawCircle(Color.White, headR * 0.06f, Offset(ex + headR * 0.05f, headCy - headR * 0.11f))
-        }
-
-        drawCircle(AccentPink, 2.4.dp.toPx(), Offset(headCx, headCy + headR * 0.18f))
-        val smile = Path().apply {
-            moveTo(headCx - headR * 0.16f, headCy + headR * 0.30f)
-            quadraticTo(headCx, headCy + headR * 0.44f, headCx + headR * 0.16f, headCy + headR * 0.30f)
-        }
-        drawPath(smile, tabbyDark, style = stroke)
     }
 }

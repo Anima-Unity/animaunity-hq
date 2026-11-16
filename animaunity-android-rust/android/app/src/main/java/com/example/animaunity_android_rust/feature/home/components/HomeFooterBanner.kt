@@ -38,6 +38,8 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.example.animaunity_android_rust.core.designsystem.components.UiSymbol
+import com.example.animaunity_android_rust.core.designsystem.components.VectorSymbol
 import com.example.animaunity_android_rust.core.designsystem.illustrations.drawIntroHeart
 import com.example.animaunity_android_rust.core.designsystem.illustrations.drawIntroPaw
 import com.example.animaunity_android_rust.core.designsystem.theme.AccentPink
@@ -76,7 +78,7 @@ internal fun HomeFooterBanner(
             Row(
                 modifier = Modifier
                     .align(Alignment.CenterStart)
-                    .padding(start = 14.dp, end = 98.dp),
+                    .padding(start = 14.dp, end = AnimaSpacing.lg),
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(AnimaSpacing.md)
             ) {
@@ -87,14 +89,11 @@ internal fun HomeFooterBanner(
                         .background(ForestGreen),
                     contentAlignment = Alignment.Center
                 ) {
-                    Canvas(modifier = Modifier.size(22.dp)) {
-                        drawIntroPaw(
-                            cx = size.width / 2f,
-                            cy = size.height / 2f,
-                            s = size.minDimension,
-                            color = Color.White
-                        )
-                    }
+                    VectorSymbol(
+                        symbol = UiSymbol.HeartFilled,
+                        tint = Color.White,
+                        size = 22.dp
+                    )
                 }
 
                 Column(verticalArrangement = Arrangement.spacedBy(AnimaSpacing.xxs)) {
@@ -114,76 +113,6 @@ internal fun HomeFooterBanner(
                 }
             }
 
-            HuggingHeartCatMascot(
-                modifier = Modifier
-                    .align(Alignment.BottomEnd)
-                    .size(width = 104.dp, height = 94.dp)
-            )
         }
-    }
-}
-
-@Composable
-private fun HuggingHeartCatMascot(modifier: Modifier = Modifier) {
-    Canvas(modifier = modifier) {
-        val w = size.width
-        val h = size.height
-        val furSlate = MascotFurSlate
-        val earInner = MascotEarInner
-        val stroke = Stroke(width = 1.6.dp.toPx(), cap = StrokeCap.Round, join = StrokeJoin.Round)
-
-        drawIntroHeart(w * 0.22f, h * 0.16f, 11.dp.toPx(), AccentPink.copy(alpha = 0.7f))
-        drawIntroHeart(w * 0.88f, h * 0.14f, 10.dp.toPx(), AccentPink.copy(alpha = 0.7f))
-
-        val cx = w * 0.56f
-        val cy = h * 0.48f
-        val rx = w * 0.26f
-        val ry = h * 0.25f
-
-        val leftEar = Path().apply {
-            moveTo(cx - rx * 0.82f, cy - ry * 0.30f)
-            lineTo(cx - rx * 0.70f, cy - ry * 1.38f)
-            lineTo(cx - rx * 0.15f, cy - ry * 0.80f)
-            close()
-        }
-        val rightEar = Path().apply {
-            moveTo(cx + rx * 0.82f, cy - ry * 0.30f)
-            lineTo(cx + rx * 0.70f, cy - ry * 1.38f)
-            lineTo(cx + rx * 0.15f, cy - ry * 0.80f)
-            close()
-        }
-        drawPath(leftEar, furSlate)
-        drawPath(rightEar, furSlate)
-        drawPath(leftEar, InkGreen, style = stroke)
-        drawPath(rightEar, InkGreen, style = stroke)
-
-        drawOval(Color.White, Offset(cx - rx, cy - ry), Size(rx * 2f, ry * 2f))
-        drawArc(
-            color = furSlate,
-            startAngle = 185f,
-            sweepAngle = 170f,
-            useCenter = true,
-            topLeft = Offset(cx - rx * 0.98f, cy - ry * 0.98f),
-            size = Size(rx * 1.96f, ry * 1.30f)
-        )
-        drawOval(InkGreen, Offset(cx - rx, cy - ry), Size(rx * 2f, ry * 2f), style = stroke)
-
-        val leftEye = Path().apply {
-            moveTo(cx - rx * 0.50f, cy + ry * 0.04f)
-            quadraticTo(cx - rx * 0.34f, cy - ry * 0.16f, cx - rx * 0.18f, cy + ry * 0.04f)
-        }
-        val rightEye = Path().apply {
-            moveTo(cx + rx * 0.18f, cy + ry * 0.04f)
-            quadraticTo(cx + rx * 0.34f, cy - ry * 0.16f, cx + rx * 0.50f, cy + ry * 0.04f)
-        }
-        drawPath(leftEye, InkGreen, style = stroke)
-        drawPath(rightEye, InkGreen, style = stroke)
-
-        drawIntroHeart(
-            cx = cx - rx * 0.05f,
-            cy = h * 0.80f,
-            s = 34.dp.toPx(),
-            color = earInner
-        )
     }
 }

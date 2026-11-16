@@ -49,7 +49,7 @@ import com.example.animaunity_android_rust.core.designsystem.components.MascotRe
 import com.example.animaunity_android_rust.core.designsystem.components.InitialAvatar
 import com.example.animaunity_android_rust.core.designsystem.components.UiSymbol
 import com.example.animaunity_android_rust.core.designsystem.components.VectorSymbol
-import com.example.animaunity_android_rust.core.designsystem.illustrations.CutePetPortrait
+import com.example.animaunity_android_rust.core.designsystem.components.PetPortraitPlaceholder
 import com.example.animaunity_android_rust.core.designsystem.illustrations.drawIntroHeart
 import com.example.animaunity_android_rust.core.designsystem.illustrations.drawIntroPaw
 import com.example.animaunity_android_rust.core.designsystem.theme.AccentLavender
@@ -364,7 +364,7 @@ internal fun CommunityPostCard(
                             .clip(RoundedCornerShape(12.dp))
                             .border(1.dp, scheme.outline.copy(alpha = 0.45f), RoundedCornerShape(12.dp))
                     ) {
-                        CutePetPortrait(
+                        PetPortraitPlaceholder(
                             kind = "Kucing",
                             accent = AccentLavender,
                             modifier = Modifier.fillMaxSize()

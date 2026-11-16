@@ -37,7 +37,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.animaunity_android_rust.core.designsystem.components.UiSymbol
 import com.example.animaunity_android_rust.core.designsystem.components.VectorSymbol
-import com.example.animaunity_android_rust.core.designsystem.illustrations.CutePetPortrait
+import com.example.animaunity_android_rust.core.designsystem.components.PetPortraitPlaceholder
 import com.example.animaunity_android_rust.core.designsystem.illustrations.drawIntroPaw
 import com.example.animaunity_android_rust.core.designsystem.theme.AccentPink
 import com.example.animaunity_android_rust.core.designsystem.theme.BrandGreen
@@ -176,7 +176,7 @@ private fun PetSummaryCard(
                     .padding(AnimaSpacing.xxs)
                     .clip(CircleShape)
             ) {
-                CutePetPortrait(
+                PetPortraitPlaceholder(
                     kind = pet.kind,
                     accent = pet.accent,
                     modifier = Modifier.fillMaxSize()
