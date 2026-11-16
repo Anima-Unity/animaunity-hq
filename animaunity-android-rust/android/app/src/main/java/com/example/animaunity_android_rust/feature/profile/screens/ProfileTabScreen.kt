@@ -1,5 +1,7 @@
 package com.example.animaunity_android_rust.feature.profile.screens
 
+import com.example.animaunity_android_rust.app.shell.components.GlobalHeader
+
 import com.example.animaunity_android_rust.core.model.*
 import com.example.animaunity_android_rust.core.designsystem.illustrations.*
 
@@ -7,7 +9,6 @@ import com.example.animaunity_android_rust.core.designsystem.components.*
 
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Canvas
-import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -46,12 +47,10 @@ import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
-import com.example.animaunity_android_rust.R
 import com.example.animaunity_android_rust.core.designsystem.components.AnimaCard
 import com.example.animaunity_android_rust.core.designsystem.illustrations.drawIntroHeart
 import com.example.animaunity_android_rust.core.designsystem.illustrations.drawIntroPaw
@@ -279,36 +278,23 @@ private fun ProfileHeader(
             .padding(top = AnimaSpacing.sm, bottom = AnimaSpacing.md),
         verticalArrangement = Arrangement.spacedBy(AnimaSpacing.md)
     ) {
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.SpaceBetween
-        ) {
-            Row(
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(AnimaSpacing.sm)
-            ) {
-                Image(
-                    painter = painterResource(R.drawable.ic_logo_mark),
-                    contentDescription = null,
-                    modifier = Modifier.size(AnimaSize.logoMark)
-                )
-                Text(
-                    text = "Anima\nUnity",
-                    style = MaterialTheme.typography.titleSmall,
-                    fontWeight = FontWeight.Bold,
-                    color = scheme.onBackground
-                )
-            }
-            Row(horizontalArrangement = Arrangement.spacedBy(AnimaSpacing.xs)) {
-                HeaderAction(onClick = onNotifications, showDot = hasUnread) {
-                    ProfileGlyphIcon(ProfileGlyph.Bell, scheme.onBackground)
-                }
-                HeaderAction(onClick = onSettings) {
+        GlobalHeader(
+            userName = userName,
+            userAvatarUrl = userAvatarUrl,
+            onNotifications = onNotifications,
+            showNotificationDot = hasUnread,
+            trailingAction = {
+                Box(
+                    modifier = Modifier
+                        .size(AnimaSize.headerAction)
+                        .clip(CircleShape)
+                        .clickable(role = Role.Button, onClick = onSettings),
+                    contentAlignment = Alignment.Center
+                ) {
                     ProfileGlyphIcon(ProfileGlyph.Gear, scheme.onBackground)
                 }
             }
-        }
+        )
 
         Row(
             modifier = Modifier.fillMaxWidth(),
@@ -382,33 +368,6 @@ private fun ProfileHeader(
                     }
                 }
             }
-        }
-    }
-}
-
-@Composable
-private fun HeaderAction(
-    onClick: () -> Unit,
-    showDot: Boolean = false,
-    icon: @Composable () -> Unit
-) {
-    Box(
-        modifier = Modifier
-            .size(AnimaSize.headerAction)
-            .clip(CircleShape)
-            .clickable(role = Role.Button, onClick = onClick),
-        contentAlignment = Alignment.Center
-    ) {
-        icon()
-        if (showDot) {
-            Box(
-                modifier = Modifier
-                    .align(Alignment.TopEnd)
-                    .padding(AnimaSpacing.sm)
-                    .size(AnimaSize.dot)
-                    .clip(CircleShape)
-                    .background(MaterialTheme.colorScheme.error)
-            )
         }
     }
 }
