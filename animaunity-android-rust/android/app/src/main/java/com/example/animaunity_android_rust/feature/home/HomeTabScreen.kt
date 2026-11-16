@@ -73,7 +73,9 @@ fun HomeTabScreen(
     posts: List<PostUi>,
     onOpenPets: () -> Unit,
     onOpenCommunity: () -> Unit,
-    onOpenVetCare: () -> Unit = {}
+    onOpenVetCare: () -> Unit = {},
+    userName: String = firstName,
+    userAvatarUrl: String? = null
 ) {
     var searchQuery by rememberSaveable { mutableStateOf("") }
     var selectedPetIndex by rememberSaveable { mutableStateOf(0) }
@@ -113,7 +115,9 @@ fun HomeTabScreen(
         Box(modifier = Modifier.fillMaxWidth()) {
             HomeHero(
                 firstName = firstName,
-                onOpenVetCare = onOpenVetCare
+                onOpenVetCare = onOpenVetCare,
+                userName = userName,
+                userAvatarUrl = userAvatarUrl
             )
 
             HomeSearchBar(
