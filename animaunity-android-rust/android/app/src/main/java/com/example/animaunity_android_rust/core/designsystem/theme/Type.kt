@@ -41,7 +41,7 @@ val AppTypography = Typography(
         lineHeight = 48.sp
     ),
     headlineLarge = TextStyle(
-        fontFamily = InterFont,
+        fontFamily = CaveatFont,
         fontWeight = FontWeight.Bold,
         fontSize = 32.sp,
         lineHeight = 40.sp
@@ -61,8 +61,8 @@ val AppTypography = Typography(
     titleLarge = TextStyle(
         fontFamily = InterFont,
         fontWeight = FontWeight.SemiBold,
-        fontSize = 20.sp,
-        lineHeight = 28.sp
+        fontSize = 18.sp,
+        lineHeight = 24.sp
     ),
     titleMedium = TextStyle(
         fontFamily = InterFont,
@@ -109,8 +109,9 @@ val AppTypography = Typography(
     labelSmall = TextStyle(
         fontFamily = InterFont,
         fontWeight = FontWeight.Medium,
-        fontSize = 11.sp,
-        lineHeight = 16.sp
+        fontSize = 12.sp,
+        lineHeight = 16.sp,
+        letterSpacing = 0.5.sp
     )
 )
 

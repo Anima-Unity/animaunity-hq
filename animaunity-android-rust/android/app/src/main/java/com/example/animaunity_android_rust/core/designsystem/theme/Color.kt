@@ -4,8 +4,8 @@ import androidx.compose.ui.graphics.Color
 
 // Brand
 val BrandGreen = Color(0xFF14A068)
-val ForestGreen = Color(0xFF093828)
-val HeadingGreen = Color(0xFF0F2E21)
+val ForestGreen = Color(0xFF1A4D33)
+val HeadingGreen = Color(0xFF1B2E2E)
 val Mint = Color(0xFFE8FAF3)
 
 // Light surfaces
@@ -21,16 +21,16 @@ val DarkSurfaceVariant = Color(0xFF26382E)
 val DarkOutline = Color(0xFF53685B)
 
 // Semantic
-val SuccessGreen = Color(0xFF168653)
-val WarningAmber = Color(0xFFE6A23C)
-val ErrorRed = Color(0xFFBA3434)
-val InfoBlue = Color(0xFF3985C8)
+val SuccessGreen = Color(0xFF10B981)
+val WarningAmber = Color(0xFFF59E0B)
+val ErrorRed = Color(0xFFEF4444)
+val InfoBlue = Color(0xFF3B82F6)
 
 // Playful accents (dipakai onboarding & auth)
-val InkGreen = Color(0xFF0B4A38)
+val InkGreen = Color(0xFF1A4D33)
 val AccentPink = Color(0xFFF59BB0)
 val AccentYellow = Color(0xFFFFD257)
-val AccentLavender = Color(0xFFC7B6F2)
+val AccentLavender = Color(0xFFB8A9FF)
 
 // Gradien latar per layar (atas, bawah)
 val SunnyTop = Color(0xFFFFD257)
@@ -51,3 +51,11 @@ val MascotFurSlate = Color(0xFF60747D)
 val MascotEarInner = Color(0xFFF49CA8)
 val MascotTabbyTan = Color(0xFFC5B49E)
 val MascotTabbyDark = Color(0xFF6B5D4D)
+
+// Brand Foundations (design system v1.0)
+val MintGreen = Color(0xFFA8E6C1)
+val SkyBlue = Color(0xFF7ED3FF)
+val Peach = Color(0xFFFFD7B5)
+val Charcoal = Color(0xFF1F2937)
+val SlateGray = Color(0xFF64748B)
+val LightGray = Color(0xFFE5E7EB)

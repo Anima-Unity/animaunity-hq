@@ -13,7 +13,7 @@ private val LightColors = lightColorScheme(
     onPrimaryContainer = ForestGreen,
     secondary = BrandGreen,
     onSecondary = androidx.compose.ui.graphics.Color.White,
-    secondaryContainer = Mint,
+    secondaryContainer = MintGreen,
     onSecondaryContainer = HeadingGreen,
     tertiary = InfoBlue,
     background = LightBackground,
@@ -47,7 +47,7 @@ private val DarkColors = darkColorScheme(
 )
 
 private object ColorTokens {
-    val DarkPrimary = androidx.compose.ui.graphics.Color(0xFF75D6A8)
+    val DarkPrimary = androidx.compose.ui.graphics.Color(0xFFA8E6C1)
     val DarkOnPrimary = androidx.compose.ui.graphics.Color(0xFF003824)
     val DarkPrimaryContainer = androidx.compose.ui.graphics.Color(0xFF075438)
     val DarkOnSurfaceVariant = androidx.compose.ui.graphics.Color(0xFFB8CFC0)
