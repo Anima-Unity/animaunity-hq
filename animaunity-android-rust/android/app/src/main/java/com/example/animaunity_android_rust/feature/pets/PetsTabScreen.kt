@@ -117,7 +117,7 @@ private enum class PetDetailSubTab(val label: String) {
     Foto("Foto")
 }
 
-private data class ManagedPetItem(
+internal data class ManagedPetItem(
     val id: String,
     val name: String,
     val kind: String,
@@ -387,7 +387,7 @@ private fun Modifier.petsScreenBackground(): Modifier {
 
 /** Chip status yang dipakai di kartu list dan header detail. */
 @Composable
-private fun PetsStatusChip(isHealthy: Boolean, modifier: Modifier = Modifier) {
+internal fun PetsStatusChip(isHealthy: Boolean, modifier: Modifier = Modifier) {
     val bg = if (isHealthy) Mint.copy(alpha = 0.60f) else WarningAmber.copy(alpha = 0.20f)
     val fg = if (isHealthy) ForestGreen else AmberInk
     Row(
