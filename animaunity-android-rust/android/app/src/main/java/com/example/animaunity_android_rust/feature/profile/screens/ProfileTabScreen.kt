@@ -1,12 +1,5 @@
 package com.example.animaunity_android_rust.feature.profile.screens
 
-import com.example.animaunity_android_rust.app.shell.components.GlobalHeader
-
-import com.example.animaunity_android_rust.core.model.*
-import com.example.animaunity_android_rust.core.designsystem.illustrations.*
-
-import com.example.animaunity_android_rust.core.designsystem.components.*
-
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
@@ -16,21 +9,25 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Switch
 import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.Text
@@ -43,33 +40,42 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import com.example.animaunity_android_rust.app.shell.components.GlobalHeader
 import com.example.animaunity_android_rust.core.designsystem.components.AnimaCard
+import com.example.animaunity_android_rust.core.designsystem.components.MascotRemoteImage
+import com.example.animaunity_android_rust.core.designsystem.components.UiSymbol
+import com.example.animaunity_android_rust.core.designsystem.components.UserAvatar
+import com.example.animaunity_android_rust.core.designsystem.components.VectorSymbol
 import com.example.animaunity_android_rust.core.designsystem.illustrations.drawIntroHeart
 import com.example.animaunity_android_rust.core.designsystem.illustrations.drawIntroPaw
-import com.example.animaunity_android_rust.core.designsystem.theme.AccentLavender
 import com.example.animaunity_android_rust.core.designsystem.theme.AccentPink
 import com.example.animaunity_android_rust.core.designsystem.theme.AccentYellow
 import com.example.animaunity_android_rust.core.designsystem.theme.AnimaAlpha
-import com.example.animaunity_android_rust.core.designsystem.theme.AnimaDecor
-import com.example.animaunity_android_rust.core.designsystem.theme.AnimaGradient
 import com.example.animaunity_android_rust.core.designsystem.theme.AnimaSize
 import com.example.animaunity_android_rust.core.designsystem.theme.AnimaSpacing
+import com.example.animaunity_android_rust.core.designsystem.theme.AquaTop
 import com.example.animaunity_android_rust.core.designsystem.theme.BrandGreen
-import com.example.animaunity_android_rust.core.designsystem.theme.InfoBlue
+import com.example.animaunity_android_rust.core.designsystem.theme.ErrorRed
+import com.example.animaunity_android_rust.core.designsystem.theme.ForestGreen
+import com.example.animaunity_android_rust.core.designsystem.theme.InkGreen
+import com.example.animaunity_android_rust.core.designsystem.theme.Mint
 import com.example.animaunity_android_rust.core.designsystem.theme.WarningAmber
+import com.example.animaunity_android_rust.core.model.SamplePets
 
-/**
- * Layar Profil. Parameter statistik, jumlah notifikasi, dan label membership masih data contoh
- * (TODO: sambungkan ke Rust core). Callback dan state lama tidak berubah.
- */
+private const val PROFILE_MASCOT_URL =
+    "https://i.supaimg.com/bffacf42-0e07-4b00-af45-123648e402b8/1251e1b7-e981-47d7-a692-d3cb959b471c.png"
+
 @Composable
 fun ProfileTabScreen(
     userName: String,
@@ -94,119 +100,66 @@ fun ProfileTabScreen(
     Box(
         modifier = Modifier
             .fillMaxSize()
-            .background(
-                Brush.verticalGradient(
-                    0f to scheme.primaryContainer,
-                    AnimaGradient.heroFadeEnd to scheme.background,
-                    1f to scheme.background
-                )
-            )
+            .background(scheme.background)
     ) {
         Column(
             modifier = Modifier
                 .fillMaxSize()
                 .verticalScroll(rememberScrollState())
+                .padding(bottom = 20.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
-            ProfileHeader(
-                firstName = firstName,
-                userName = userName,
-                userAvatarUrl = userAvatarUrl,
-                membershipLabel = membershipLabel,
-                hasUnread = notificationCount > 0,
-                onEdit = onOpenEditProfile,
-                onNotifications = {},
-                onSettings = {},
-                onMembership = {}
-            )
+            Box(modifier = Modifier.fillMaxWidth()) {
+                ProfileHeroSection(
+                    firstName = firstName,
+                    userName = userName,
+                    userAvatarUrl = userAvatarUrl,
+                    membershipLabel = membershipLabel,
+                    hasUnread = notificationCount > 0,
+                    onNotifications = onOpenSecurity,
+                    onSettings = onOpenSecurity,
+                    onMembership = onOpenEditProfile
+                )
+
+                StatsCard(
+                    petCount = petCount,
+                    activityCount = activityCount,
+                    ratingLabel = ratingLabel,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = 16.dp)
+                        .padding(top = 248.dp)
+                )
+            }
 
             Column(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(horizontal = AnimaSpacing.lg)
-                    .padding(bottom = AnimaSpacing.lg),
-                verticalArrangement = Arrangement.spacedBy(AnimaSpacing.sm)
+                    .padding(horizontal = 16.dp),
+                verticalArrangement = Arrangement.spacedBy(12.dp)
             ) {
-                StatsCard(petCount, activityCount, ratingLabel)
-
                 ProfileBanner(
+                    userName = userName,
+                    userAvatarUrl = userAvatarUrl,
                     subtitle = userEmail.ifBlank { "Kelola informasi profil dan akun Anda" },
                     onClick = onOpenEditProfile
                 )
 
-                MenuCard(
-                    title = "Keamanan Akun",
-                    subtitle = "Ubah password, atur MFA, dan keamanan akun",
-                    tint = BrandGreen,
-                    onClick = onOpenSecurity
-                ) { ProfileGlyphIcon(ProfileGlyph.Shield, BrandGreen) }
+                InviteBanner(onInvite = onOpenEditProfile)
 
-                MenuCard(
-                    title = "Notifikasi",
-                    subtitle = "Atur preferensi notifikasi Anda",
-                    tint = AccentPink,
-                    badge = notificationCount,
-                    onClick = {}
-                ) { ProfileGlyphIcon(ProfileGlyph.Bell, BrandGreen) }
-
-                MenuCard(
-                    title = "Metode Pembayaran",
-                    subtitle = "Kelola metode pembayaran dan riwayat transaksi",
-                    tint = BrandGreen,
-                    onClick = {}
-                ) { ProfileGlyphIcon(ProfileGlyph.Wallet, BrandGreen) }
-
-                MenuCard(
-                    title = "Donasi Saya",
-                    subtitle = "Lihat riwayat donasi untuk hewan",
-                    tint = AccentPink,
-                    onClick = {}
-                ) { ProfileGlyphIcon(ProfileGlyph.Donation, BrandGreen) }
-
-                MenuCard(
-                    title = "Pencapaian",
-                    subtitle = "Lihat pencapaian dan progres Anda",
-                    tint = AccentYellow,
-                    onClick = {}
-                ) { ProfileGlyphIcon(ProfileGlyph.Trophy, WarningAmber) }
-
-                MenuCard(
-                    title = "Bantuan & Dukungan",
-                    subtitle = "Pusat bantuan, FAQ, dan hubungi kami",
-                    tint = InfoBlue,
-                    onClick = {}
-                ) { ProfileGlyphIcon(ProfileGlyph.Headset, InfoBlue) }
-
-                InviteBanner(onInvite = {})
-
-                MenuCard(
-                    title = "Mode gelap",
-                    subtitle = "Ganti tema terang atau gelap",
-                    tint = AccentLavender,
-                    onClick = { onDarkThemeChange(!darkTheme) },
-                    trailing = {
-                        Switch(
-                            checked = darkTheme,
-                            onCheckedChange = null,
-                            colors = SwitchDefaults.colors(
-                                checkedTrackColor = scheme.secondary,
-                                checkedThumbColor = scheme.onSecondary
-                            )
-                        )
-                    }
-                ) { ProfileGlyphIcon(ProfileGlyph.Moon, scheme.onSurfaceVariant) }
-
-                MenuCard(
-                    title = "Design System",
-                    subtitle = "Khusus pengembangan",
-                    tint = AccentLavender,
-                    onClick = onOpenDesignSystem
-                ) { ProfileGlyphIcon(ProfileGlyph.Code, scheme.onSurfaceVariant) }
+                AccountSettingsBentoSection(
+                    notificationCount = notificationCount,
+                    darkTheme = darkTheme,
+                    onDarkThemeChange = onDarkThemeChange,
+                    onOpenSecurity = onOpenSecurity,
+                    onOpenDesignSystem = onOpenDesignSystem
+                )
 
                 OutlinedButton(
                     onClick = { confirmLogout = true },
                     modifier = Modifier
                         .fillMaxWidth()
-                        .height(AnimaSize.buttonCompact),
+                        .height(44.dp),
                     shape = CircleShape,
                     border = BorderStroke(
                         AnimaSize.borderThin,
@@ -242,130 +195,185 @@ fun ProfileTabScreen(
 }
 
 @Composable
-private fun ProfileHeader(
+private fun ProfileHeroSection(
     firstName: String,
     userName: String,
     userAvatarUrl: String?,
     membershipLabel: String?,
     hasUnread: Boolean,
-    onEdit: () -> Unit,
     onNotifications: () -> Unit,
     onSettings: () -> Unit,
     onMembership: () -> Unit
 ) {
-    val scheme = MaterialTheme.colorScheme
-
-    Column(
+    Box(
         modifier = Modifier
             .fillMaxWidth()
-            .drawBehind {
-                val w = size.width
-                val h = size.height
-                val blobR = AnimaSize.blob.toPx()
-                val blobColor = BrandGreen.copy(alpha = AnimaAlpha.blob)
-                drawCircle(blobColor, blobR, Offset(w, 0f))
-                drawCircle(blobColor, blobR * 0.7f, Offset(0f, h))
-                AnimaDecor.paws.forEach { (fx, fy, s) ->
-                    drawIntroPaw(w * fx, h * fy, s.toPx(), BrandGreen.copy(alpha = AnimaAlpha.decor))
-                }
-                drawIntroHeart(
-                    w * AnimaDecor.heartX, h * AnimaDecor.heartY,
-                    AnimaDecor.heartSize.toPx(), AccentPink
-                )
-            }
-            .statusBarsPadding()
-            .padding(horizontal = AnimaSpacing.lg)
-            .padding(top = AnimaSpacing.sm, bottom = AnimaSpacing.md),
-        verticalArrangement = Arrangement.spacedBy(AnimaSpacing.md)
-    ) {
-        GlobalHeader(
-            userName = userName,
-            userAvatarUrl = userAvatarUrl,
-            onNotifications = onNotifications,
-            showNotificationDot = hasUnread,
-            trailingAction = {
-                Box(
-                    modifier = Modifier
-                        .size(AnimaSize.headerAction)
-                        .clip(CircleShape)
-                        .clickable(role = Role.Button, onClick = onSettings),
-                    contentAlignment = Alignment.Center
-                ) {
-                    ProfileGlyphIcon(ProfileGlyph.Gear, scheme.onBackground)
-                }
-            }
-        )
-
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(AnimaSpacing.lg)
-        ) {
-            Box(Modifier.size(AnimaSize.avatarHero)) {
-                Box(
-                    modifier = Modifier
-                        .fillMaxSize()
-                        .clip(CircleShape)
-                        .background(scheme.surface)
-                        .border(AnimaSize.avatarRing, BrandGreen, CircleShape)
-                        .padding(AnimaSpacing.xs),
-                    contentAlignment = Alignment.Center
-                ) {
-                    UserAvatar(
-                        name = userName,
-                        avatarUrl = userAvatarUrl,
-                        diameter = AnimaSize.avatarHero - AnimaSpacing.xs * 2 - AnimaSize.avatarRing * 2
+            .height(276.dp)
+            .background(
+                Brush.verticalGradient(
+                    colors = listOf(
+                        Mint.copy(alpha = 0.72f),
+                        AquaTop.copy(alpha = 0.45f),
+                        Mint.copy(alpha = 0.85f)
                     )
+                )
+            )
+    ) {
+        Canvas(modifier = Modifier.fillMaxSize()) {
+            drawCircle(
+                color = BrandGreen.copy(alpha = 0.08f),
+                radius = size.width * 0.36f,
+                center = Offset(size.width * 0.86f, size.height * 0.56f)
+            )
+            drawIntroPaw(
+                cx = size.width * 0.48f,
+                cy = size.height * 0.25f,
+                s = 22.dp.toPx(),
+                color = BrandGreen.copy(alpha = 0.14f)
+            )
+            drawIntroHeart(
+                cx = size.width * 0.60f,
+                cy = size.height * 0.50f,
+                s = 12.dp.toPx(),
+                color = BrandGreen.copy(alpha = 0.22f)
+            )
+            // Bukit hijau lembut di bawah kaki kucing
+            drawOval(
+                color = BrandGreen.copy(alpha = 0.18f),
+                topLeft = Offset(size.width * 0.36f, size.height * 0.78f),
+                size = androidx.compose.ui.geometry.Size(size.width * 0.68f, size.height * 0.28f)
+            )
+        }
+
+        Column(
+            modifier = Modifier
+                .fillMaxSize()
+                .statusBarsPadding()
+                .padding(horizontal = 16.dp)
+                .padding(top = 4.dp)
+        ) {
+            GlobalHeader(
+                userName = userName,
+                userAvatarUrl = userAvatarUrl,
+                onNotifications = onNotifications,
+                showNotificationDot = hasUnread,
+                showProfileAvatar = false,
+                onSettings = onSettings
+            )
+
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .weight(1f)
+            ) {
+                Column(
+                    modifier = Modifier
+                        .align(Alignment.TopStart)
+                        .padding(top = 8.dp, end = 142.dp),
+                    verticalArrangement = Arrangement.spacedBy(6.dp)
+                ) {
+                    Row(verticalAlignment = Alignment.Top) {
+                        Column {
+                            Text(
+                                text = "Hello,",
+                                fontSize = 21.sp,
+                                lineHeight = 24.sp,
+                                fontWeight = FontWeight.Bold,
+                                color = InkGreen
+                            )
+                            Text(
+                                text = "$firstName!",
+                                fontSize = 32.sp,
+                                lineHeight = 35.sp,
+                                fontWeight = FontWeight.ExtraBold,
+                                letterSpacing = (-0.5).sp,
+                                color = InkGreen,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis
+                            )
+                        }
+
+                        Canvas(
+                            modifier = Modifier
+                                .padding(start = 6.dp, top = 2.dp)
+                                .size(22.dp)
+                        ) {
+                            drawLine(
+                                color = AccentYellow,
+                                start = Offset(size.width * 0.25f, size.height * 0.85f),
+                                end = Offset(size.width * 0.35f, size.height * 0.15f),
+                                strokeWidth = 3.2.dp.toPx(),
+                                cap = StrokeCap.Round
+                            )
+                            drawLine(
+                                color = AccentYellow,
+                                start = Offset(size.width * 0.55f, size.height * 0.90f),
+                                end = Offset(size.width * 0.90f, size.height * 0.40f),
+                                strokeWidth = 3.2.dp.toPx(),
+                                cap = StrokeCap.Round
+                            )
+                        }
+                    }
+
+                    Text(
+                        text = "Bersama Anima, selalu peduli\nuntuk hewan kesayangan ♥",
+                        fontSize = 11.5.sp,
+                        lineHeight = 15.sp,
+                        fontWeight = FontWeight.Medium,
+                        color = InkGreen.copy(alpha = 0.88f)
+                    )
+
+                    if (membershipLabel != null) {
+                        Row(
+                            modifier = Modifier
+                                .padding(top = 2.dp)
+                                .height(30.dp)
+                                .clip(CircleShape)
+                                .background(
+                                    Brush.horizontalGradient(
+                                        colors = listOf(
+                                            AccentYellow.copy(alpha = 0.45f),
+                                            AccentYellow.copy(alpha = 0.25f)
+                                        )
+                                    )
+                                )
+                                .border(1.dp, AccentYellow.copy(alpha = 0.65f), CircleShape)
+                                .clickable(role = Role.Button, onClick = onMembership)
+                                .padding(horizontal = 12.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(6.dp)
+                        ) {
+                            ProfileGlyphIcon(
+                                glyph = ProfileGlyph.Crown,
+                                tint = WarningAmber,
+                                iconSize = 14.dp
+                            )
+                            Text(
+                                text = membershipLabel,
+                                fontSize = 11.sp,
+                                fontWeight = FontWeight.SemiBold,
+                                color = InkGreen
+                            )
+                            VectorSymbol(
+                                symbol = UiSymbol.ChevronRight,
+                                tint = InkGreen,
+                                size = 12.dp
+                            )
+                        }
+                    }
                 }
-                Box(
+
+                MascotRemoteImage(
+                    url = PROFILE_MASCOT_URL,
+                    contentDescription = "Maskot kucing berkalung QR AnimaUnity",
+                    alignment = Alignment.BottomEnd,
+                    contentScale = ContentScale.Fit,
                     modifier = Modifier
                         .align(Alignment.BottomEnd)
-                        .size(AnimaSize.cameraBadge)
-                        .clip(CircleShape)
-                        .background(scheme.secondary)
-                        .border(AnimaSize.avatarRing, scheme.surface, CircleShape)
-                        .clickable(role = Role.Button, onClick = onEdit),
-                    contentAlignment = Alignment.Center
+                        .padding(bottom = 14.dp)
+                        .size(width = 152.dp, height = 166.dp)
                 ) {
-                    ProfileGlyphIcon(ProfileGlyph.Camera, scheme.onSecondary, iconSize = AnimaSize.iconSm)
-                }
-            }
-
-            Column(
-                modifier = Modifier.weight(1f),
-                verticalArrangement = Arrangement.spacedBy(AnimaSpacing.sm)
-            ) {
-                Text(
-                    text = "Hello,\n$firstName! \uD83D\uDC4B",
-                    style = MaterialTheme.typography.displayMedium,
-                    color = scheme.onBackground,
-                    maxLines = 2,
-                    overflow = TextOverflow.Ellipsis
-                )
-                Text(
-                    text = "Bersama Anima, selalu peduli untuk hewan kesayangan",
-                    style = MaterialTheme.typography.bodySmall,
-                    color = scheme.onSurfaceVariant
-                )
-                if (membershipLabel != null) {
-                    Row(
-                        modifier = Modifier
-                            .height(AnimaSize.pillHeight)
-                            .clip(CircleShape)
-                            .background(AccentYellow.copy(alpha = AnimaAlpha.premium))
-                            .clickable(role = Role.Button, onClick = onMembership)
-                            .padding(horizontal = AnimaSpacing.md),
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(AnimaSpacing.sm)
-                    ) {
-                        ProfileGlyphIcon(ProfileGlyph.Crown, WarningAmber, iconSize = AnimaSize.iconSm)
-                        Text(
-                            text = membershipLabel,
-                            style = MaterialTheme.typography.labelMedium,
-                            color = scheme.onSurface
-                        )
-                        VectorSymbol(UiSymbol.ChevronRight, WarningAmber, size = AnimaSize.iconSm)
-                    }
+                    ProfileHeroCatMascot(modifier = Modifier.fillMaxSize())
                 }
             }
         }
@@ -373,13 +381,18 @@ private fun ProfileHeader(
 }
 
 @Composable
-private fun StatsCard(petCount: Int, activityCount: Int, ratingLabel: String) {
+private fun StatsCard(
+    petCount: Int,
+    activityCount: Int,
+    ratingLabel: String,
+    modifier: Modifier = Modifier
+) {
     val scheme = MaterialTheme.colorScheme
-    AnimaCard(modifier = Modifier.fillMaxWidth()) {
+    AnimaCard(modifier = modifier) {
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(vertical = AnimaSpacing.md),
+                .padding(vertical = 12.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
             StatItem(
@@ -387,26 +400,28 @@ private fun StatsCard(petCount: Int, activityCount: Int, ratingLabel: String) {
                 label = "Hewan Peliharaan",
                 modifier = Modifier.weight(1f)
             ) {
-                Canvas(Modifier.size(AnimaSize.iconMd)) {
-                    drawIntroPaw(size.width / 2f, size.height / 2f, size.minDimension, BrandGreen)
+                Canvas(Modifier.size(18.dp)) {
+                    drawIntroPaw(size.width / 2f, size.height / 2f, size.minDimension, ForestGreen)
                 }
             }
-            StatDivider(scheme.outline)
+            StatDivider(scheme.outline.copy(alpha = 0.65f))
             StatItem(
                 value = activityCount.toString(),
                 label = "Aktivitas Bulan Ini",
                 modifier = Modifier.weight(1f)
             ) {
-                Canvas(Modifier.size(AnimaSize.iconMd)) {
+                Canvas(Modifier.size(18.dp)) {
                     drawIntroHeart(size.width / 2f, size.height / 2f, size.minDimension, BrandGreen)
                 }
             }
-            StatDivider(scheme.outline)
+            StatDivider(scheme.outline.copy(alpha = 0.65f))
             StatItem(
                 value = ratingLabel,
                 label = "Rating Komunitas",
                 modifier = Modifier.weight(1f)
-            ) { ProfileGlyphIcon(ProfileGlyph.Star, AccentYellow) }
+            ) {
+                ProfileGlyphIcon(ProfileGlyph.Star, AccentYellow, iconSize = 18.dp)
+            }
         }
     }
 }
@@ -416,7 +431,7 @@ private fun StatDivider(color: Color) {
     Box(
         Modifier
             .width(AnimaSize.borderThin)
-            .height(AnimaSize.statDivider)
+            .height(34.dp)
             .background(color)
     )
 }
@@ -432,131 +447,139 @@ private fun StatItem(
     Column(
         modifier = modifier.padding(horizontal = AnimaSpacing.xs),
         horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.spacedBy(AnimaSpacing.xxs)
+        verticalArrangement = Arrangement.spacedBy(3.dp)
     ) {
         Row(
             verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(AnimaSpacing.xs)
+            horizontalArrangement = Arrangement.spacedBy(5.dp)
         ) {
             icon()
             Text(
                 text = value,
-                style = MaterialTheme.typography.titleLarge,
-                color = scheme.onSurface
+                fontSize = 16.sp,
+                fontWeight = FontWeight.Bold,
+                color = InkGreen
             )
         }
         Text(
             text = label,
-            style = MaterialTheme.typography.labelSmall,
+            fontSize = 10.sp,
             color = scheme.onSurfaceVariant,
             textAlign = TextAlign.Center,
-            maxLines = 2
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis
         )
     }
 }
 
 @Composable
-private fun ProfileBanner(subtitle: String, onClick: () -> Unit) {
-    val scheme = MaterialTheme.colorScheme
-    AnimaCard(
-        modifier = Modifier.fillMaxWidth(),
-        onClick = onClick,
-        containerColor = scheme.primaryContainer
-    ) {
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(AnimaSpacing.md),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(AnimaSpacing.lg)
-        ) {
-            PetAvatar(accent = AccentYellow, diameter = AnimaSize.mascot)
-            Column(
-                modifier = Modifier.weight(1f),
-                verticalArrangement = Arrangement.spacedBy(AnimaSpacing.xxs)
-            ) {
-                Text(
-                    text = "Profil Saya",
-                    style = MaterialTheme.typography.titleLarge,
-                    color = scheme.onPrimaryContainer
-                )
-                Text(
-                    text = subtitle,
-                    style = MaterialTheme.typography.bodySmall,
-                    color = scheme.onSurfaceVariant,
-                    maxLines = 2,
-                    overflow = TextOverflow.Ellipsis
-                )
-            }
-            VectorSymbol(UiSymbol.ChevronRight, scheme.onPrimaryContainer, size = AnimaSize.iconMd)
-        }
-    }
-}
-
-@Composable
-private fun MenuCard(
-    title: String,
-    subtitle: String?,
-    tint: Color,
-    onClick: () -> Unit,
-    badge: Int = 0,
-    trailing: (@Composable () -> Unit)? = null,
-    icon: @Composable () -> Unit
+private fun ProfileBanner(
+    userName: String,
+    userAvatarUrl: String?,
+    subtitle: String,
+    onClick: () -> Unit
 ) {
-    val scheme = MaterialTheme.colorScheme
-    AnimaCard(modifier = Modifier.fillMaxWidth(), onClick = onClick) {
-        Row(
+    Surface(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(18.dp))
+            .clickable(role = Role.Button, onClick = onClick),
+        shape = RoundedCornerShape(18.dp),
+        shadowElevation = 3.dp
+    ) {
+        Box(
             modifier = Modifier
                 .fillMaxWidth()
-                .heightIn(min = AnimaSize.menuRowMin)
-                .padding(horizontal = AnimaSpacing.md, vertical = AnimaSpacing.sm),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(AnimaSpacing.md)
-        ) {
-            Box(
-                modifier = Modifier
-                    .size(AnimaSize.menuIcon)
-                    .clip(CircleShape)
-                    .background(tint.copy(alpha = AnimaAlpha.tint)),
-                contentAlignment = Alignment.Center
-            ) { icon() }
-
-            Column(modifier = Modifier.weight(1f)) {
-                Text(
-                    text = title,
-                    style = MaterialTheme.typography.titleSmall,
-                    fontWeight = FontWeight.SemiBold,
-                    color = scheme.onSurface
-                )
-                if (subtitle != null) {
-                    Text(
-                        text = subtitle,
-                        style = MaterialTheme.typography.bodySmall,
-                        color = scheme.onSurfaceVariant
+                .background(
+                    Brush.horizontalGradient(
+                        colors = listOf(
+                            InkGreen,
+                            ForestGreen,
+                            BrandGreen
+                        )
                     )
-                }
+                )
+        ) {
+            Canvas(modifier = Modifier.matchParentSize()) {
+                drawCircle(
+                    color = Color.White.copy(alpha = 0.08f),
+                    radius = size.height * 0.85f,
+                    center = Offset(size.width * 0.90f, size.height * 0.85f)
+                )
+                drawIntroPaw(
+                    cx = size.width * 0.72f,
+                    cy = size.height * 0.30f,
+                    s = 22.dp.toPx(),
+                    color = Color.White.copy(alpha = 0.14f)
+                )
             }
 
-            if (badge > 0) {
-                Box(
-                    modifier = Modifier
-                        .size(AnimaSize.badgeCount)
-                        .clip(CircleShape)
-                        .background(scheme.error),
-                    contentAlignment = Alignment.Center
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 14.dp, vertical = 12.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(14.dp)
+            ) {
+                Box(modifier = Modifier.size(64.dp)) {
+                    Box(
+                        modifier = Modifier
+                            .fillMaxSize()
+                            .clip(CircleShape)
+                            .background(Color.White)
+                            .border(2.5.dp, Color.White, CircleShape)
+                            .padding(2.dp),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        UserAvatar(
+                            name = userName.ifBlank { "Sahabat" },
+                            avatarUrl = userAvatarUrl,
+                            diameter = 56.dp
+                        )
+                    }
+
+                    Box(
+                        modifier = Modifier
+                            .align(Alignment.BottomEnd)
+                            .offset(x = 2.dp, y = 2.dp)
+                            .size(22.dp)
+                            .clip(CircleShape)
+                            .background(ForestGreen)
+                            .border(1.5.dp, Color.White, CircleShape),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        ProfileGlyphIcon(
+                            glyph = ProfileGlyph.Camera,
+                            tint = Color.White,
+                            iconSize = 11.dp
+                        )
+                    }
+                }
+
+                Column(
+                    modifier = Modifier.weight(1f),
+                    verticalArrangement = Arrangement.spacedBy(3.dp)
                 ) {
                     Text(
-                        text = badge.toString(),
-                        style = MaterialTheme.typography.labelSmall,
-                        color = scheme.onError
+                        text = "Profil Saya",
+                        fontSize = 17.sp,
+                        fontWeight = FontWeight.Bold,
+                        color = Color.White
+                    )
+                    Text(
+                        text = subtitle,
+                        fontSize = 11.5.sp,
+                        color = Color.White.copy(alpha = 0.90f),
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
                     )
                 }
-            }
 
-            if (trailing != null) {
-                trailing()
-            } else {
-                VectorSymbol(UiSymbol.ChevronRight, scheme.onSurfaceVariant, size = AnimaSize.iconMd)
+                VectorSymbol(
+                    symbol = UiSymbol.ChevronRight,
+                    tint = Color.White,
+                    size = 18.dp
+                )
             }
         }
     }
@@ -564,48 +587,311 @@ private fun MenuCard(
 
 @Composable
 private fun InviteBanner(onInvite: () -> Unit) {
-    val scheme = MaterialTheme.colorScheme
-    AnimaCard(modifier = Modifier.fillMaxWidth(), containerColor = scheme.primaryContainer) {
-        Row(
+    Surface(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(18.dp)),
+        shape = RoundedCornerShape(18.dp),
+        border = BorderStroke(1.dp, BrandGreen.copy(alpha = 0.25f))
+    ) {
+        Box(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(AnimaSpacing.md),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(AnimaSpacing.md)
+                .background(
+                    Brush.horizontalGradient(
+                        colors = listOf(
+                            Mint,
+                            AquaTop.copy(alpha = 0.45f),
+                            BrandGreen.copy(alpha = 0.22f)
+                        )
+                    )
+                )
+                .padding(horizontal = 14.dp, vertical = 12.dp)
         ) {
-            GiftIllustration()
-            Column(
-                modifier = Modifier.weight(1f),
-                verticalArrangement = Arrangement.spacedBy(AnimaSpacing.xxs)
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(8.dp)
             ) {
-                Text(
-                    text = "Ajak Teman, Tebar Kebaikan!",
-                    style = MaterialTheme.typography.titleSmall,
-                    fontWeight = FontWeight.SemiBold,
-                    color = scheme.onPrimaryContainer
-                )
-                Text(
-                    text = "Dapatkan bonus menarik untuk Anda dan teman yang bergabung.",
-                    style = MaterialTheme.typography.bodySmall,
-                    color = scheme.onSurfaceVariant
-                )
+                Column(
+                    modifier = Modifier.weight(1f),
+                    verticalArrangement = Arrangement.spacedBy(5.dp)
+                ) {
+                    Text(
+                        text = "Ajak Teman, Tebar Kebaikan!",
+                        fontSize = 13.5.sp,
+                        fontWeight = FontWeight.Bold,
+                        color = InkGreen
+                    )
+                    Text(
+                        text = "Dapatkan bonus menarik untuk\nAnda dan teman yang bergabung.",
+                        fontSize = 10.5.sp,
+                        lineHeight = 14.sp,
+                        color = InkGreen.copy(alpha = 0.82f)
+                    )
+                    Row(
+                        modifier = Modifier
+                            .padding(top = 3.dp)
+                            .height(32.dp)
+                            .clip(CircleShape)
+                            .background(InkGreen)
+                            .clickable(role = Role.Button, onClick = onInvite)
+                            .padding(horizontal = 14.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(6.dp)
+                    ) {
+                        Text(
+                            text = "Undang Teman",
+                            fontSize = 11.sp,
+                            fontWeight = FontWeight.SemiBold,
+                            color = Color.White
+                        )
+                        VectorSymbol(
+                            symbol = UiSymbol.ArrowRight,
+                            tint = Color.White,
+                            size = 12.dp
+                        )
+                    }
+                }
+
+                GiftIllustration()
             }
+        }
+    }
+}
+
+@Composable
+private fun AccountSettingsBentoSection(
+    notificationCount: Int,
+    darkTheme: Boolean,
+    onDarkThemeChange: (Boolean) -> Unit,
+    onOpenSecurity: () -> Unit,
+    onOpenDesignSystem: () -> Unit
+) {
+    val scheme = MaterialTheme.colorScheme
+
+    Column(
+        modifier = Modifier.fillMaxWidth(),
+        verticalArrangement = Arrangement.spacedBy(10.dp)
+    ) {
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Text(
+                text = "Pengaturan Akun",
+                fontSize = 15.sp,
+                fontWeight = FontWeight.Bold,
+                color = InkGreen
+            )
+
             Row(
                 modifier = Modifier
-                    .height(AnimaSize.inviteButton)
                     .clip(CircleShape)
-                    .background(scheme.primary)
-                    .clickable(role = Role.Button, onClick = onInvite)
-                    .padding(horizontal = AnimaSpacing.md),
+                    .clickable(role = Role.Button, onClick = onOpenDesignSystem)
+                    .padding(horizontal = 6.dp, vertical = 4.dp),
                 verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(AnimaSpacing.xs)
+                horizontalArrangement = Arrangement.spacedBy(3.dp)
             ) {
                 Text(
-                    text = "Undang",
-                    style = MaterialTheme.typography.labelMedium,
-                    color = scheme.onPrimary
+                    text = "Lihat Semua",
+                    fontSize = 11.5.sp,
+                    fontWeight = FontWeight.SemiBold,
+                    color = InkGreen.copy(alpha = 0.85f)
                 )
-                VectorSymbol(UiSymbol.ChevronRight, scheme.onPrimary, size = AnimaSize.iconSm)
+                VectorSymbol(
+                    symbol = UiSymbol.ChevronRight,
+                    tint = InkGreen.copy(alpha = 0.85f),
+                    size = 13.dp
+                )
+            }
+        }
+
+        // Baris 1 Bento Grid (4 Kolom): Keamanan Akun, Notifikasi, Metode Pembayaran, Donasi Saya
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(8.dp)
+        ) {
+            BentoMenuTile(
+                label = "Keamanan\nAkun",
+                icon = { ProfileGlyphIcon(ProfileGlyph.Shield, ForestGreen, iconSize = 20.dp) },
+                onClick = onOpenSecurity,
+                modifier = Modifier.weight(1f)
+            )
+
+            BentoMenuTile(
+                label = "Notifikasi",
+                badgeCount = notificationCount,
+                icon = { ProfileGlyphIcon(ProfileGlyph.Bell, InkGreen, iconSize = 20.dp) },
+                onClick = {},
+                modifier = Modifier.weight(1f)
+            )
+
+            BentoMenuTile(
+                label = "Metode\nPembayaran",
+                icon = { ProfileGlyphIcon(ProfileGlyph.Wallet, BrandGreen, iconSize = 20.dp) },
+                onClick = {},
+                modifier = Modifier.weight(1f)
+            )
+
+            BentoMenuTile(
+                label = "Donasi Saya",
+                icon = { ProfileGlyphIcon(ProfileGlyph.Donation, ForestGreen, iconSize = 20.dp) },
+                onClick = {},
+                modifier = Modifier.weight(1f)
+            )
+        }
+
+        // Baris 2 Bento Grid: Pencapaian (1 kolom), Bantuan & Dukungan (1 kolom), Mode Gelap (2 kolom lebar)
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(8.dp)
+        ) {
+            BentoMenuTile(
+                label = "Pencapaian",
+                icon = { ProfileGlyphIcon(ProfileGlyph.Trophy, WarningAmber, iconSize = 20.dp) },
+                onClick = {},
+                modifier = Modifier.weight(1f)
+            )
+
+            BentoMenuTile(
+                label = "Bantuan &\nDukungan",
+                icon = { ProfileGlyphIcon(ProfileGlyph.Headset, ForestGreen, iconSize = 20.dp) },
+                onClick = {},
+                modifier = Modifier.weight(1f)
+            )
+
+            Surface(
+                onClick = { onDarkThemeChange(!darkTheme) },
+                shape = RoundedCornerShape(16.dp),
+                color = scheme.surface,
+                border = BorderStroke(1.dp, scheme.outline.copy(alpha = 0.65f)),
+                shadowElevation = 1.dp,
+                modifier = Modifier
+                    .weight(2.08f)
+                    .height(88.dp)
+            ) {
+                Row(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .padding(horizontal = 12.dp, vertical = 10.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.SpaceBetween
+                ) {
+                    Column(
+                        verticalArrangement = Arrangement.spacedBy(6.dp),
+                        modifier = Modifier.weight(1f)
+                    ) {
+                        Box(
+                            modifier = Modifier
+                                .size(34.dp)
+                                .clip(CircleShape)
+                                .background(Mint),
+                            contentAlignment = Alignment.Center
+                        ) {
+                            ProfileGlyphIcon(
+                                glyph = ProfileGlyph.Moon,
+                                tint = InkGreen,
+                                iconSize = 18.dp
+                            )
+                        }
+
+                        Text(
+                            text = "Mode Gelap",
+                            fontSize = 11.sp,
+                            fontWeight = FontWeight.SemiBold,
+                            color = scheme.onSurface,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
+                        )
+                    }
+
+                    Switch(
+                        checked = darkTheme,
+                        onCheckedChange = null,
+                        colors = SwitchDefaults.colors(
+                            checkedTrackColor = BrandGreen,
+                            checkedThumbColor = Color.White,
+                            uncheckedTrackColor = scheme.outline.copy(alpha = 0.45f),
+                            uncheckedThumbColor = Color.White,
+                            uncheckedBorderColor = Color.Transparent
+                        )
+                    )
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun BentoMenuTile(
+    label: String,
+    icon: @Composable () -> Unit,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    badgeCount: Int = 0
+) {
+    val scheme = MaterialTheme.colorScheme
+
+    Box(modifier = modifier.height(88.dp)) {
+        Surface(
+            onClick = onClick,
+            shape = RoundedCornerShape(16.dp),
+            color = scheme.surface,
+            border = BorderStroke(1.dp, scheme.outline.copy(alpha = 0.65f)),
+            shadowElevation = 1.dp,
+            modifier = Modifier.fillMaxSize()
+        ) {
+            Column(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .padding(horizontal = 6.dp, vertical = 8.dp),
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.Center
+            ) {
+                Box(
+                    modifier = Modifier
+                        .size(36.dp)
+                        .clip(CircleShape)
+                        .background(Mint),
+                    contentAlignment = Alignment.Center
+                ) {
+                    icon()
+                }
+
+                Spacer(Modifier.height(6.dp))
+
+                Text(
+                    text = label,
+                    fontSize = 10.sp,
+                    lineHeight = 12.5.sp,
+                    fontWeight = FontWeight.Medium,
+                    color = scheme.onSurface,
+                    textAlign = TextAlign.Center,
+                    maxLines = 2,
+                    overflow = TextOverflow.Ellipsis
+                )
+            }
+        }
+
+        if (badgeCount > 0) {
+            Box(
+                modifier = Modifier
+                    .align(Alignment.TopEnd)
+                    .offset(x = 3.dp, y = (-4).dp)
+                    .size(19.dp)
+                    .clip(CircleShape)
+                    .background(ErrorRed)
+                    .border(1.5.dp, scheme.background, CircleShape),
+                contentAlignment = Alignment.Center
+            ) {
+                Text(
+                    text = badgeCount.toString(),
+                    fontSize = 9.5.sp,
+                    fontWeight = FontWeight.Bold,
+                    color = Color.White
+                )
             }
         }
     }

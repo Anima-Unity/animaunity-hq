@@ -4,11 +4,8 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.IntrinsicSize
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
@@ -33,14 +30,16 @@ import com.example.animaunity_android_rust.core.designsystem.theme.InfoBlue
 import com.example.animaunity_android_rust.core.designsystem.theme.Mint
 import com.example.animaunity_android_rust.core.model.PetUi
 import com.example.animaunity_android_rust.core.model.PostUi
+import com.example.animaunity_android_rust.core.model.SamplePosts
 import com.example.animaunity_android_rust.feature.home.components.AdoptionPreviewItem as HomeAdoptionPreviewItem
 import com.example.animaunity_android_rust.feature.home.components.HomeAdoptionSection
 import com.example.animaunity_android_rust.feature.home.components.HomeCommunitySection
 import com.example.animaunity_android_rust.feature.home.components.HomeFeatureGrid
 import com.example.animaunity_android_rust.feature.home.components.HomeFeatureItem
+import com.example.animaunity_android_rust.feature.home.components.HomeFooterBanner
 import com.example.animaunity_android_rust.feature.home.components.HomeHero
-import com.example.animaunity_android_rust.feature.home.components.HomePawHelpSection
 import com.example.animaunity_android_rust.feature.home.components.HomePetsSection
+import com.example.animaunity_android_rust.feature.home.components.HomePromoCarousel
 import com.example.animaunity_android_rust.feature.home.components.HomeScheduleSection
 import com.example.animaunity_android_rust.feature.home.components.HomeSearchBar
 
@@ -52,18 +51,18 @@ private data class CompactFeatureItem(
 )
 
 private val CompactFeatures = listOf(
-    CompactFeatureItem("adopt", "Adopsi\nHewan", Mint, AquaTop.copy(alpha = 0.50f)),
-    CompactFeatureItem("consult", "Jadwalkan\nKonsultasi", AccentPink.copy(alpha = 0.20f), AccentPink.copy(alpha = 0.38f)),
-    CompactFeatureItem("medical", "Rekam\nMedis", InfoBlue.copy(alpha = 0.14f), InfoBlue.copy(alpha = 0.28f)),
+    CompactFeatureItem("adopt", "Adopsi\nHewan", Mint, AquaTop.copy(alpha = 0.55f)),
+    CompactFeatureItem("consult", "Jadwalkan\nKonsultasi", AccentPink.copy(alpha = 0.18f), AccentPink.copy(alpha = 0.34f)),
+    CompactFeatureItem("medical", "Rekam\nMedis", InfoBlue.copy(alpha = 0.14f), InfoBlue.copy(alpha = 0.26f)),
     CompactFeatureItem("donate", "Donasi\nPawHelp", CreamTop, AccentYellow.copy(alpha = 0.38f)),
-    CompactFeatureItem("community", "Gabung\nKomunitas", AccentLavender.copy(alpha = 0.22f), AccentLavender.copy(alpha = 0.42f)),
-    CompactFeatureItem("clinic", "Cari\nKlinik & Dokter", Mint, BrandGreen.copy(alpha = 0.22f))
+    CompactFeatureItem("community", "Gabung\nKomunitas", AccentLavender.copy(alpha = 0.22f), AccentLavender.copy(alpha = 0.38f)),
+    CompactFeatureItem("clinic", "Cari Klinik &\nDokter", Mint, BrandGreen.copy(alpha = 0.22f))
 )
 
 private val AdoptionRecommendations = listOf(
-    HomeAdoptionPreviewItem("ad-1", "Ciko", "♂", "Kucing", "3 bulan • Jakarta", AccentLavender),
-    HomeAdoptionPreviewItem("ad-2", "Mochi", "♀", "Anjing", "4 bulan • Bandung", AccentYellow),
-    HomeAdoptionPreviewItem("ad-3", "Lili", "♀", "Kucing", "5 bulan • Depok", AccentPink)
+    HomeAdoptionPreviewItem("ad-1", "Luna", "♀", "Kucing", "3 bulan", "Jakarta", AccentLavender),
+    HomeAdoptionPreviewItem("ad-2", "Max", "♂", "Anjing", "5 bulan", "Bekasi", AccentYellow),
+    HomeAdoptionPreviewItem("ad-3", "Milo", "♀", "Kucing", "3 bulan", "Depok", AccentPink)
 )
 
 @Composable
@@ -74,6 +73,8 @@ fun HomeTabScreen(
     onOpenPets: () -> Unit,
     onOpenCommunity: () -> Unit,
     onOpenVetCare: () -> Unit = {},
+    onOpenSettings: (() -> Unit)? = null,
+    onOpenProfile: (() -> Unit)? = null,
     userName: String = firstName,
     userAvatarUrl: String? = null
 ) {
@@ -86,7 +87,7 @@ fun HomeTabScreen(
             CompactFeatures
         } else {
             CompactFeatures.filter {
-                it.title.contains(searchQuery.trim(), ignoreCase = true)
+                it.title.replace("\n", " ").contains(searchQuery.trim(), ignoreCase = true)
             }
         }
     }
@@ -102,20 +103,26 @@ fun HomeTabScreen(
 
     val activePetName = pets.getOrNull(selectedPetIndex)?.name
         ?: pets.firstOrNull()?.name
-        ?: "Milo"
+        ?: "Mochi"
+
+    val featuredPost = posts.firstOrNull { it.tag.equals("Tips", ignoreCase = true) }
+        ?: posts.firstOrNull()
+        ?: SamplePosts[1]
 
     Column(
         modifier = Modifier
             .fillMaxSize()
             .background(MaterialTheme.colorScheme.background)
             .verticalScroll(rememberScrollState())
-            .padding(bottom = 14.dp),
-        verticalArrangement = Arrangement.spacedBy(11.dp)
+            .padding(bottom = 18.dp),
+        verticalArrangement = Arrangement.spacedBy(14.dp)
     ) {
         Box(modifier = Modifier.fillMaxWidth()) {
             HomeHero(
                 firstName = firstName,
                 onOpenVetCare = onOpenVetCare,
+                onOpenSettings = onOpenSettings,
+                onOpenProfile = onOpenProfile,
                 userName = userName,
                 userAvatarUrl = userAvatarUrl
             )
@@ -123,10 +130,13 @@ fun HomeTabScreen(
             HomeSearchBar(
                 query = searchQuery,
                 onQueryChange = { searchQuery = it },
+                onFilterClick = {
+                    if (searchQuery.isNotEmpty()) searchQuery = "" else onOpenPets()
+                },
                 modifier = Modifier
                     .fillMaxWidth()
                     .padding(horizontal = 16.dp)
-                    .padding(top = 166.dp)
+                    .padding(top = 186.dp)
             )
         }
 
@@ -157,6 +167,13 @@ fun HomeTabScreen(
             modifier = Modifier.padding(horizontal = 16.dp)
         )
 
+        HomePromoCarousel(
+            onOpenPets = onOpenPets,
+            onOpenVetCare = onOpenVetCare,
+            onOpenCommunity = onOpenCommunity,
+            modifier = Modifier.fillMaxWidth()
+        )
+
         HomeAdoptionSection(
             items = AdoptionRecommendations,
             isLiked = { id -> likedAdoptions[id] == true },
@@ -167,27 +184,20 @@ fun HomeTabScreen(
             modifier = Modifier.fillMaxWidth()
         )
 
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .height(IntrinsicSize.Max)
-                .padding(horizontal = 16.dp),
-            horizontalArrangement = Arrangement.spacedBy(10.dp)
-        ) {
-            val communityPost = posts.firstOrNull()
+        HomeCommunitySection(
+            author = featuredPost.author,
+            time = featuredPost.time,
+            tag = featuredPost.tag,
+            snippet = featuredPost.body,
+            likes = featuredPost.likes,
+            comments = featuredPost.comments,
+            onClick = onOpenCommunity,
+            modifier = Modifier.padding(horizontal = 16.dp)
+        )
 
-            HomeCommunitySection(
-                author = "PetLover_ID",
-                time = communityPost?.time ?: "2 jam lalu",
-                snippet = "Siapa yang punya tips merawat kucing persia?",
-                onClick = onOpenCommunity,
-                modifier = Modifier.weight(1f)
-            )
-
-            HomePawHelpSection(
-                onClick = onOpenCommunity,
-                modifier = Modifier.weight(1f)
-            )
-        }
+        HomeFooterBanner(
+            onClick = onOpenCommunity,
+            modifier = Modifier.padding(horizontal = 16.dp)
+        )
     }
 }

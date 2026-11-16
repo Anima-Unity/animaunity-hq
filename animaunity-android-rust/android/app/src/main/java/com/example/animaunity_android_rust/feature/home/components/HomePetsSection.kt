@@ -1,17 +1,19 @@
 package com.example.animaunity_android_rust.feature.home.components
 
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.shape.CircleShape
@@ -28,12 +30,14 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.example.animaunity_android_rust.core.designsystem.illustrations.CutePetPortrait
 import com.example.animaunity_android_rust.core.designsystem.components.UiSymbol
 import com.example.animaunity_android_rust.core.designsystem.components.VectorSymbol
-import com.example.animaunity_android_rust.core.designsystem.theme.BrandGreen
-import com.example.animaunity_android_rust.core.designsystem.theme.InfoBlue
+import com.example.animaunity_android_rust.core.designsystem.illustrations.CutePetPortrait
+import com.example.animaunity_android_rust.core.designsystem.illustrations.drawIntroPaw
 import com.example.animaunity_android_rust.core.designsystem.theme.AccentPink
+import com.example.animaunity_android_rust.core.designsystem.theme.BrandGreen
+import com.example.animaunity_android_rust.core.designsystem.theme.ForestGreen
+import com.example.animaunity_android_rust.core.designsystem.theme.InfoBlue
 import com.example.animaunity_android_rust.core.designsystem.theme.InkGreen
 import com.example.animaunity_android_rust.core.designsystem.theme.SuccessGreen
 import com.example.animaunity_android_rust.core.designsystem.theme.WarningAmber
@@ -57,7 +61,9 @@ internal fun HomePetsSection(
             onAction = onOpenPets,
             modifier = Modifier.padding(horizontal = 16.dp),
             leadingIcon = {
-                Text(text = "🐾", fontSize = 17.sp)
+                Canvas(modifier = Modifier.size(18.dp)) {
+                    drawIntroPaw(size.width / 2f, size.height / 2f, size.minDimension, InkGreen)
+                }
             }
         )
 
@@ -82,10 +88,10 @@ internal fun HomePetsSection(
                     onClick = onOpenPets,
                     shape = RoundedCornerShape(16.dp),
                     color = MaterialTheme.colorScheme.surface,
-                    border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline),
+                    border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.65f)),
                     modifier = Modifier
                         .width(88.dp)
-                        .height(88.dp)
+                        .height(92.dp)
                 ) {
                     Column(
                         modifier = Modifier
@@ -109,7 +115,7 @@ internal fun HomePetsSection(
                         }
 
                         Text(
-                            text = "Tambah Hewan",
+                            text = "Tambah",
                             modifier = Modifier.padding(top = 6.dp),
                             fontSize = 10.sp,
                             lineHeight = 12.sp,
@@ -132,9 +138,8 @@ private fun PetSummaryCard(
 ) {
     val scheme = MaterialTheme.colorScheme
     val isHealthy = index % 2 == 0
-    val genderSymbol = if (index % 2 == 0) "♂" else "♀"
-    val genderColor = if (index % 2 == 0) InfoBlue else AccentPink
-    val ageLabel = if (index == 0) "2 bulan" else pet.age
+    val genderSymbol = if (index % 2 == 0) "♀" else "♂"
+    val genderColor = if (index % 2 == 0) AccentPink else InfoBlue
     val statusColor = if (isHealthy) SuccessGreen else WarningAmber
     val statusLabel = if (isHealthy) "Sehat" else "Perawatan"
 
@@ -144,31 +149,38 @@ private fun PetSummaryCard(
         color = scheme.surface,
         border = BorderStroke(
             width = if (isSelected) 1.5.dp else 1.dp,
-            color = if (isSelected) BrandGreen else scheme.outline
+            color = if (isSelected) BrandGreen else scheme.outline.copy(alpha = 0.65f)
         ),
-        shadowElevation = if (isSelected) 2.dp else 0.dp,
+        shadowElevation = if (isSelected) 2.dp else 1.dp,
         modifier = Modifier
-            .width(184.dp)
-            .height(88.dp)
+            .width(198.dp)
+            .height(92.dp)
     ) {
         Row(
             modifier = Modifier
                 .fillMaxSize()
-                .padding(9.dp),
+                .padding(horizontal = 10.dp, vertical = 10.dp),
             verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(9.dp)
+            horizontalArrangement = Arrangement.spacedBy(10.dp)
         ) {
-            CutePetPortrait(
-                kind = pet.kind,
-                accent = pet.accent,
+            Box(
                 modifier = Modifier
-                    .size(64.dp)
-                    .clip(RoundedCornerShape(12.dp))
-            )
+                    .size(56.dp)
+                    .clip(CircleShape)
+                    .border(2.dp, pet.accent.copy(alpha = 0.85f), CircleShape)
+                    .padding(2.dp)
+                    .clip(CircleShape)
+            ) {
+                CutePetPortrait(
+                    kind = pet.kind,
+                    accent = pet.accent,
+                    modifier = Modifier.fillMaxSize()
+                )
+            }
 
             Column(
                 modifier = Modifier.weight(1f),
-                verticalArrangement = Arrangement.spacedBy(4.dp)
+                verticalArrangement = Arrangement.spacedBy(3.dp)
             ) {
                 Row(
                     verticalAlignment = Alignment.CenterVertically,
@@ -176,7 +188,7 @@ private fun PetSummaryCard(
                 ) {
                     Text(
                         text = pet.name,
-                        fontSize = 12.sp,
+                        fontSize = 13.sp,
                         fontWeight = FontWeight.Bold,
                         color = scheme.onSurface,
                         maxLines = 1,
@@ -185,39 +197,57 @@ private fun PetSummaryCard(
                     )
                     Text(
                         text = genderSymbol,
-                        fontSize = 11.sp,
+                        fontSize = 12.sp,
                         fontWeight = FontWeight.Bold,
                         color = genderColor
                     )
                 }
 
                 Text(
-                    text = "${pet.kind} • $ageLabel",
-                    fontSize = 9.5.sp,
+                    text = "${pet.kind} • ${pet.age}",
+                    fontSize = 10.sp,
                     color = scheme.onSurfaceVariant,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis
                 )
 
                 Row(
-                    modifier = Modifier
-                        .clip(CircleShape)
-                        .background(statusColor.copy(alpha = 0.12f))
-                        .padding(horizontal = 7.dp, vertical = 3.dp),
                     verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(4.dp)
+                    horizontalArrangement = Arrangement.spacedBy(6.dp)
                 ) {
-                    Box(
+                    Row(
                         modifier = Modifier
-                            .size(6.dp)
                             .clip(CircleShape)
-                            .background(statusColor)
-                    )
-                    Text(
-                        text = statusLabel,
-                        fontSize = 9.sp,
-                        fontWeight = FontWeight.SemiBold,
-                        color = if (isHealthy) SuccessGreen else InkGreen
+                            .background(statusColor.copy(alpha = 0.14f))
+                            .padding(horizontal = 7.dp, vertical = 3.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(4.dp)
+                    ) {
+                        Box(
+                            modifier = Modifier
+                                .size(12.dp)
+                                .clip(CircleShape)
+                                .background(statusColor),
+                            contentAlignment = Alignment.Center
+                        ) {
+                            VectorSymbol(
+                                symbol = UiSymbol.Check,
+                                tint = Color.White,
+                                size = 8.dp
+                            )
+                        }
+                        Text(
+                            text = statusLabel,
+                            fontSize = 9.5.sp,
+                            fontWeight = FontWeight.SemiBold,
+                            color = if (isHealthy) ForestGreen else InkGreen
+                        )
+                    }
+
+                    VectorSymbol(
+                        symbol = UiSymbol.ArrowRight,
+                        tint = ForestGreen,
+                        size = 12.dp
                     )
                 }
             }

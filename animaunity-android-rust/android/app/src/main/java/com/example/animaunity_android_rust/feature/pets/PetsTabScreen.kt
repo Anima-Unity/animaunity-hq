@@ -16,7 +16,9 @@ import com.example.animaunity_android_rust.feature.pets.components.PetsListCardC
 
 import com.example.animaunity_android_rust.feature.pets.components.PetsListHeroComponent
 
+import com.example.animaunity_android_rust.feature.pets.components.PetsConsultBannerComponent
 import com.example.animaunity_android_rust.feature.pets.components.PetsEmptyStateComponent
+import com.example.animaunity_android_rust.feature.pets.components.PetsFilterChipComponent
 
 import com.example.animaunity_android_rust.app.shell.components.GlobalHeader
 
@@ -249,6 +251,7 @@ fun PetsTabScreen(
     errorMessage: String? = null,
     onCreatePet: ((name: String, kind: String, breed: String, birthDateIso: String, gender: String, onDone: () -> Unit) -> Unit)? = null,
     onLoadMedicalRecords: (String) -> Unit = {},
+    onOpenSettings: () -> Unit = {},
     userName: String = "Sahabat",
     userAvatarUrl: String? = null
 ) {
@@ -290,7 +293,8 @@ fun PetsTabScreen(
                     }
                 },
                 onStartAddPet = { route = PetsScreenRoute.PickCategory },
-                onOpenVetCare = onOpenVetCare
+                onOpenVetCare = onOpenVetCare,
+                onOpenSettings = onOpenSettings
             )
         }
 
@@ -438,7 +442,8 @@ private fun PetsListContent(
     onSelectPet: (ManagedPetItem) -> Unit,
     onToggleFavorite: (String) -> Unit,
     onStartAddPet: () -> Unit,
-    onOpenVetCare: () -> Unit
+    onOpenVetCare: () -> Unit,
+    onOpenSettings: () -> Unit
 ) {
     val scheme = MaterialTheme.colorScheme
     var searchQuery by rememberSaveable { mutableStateOf("") }
@@ -473,7 +478,8 @@ private fun PetsListContent(
         PetsListHeroComponent(
             userName = userName,
             userAvatarUrl = userAvatarUrl,
-            onNotifications = onOpenVetCare
+            onNotifications = onOpenVetCare,
+            onSettings = onOpenSettings
         )
 
         // "Sheet" semi-transparan tempat search, filter, dan daftar hewan berada.
@@ -521,7 +527,7 @@ private fun PetsListContent(
                 horizontalArrangement = Arrangement.spacedBy(6.dp)
             ) {
                 filters.forEach { filter ->
-                    PetsFilterChip(
+                    PetsFilterChipComponent(
                         label = filter,
                         selected = filter == selectedFilter,
                         onClick = { selectedFilter = filter },
@@ -594,142 +600,7 @@ private fun PetsListContent(
                 }
             }
 
-            PetsConsultBanner(onClick = onOpenVetCare)
-        }
-    }
-}
-
-@Composable
-private fun PetsFilterChip(
-    label: String,
-    selected: Boolean,
-    onClick: () -> Unit,
-    modifier: Modifier = Modifier
-) {
-    val scheme = MaterialTheme.colorScheme
-    Row(
-        modifier = modifier
-            .height(38.dp)
-            .clip(CircleShape)
-            .background(if (selected) BrandGreen else scheme.surface)
-            .border(
-                width = 1.dp,
-                color = if (selected) BrandGreen else scheme.outline.copy(alpha = 0.7f),
-                shape = CircleShape
-            )
-            .clickable(role = Role.Tab, onClick = onClick)
-            .padding(horizontal = 6.dp),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.Center
-    ) {
-        PetsFilterGlyph(label = label, selected = selected)
-        Spacer(Modifier.width(5.dp))
-        Text(
-            text = label,
-            fontSize = 11.5.sp,
-            fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium,
-            color = if (selected) Color.White else scheme.onSurface,
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis
-        )
-    }
-}
-
-@Composable
-private fun PetsFilterGlyph(label: String, selected: Boolean) {
-    val tint = if (selected) Color.White else ForestGreen
-    when (label) {
-        "Semua" -> Canvas(modifier = Modifier.size(14.dp)) {
-            drawIntroPaw(size.width / 2f, size.height / 2f, size.minDimension, tint)
-        }
-
-        "Kucing" -> CategoryPetPortrait(
-            category = "Kucing",
-            accent = AccentPink,
-            modifier = Modifier
-                .size(18.dp)
-                .clip(CircleShape)
-        )
-
-        "Anjing" -> CategoryPetPortrait(
-            category = "Anjing",
-            accent = BrandGreen,
-            modifier = Modifier
-                .size(18.dp)
-                .clip(CircleShape)
-        )
-
-        else -> Row(horizontalArrangement = Arrangement.spacedBy(2.dp)) {
-            repeat(3) {
-                Box(
-                    modifier = Modifier
-                        .size(3.dp)
-                        .clip(CircleShape)
-                        .background(tint)
-                )
-            }
-        }
-    }
-}
-
-@Composable
-private fun PetsConsultBanner(onClick: () -> Unit) {
-    Box(
-        modifier = Modifier
-            .fillMaxWidth()
-            .height(68.dp)
-            .clip(RoundedCornerShape(20.dp))
-            .background(
-                Brush.horizontalGradient(
-                    colors = listOf(Mint, AquaTop.copy(alpha = 0.40f))
-                )
-            )
-            .border(1.dp, BrandGreen.copy(alpha = 0.25f), RoundedCornerShape(20.dp))
-            .clickable(role = Role.Button, onClick = onClick)
-    ) {
-        Row(
-            modifier = Modifier
-                .fillMaxSize()
-                .padding(start = 12.dp, end = 10.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(10.dp)
-        ) {
-            Box(
-                modifier = Modifier
-                    .size(40.dp)
-                    .clip(CircleShape)
-                    .background(BrandGreen),
-                contentAlignment = Alignment.Center
-            ) {
-                Canvas(modifier = Modifier.size(20.dp)) {
-                    drawIntroPaw(size.width / 2f, size.height / 2f, size.minDimension, Color.White)
-                }
-            }
-
-            Text(
-                text = "Jadwalkan Konsultasi\ndengan Dokter Hewan",
-                fontSize = 13.sp,
-                lineHeight = 17.sp,
-                fontWeight = FontWeight.Bold,
-                color = InkGreen,
-                modifier = Modifier.weight(1f)
-            )
-
-            MiniVetDoctorIllustration(
-                modifier = Modifier
-                    .align(Alignment.Bottom)
-                    .size(width = 64.dp, height = 58.dp)
-            )
-
-            Box(
-                modifier = Modifier
-                    .size(34.dp)
-                    .clip(CircleShape)
-                    .background(Color.White.copy(alpha = 0.92f)),
-                contentAlignment = Alignment.Center
-            ) {
-                VectorSymbol(UiSymbol.ArrowRight, InkGreen, size = 14.dp)
-            }
+            PetsConsultBannerComponent(onClick = onOpenVetCare)
         }
     }
 }

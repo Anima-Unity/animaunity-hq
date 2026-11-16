@@ -13,9 +13,14 @@ import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.StrokeJoin
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.dp
+import com.example.animaunity_android_rust.core.designsystem.illustrations.drawIntroHeart
+import com.example.animaunity_android_rust.core.designsystem.illustrations.drawIntroPaw
+import com.example.animaunity_android_rust.core.designsystem.theme.AccentPink
 import com.example.animaunity_android_rust.core.designsystem.theme.AccentYellow
 import com.example.animaunity_android_rust.core.designsystem.theme.AnimaSize
 import com.example.animaunity_android_rust.core.designsystem.theme.BrandGreen
+import com.example.animaunity_android_rust.core.designsystem.theme.ForestGreen
 import com.example.animaunity_android_rust.core.designsystem.theme.InkGreen
 import kotlin.math.PI
 import kotlin.math.cos
@@ -25,7 +30,6 @@ internal enum class ProfileGlyph {
     Shield, Bell, Wallet, Donation, Trophy, Headset, Gear, Camera, Star, Crown, Moon, Code
 }
 
-/** Ikon outline 24x24 khusus layar profil. */
 @Composable
 internal fun ProfileGlyphIcon(
     glyph: ProfileGlyph,
@@ -202,22 +206,214 @@ internal fun ProfileGlyphIcon(
     }
 }
 
-/** Ilustrasi kado untuk banner ajakan teman. */
+/** Ilustrasi maskot kucing berkalung QR tag untuk hero Profile. */
 @Composable
-internal fun GiftIllustration(modifier: Modifier = Modifier) {
-    Canvas(modifier.size(AnimaSize.giftArt)) {
+internal fun ProfileHeroCatMascot(modifier: Modifier = Modifier) {
+    Canvas(modifier = modifier) {
         val w = size.width
         val h = size.height
-        drawRoundRect(
-            BrandGreen, Offset(w * 0.12f, h * 0.42f), Size(w * 0.76f, h * 0.50f),
-            CornerRadius(w * 0.08f)
+        val furSlate = Color(0xFF3E5A54)
+        val earInner = Color(0xFFF49CA8)
+        val stroke = Stroke(width = 1.8.dp.toPx(), cap = StrokeCap.Round, join = StrokeJoin.Round)
+
+        // Percikan kuning di atas telinga
+        drawLine(AccentYellow, Offset(w * 0.56f, h * 0.13f), Offset(w * 0.53f, h * 0.03f), 2.5.dp.toPx(), StrokeCap.Round)
+        drawLine(AccentYellow, Offset(w * 0.64f, h * 0.15f), Offset(w * 0.70f, h * 0.06f), 2.5.dp.toPx(), StrokeCap.Round)
+
+        // Ekor melengkung di kanan
+        val tail = Path().apply {
+            moveTo(w * 0.76f, h * 0.76f)
+            quadraticTo(w * 0.98f, h * 0.68f, w * 0.94f, h * 0.50f)
+            quadraticTo(w * 0.90f, h * 0.42f, w * 0.84f, h * 0.52f)
+            quadraticTo(w * 0.84f, h * 0.66f, w * 0.72f, h * 0.72f)
+            close()
+        }
+        drawPath(tail, furSlate)
+        drawPath(tail, InkGreen, style = stroke)
+
+        // Badan duduk
+        drawOval(
+            color = Color.White,
+            topLeft = Offset(w * 0.28f, h * 0.54f),
+            size = Size(w * 0.50f, h * 0.36f)
         )
-        drawRoundRect(
-            InkGreen, Offset(w * 0.06f, h * 0.30f), Size(w * 0.88f, h * 0.18f),
-            CornerRadius(w * 0.06f)
+        drawArc(
+            color = furSlate,
+            startAngle = 290f,
+            sweepAngle = 130f,
+            useCenter = true,
+            topLeft = Offset(w * 0.28f, h * 0.54f),
+            size = Size(w * 0.50f, h * 0.36f)
         )
-        drawRect(AccentYellow, Offset(w * 0.43f, h * 0.30f), Size(w * 0.14f, h * 0.62f))
-        drawCircle(AccentYellow, w * 0.11f, Offset(w * 0.38f, h * 0.22f))
-        drawCircle(AccentYellow, w * 0.11f, Offset(w * 0.62f, h * 0.22f))
+        drawOval(
+            color = InkGreen,
+            topLeft = Offset(w * 0.28f, h * 0.54f),
+            size = Size(w * 0.50f, h * 0.36f),
+            style = stroke
+        )
+
+        // Kalung hijau + medali bulat berikon QR
+        drawRoundRect(
+            color = ForestGreen,
+            topLeft = Offset(w * 0.33f, h * 0.57f),
+            size = Size(w * 0.40f, 7.dp.toPx()),
+            cornerRadius = CornerRadius(4.dp.toPx())
+        )
+        val tagCx = w * 0.52f
+        val tagCy = h * 0.69f
+        val tagR = 11.dp.toPx()
+        drawCircle(BrandGreen, tagR, Offset(tagCx, tagCy))
+        drawCircle(Color.White, tagR, Offset(tagCx, tagCy), style = Stroke(1.4.dp.toPx()))
+        // Kotak QR mini di dalam medali
+        val q = tagR * 0.38f
+        drawRect(Color.White, Offset(tagCx - q * 1.1f, tagCy - q * 1.1f), Size(q * 0.85f, q * 0.85f))
+        drawRect(Color.White, Offset(tagCx + q * 0.25f, tagCy - q * 1.1f), Size(q * 0.85f, q * 0.85f))
+        drawRect(Color.White, Offset(tagCx - q * 1.1f, tagCy + q * 0.25f), Size(q * 0.85f, q * 0.85f))
+        drawRect(Color.White, Offset(tagCx + q * 0.30f, tagCy + q * 0.30f), Size(q * 0.70f, q * 0.70f))
+
+        // Kepala kucing
+        val cx = w * 0.54f
+        val cy = h * 0.39f
+        val rx = w * 0.29f
+        val ry = h * 0.22f
+
+        val leftEar = Path().apply {
+            moveTo(cx - rx * 0.84f, cy - ry * 0.32f)
+            lineTo(cx - rx * 0.72f, cy - ry * 1.44f)
+            lineTo(cx - rx * 0.14f, cy - ry * 0.84f)
+            close()
+        }
+        val rightEar = Path().apply {
+            moveTo(cx + rx * 0.84f, cy - ry * 0.32f)
+            lineTo(cx + rx * 0.72f, cy - ry * 1.44f)
+            lineTo(cx + rx * 0.14f, cy - ry * 0.84f)
+            close()
+        }
+        drawPath(leftEar, furSlate)
+        drawPath(rightEar, furSlate)
+        drawPath(leftEar, InkGreen, style = stroke)
+        drawPath(rightEar, InkGreen, style = stroke)
+
+        val leftEarInner = Path().apply {
+            moveTo(cx - rx * 0.70f, cy - ry * 0.48f)
+            lineTo(cx - rx * 0.62f, cy - ry * 1.18f)
+            lineTo(cx - rx * 0.28f, cy - ry * 0.82f)
+            close()
+        }
+        val rightEarInner = Path().apply {
+            moveTo(cx + rx * 0.70f, cy - ry * 0.48f)
+            lineTo(cx + rx * 0.62f, cy - ry * 1.18f)
+            lineTo(cx + rx * 0.28f, cy - ry * 0.82f)
+            close()
+        }
+        drawPath(leftEarInner, earInner)
+        drawPath(rightEarInner, earInner)
+
+        drawOval(Color.White, Offset(cx - rx, cy - ry), Size(rx * 2f, ry * 2f))
+        drawArc(
+            color = furSlate,
+            startAngle = 185f,
+            sweepAngle = 170f,
+            useCenter = true,
+            topLeft = Offset(cx - rx * 0.98f, cy - ry * 0.98f),
+            size = Size(rx * 1.96f, ry * 1.32f)
+        )
+        val blaze = Path().apply {
+            moveTo(cx, cy - ry * 0.14f)
+            lineTo(cx - rx * 0.24f, cy + ry * 0.22f)
+            lineTo(cx + rx * 0.24f, cy + ry * 0.22f)
+            close()
+        }
+        drawPath(blaze, Color.White)
+        drawOval(InkGreen, Offset(cx - rx, cy - ry), Size(rx * 2f, ry * 2f), style = stroke)
+
+        val leftEye = Path().apply {
+            moveTo(cx - rx * 0.52f, cy + ry * 0.04f)
+            quadraticTo(cx - rx * 0.36f, cy - ry * 0.18f, cx - rx * 0.20f, cy + ry * 0.04f)
+        }
+        val rightEye = Path().apply {
+            moveTo(cx + rx * 0.20f, cy + ry * 0.04f)
+            quadraticTo(cx + rx * 0.36f, cy - ry * 0.18f, cx + rx * 0.52f, cy + ry * 0.04f)
+        }
+        drawPath(leftEye, InkGreen, style = stroke)
+        drawPath(rightEye, InkGreen, style = stroke)
+
+        drawCircle(InkGreen, 2.2.dp.toPx(), Offset(cx, cy + ry * 0.18f))
+        val mouth = Path().apply {
+            moveTo(cx - rx * 0.18f, cy + ry * 0.32f)
+            quadraticTo(cx, cy + ry * 0.46f, cx, cy + ry * 0.26f)
+            quadraticTo(cx, cy + ry * 0.46f, cx + rx * 0.18f, cy + ry * 0.32f)
+        }
+        drawPath(mouth, InkGreen, style = stroke)
+
+        // Kaki depan menumpu di bawah
+        listOf(w * 0.24f, w * 0.40f, w * 0.64f).forEach { px ->
+            drawRoundRect(
+                color = Color.White,
+                topLeft = Offset(px, h * 0.82f),
+                size = Size(18.dp.toPx(), 13.dp.toPx()),
+                cornerRadius = CornerRadius(7.dp.toPx())
+            )
+            drawRoundRect(
+                color = InkGreen,
+                topLeft = Offset(px, h * 0.82f),
+                size = Size(18.dp.toPx(), 13.dp.toPx()),
+                cornerRadius = CornerRadius(7.dp.toPx()),
+                style = stroke
+            )
+        }
+    }
+}
+
+/** Ilustrasi kotak kado hijau berpita kuning untuk banner ajakan teman. */
+@Composable
+internal fun GiftIllustration(modifier: Modifier = Modifier) {
+    Canvas(modifier.size(width = 96.dp, height = 84.dp)) {
+        val w = size.width
+        val h = size.height
+        val stroke = Stroke(width = 1.4.dp.toPx(), cap = StrokeCap.Round, join = StrokeJoin.Round)
+
+        // Hati kecil melayang di sekitar kado
+        drawIntroHeart(w * 0.18f, h * 0.24f, 11.dp.toPx(), BrandGreen)
+        drawIntroHeart(w * 0.86f, h * 0.20f, 12.dp.toPx(), BrandGreen)
+
+        // Pita melengkung di atas tutup kado
+        val leftBow = Path().apply {
+            moveTo(w * 0.50f, h * 0.34f)
+            cubicTo(w * 0.24f, h * 0.10f, w * 0.22f, h * 0.36f, w * 0.48f, h * 0.36f)
+        }
+        val rightBow = Path().apply {
+            moveTo(w * 0.50f, h * 0.34f)
+            cubicTo(w * 0.76f, h * 0.10f, w * 0.78f, h * 0.36f, w * 0.52f, h * 0.36f)
+        }
+        drawPath(leftBow, AccentYellow)
+        drawPath(rightBow, AccentYellow)
+        drawPath(leftBow, InkGreen.copy(alpha = 0.45f), style = stroke)
+        drawPath(rightBow, InkGreen.copy(alpha = 0.45f), style = stroke)
+
+        // Badan kotak kado
+        drawRoundRect(
+            color = BrandGreen,
+            topLeft = Offset(w * 0.20f, h * 0.46f),
+            size = Size(w * 0.60f, h * 0.44f),
+            cornerRadius = CornerRadius(6.dp.toPx())
+        )
+        // Tutup kotak kado
+        drawRoundRect(
+            color = ForestGreen,
+            topLeft = Offset(w * 0.15f, h * 0.34f),
+            size = Size(w * 0.70f, h * 0.14f),
+            cornerRadius = CornerRadius(5.dp.toPx())
+        )
+        // Pita vertikal kuning
+        drawRect(
+            color = AccentYellow,
+            topLeft = Offset(w * 0.44f, h * 0.34f),
+            size = Size(w * 0.12f, h * 0.56f)
+        )
+        // Medali paw putih di sudut kanan bawah kado
+        val badgeCenter = Offset(w * 0.68f, h * 0.72f)
+        drawCircle(Color.White.copy(alpha = 0.92f), 9.dp.toPx(), badgeCenter)
+        drawIntroPaw(badgeCenter.x, badgeCenter.y, 11.dp.toPx(), ForestGreen)
     }
 }

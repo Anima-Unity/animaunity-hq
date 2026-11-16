@@ -1,17 +1,17 @@
 package com.example.animaunity_android_rust.feature.home.components
 
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
@@ -20,8 +20,15 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.StrokeJoin
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.animaunity_android_rust.core.designsystem.components.InitialAvatar
@@ -30,180 +37,221 @@ import com.example.animaunity_android_rust.core.designsystem.components.VectorSy
 import com.example.animaunity_android_rust.core.designsystem.illustrations.CutePetPortrait
 import com.example.animaunity_android_rust.core.designsystem.theme.AccentYellow
 import com.example.animaunity_android_rust.core.designsystem.theme.BrandGreen
+import com.example.animaunity_android_rust.core.designsystem.theme.ErrorRed
+import com.example.animaunity_android_rust.core.designsystem.theme.ForestGreen
+import com.example.animaunity_android_rust.core.designsystem.theme.InkGreen
+import com.example.animaunity_android_rust.core.designsystem.theme.Mint
 
 @Composable
 internal fun HomeCommunitySection(
     author: String,
     time: String,
+    tag: String,
     snippet: String,
+    likes: Int,
+    comments: Int,
     onClick: () -> Unit,
     modifier: Modifier = Modifier
 ) {
     val scheme = MaterialTheme.colorScheme
 
     Column(
-        modifier = modifier,
-        verticalArrangement = Arrangement.spacedBy(6.dp)
+        modifier = modifier.fillMaxWidth(),
+        verticalArrangement = Arrangement.spacedBy(9.dp)
     ) {
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.SpaceBetween,
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            Row(
-                modifier = Modifier.weight(1f),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(4.dp)
-            ) {
-                VectorSymbol(
-                    symbol = UiSymbol.Megaphone,
-                    tint = BrandGreen,
-                    size = 13.dp
-                )
-                Text(
-                    text = "Aktivitas Komunitas",
-                    fontSize = 10.5.sp,
-                    fontWeight = FontWeight.Bold,
-                    color = scheme.onBackground,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis
-                )
+        HomeSectionHeader(
+            title = "Aktivitas Komunitas",
+            actionLabel = "Semua",
+            onAction = onClick,
+            leadingIcon = {
+                Box(
+                    modifier = Modifier
+                        .size(20.dp)
+                        .clip(RoundedCornerShape(6.dp))
+                        .background(BrandGreen),
+                    contentAlignment = Alignment.Center
+                ) {
+                    VectorSymbol(
+                        symbol = UiSymbol.Comment,
+                        tint = Color.White,
+                        size = 12.dp
+                    )
+                }
             }
-
-            Row(
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(2.dp)
-            ) {
-                Text(
-                    text = "Semua",
-                    fontSize = 9.sp,
-                    fontWeight = FontWeight.SemiBold,
-                    color = BrandGreen
-                )
-                VectorSymbol(
-                    symbol = UiSymbol.ArrowRight,
-                    tint = BrandGreen,
-                    size = 9.dp
-                )
-            }
-        }
+        )
 
         Surface(
             onClick = onClick,
-            shape = RoundedCornerShape(14.dp),
+            shape = RoundedCornerShape(18.dp),
             color = scheme.surface,
-            border = BorderStroke(1.dp, scheme.outline),
-            shadowElevation = 1.dp,
+            border = BorderStroke(1.dp, scheme.outline.copy(alpha = 0.65f)),
+            shadowElevation = 2.dp,
             modifier = Modifier.fillMaxWidth()
         ) {
             Column(
                 modifier = Modifier
-                    .fillMaxSize()
-                    .padding(8.dp),
-                verticalArrangement = Arrangement.SpaceBetween
+                    .fillMaxWidth()
+                    .padding(14.dp),
+                verticalArrangement = Arrangement.spacedBy(10.dp)
             ) {
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(5.dp)
-                ) {
-                    InitialAvatar(
-                        name = author,
-                        diameter = 20.dp
-                    )
-
-                    Column {
-                        Text(
-                            text = author,
-                            fontSize = 9.sp,
-                            fontWeight = FontWeight.Bold,
-                            color = scheme.onSurface,
-                            maxLines = 1
-                        )
-                        Text(
-                            text = time,
-                            fontSize = 7.8.sp,
-                            color = scheme.onSurfaceVariant,
-                            maxLines = 1
-                        )
-                    }
-                }
-
-                Spacer(Modifier.height(5.dp))
-
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(5.dp)
-                ) {
-                    Text(
-                        text = snippet,
-                        fontSize = 9.sp,
-                        lineHeight = 11.5.sp,
-                        color = scheme.onSurface,
-                        maxLines = 3,
-                        overflow = TextOverflow.Ellipsis,
-                        modifier = Modifier.weight(1f)
-                    )
-
-                    CutePetPortrait(
-                        kind = "Kucing",
-                        accent = AccentYellow,
-                        modifier = Modifier
-                            .size(40.dp)
-                            .clip(RoundedCornerShape(8.dp))
-                    )
-                }
-
-                Spacer(Modifier.height(6.dp))
-
                 Row(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.CenterVertically
+                    verticalAlignment = Alignment.Top
                 ) {
-                    Row(
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(6.dp)
+                    Column(
+                        modifier = Modifier
+                            .weight(1f)
+                            .padding(end = 10.dp),
+                        verticalArrangement = Arrangement.spacedBy(8.dp)
                     ) {
                         Row(
                             verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(2.dp)
+                            horizontalArrangement = Arrangement.spacedBy(8.dp)
                         ) {
-                            VectorSymbol(
-                                symbol = UiSymbol.HeartOutline,
-                                tint = scheme.onSurfaceVariant,
-                                size = 10.dp
+                            InitialAvatar(
+                                name = author,
+                                diameter = 32.dp
                             )
-                            Text(
-                                text = "1.2K",
-                                fontSize = 8.sp,
-                                color = scheme.onSurfaceVariant
-                            )
+
+                            Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                                Text(
+                                    text = author,
+                                    fontSize = 12.5.sp,
+                                    fontWeight = FontWeight.Bold,
+                                    color = scheme.onSurface,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis
+                                )
+
+                                Row(
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.spacedBy(5.dp)
+                                ) {
+                                    Text(
+                                        text = "$time •",
+                                        fontSize = 10.sp,
+                                        color = scheme.onSurfaceVariant,
+                                        maxLines = 1
+                                    )
+
+                                    Box(
+                                        modifier = Modifier
+                                            .clip(CircleShape)
+                                            .background(Mint)
+                                            .padding(horizontal = 7.dp, vertical = 1.5.dp)
+                                    ) {
+                                        Text(
+                                            text = tag,
+                                            fontSize = 9.5.sp,
+                                            fontWeight = FontWeight.SemiBold,
+                                            color = ForestGreen
+                                        )
+                                    }
+                                }
+                            }
                         }
 
-                        Row(
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(2.dp)
+                        Text(
+                            text = snippet,
+                            fontSize = 11.5.sp,
+                            lineHeight = 16.sp,
+                            color = scheme.onSurface,
+                            maxLines = 4,
+                            overflow = TextOverflow.Ellipsis
+                        )
+                    }
+
+                    Box(
+                        modifier = Modifier
+                            .size(72.dp)
+                            .clip(RoundedCornerShape(14.dp))
+                    ) {
+                        CutePetPortrait(
+                            kind = "Anjing",
+                            accent = AccentYellow,
+                            modifier = Modifier.matchParentSize()
+                        )
+
+                        Box(
+                            modifier = Modifier
+                                .align(Alignment.TopEnd)
+                                .padding(4.dp)
+                                .size(20.dp)
+                                .clip(CircleShape)
+                                .background(Color.White.copy(alpha = 0.92f))
+                                .clickable(role = Role.Button, onClick = onClick),
+                            contentAlignment = Alignment.Center
                         ) {
-                            VectorSymbol(
-                                symbol = UiSymbol.Comment,
-                                tint = scheme.onSurfaceVariant,
-                                size = 10.dp
-                            )
                             Text(
-                                text = "246",
-                                fontSize = 8.sp,
-                                color = scheme.onSurfaceVariant
+                                text = "•••",
+                                fontSize = 7.sp,
+                                fontWeight = FontWeight.Bold,
+                                color = InkGreen
                             )
                         }
                     }
+                }
 
-                    VectorSymbol(
-                        symbol = UiSymbol.Bookmark,
-                        tint = scheme.onSurfaceVariant,
-                        size = 10.dp
-                    )
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(14.dp)
+                ) {
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(4.dp)
+                    ) {
+                        VectorSymbol(
+                            symbol = UiSymbol.HeartFilled,
+                            tint = ErrorRed,
+                            size = 14.dp
+                        )
+                        Text(
+                            text = likes.toString(),
+                            fontSize = 11.sp,
+                            fontWeight = FontWeight.SemiBold,
+                            color = scheme.onSurface
+                        )
+                    }
+
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(4.dp)
+                    ) {
+                        VectorSymbol(
+                            symbol = UiSymbol.Comment,
+                            tint = InkGreen,
+                            size = 14.dp
+                        )
+                        Text(
+                            text = comments.toString(),
+                            fontSize = 11.sp,
+                            fontWeight = FontWeight.SemiBold,
+                            color = scheme.onSurface
+                        )
+                    }
+
+                    ShareArrowSymbol(tint = InkGreen, size = 14.dp)
                 }
             }
         }
+    }
+}
+
+@Composable
+private fun ShareArrowSymbol(tint: Color, size: Dp) {
+    Canvas(modifier = Modifier.size(size)) {
+        val w = this.size.width
+        val h = this.size.height
+        val sw = (w / 14f) * 1.5f
+        val stroke = Stroke(width = sw, cap = StrokeCap.Round, join = StrokeJoin.Round)
+        val path = Path().apply {
+            moveTo(w * 0.20f, h * 0.78f)
+            quadraticTo(w * 0.22f, h * 0.44f, w * 0.76f, h * 0.44f)
+            moveTo(w * 0.56f, h * 0.24f)
+            lineTo(w * 0.80f, h * 0.44f)
+            lineTo(w * 0.56f, h * 0.64f)
+        }
+        drawPath(path, tint, style = stroke)
     }
 }

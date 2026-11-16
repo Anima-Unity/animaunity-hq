@@ -130,6 +130,8 @@ fun MainShell(
                             onOpenPets = { onTabSelected(HomeTab.Pets) },
                             onOpenCommunity = { onTabSelected(HomeTab.Community) },
                             onOpenVetCare = { onTabSelected(HomeTab.VetCare) },
+                            onOpenSettings = onOpenSecurity,
+                            onOpenProfile = { onTabSelected(HomeTab.Profile) },
                             userName = displayName,
                             userAvatarUrl = userAvatarUrl
                         )
@@ -145,6 +147,7 @@ fun MainShell(
                             errorMessage = petsError,
                             onCreatePet = onCreatePet,
                             onLoadMedicalRecords = onLoadPetMedicalRecords,
+                            onOpenSettings = onOpenSecurity,
                             userName = displayName,
                             userAvatarUrl = userAvatarUrl
                         )
@@ -171,7 +174,10 @@ fun MainShell(
                             infoMessage = vetInfo,
                             errorMessage = vetError,
                             onBookAppointment = onBookVetAppointment,
-                            onCancelAppointment = onCancelVetAppointment
+                            onCancelAppointment = onCancelVetAppointment,
+                            onOpenSettings = onOpenSecurity,
+                            userName = displayName,
+                            userAvatarUrl = userAvatarUrl
                         )
 
                         HomeTab.Profile -> ProfileTabScreen(
@@ -183,7 +189,8 @@ fun MainShell(
                             onOpenEditProfile = onOpenEditProfile,
                             onOpenSecurity = onOpenSecurity,
                             onOpenDesignSystem = onOpenDesignSystem,
-                            onLogout = onLogout
+                            onLogout = onLogout,
+                            petCount = pets.size
                         )
                     }
                 }

@@ -1,5 +1,6 @@
 package com.example.animaunity_android_rust.feature.home.components
 
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -11,13 +12,13 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
@@ -44,46 +45,50 @@ internal fun HomeScheduleSection(
             .clickable(role = Role.Button, onClick = onClick),
         shape = RoundedCornerShape(18.dp),
         color = Mint,
-        border = androidx.compose.foundation.BorderStroke(
-            1.dp,
-            BrandGreen.copy(alpha = 0.22f)
-        )
+        border = BorderStroke(1.dp, BrandGreen.copy(alpha = 0.24f))
     ) {
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .background(AquaTop.copy(alpha = 0.12f))
-                .padding(horizontal = 13.dp, vertical = 12.dp),
+                .background(
+                    Brush.horizontalGradient(
+                        colors = listOf(
+                            Mint,
+                            AquaTop.copy(alpha = 0.35f)
+                        )
+                    )
+                )
+                .padding(horizontal = 14.dp, vertical = 14.dp),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(12.dp)
         ) {
             Box(
                 modifier = Modifier
-                    .size(42.dp)
-                    .clip(RoundedCornerShape(13.dp))
+                    .size(46.dp)
+                    .clip(CircleShape)
                     .background(BrandGreen),
                 contentAlignment = Alignment.Center
             ) {
                 VectorSymbol(
                     symbol = UiSymbol.Calendar,
                     tint = Color.White,
-                    size = 21.dp
+                    size = 22.dp
                 )
             }
 
             Column(
                 modifier = Modifier.weight(1f),
-                verticalArrangement = Arrangement.spacedBy(5.dp)
+                verticalArrangement = Arrangement.spacedBy(4.dp)
             ) {
                 Text(
                     text = "Jadwal Berikutnya",
-                    fontSize = 10.sp,
-                    color = InkGreen.copy(alpha = 0.75f)
+                    fontSize = 10.5.sp,
+                    color = InkGreen.copy(alpha = 0.78f)
                 )
 
                 Text(
                     text = "Kontrol Rutin – $petName",
-                    fontSize = 13.sp,
+                    fontSize = 14.sp,
                     fontWeight = FontWeight.Bold,
                     color = InkGreen
                 )
@@ -95,28 +100,12 @@ internal fun HomeScheduleSection(
                     VectorSymbol(
                         symbol = UiSymbol.Calendar,
                         tint = ForestGreen,
-                        size = 11.dp
+                        size = 12.dp
                     )
                     Text(
                         text = "Rab, 20 Nov 2026 • 10:00",
-                        fontSize = 9.sp,
-                        color = InkGreen.copy(alpha = 0.85f)
-                    )
-                }
-
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(5.dp)
-                ) {
-                    VectorSymbol(
-                        symbol = UiSymbol.Pin,
-                        tint = ForestGreen,
-                        size = 11.dp
-                    )
-                    Text(
-                        text = "Anima Vet Care (2,4 km)",
-                        fontSize = 9.sp,
-                        color = InkGreen.copy(alpha = 0.85f)
+                        fontSize = 10.5.sp,
+                        color = InkGreen.copy(alpha = 0.88f)
                     )
                 }
             }
@@ -127,23 +116,23 @@ internal fun HomeScheduleSection(
             ) {
                 Box(
                     modifier = Modifier
-                        .size(32.dp)
+                        .size(34.dp)
                         .clip(CircleShape)
-                        .background(ForestGreen),
+                        .background(InkGreen),
                     contentAlignment = Alignment.Center
                 ) {
                     VectorSymbol(
                         symbol = UiSymbol.ArrowRight,
                         tint = Color.White,
-                        size = 15.dp
+                        size = 16.dp
                     )
                 }
 
                 Text(
                     text = "Detail",
-                    fontSize = 9.sp,
+                    fontSize = 9.5.sp,
                     fontWeight = FontWeight.SemiBold,
-                    color = ForestGreen
+                    color = InkGreen
                 )
             }
         }
