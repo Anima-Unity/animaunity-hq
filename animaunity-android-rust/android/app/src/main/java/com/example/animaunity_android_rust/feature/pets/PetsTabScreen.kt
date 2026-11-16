@@ -1,5 +1,7 @@
 package com.example.animaunity_android_rust.feature.pets
 
+import com.example.animaunity_android_rust.feature.pets.components.PetsSearchPillComponent
+
 import com.example.animaunity_android_rust.feature.pets.components.PetsListCardComponent
 
 import com.example.animaunity_android_rust.feature.pets.components.PetsListHeroComponent
@@ -515,7 +517,7 @@ private fun PetsListContent(
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(10.dp)
             ) {
-                PetsSearchPill(
+                PetsSearchPillComponent(
                     query = searchQuery,
                     onQueryChange = { searchQuery = it },
                     modifier = Modifier.weight(1f)
@@ -753,82 +755,6 @@ private fun PetsConsultBanner(onClick: () -> Unit) {
                 contentAlignment = Alignment.Center
             ) {
                 VectorSymbol(UiSymbol.ArrowRight, InkGreen, size = 14.dp)
-            }
-        }
-    }
-}
-
-@Composable
-private fun PetsSearchPill(
-    query: String,
-    onQueryChange: (String) -> Unit,
-    modifier: Modifier = Modifier
-) {
-    val scheme = MaterialTheme.colorScheme
-    var focused by remember { mutableStateOf(false) }
-    val clearTint = scheme.onSurfaceVariant
-
-    Surface(
-        shape = CircleShape,
-        color = scheme.surface,
-        border = BorderStroke(
-            width = if (focused) 1.5.dp else 1.dp,
-            color = if (focused) BrandGreen else scheme.outline
-        ),
-        shadowElevation = 1.dp,
-        modifier = modifier.height(44.dp)
-    ) {
-        Row(
-            modifier = Modifier
-                .fillMaxSize()
-                .padding(horizontal = 14.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(10.dp)
-        ) {
-            VectorSymbol(UiSymbol.Search, scheme.onSurfaceVariant, size = 16.dp)
-
-            Box(modifier = Modifier.weight(1f), contentAlignment = Alignment.CenterStart) {
-                if (query.isEmpty()) {
-                    Text(
-                        text = "Cari hewan peliharaan...",
-                        fontSize = 13.sp,
-                        color = scheme.onSurfaceVariant.copy(alpha = 0.75f),
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis
-                    )
-                }
-                BasicTextField(
-                    value = query,
-                    onValueChange = onQueryChange,
-                    singleLine = true,
-                    textStyle = MaterialTheme.typography.bodySmall.copy(
-                        fontSize = 13.sp,
-                        color = scheme.onSurface
-                    ),
-                    cursorBrush = SolidColor(BrandGreen),
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .onFocusChanged { focused = it.isFocused }
-                )
-            }
-
-            if (query.isNotEmpty()) {
-                Box(
-                    modifier = Modifier
-                        .size(22.dp)
-                        .clip(CircleShape)
-                        .background(scheme.outline.copy(alpha = 0.45f))
-                        .clickable(onClickLabel = "Hapus pencarian", role = Role.Button) {
-                            onQueryChange("")
-                        },
-                    contentAlignment = Alignment.Center
-                ) {
-                    Canvas(modifier = Modifier.size(8.dp)) {
-                        val w = 1.6.dp.toPx()
-                        drawLine(clearTint, Offset(0f, 0f), Offset(size.width, size.height), strokeWidth = w, cap = StrokeCap.Round)
-                        drawLine(clearTint, Offset(size.width, 0f), Offset(0f, size.height), strokeWidth = w, cap = StrokeCap.Round)
-                    }
-                }
             }
         }
     }
