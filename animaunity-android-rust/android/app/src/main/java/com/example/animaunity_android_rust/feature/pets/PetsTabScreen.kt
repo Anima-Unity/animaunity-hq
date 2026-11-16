@@ -1,5 +1,7 @@
 package com.example.animaunity_android_rust.feature.pets
 
+import com.example.animaunity_android_rust.feature.pets.components.PetsTopBarComponent
+
 import com.example.animaunity_android_rust.feature.pets.components.PetsSearchPillComponent
 
 import com.example.animaunity_android_rust.feature.pets.components.PetsListCardComponent
@@ -416,42 +418,6 @@ internal fun PetsStatusChip(isHealthy: Boolean, modifier: Modifier = Modifier) {
     }
 }
 
-/** Top bar sub-layar: tombol kembali bulat, judul di tengah, slot kanan opsional. */
-@Composable
-private fun PetsTopBar(
-    title: String,
-    onBack: () -> Unit,
-    trailing: @Composable () -> Unit = { Spacer(Modifier.size(40.dp)) }
-) {
-    val scheme = MaterialTheme.colorScheme
-    Row(
-        modifier = Modifier.fillMaxWidth(),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.SpaceBetween
-    ) {
-        Box(
-            modifier = Modifier
-                .size(40.dp)
-                .clip(CircleShape)
-                .background(scheme.surface)
-                .border(1.dp, scheme.outline, CircleShape)
-                .clickable(onClickLabel = "Kembali", role = Role.Button, onClick = onBack),
-            contentAlignment = Alignment.Center
-        ) {
-            VectorSymbol(UiSymbol.ChevronLeft, scheme.onBackground, size = 18.dp)
-        }
-        Text(
-            text = title,
-            style = MaterialTheme.typography.titleMedium,
-            fontWeight = FontWeight.Bold,
-            color = scheme.onBackground
-        )
-        Box(modifier = Modifier.size(40.dp), contentAlignment = Alignment.Center) {
-            trailing()
-        }
-    }
-}
-
 // ─────────────────────────────────────────────────────────────────────────────
 // List
 // ─────────────────────────────────────────────────────────────────────────────
@@ -779,7 +745,7 @@ private fun PickPetCategoryContent(
             .padding(horizontal = 16.dp, vertical = 8.dp),
         verticalArrangement = Arrangement.spacedBy(14.dp)
     ) {
-        PetsTopBar(title = "Pilih Kategori", onBack = onBack)
+        PetsTopBarComponent(title = "Pilih Kategori", onBack = onBack)
 
         Box(
             modifier = Modifier
@@ -919,7 +885,7 @@ private fun AddPetFormContent(
             .padding(horizontal = 16.dp, vertical = 8.dp),
         verticalArrangement = Arrangement.spacedBy(14.dp)
     ) {
-        PetsTopBar(
+        PetsTopBarComponent(
             title = "Tambah Hewan Peliharaan",
             onBack = onBack,
             trailing = {
