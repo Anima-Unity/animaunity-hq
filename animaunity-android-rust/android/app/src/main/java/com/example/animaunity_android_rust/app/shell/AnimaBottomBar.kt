@@ -23,12 +23,17 @@ import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.ui.draw.clip
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -43,6 +48,7 @@ import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
@@ -57,6 +63,7 @@ import com.example.animaunity_android_rust.core.designsystem.theme.BrandGreen
 import com.example.animaunity_android_rust.core.designsystem.theme.ForestGreen
 import com.example.animaunity_android_rust.core.designsystem.theme.MintGreen
 import com.example.animaunity_android_rust.core.designsystem.theme.SlateGray
+import coil.compose.AsyncImage
 import kotlin.math.abs
 
 /*
@@ -89,7 +96,9 @@ private const val StretchFactor = 0.30f  // squash & stretch saat berpindah
 internal fun AnimaBottomBar(
     selected: HomeTab,
     darkTheme: Boolean,
-    onSelect: (HomeTab) -> Unit
+    onSelect: (HomeTab) -> Unit,
+    userAvatarUrl: String? = null,
+    userName: String = ""
 ) {
     val scheme = MaterialTheme.colorScheme
     val haptic = LocalHapticFeedback.current
@@ -201,6 +210,8 @@ internal fun AnimaBottomBar(
                     palette = iconPalette,
                     activeColor = activeColor,
                     idleColor = idleColor,
+                    avatarUrl = if (tab == HomeTab.Profile) userAvatarUrl else null,
+                    userName = userName,
                     onClick = {
                         if (tab != selected) {
                             haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
@@ -221,6 +232,8 @@ private fun RowScope.BottomBarItem(
     palette: NavIconPalette,
     activeColor: Color,
     idleColor: Color,
+    avatarUrl: String?,
+    userName: String,
     onClick: () -> Unit
 ) {
     val interaction = remember { MutableInteractionSource() }
@@ -257,20 +270,58 @@ private fun RowScope.BottomBarItem(
         // Skala & opacity mengikuti posisi indikator lewat graphicsLayer,
         // jadi tidak ada recomposition saat animasi. Ikon dekoratif; nama tab
         // dibaca dari label.
-        AnimaNavIcon(
-            kind = tab.navIconKind(),
-            palette = palette,
-            iconSize = IconSize,
-            modifier = Modifier
-                .graphicsLayer {
-                    val s = selection()
-                    val scale = 1f + (IconSelectedScale - 1f) * s
-                    scaleX = scale
-                    scaleY = scale
-                    alpha = IdleIconAlpha + (1f - IdleIconAlpha) * s
-                }
-                .clearAndSetSemantics { }
-        )
+        val iconModifier = Modifier
+            .graphicsLayer {
+                val s = selection()
+                val scale = 1f + (IconSelectedScale - 1f) * s
+                scaleX = scale
+                scaleY = scale
+                alpha = IdleIconAlpha + (1f - IdleIconAlpha) * s
+            }
+            .clearAndSetSemantics { }
+
+        val hasPhoto = tab == HomeTab.Profile && !avatarUrl.isNullOrBlank()
+        var photoLoaded by remember(avatarUrl) { mutableStateOf(false) }
+        val showPhoto = hasPhoto && photoLoaded
+
+        Box(
+            modifier = iconModifier
+                .size(IconSize)
+                .then(
+                    if (showPhoto) {
+                        Modifier
+                            .border(
+                                width = if (isSelected) 2.dp else 1.dp,
+                                color = if (isSelected) activeColor else idleColor.copy(alpha = 0.5f),
+                                shape = CircleShape
+                            )
+                            .padding(2.dp)
+                            .clip(CircleShape)
+                    } else {
+                        Modifier
+                    }
+                ),
+            contentAlignment = Alignment.Center
+        ) {
+            // Ikon Profile jadi fallback: tampil selama foto belum ada, dimuat, atau gagal.
+            if (!showPhoto) {
+                AnimaNavIcon(
+                    kind = tab.navIconKind(),
+                    palette = palette,
+                    iconSize = IconSize
+                )
+            }
+            if (hasPhoto) {
+                AsyncImage(
+                    model = avatarUrl,
+                    contentDescription = null,
+                    contentScale = ContentScale.Crop,
+                    onSuccess = { photoLoaded = true },
+                    onError = { photoLoaded = false },
+                    modifier = Modifier.fillMaxSize()
+                )
+            }
+        }
 
         BarLabel(
             text = tab.label,

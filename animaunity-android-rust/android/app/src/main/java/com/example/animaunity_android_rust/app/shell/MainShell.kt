@@ -107,7 +107,9 @@ fun MainShell(
             AnimaBottomBar(
                 selected = selectedTab,
                 darkTheme = darkTheme,
-                onSelect = onTabSelected
+                onSelect = onTabSelected,
+                userAvatarUrl = userAvatarUrl,
+                userName = displayName
             )
         }
     ) { innerPadding ->

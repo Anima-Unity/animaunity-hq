@@ -98,13 +98,7 @@ fun HomeHero(
                 .statusBarsPadding()
                 .padding(start = AnimaSpacing.lg, end = AnimaSpacing.lg, top = AnimaSpacing.xs)
         ) {
-            GlobalHeader(
-                userName = userName,
-                userAvatarUrl = userAvatarUrl,
-                onNotifications = onOpenVetCare,
-                onSettings = onOpenSettings,
-                onProfileClick = onOpenProfile
-            )
+            GlobalHeader(onNotifications = onOpenVetCare)
 
             Box(
                 modifier = Modifier
