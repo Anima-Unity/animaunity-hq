@@ -1,4 +1,5 @@
 package com.example.animaunity_android_rust.feature.home
+import com.example.animaunity_android_rust.core.designsystem.theme.AnimaSpacing
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -135,7 +136,7 @@ fun HomeTabScreen(
                 },
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(horizontal = 16.dp)
+                    .padding(horizontal = AnimaSpacing.lg)
                     .padding(top = 186.dp)
             )
         }
@@ -150,7 +151,7 @@ fun HomeTabScreen(
                 }
             },
             onSeeAll = onOpenVetCare,
-            modifier = Modifier.padding(horizontal = 16.dp)
+            modifier = Modifier.padding(horizontal = AnimaSpacing.lg)
         )
 
         HomePetsSection(
@@ -164,7 +165,7 @@ fun HomeTabScreen(
         HomeScheduleSection(
             petName = activePetName,
             onClick = onOpenVetCare,
-            modifier = Modifier.padding(horizontal = 16.dp)
+            modifier = Modifier.padding(horizontal = AnimaSpacing.lg)
         )
 
         HomePromoCarousel(
@@ -192,12 +193,12 @@ fun HomeTabScreen(
             likes = featuredPost.likes,
             comments = featuredPost.comments,
             onClick = onOpenCommunity,
-            modifier = Modifier.padding(horizontal = 16.dp)
+            modifier = Modifier.padding(horizontal = AnimaSpacing.lg)
         )
 
         HomeFooterBanner(
             onClick = onOpenCommunity,
-            modifier = Modifier.padding(horizontal = 16.dp)
+            modifier = Modifier.padding(horizontal = AnimaSpacing.lg)
         )
     }
 }

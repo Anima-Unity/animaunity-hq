@@ -1,4 +1,8 @@
 package com.example.animaunity_android_rust.feature.home.components
+import com.example.animaunity_android_rust.core.designsystem.theme.MascotEarInner
+import com.example.animaunity_android_rust.core.designsystem.theme.MascotFurSlate
+import com.example.animaunity_android_rust.core.designsystem.theme.AnimaFont
+import com.example.animaunity_android_rust.core.designsystem.theme.AnimaSpacing
 
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
@@ -91,7 +95,7 @@ fun HomeHero(
             modifier = Modifier
                 .fillMaxSize()
                 .statusBarsPadding()
-                .padding(start = 16.dp, end = 16.dp, top = 4.dp)
+                .padding(start = AnimaSpacing.lg, end = AnimaSpacing.lg, top = AnimaSpacing.xs)
         ) {
             GlobalHeader(
                 userName = userName,
@@ -116,7 +120,7 @@ fun HomeHero(
                         text = "Selamat Datang\ndi AnimaUnity",
                         fontWeight = FontWeight.SemiBold,
                         fontStyle = FontStyle.Italic,
-                        fontSize = 23.sp,
+                        fontSize = AnimaFont.display,
                         lineHeight = 27.sp,
                         letterSpacing = (-0.3).sp,
                         color = InkGreen
@@ -124,7 +128,7 @@ fun HomeHero(
 
                     Text(
                         text = "Adopsi • Rawat • Peduli\nuntuk mereka yang butuh cinta",
-                        fontSize = 11.sp,
+                        fontSize = AnimaFont.label,
                         lineHeight = 14.5.sp,
                         fontWeight = FontWeight.Medium,
                         color = InkGreen.copy(alpha = 0.85f)
@@ -161,7 +165,7 @@ fun HomeHero(
                     contentScale = ContentScale.Fit,
                     modifier = Modifier
                         .align(Alignment.BottomEnd)
-                        .padding(end = 2.dp, bottom = 18.dp)
+                        .padding(end = AnimaSpacing.xxs, bottom = 18.dp)
                         .size(width = 136.dp, height = 114.dp)
                 ) {
                     PeekingHeroCatMascotFallback(modifier = Modifier.fillMaxSize())
@@ -176,8 +180,8 @@ private fun PeekingHeroCatMascotFallback(modifier: Modifier = Modifier) {
     Canvas(modifier = modifier) {
         val w = size.width
         val h = size.height
-        val furSlate = Color(0xFF60747D)
-        val earInner = Color(0xFFF49CA8)
+        val furSlate = MascotFurSlate
+        val earInner = MascotEarInner
         val stroke = Stroke(width = 1.8.dp.toPx(), cap = StrokeCap.Round, join = StrokeJoin.Round)
 
         drawLine(

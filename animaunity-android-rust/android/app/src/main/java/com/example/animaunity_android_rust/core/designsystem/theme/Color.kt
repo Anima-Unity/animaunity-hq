@@ -45,3 +45,9 @@ val AquaBottom = Color(0xFF7FDACA)
 // Gradien krem (slide "Satu Identitas"), dipakai header tab Profil
 val CreamTop = Color(0xFFFCFAF4)
 val CreamBottom = Color(0xFFF7F3EA)
+
+// Palet maskot kucing (hero, footer, promo)
+val MascotFurSlate = Color(0xFF60747D)
+val MascotEarInner = Color(0xFFF49CA8)
+val MascotTabbyTan = Color(0xFFC5B49E)
+val MascotTabbyDark = Color(0xFF6B5D4D)

@@ -1,4 +1,10 @@
 package com.example.animaunity_android_rust.feature.home.components
+import com.example.animaunity_android_rust.core.designsystem.theme.MascotTabbyDark
+import com.example.animaunity_android_rust.core.designsystem.theme.MascotTabbyTan
+import androidx.compose.material3.MaterialTheme
+import com.example.animaunity_android_rust.core.designsystem.theme.ink
+import com.example.animaunity_android_rust.core.designsystem.theme.AnimaFont
+import com.example.animaunity_android_rust.core.designsystem.theme.AnimaSpacing
 
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
@@ -88,7 +94,7 @@ internal fun HomePromoCarousel(
     Column(
         modifier = modifier.fillMaxWidth(),
         horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.spacedBy(8.dp)
+        verticalArrangement = Arrangement.spacedBy(AnimaSpacing.sm)
     ) {
         HorizontalPager(
             state = pagerState,
@@ -104,11 +110,11 @@ internal fun HomePromoCarousel(
             Surface(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(horizontal = 16.dp)
+                    .padding(horizontal = AnimaSpacing.lg)
                     .height(152.dp)
-                    .clip(RoundedCornerShape(20.dp))
+                    .clip(MaterialTheme.shapes.large)
                     .clickable(role = Role.Button, onClick = action),
-                shape = RoundedCornerShape(20.dp),
+                shape = MaterialTheme.shapes.large,
                 shadowElevation = 2.dp
             ) {
                 Box(
@@ -150,12 +156,12 @@ internal fun HomePromoCarousel(
                     Column(
                         modifier = Modifier
                             .align(Alignment.CenterStart)
-                            .padding(start = 16.dp, end = 126.dp, top = 12.dp, bottom = 12.dp),
+                            .padding(start = AnimaSpacing.lg, end = 126.dp, top = AnimaSpacing.md, bottom = AnimaSpacing.md),
                         verticalArrangement = Arrangement.spacedBy(6.dp)
                     ) {
                         Text(
                             text = slide.title,
-                            fontSize = 15.sp,
+                            fontSize = AnimaFont.titleLg,
                             lineHeight = 19.sp,
                             fontWeight = FontWeight.Bold,
                             color = InkGreen
@@ -163,23 +169,23 @@ internal fun HomePromoCarousel(
 
                         Text(
                             text = slide.subtitle,
-                            fontSize = 10.sp,
+                            fontSize = AnimaFont.small,
                             lineHeight = 13.5.sp,
                             color = InkGreen.copy(alpha = 0.82f)
                         )
 
                         Row(
                             modifier = Modifier
-                                .padding(top = 2.dp)
+                                .padding(top = AnimaSpacing.xxs)
                                 .clip(CircleShape)
                                 .background(InkGreen)
-                                .padding(horizontal = 12.dp, vertical = 6.dp),
+                                .padding(horizontal = AnimaSpacing.md, vertical = 6.dp),
                             verticalAlignment = Alignment.CenterVertically,
                             horizontalArrangement = Arrangement.spacedBy(5.dp)
                         ) {
                             Text(
                                 text = slide.ctaLabel,
-                                fontSize = 10.5.sp,
+                                fontSize = AnimaFont.label,
                                 fontWeight = FontWeight.SemiBold,
                                 color = Color.White
                             )
@@ -206,7 +212,7 @@ internal fun HomePromoCarousel(
                         .width(if (active) 14.dp else 6.dp)
                         .clip(CircleShape)
                         .background(
-                            if (active) InkGreen else InkGreen.copy(alpha = 0.25f)
+                            if (active) androidx.compose.material3.MaterialTheme.colorScheme.ink else androidx.compose.material3.MaterialTheme.colorScheme.ink.copy(alpha = 0.25f)
                         )
                 )
             }
@@ -219,8 +225,8 @@ private fun WavingKittenIllustration(modifier: Modifier = Modifier) {
     Canvas(modifier = modifier) {
         val w = size.width
         val h = size.height
-        val tabbyTan = Color(0xFFC5B49E)
-        val tabbyDark = Color(0xFF6B5D4D)
+        val tabbyTan = MascotTabbyTan
+        val tabbyDark = MascotTabbyDark
         val stroke = Stroke(width = 1.6.dp.toPx(), cap = StrokeCap.Round, join = StrokeJoin.Round)
 
         val headCx = w * 0.64f

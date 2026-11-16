@@ -1,4 +1,8 @@
 package com.example.animaunity_android_rust.feature.home.components
+import com.example.animaunity_android_rust.core.designsystem.theme.ink
+import com.example.animaunity_android_rust.core.designsystem.theme.AnimaAlpha
+import com.example.animaunity_android_rust.core.designsystem.theme.AnimaFont
+import com.example.animaunity_android_rust.core.designsystem.theme.AnimaSpacing
 
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Canvas
@@ -84,7 +88,7 @@ internal fun HomeCommunitySection(
             onClick = onClick,
             shape = RoundedCornerShape(18.dp),
             color = scheme.surface,
-            border = BorderStroke(1.dp, scheme.outline.copy(alpha = 0.65f)),
+            border = BorderStroke(1.dp, scheme.outline.copy(alpha = AnimaAlpha.outlineSoft)),
             shadowElevation = 2.dp,
             modifier = Modifier.fillMaxWidth()
         ) {
@@ -103,21 +107,21 @@ internal fun HomeCommunitySection(
                         modifier = Modifier
                             .weight(1f)
                             .padding(end = 10.dp),
-                        verticalArrangement = Arrangement.spacedBy(8.dp)
+                        verticalArrangement = Arrangement.spacedBy(AnimaSpacing.sm)
                     ) {
                         Row(
                             verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(8.dp)
+                            horizontalArrangement = Arrangement.spacedBy(AnimaSpacing.sm)
                         ) {
                             InitialAvatar(
                                 name = author,
                                 diameter = 32.dp
                             )
 
-                            Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                            Column(verticalArrangement = Arrangement.spacedBy(AnimaSpacing.xxs)) {
                                 Text(
                                     text = author,
-                                    fontSize = 12.5.sp,
+                                    fontSize = AnimaFont.bodyLg,
                                     fontWeight = FontWeight.Bold,
                                     color = scheme.onSurface,
                                     maxLines = 1,
@@ -130,7 +134,7 @@ internal fun HomeCommunitySection(
                                 ) {
                                     Text(
                                         text = "$time •",
-                                        fontSize = 10.sp,
+                                        fontSize = AnimaFont.small,
                                         color = scheme.onSurfaceVariant,
                                         maxLines = 1
                                     )
@@ -143,7 +147,7 @@ internal fun HomeCommunitySection(
                                     ) {
                                         Text(
                                             text = tag,
-                                            fontSize = 9.5.sp,
+                                            fontSize = AnimaFont.small,
                                             fontWeight = FontWeight.SemiBold,
                                             color = ForestGreen
                                         )
@@ -154,7 +158,7 @@ internal fun HomeCommunitySection(
 
                         Text(
                             text = snippet,
-                            fontSize = 11.5.sp,
+                            fontSize = AnimaFont.body,
                             lineHeight = 16.sp,
                             color = scheme.onSurface,
                             maxLines = 4,
@@ -176,7 +180,7 @@ internal fun HomeCommunitySection(
                         Box(
                             modifier = Modifier
                                 .align(Alignment.TopEnd)
-                                .padding(4.dp)
+                                .padding(AnimaSpacing.xs)
                                 .size(20.dp)
                                 .clip(CircleShape)
                                 .background(Color.White.copy(alpha = 0.92f))
@@ -185,7 +189,7 @@ internal fun HomeCommunitySection(
                         ) {
                             Text(
                                 text = "•••",
-                                fontSize = 7.sp,
+                                fontSize = AnimaFont.micro,
                                 fontWeight = FontWeight.Bold,
                                 color = InkGreen
                             )
@@ -199,7 +203,7 @@ internal fun HomeCommunitySection(
                 ) {
                     Row(
                         verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(4.dp)
+                        horizontalArrangement = Arrangement.spacedBy(AnimaSpacing.xs)
                     ) {
                         VectorSymbol(
                             symbol = UiSymbol.HeartFilled,
@@ -208,7 +212,7 @@ internal fun HomeCommunitySection(
                         )
                         Text(
                             text = likes.toString(),
-                            fontSize = 11.sp,
+                            fontSize = AnimaFont.label,
                             fontWeight = FontWeight.SemiBold,
                             color = scheme.onSurface
                         )
@@ -216,22 +220,22 @@ internal fun HomeCommunitySection(
 
                     Row(
                         verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(4.dp)
+                        horizontalArrangement = Arrangement.spacedBy(AnimaSpacing.xs)
                     ) {
                         VectorSymbol(
                             symbol = UiSymbol.Comment,
-                            tint = InkGreen,
+                            tint = androidx.compose.material3.MaterialTheme.colorScheme.ink,
                             size = 14.dp
                         )
                         Text(
                             text = comments.toString(),
-                            fontSize = 11.sp,
+                            fontSize = AnimaFont.label,
                             fontWeight = FontWeight.SemiBold,
                             color = scheme.onSurface
                         )
                     }
 
-                    ShareArrowSymbol(tint = InkGreen, size = 14.dp)
+                    ShareArrowSymbol(tint = androidx.compose.material3.MaterialTheme.colorScheme.ink, size = 14.dp)
                 }
             }
         }

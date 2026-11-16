@@ -1,4 +1,8 @@
 package com.example.animaunity_android_rust.feature.home.components
+import com.example.animaunity_android_rust.core.designsystem.theme.MascotEarInner
+import com.example.animaunity_android_rust.core.designsystem.theme.MascotFurSlate
+import com.example.animaunity_android_rust.core.designsystem.theme.AnimaFont
+import com.example.animaunity_android_rust.core.designsystem.theme.AnimaSpacing
 
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
@@ -72,7 +76,7 @@ internal fun HomeFooterBanner(
                     .align(Alignment.CenterStart)
                     .padding(start = 14.dp, end = 98.dp),
                 verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(12.dp)
+                horizontalArrangement = Arrangement.spacedBy(AnimaSpacing.md)
             ) {
                 Box(
                     modifier = Modifier
@@ -91,16 +95,16 @@ internal fun HomeFooterBanner(
                     }
                 }
 
-                Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                Column(verticalArrangement = Arrangement.spacedBy(AnimaSpacing.xxs)) {
                     Text(
                         text = "Bersama AnimaUnity",
-                        fontSize = 12.5.sp,
+                        fontSize = AnimaFont.bodyLg,
                         fontWeight = FontWeight.Bold,
                         color = InkGreen
                     )
                     Text(
                         text = "Kita wujudkan dunia yang lebih baik untuk hewan kesayangan.",
-                        fontSize = 10.sp,
+                        fontSize = AnimaFont.small,
                         lineHeight = 13.5.sp,
                         color = InkGreen.copy(alpha = 0.85f)
                     )
@@ -121,8 +125,8 @@ private fun HuggingHeartCatMascot(modifier: Modifier = Modifier) {
     Canvas(modifier = modifier) {
         val w = size.width
         val h = size.height
-        val furSlate = Color(0xFF60747D)
-        val earInner = Color(0xFFF49CA8)
+        val furSlate = MascotFurSlate
+        val earInner = MascotEarInner
         val stroke = Stroke(width = 1.6.dp.toPx(), cap = StrokeCap.Round, join = StrokeJoin.Round)
 
         drawIntroHeart(w * 0.22f, h * 0.16f, 11.dp.toPx(), AccentPink.copy(alpha = 0.7f))

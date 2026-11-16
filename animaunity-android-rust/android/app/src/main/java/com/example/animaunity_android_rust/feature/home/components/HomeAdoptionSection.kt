@@ -1,4 +1,8 @@
 package com.example.animaunity_android_rust.feature.home.components
+import com.example.animaunity_android_rust.core.designsystem.theme.inkStrong
+import com.example.animaunity_android_rust.core.designsystem.theme.AnimaAlpha
+import com.example.animaunity_android_rust.core.designsystem.theme.AnimaFont
+import com.example.animaunity_android_rust.core.designsystem.theme.AnimaSpacing
 
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
@@ -67,7 +71,7 @@ internal fun HomeAdoptionSection(
             title = "Rekomendasi Adopsi",
             actionLabel = "Lihat Semua",
             onAction = onOpenPets,
-            modifier = Modifier.padding(horizontal = 16.dp),
+            modifier = Modifier.padding(horizontal = AnimaSpacing.lg),
             leadingIcon = {
                 VectorSymbol(
                     symbol = UiSymbol.HeartFilled,
@@ -78,7 +82,7 @@ internal fun HomeAdoptionSection(
         )
 
         LazyRow(
-            contentPadding = PaddingValues(horizontal = 16.dp),
+            contentPadding = PaddingValues(horizontal = AnimaSpacing.lg),
             horizontalArrangement = Arrangement.spacedBy(10.dp)
         ) {
             items(items, key = { it.id }) { item ->
@@ -104,9 +108,9 @@ private fun AdoptionCard(
 
     Surface(
         onClick = onClick,
-        shape = RoundedCornerShape(16.dp),
+        shape = MaterialTheme.shapes.medium,
         color = scheme.surface,
-        border = BorderStroke(1.dp, scheme.outline.copy(alpha = 0.65f)),
+        border = BorderStroke(1.dp, scheme.outline.copy(alpha = AnimaAlpha.outlineSoft)),
         shadowElevation = 2.dp,
         modifier = Modifier.width(152.dp)
     ) {
@@ -116,7 +120,7 @@ private fun AdoptionCard(
                     .fillMaxWidth()
                     .height(104.dp)
                     .padding(6.dp)
-                    .clip(RoundedCornerShape(12.dp))
+                    .clip(MaterialTheme.shapes.small)
             ) {
                 CutePetPortrait(
                     kind = item.kind,
@@ -156,11 +160,11 @@ private fun AdoptionCard(
             ) {
                 Row(
                     verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(4.dp)
+                    horizontalArrangement = Arrangement.spacedBy(AnimaSpacing.xs)
                 ) {
                     Text(
                         text = item.name,
-                        fontSize = 13.sp,
+                        fontSize = AnimaFont.bodyLg,
                         fontWeight = FontWeight.Bold,
                         color = scheme.onSurface,
                         maxLines = 1,
@@ -169,7 +173,7 @@ private fun AdoptionCard(
 
                     Text(
                         text = item.gender,
-                        fontSize = 12.sp,
+                        fontSize = AnimaFont.body,
                         fontWeight = FontWeight.Bold,
                         color = if (item.gender == "♂") InfoBlue else AccentPink
                     )
@@ -177,7 +181,7 @@ private fun AdoptionCard(
 
                 Text(
                     text = "${item.kind} • ${item.age}",
-                    fontSize = 10.sp,
+                    fontSize = AnimaFont.small,
                     color = scheme.onSurfaceVariant,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis
@@ -189,13 +193,13 @@ private fun AdoptionCard(
                 ) {
                     VectorSymbol(
                         symbol = UiSymbol.Pin,
-                        tint = ForestGreen,
+                        tint = androidx.compose.material3.MaterialTheme.colorScheme.inkStrong,
                         size = 10.dp
                     )
 
                     Text(
                         text = item.city,
-                        fontSize = 10.sp,
+                        fontSize = AnimaFont.small,
                         color = scheme.onSurfaceVariant,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis
@@ -214,7 +218,7 @@ private fun AdoptionCard(
                 ) {
                     Text(
                         text = "Adopsi Sekarang",
-                        fontSize = 10.sp,
+                        fontSize = AnimaFont.small,
                         fontWeight = FontWeight.SemiBold,
                         color = InkGreen,
                         maxLines = 1
@@ -223,7 +227,7 @@ private fun AdoptionCard(
                         symbol = UiSymbol.ArrowRight,
                         tint = InkGreen,
                         size = 11.dp,
-                        modifier = Modifier.padding(start = 4.dp)
+                        modifier = Modifier.padding(start = AnimaSpacing.xs)
                     )
                 }
             }

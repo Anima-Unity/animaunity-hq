@@ -113,3 +113,16 @@ val AppTypography = Typography(
         lineHeight = 16.sp
     )
 )
+
+/** Skala font ringkas untuk layar padat (Home). Bukan skala M3. */
+object AnimaFont {
+    val micro = 8.sp
+    val caption = 9.sp
+    val small = 10.sp
+    val label = 11.sp
+    val body = 12.sp
+    val bodyLg = 13.sp
+    val title = 14.sp
+    val titleLg = 15.sp
+    val display = 23.sp
+}

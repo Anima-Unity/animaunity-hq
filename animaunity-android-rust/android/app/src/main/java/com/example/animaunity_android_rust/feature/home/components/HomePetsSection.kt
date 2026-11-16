@@ -1,4 +1,9 @@
 package com.example.animaunity_android_rust.feature.home.components
+import com.example.animaunity_android_rust.core.designsystem.theme.ink
+import com.example.animaunity_android_rust.core.designsystem.theme.inkStrong
+import com.example.animaunity_android_rust.core.designsystem.theme.AnimaAlpha
+import com.example.animaunity_android_rust.core.designsystem.theme.AnimaFont
+import com.example.animaunity_android_rust.core.designsystem.theme.AnimaSpacing
 
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Canvas
@@ -59,16 +64,16 @@ internal fun HomePetsSection(
             title = "Hewan Peliharaan",
             actionLabel = "Kelola",
             onAction = onOpenPets,
-            modifier = Modifier.padding(horizontal = 16.dp),
+            modifier = Modifier.padding(horizontal = AnimaSpacing.lg),
             leadingIcon = {
-                Canvas(modifier = Modifier.size(18.dp)) {
-                    drawIntroPaw(size.width / 2f, size.height / 2f, size.minDimension, InkGreen)
+                val inkColor = androidx.compose.material3.MaterialTheme.colorScheme.ink; Canvas(modifier = Modifier.size(18.dp)) {
+                    drawIntroPaw(size.width / 2f, size.height / 2f, size.minDimension, inkColor)
                 }
             }
         )
 
         LazyRow(
-            contentPadding = PaddingValues(horizontal = 16.dp),
+            contentPadding = PaddingValues(horizontal = AnimaSpacing.lg),
             horizontalArrangement = Arrangement.spacedBy(10.dp)
         ) {
             itemsIndexed(pets, key = { _, pet -> pet.id }) { index, pet ->
@@ -86,9 +91,9 @@ internal fun HomePetsSection(
             item(key = "add_pet_tile") {
                 Surface(
                     onClick = onOpenPets,
-                    shape = RoundedCornerShape(16.dp),
+                    shape = MaterialTheme.shapes.medium,
                     color = MaterialTheme.colorScheme.surface,
-                    border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.65f)),
+                    border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = AnimaAlpha.outlineSoft)),
                     modifier = Modifier
                         .width(88.dp)
                         .height(92.dp)
@@ -96,7 +101,7 @@ internal fun HomePetsSection(
                     Column(
                         modifier = Modifier
                             .fillMaxSize()
-                            .padding(8.dp),
+                            .padding(AnimaSpacing.sm),
                         horizontalAlignment = Alignment.CenterHorizontally,
                         verticalArrangement = Arrangement.Center
                     ) {
@@ -117,7 +122,7 @@ internal fun HomePetsSection(
                         Text(
                             text = "Tambah",
                             modifier = Modifier.padding(top = 6.dp),
-                            fontSize = 10.sp,
+                            fontSize = AnimaFont.small,
                             lineHeight = 12.sp,
                             fontWeight = FontWeight.SemiBold,
                             color = MaterialTheme.colorScheme.onSurface
@@ -145,11 +150,11 @@ private fun PetSummaryCard(
 
     Surface(
         onClick = onClick,
-        shape = RoundedCornerShape(16.dp),
+        shape = MaterialTheme.shapes.medium,
         color = scheme.surface,
         border = BorderStroke(
             width = if (isSelected) 1.5.dp else 1.dp,
-            color = if (isSelected) BrandGreen else scheme.outline.copy(alpha = 0.65f)
+            color = if (isSelected) BrandGreen else scheme.outline.copy(alpha = AnimaAlpha.outlineSoft)
         ),
         shadowElevation = if (isSelected) 2.dp else 1.dp,
         modifier = Modifier
@@ -168,7 +173,7 @@ private fun PetSummaryCard(
                     .size(56.dp)
                     .clip(CircleShape)
                     .border(2.dp, pet.accent.copy(alpha = 0.85f), CircleShape)
-                    .padding(2.dp)
+                    .padding(AnimaSpacing.xxs)
                     .clip(CircleShape)
             ) {
                 CutePetPortrait(
@@ -184,11 +189,11 @@ private fun PetSummaryCard(
             ) {
                 Row(
                     verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(4.dp)
+                    horizontalArrangement = Arrangement.spacedBy(AnimaSpacing.xs)
                 ) {
                     Text(
                         text = pet.name,
-                        fontSize = 13.sp,
+                        fontSize = AnimaFont.bodyLg,
                         fontWeight = FontWeight.Bold,
                         color = scheme.onSurface,
                         maxLines = 1,
@@ -197,7 +202,7 @@ private fun PetSummaryCard(
                     )
                     Text(
                         text = genderSymbol,
-                        fontSize = 12.sp,
+                        fontSize = AnimaFont.body,
                         fontWeight = FontWeight.Bold,
                         color = genderColor
                     )
@@ -205,7 +210,7 @@ private fun PetSummaryCard(
 
                 Text(
                     text = "${pet.kind} • ${pet.age}",
-                    fontSize = 10.sp,
+                    fontSize = AnimaFont.small,
                     color = scheme.onSurfaceVariant,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis
@@ -221,7 +226,7 @@ private fun PetSummaryCard(
                             .background(statusColor.copy(alpha = 0.14f))
                             .padding(horizontal = 7.dp, vertical = 3.dp),
                         verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(4.dp)
+                        horizontalArrangement = Arrangement.spacedBy(AnimaSpacing.xs)
                     ) {
                         Box(
                             modifier = Modifier
@@ -238,15 +243,15 @@ private fun PetSummaryCard(
                         }
                         Text(
                             text = statusLabel,
-                            fontSize = 9.5.sp,
+                            fontSize = AnimaFont.small,
                             fontWeight = FontWeight.SemiBold,
-                            color = if (isHealthy) ForestGreen else InkGreen
+                            color = if (isHealthy) androidx.compose.material3.MaterialTheme.colorScheme.inkStrong else androidx.compose.material3.MaterialTheme.colorScheme.ink
                         )
                     }
 
                     VectorSymbol(
                         symbol = UiSymbol.ArrowRight,
-                        tint = ForestGreen,
+                        tint = androidx.compose.material3.MaterialTheme.colorScheme.inkStrong,
                         size = 12.dp
                     )
                 }
