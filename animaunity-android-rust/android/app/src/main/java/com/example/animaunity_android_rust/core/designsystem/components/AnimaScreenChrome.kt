@@ -1,14 +1,8 @@
 package com.example.animaunity_android_rust.core.designsystem.components
 
 import androidx.compose.foundation.Canvas
-import androidx.compose.ui.geometry.CornerRadius
-import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.geometry.Size
-import androidx.compose.ui.graphics.Path
-import androidx.compose.ui.graphics.StrokeCap
-import androidx.compose.ui.graphics.StrokeJoin
-import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -26,37 +20,43 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
-import coil.compose.AsyncImage
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.TransformOrigin
-import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.StrokeJoin
+import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import coil.compose.AsyncImage
 import com.example.animaunity_android_rust.core.designsystem.illustrations.drawIntroHeart
 import com.example.animaunity_android_rust.core.designsystem.illustrations.drawIntroPaw
 import com.example.animaunity_android_rust.core.designsystem.theme.AccentLavender
 import com.example.animaunity_android_rust.core.designsystem.theme.AccentPink
 import com.example.animaunity_android_rust.core.designsystem.theme.AccentYellow
+import com.example.animaunity_android_rust.core.designsystem.theme.AnimaTheme
 import com.example.animaunity_android_rust.core.designsystem.theme.AquaBottom
 import com.example.animaunity_android_rust.core.designsystem.theme.AquaTop
 import com.example.animaunity_android_rust.core.designsystem.theme.BubblegumBottom
 import com.example.animaunity_android_rust.core.designsystem.theme.BubblegumTop
-import com.example.animaunity_android_rust.core.designsystem.theme.CaveatFont
 import com.example.animaunity_android_rust.core.designsystem.theme.CreamBottom
 import com.example.animaunity_android_rust.core.designsystem.theme.CreamTop
 import com.example.animaunity_android_rust.core.designsystem.theme.InkGreen
+import com.example.animaunity_android_rust.core.designsystem.theme.InterFont
 import com.example.animaunity_android_rust.core.designsystem.theme.SunnyBottom
 import com.example.animaunity_android_rust.core.designsystem.theme.SunnyTop
 
-/** Warna header per tab, mengikuti 4 slide onboarding. [accent] dipakai untuk hati di samping judul. */
+/** Warna header per tab. [accent] dipakai untuk ikon aksen di samping judul. */
 data class TabStyle(val top: Color, val bottom: Color, val accent: Color)
 
 val HomeStyle = TabStyle(SunnyTop, SunnyBottom, AccentPink)
@@ -65,7 +65,7 @@ val VetCareStyle = TabStyle(AquaTop, AquaBottom, AccentPink)
 val CommunityStyle = TabStyle(BubblegumTop, BubblegumBottom, AccentYellow)
 val ProfileStyle = TabStyle(CreamTop, CreamBottom, AccentPink)
 
-/** Header pastel bersudut bawah membulat. Gradien menjangkau status bar (edge-to-edge). */
+/** Header modern bersudut bawah membulat dengan tipografi Inter tegas. */
 @Composable
 fun TabHeader(
     title: String,
@@ -80,41 +80,33 @@ fun TabHeader(
             .clip(RoundedCornerShape(bottomStart = 28.dp, bottomEnd = 28.dp))
             .background(Brush.verticalGradient(listOf(style.top, style.bottom)))
             .statusBarsPadding()
-            .padding(start = 24.dp, end = 24.dp, top = 12.dp, bottom = 22.dp)
+            .padding(start = 22.dp, end = 22.dp, top = 14.dp, bottom = 22.dp)
     ) {
-        Row(verticalAlignment = Alignment.Top) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
             Column(modifier = Modifier.weight(1f)) {
-                Row(verticalAlignment = Alignment.Top) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
                     Text(
                         text = title,
-                        fontFamily = CaveatFont,
-                        fontWeight = FontWeight.Bold,
-                        fontSize = 40.sp,
-                        lineHeight = 44.sp,
+                        fontFamily = InterFont,
+                        fontWeight = FontWeight.ExtraBold,
+                        fontSize = 26.sp,
+                        lineHeight = 31.sp,
+                        letterSpacing = (-0.5).sp,
                         color = InkGreen,
-                        modifier = Modifier
-                            .weight(1f, fill = false)
-                            .graphicsLayer {
-                                rotationZ = -3f
-                                transformOrigin = TransformOrigin(0f, 0.5f)
-                            }
+                        modifier = Modifier.weight(1f, fill = false)
                     )
                     Spacer(Modifier.width(8.dp))
-                    Canvas(
-                        modifier = Modifier
-                            .padding(top = 6.dp)
-                            .size(24.dp)
-                    ) {
+                    Canvas(modifier = Modifier.size(19.dp)) {
                         drawIntroHeart(size.width / 2f, size.height / 2f, size.minDimension, style.accent)
                     }
                 }
 
                 if (subtitle != null) {
-                    Spacer(Modifier.size(6.dp))
+                    Spacer(Modifier.size(4.dp))
                     Text(
                         text = subtitle,
                         style = MaterialTheme.typography.bodyMedium,
-                        color = InkGreen.copy(alpha = 0.85f)
+                        color = InkGreen.copy(alpha = 0.82f)
                     )
                 }
             }
@@ -127,21 +119,31 @@ fun TabHeader(
     }
 }
 
-/** Tombol pill kecil di pojok kanan header, mis. "+ Tambah". */
+/** Tombol pill aksi header dengan gradien emerald modern. */
 @Composable
 fun HeaderPill(label: String, onClick: () -> Unit, modifier: Modifier = Modifier) {
+    val extended = AnimaTheme.colors
     Box(
         modifier = modifier
-            .heightIn(min = 48.dp)
+            .heightIn(min = 42.dp)
             .clip(CircleShape)
-            .background(InkGreen)
+            .background(
+                Brush.horizontalGradient(
+                    colors = listOf(
+                        extended.primaryGradientStart,
+                        extended.primaryGradientEnd
+                    )
+                )
+            )
+            .border(1.dp, Color.White.copy(alpha = 0.25f), CircleShape)
             .clickable(role = Role.Button, onClick = onClick)
-            .padding(horizontal = 18.dp),
+            .padding(horizontal = 16.dp),
         contentAlignment = Alignment.Center
     ) {
         Text(
             text = label,
             style = MaterialTheme.typography.labelLarge,
+            fontWeight = FontWeight.SemiBold,
             color = Color.White
         )
     }
@@ -174,14 +176,15 @@ fun SectionHeader(
     }
 }
 
-/** Avatar bulat berwarna dengan cap kaki, untuk hewan. */
+/** Avatar bulat berwarna dengan cap kaki dan hairline ring, untuk hewan. */
 @Composable
 fun PetAvatar(accent: Color, diameter: Dp, modifier: Modifier = Modifier) {
     Box(
         modifier = modifier
             .size(diameter)
             .clip(CircleShape)
-            .background(accent),
+            .background(accent)
+            .border(1.5.dp, Color.White.copy(alpha = 0.7f), CircleShape),
         contentAlignment = Alignment.Center
     ) {
         Canvas(Modifier.size(diameter * 0.5f)) {
@@ -200,7 +203,8 @@ fun InitialAvatar(name: String, diameter: Dp, modifier: Modifier = Modifier) {
         modifier = modifier
             .size(diameter)
             .clip(CircleShape)
-            .background(color),
+            .background(color)
+            .border(1.dp, Color.White.copy(alpha = 0.65f), CircleShape),
         contentAlignment = Alignment.Center
     ) {
         Text(
@@ -210,11 +214,11 @@ fun InitialAvatar(name: String, diameter: Dp, modifier: Modifier = Modifier) {
             } else {
                 MaterialTheme.typography.titleMedium
             },
+            fontWeight = FontWeight.Bold,
             color = InkGreen
         )
     }
 }
-
 
 /** Avatar pengguna berbasis URL dengan fallback inisial. */
 @Composable
@@ -232,7 +236,8 @@ fun UserAvatar(
         Box(
             modifier = modifier
                 .size(diameter)
-                .clip(CircleShape),
+                .clip(CircleShape)
+                .border(1.dp, AnimaTheme.colors.borderGlow, CircleShape),
             contentAlignment = Alignment.Center
         ) {
             InitialAvatar(name = name, diameter = diameter)
@@ -246,7 +251,6 @@ fun UserAvatar(
         }
     }
 }
-
 
 enum class UiSymbol {
     Search, Sliders, Bell, ArrowRight, ChevronRight, ChevronLeft, ChevronDown,

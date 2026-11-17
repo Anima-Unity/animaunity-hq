@@ -34,6 +34,20 @@ import com.example.animaunity_android_rust.core.designsystem.illustrations.*
 import com.example.animaunity_android_rust.core.designsystem.components.*
 
 import androidx.activity.compose.BackHandler
+import androidx.compose.ui.window.Dialog
+import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.foundation.pager.rememberPagerState
+import androidx.compose.foundation.pager.HorizontalPager
+import android.content.Intent
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.Spring
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.spring
+import androidx.compose.animation.core.tween
+import androidx.compose.ui.draw.scale
+import com.example.animaunity_android_rust.core.designsystem.theme.AnimaMotion
+import com.example.animaunity_android_rust.core.designsystem.theme.AnimaTheme
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
@@ -144,6 +158,8 @@ internal data class ManagedPetItem(
     val colorCoat: String,
     val birthDate: String,
     val microchip: String,
+    val shelterName: String?,
+    val distinctiveFeatures: String?,
     val about: String,
     val isHealthy: Boolean,
     val isFavorite: Boolean,
@@ -198,6 +214,8 @@ private fun PetUi.toManagedPet(index: Int): ManagedPetItem {
             else -> "12 Jan 2024"
         },
         microchip = "#${1234567890L + index * 111111L}",
+        shelterName = null,
+        distinctiveFeatures = null,
         about = if (isLuna) {
             "$name aktif diajak jalan pagi, ramah terhadap anak-anak, dan patuh saat pemeriksaan klinik."
         } else {
@@ -227,6 +245,8 @@ private fun PetItem.toManagedPet(): ManagedPetItem {
         colorCoat = color?.takeIf { it.isNotBlank() } ?: "Alami",
         birthDate = dateOfBirth?.takeIf { it.isNotBlank() } ?: "-",
         microchip = microchipId?.takeIf { it.isNotBlank() } ?: "-",
+        shelterName = shelterName?.takeIf { it.isNotBlank() },
+        distinctiveFeatures = distinctiveFeatures?.takeIf { it.isNotBlank() },
         about = description?.takeIf { it.isNotBlank() }
             ?: "$name adalah ${localizedKind.lowercase()} kesayangan yang terdaftar di AnimaUnity.",
         isHealthy = !status.equals("SUSPENDED", ignoreCase = true),
@@ -332,6 +352,8 @@ fun PetsTabScreen(
                             colorCoat = "Alami",
                             birthDate = birthDateIso.ifBlank { "2026-11-14" },
                             microchip = "#${1234567890L + managedPets.size * 2468L}",
+                            shelterName = null,
+                            distinctiveFeatures = null,
                             about = "$name baru bergabung di keluarga AnimaUnity.",
                             isHealthy = true,
                             isFavorite = true,
@@ -1008,7 +1030,7 @@ private fun AddPetFormContent(
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
-// Detail
+// Detail (Legacy pet/[id].tsx Bento Sheet + Digital Passport & Medical Log)
 // ─────────────────────────────────────────────────────────────────────────────
 
 @Composable
@@ -1021,352 +1043,1205 @@ private fun PetDetailContent(
     onOpenVetCare: () -> Unit
 ) {
     val scheme = MaterialTheme.colorScheme
-    var activeSubTab by rememberSaveable { mutableStateOf(PetDetailSubTab.Profil) }
-    val isMale = pet.gender.equals("Jantan", ignoreCase = true)
+    val extended = AnimaTheme.colors
+    val context = LocalContext.current
 
-    Column(
+    var showPassportDialog by rememberSaveable { mutableStateOf(false) }
+    var showMedicalSheet by rememberSaveable { mutableStateOf(false) }
+
+    val isMale = pet.gender.equals("Jantan", ignoreCase = true)
+    val maleColor = InfoBlue
+    val femaleColor = AccentPink
+
+    val formattedSize = remember(pet.weight) {
+        when (pet.weight.trim().uppercase()) {
+            "S", "SMALL" -> "Small (S)"
+            "M", "MEDIUM" -> "Medium (M)"
+            "L", "LARGE" -> "Large (L)"
+            "XL", "EXTRA_LARGE" -> "Extra Large"
+            else -> pet.weight
+        }
+    }
+
+    val formattedMicrochip = remember(pet.microchip, pet.id) {
+        val raw = pet.microchip.removePrefix("ID ").trim()
+        if (raw.isBlank() || raw == "-") {
+            "#${pet.id.take(8).uppercase()}"
+        } else if (raw.startsWith("#")) {
+            raw
+        } else {
+            "#$raw"
+        }
+    }
+
+    val galleryTones = remember(pet.accent) {
+        listOf(pet.accent, AquaTop, AccentYellow)
+    }
+    val pagerState = rememberPagerState(pageCount = { galleryTones.size })
+
+    val sharePassport = {
+        val shareBody = buildString {
+            appendLine("🛡️ Paspor Digital Resmi AnimaUnity")
+            appendLine("Nama: ${pet.name}")
+            appendLine("Spesies: ${pet.kind} (${pet.breed})")
+            appendLine("Microchip: $formattedMicrochip")
+            append("Verifikasi Identitas: animaunity://passport/${pet.id}")
+        }
+        val intent = Intent(Intent.ACTION_SEND).apply {
+            type = "text/plain"
+            putExtra(Intent.EXTRA_SUBJECT, "Paspor Digital AnimaUnity - ${pet.name}")
+            putExtra(Intent.EXTRA_TEXT, shareBody)
+        }
+        runCatching {
+            context.startActivity(Intent.createChooser(intent, "Bagikan Paspor Digital"))
+        }
+    }
+
+    Box(
         modifier = Modifier
             .fillMaxSize()
-            .petsScreenBackground()
-            .verticalScroll(rememberScrollState())
-            .padding(bottom = 20.dp),
-        verticalArrangement = Arrangement.spacedBy(12.dp)
+            .background(scheme.background)
     ) {
-        // 1. Hero potret dengan sudut bawah membulat + scrim atas untuk kontras
-        Box(
+        Column(
             modifier = Modifier
-                .fillMaxWidth()
-                .height(208.dp)
-                .clip(RoundedCornerShape(bottomStart = 28.dp, bottomEnd = 28.dp))
+                .fillMaxSize()
+                .verticalScroll(rememberScrollState())
+                .padding(bottom = 104.dp)
         ) {
-            CategoryPetPortrait(
-                category = pet.kind,
-                accent = pet.accent,
-                modifier = Modifier.fillMaxSize()
-            )
-
+            // ── 1. Immersive Hero Carousel ──
             Box(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .height(84.dp)
-                    .background(
-                        Brush.verticalGradient(
-                            colors = listOf(Color.Black.copy(alpha = 0.42f), Color.Transparent)
-                        )
-                    )
-            )
-
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .statusBarsPadding()
-                    .padding(horizontal = 16.dp, vertical = 6.dp),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically
+                    .height(292.dp)
             ) {
+                HorizontalPager(
+                    state = pagerState,
+                    modifier = Modifier.fillMaxSize()
+                ) { page ->
+                    CategoryPetPortrait(
+                        category = pet.kind,
+                        accent = galleryTones[page],
+                        modifier = Modifier.fillMaxSize()
+                    )
+                }
+
+                // Bottom scrim untuk kontras indikator galeri & transisi sheet
                 Box(
                     modifier = Modifier
-                        .size(40.dp)
-                        .clip(CircleShape)
-                        .background(Color.Black.copy(alpha = 0.32f))
-                        .clickable(onClickLabel = "Kembali", role = Role.Button, onClick = onBack),
-                    contentAlignment = Alignment.Center
-                ) {
-                    VectorSymbol(UiSymbol.ChevronLeft, Color.White, size = 18.dp)
-                }
-
-                Text(
-                    text = "Profil Hewan",
-                    style = MaterialTheme.typography.titleMedium,
-                    fontWeight = FontWeight.Bold,
-                    color = Color.White
-                )
-
-                Box(
-                    modifier = Modifier
-                        .size(40.dp)
-                        .clip(CircleShape)
-                        .background(BrandGreen)
-                        .clickable(
-                            onClickLabel = "Ubah status kesehatan",
-                            role = Role.Button,
-                            onClick = onToggleHealthStatus
-                        ),
-                    contentAlignment = Alignment.Center
-                ) {
-                    VectorSymbol(UiSymbol.Edit, Color.White, size = 16.dp)
-                }
-            }
-
-            Box(
-                modifier = Modifier
-                    .align(Alignment.BottomEnd)
-                    .padding(14.dp)
-                    .size(38.dp)
-                    .clip(CircleShape)
-                    .background(Color.White.copy(alpha = 0.94f))
-                    .clickable(onClickLabel = "Ubah favorit", role = Role.Button, onClick = onToggleFavorite),
-                contentAlignment = Alignment.Center
-            ) {
-                VectorSymbol(
-                    symbol = if (pet.isFavorite) UiSymbol.HeartFilled else UiSymbol.HeartOutline,
-                    tint = if (pet.isFavorite) AccentPink else InkGreen,
-                    size = 16.dp
-                )
-            }
-        }
-
-        // 2. Identitas ringkas + chip status
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(horizontal = 16.dp),
-            horizontalArrangement = Arrangement.SpaceBetween,
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            Column(
-                modifier = Modifier.weight(1f),
-                verticalArrangement = Arrangement.spacedBy(2.dp)
-            ) {
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(6.dp)
-                ) {
-                    Text(
-                        text = pet.name,
-                        style = MaterialTheme.typography.headlineSmall,
-                        fontSize = 22.sp,
-                        fontWeight = FontWeight.Bold,
-                        color = scheme.onBackground,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                        modifier = Modifier.weight(1f, fill = false)
-                    )
-                    Text(
-                        text = if (isMale) "♂" else "♀",
-                        fontSize = 18.sp,
-                        fontWeight = FontWeight.Bold,
-                        color = if (isMale) InfoBlue else AccentPink
-                    )
-                }
-                Text(
-                    text = "${pet.kind} • ${pet.age} • ${pet.weight}",
-                    fontSize = 12.sp,
-                    color = scheme.onSurfaceVariant
-                )
-            }
-
-            Spacer(Modifier.width(8.dp))
-
-            PetsStatusChip(
-                isHealthy = pet.isHealthy,
-                modifier = Modifier
-                    .clip(CircleShape)
-                    .clickable(
-                        onClickLabel = "Ubah status kesehatan",
-                        role = Role.Button,
-                        onClick = onToggleHealthStatus
-                    )
-            )
-        }
-
-        // 3. Sub-tab
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(horizontal = 16.dp),
-            horizontalArrangement = Arrangement.spacedBy(6.dp)
-        ) {
-            PetDetailSubTab.entries.forEach { tab ->
-                val selected = tab == activeSubTab
-                Box(
-                    modifier = Modifier
-                        .weight(1f)
-                        .height(36.dp)
-                        .clip(CircleShape)
-                        .background(if (selected) BrandGreen else scheme.surface)
-                        .border(
-                            1.dp,
-                            if (selected) BrandGreen else scheme.outline,
-                            CircleShape
-                        )
-                        .clickable(role = Role.Tab) { activeSubTab = tab },
-                    contentAlignment = Alignment.Center
-                ) {
-                    Text(
-                        text = tab.label,
-                        fontSize = 12.sp,
-                        fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium,
-                        color = if (selected) Color.White else scheme.onSurface
-                    )
-                }
-            }
-        }
-
-        // 4. Konten sub-tab aktif
-        when (activeSubTab) {
-            PetDetailSubTab.Profil -> {
-                Surface(
-                    shape = RoundedCornerShape(20.dp),
-                    color = Mint.copy(alpha = 0.55f),
-                    border = BorderStroke(1.dp, BrandGreen.copy(alpha = 0.22f)),
-                    modifier = Modifier
+                        .align(Alignment.BottomCenter)
                         .fillMaxWidth()
-                        .padding(horizontal = 16.dp)
+                        .height(88.dp)
+                        .background(
+                            Brush.verticalGradient(
+                                colors = listOf(Color.Transparent, Color.Black.copy(alpha = 0.34f))
+                            )
+                        )
+                )
+
+                // Hero Counter Pill & Animated Pill Dots
+                Row(
+                    modifier = Modifier
+                        .align(Alignment.BottomCenter)
+                        .fillMaxWidth()
+                        .padding(start = 20.dp, end = 20.dp, bottom = 36.dp),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Row(
+                        modifier = Modifier
+                            .clip(RoundedCornerShape(8.dp))
+                            .background(Color(0xFF0F172A).copy(alpha = 0.65f))
+                            .padding(horizontal = 9.dp, vertical = 4.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(4.dp)
+                    ) {
+                        VectorSymbol(UiSymbol.Grid, Color.White, size = 11.dp)
+                        Text(
+                            text = "${pagerState.currentPage + 1}/${galleryTones.size}",
+                            color = Color.White,
+                            fontSize = 10.5.sp,
+                            fontWeight = FontWeight.Bold
+                        )
+                    }
+
+                    Row(
+                        horizontalArrangement = Arrangement.spacedBy(5.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        repeat(galleryTones.size) { index ->
+                            val selected = pagerState.currentPage == index
+                            Box(
+                                modifier = Modifier
+                                    .height(5.dp)
+                                    .width(if (selected) 22.dp else 6.dp)
+                                    .clip(RoundedCornerShape(3.dp))
+                                    .background(
+                                        if (selected) Color.White else Color.White.copy(alpha = 0.45f)
+                                    )
+                            )
+                        }
+                    }
+                }
+            }
+
+            // ── 2. Overlapping Modern Bento Sheet ──
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .offset(y = (-24).dp)
+                    .clip(RoundedCornerShape(topStart = 30.dp, topEnd = 30.dp))
+                    .background(scheme.background)
+                    .padding(horizontal = 18.dp, vertical = 22.dp),
+                verticalArrangement = Arrangement.spacedBy(16.dp)
+            ) {
+                // Top Identity Header
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.Top
+                ) {
+                    Column(
+                        modifier = Modifier.weight(1f),
+                        verticalArrangement = Arrangement.spacedBy(4.dp)
+                    ) {
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(8.dp)
+                        ) {
+                            Text(
+                                text = pet.name,
+                                fontSize = 26.sp,
+                                fontWeight = FontWeight.ExtraBold,
+                                letterSpacing = (-0.5).sp,
+                                color = scheme.onBackground,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis,
+                                modifier = Modifier.weight(1f, fill = false)
+                            )
+
+                            Row(
+                                modifier = Modifier
+                                    .clip(RoundedCornerShape(8.dp))
+                                    .background(
+                                        if (isMale) maleColor.copy(alpha = 0.12f)
+                                        else femaleColor.copy(alpha = 0.12f)
+                                    )
+                                    .padding(horizontal = 8.dp, vertical = 3.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(3.dp)
+                            ) {
+                                Text(
+                                    text = if (isMale) "♂" else "♀",
+                                    fontSize = 11.sp,
+                                    fontWeight = FontWeight.Bold,
+                                    color = if (isMale) maleColor else femaleColor
+                                )
+                                Text(
+                                    text = if (isMale) "Jantan" else "Betina",
+                                    fontSize = 10.5.sp,
+                                    fontWeight = FontWeight.Bold,
+                                    color = if (isMale) maleColor else femaleColor
+                                )
+                            }
+                        }
+
+                        Text(
+                            text = "${pet.breed} • ${pet.colorCoat}",
+                            fontSize = 13.5.sp,
+                            fontWeight = FontWeight.Medium,
+                            color = scheme.onSurfaceVariant
+                        )
+                    }
+
+                    Spacer(Modifier.width(8.dp))
+
+                    // Status Badge dengan Pulse Dot
+                    Row(
+                        modifier = Modifier
+                            .clip(CircleShape)
+                            .background(
+                                if (pet.isHealthy) extended.successContainer
+                                else WarningAmber.copy(alpha = 0.18f)
+                            )
+                            .clickable(
+                                onClickLabel = "Ubah status kesehatan",
+                                role = Role.Button,
+                                onClick = onToggleHealthStatus
+                            )
+                            .padding(horizontal = 10.dp, vertical = 5.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(5.dp)
+                    ) {
+                        Box(
+                            modifier = Modifier
+                                .size(6.dp)
+                                .clip(CircleShape)
+                                .background(if (pet.isHealthy) SuccessGreen else WarningAmber)
+                        )
+                        Text(
+                            text = if (pet.isHealthy) "MILIK SAYA" else "PERAWATAN",
+                            fontSize = 10.sp,
+                            fontWeight = FontWeight.Bold,
+                            letterSpacing = 0.4.sp,
+                            color = if (pet.isHealthy) ForestGreen else AmberInk
+                        )
+                    }
+                }
+
+                // ── 3. Asymmetrical SaaS Bento Grid ──
+                Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                    // HERO E-PASSPORT TILE
+                    AnimaCard(
+                        modifier = Modifier.fillMaxWidth(),
+                        variant = AnimaCardVariant.Elevated,
+                        highlighted = true,
+                        onClick = { showPassportDialog = true }
+                    ) {
+                        Box(modifier = Modifier.fillMaxWidth()) {
+                            // Ambient emerald glow di pojok kanan atas
+                            Box(
+                                modifier = Modifier
+                                    .align(Alignment.TopEnd)
+                                    .offset(x = 24.dp, y = (-24).dp)
+                                    .size(92.dp)
+                                    .clip(CircleShape)
+                                    .background(scheme.primary.copy(alpha = 0.08f))
+                            )
+
+                            Column(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .padding(16.dp),
+                                verticalArrangement = Arrangement.spacedBy(12.dp)
+                            ) {
+                                Row(
+                                    modifier = Modifier.fillMaxWidth(),
+                                    horizontalArrangement = Arrangement.SpaceBetween,
+                                    verticalAlignment = Alignment.CenterVertically
+                                ) {
+                                    Box(
+                                        modifier = Modifier
+                                            .size(36.dp)
+                                            .clip(RoundedCornerShape(12.dp))
+                                            .background(extended.successContainer),
+                                        contentAlignment = Alignment.Center
+                                    ) {
+                                        AnimaIconGlyph(AnimaIcon.IdCard, SuccessGreen, iconSize = 18.dp)
+                                    }
+
+                                    Box(
+                                        modifier = Modifier
+                                            .clip(RoundedCornerShape(6.dp))
+                                            .background(extended.successContainer)
+                                            .padding(horizontal = 8.dp, vertical = 3.5.dp)
+                                    ) {
+                                        Text(
+                                            text = "E-PASSPORT READY",
+                                            fontSize = 9.5.sp,
+                                            fontWeight = FontWeight.Bold,
+                                            letterSpacing = 0.5.sp,
+                                            color = ForestGreen
+                                        )
+                                    }
+                                }
+
+                                Row(
+                                    modifier = Modifier.fillMaxWidth(),
+                                    horizontalArrangement = Arrangement.SpaceBetween,
+                                    verticalAlignment = Alignment.CenterVertically
+                                ) {
+                                    Column(modifier = Modifier.weight(1f)) {
+                                        Text(
+                                            text = "Paspor Digital Resmi",
+                                            fontSize = 16.sp,
+                                            fontWeight = FontWeight.Bold,
+                                            letterSpacing = (-0.2).sp,
+                                            color = scheme.onSurface
+                                        )
+                                        Text(
+                                            text = "Ketuk untuk QR & sertifikat identitas",
+                                            fontSize = 12.sp,
+                                            color = scheme.onSurfaceVariant
+                                        )
+                                    }
+
+                                    Box(
+                                        modifier = Modifier
+                                            .size(30.dp)
+                                            .clip(CircleShape)
+                                            .background(extended.accentSoft),
+                                        contentAlignment = Alignment.Center
+                                    ) {
+                                        VectorSymbol(UiSymbol.ArrowRight, scheme.primary, size = 14.dp)
+                                    }
+                                }
+                            }
+                        }
+                    }
+
+                    // DUAL SPLIT ROW: Estimasi Umur + Ukuran Tubuh
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(10.dp)
+                    ) {
+                        AnimaCard(
+                            modifier = Modifier.weight(1f),
+                            variant = AnimaCardVariant.Elevated
+                        ) {
+                            Row(
+                                modifier = Modifier.padding(12.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(10.dp)
+                            ) {
+                                Box(
+                                    modifier = Modifier
+                                        .size(36.dp)
+                                        .clip(RoundedCornerShape(12.dp))
+                                        .background(extended.accentSoft),
+                                    contentAlignment = Alignment.Center
+                                ) {
+                                    VectorSymbol(UiSymbol.Calendar, scheme.primary, size = 16.dp)
+                                }
+                                Column(
+                                    modifier = Modifier.weight(1f),
+                                    verticalArrangement = Arrangement.spacedBy(1.dp)
+                                ) {
+                                    Text(
+                                        text = "ESTIMASI UMUR",
+                                        fontSize = 9.sp,
+                                        fontWeight = FontWeight.Bold,
+                                        letterSpacing = 0.5.sp,
+                                        color = scheme.onSurfaceVariant
+                                    )
+                                    Text(
+                                        text = pet.age,
+                                        fontSize = 13.5.sp,
+                                        fontWeight = FontWeight.Bold,
+                                        color = scheme.onSurface,
+                                        maxLines = 1,
+                                        overflow = TextOverflow.Ellipsis
+                                    )
+                                }
+                            }
+                        }
+
+                        AnimaCard(
+                            modifier = Modifier.weight(1f),
+                            variant = AnimaCardVariant.Elevated
+                        ) {
+                            Row(
+                                modifier = Modifier.padding(12.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(10.dp)
+                            ) {
+                                Box(
+                                    modifier = Modifier
+                                        .size(36.dp)
+                                        .clip(RoundedCornerShape(12.dp))
+                                        .background(InfoBlue.copy(alpha = 0.12f)),
+                                    contentAlignment = Alignment.Center
+                                ) {
+                                    AnimaIconGlyph(AnimaIcon.Pets, InfoBlue, iconSize = 16.dp)
+                                }
+                                Column(
+                                    modifier = Modifier.weight(1f),
+                                    verticalArrangement = Arrangement.spacedBy(1.dp)
+                                ) {
+                                    Text(
+                                        text = "UKURAN TUBUH",
+                                        fontSize = 9.sp,
+                                        fontWeight = FontWeight.Bold,
+                                        letterSpacing = 0.5.sp,
+                                        color = scheme.onSurfaceVariant
+                                    )
+                                    Text(
+                                        text = formattedSize,
+                                        fontSize = 13.5.sp,
+                                        fontWeight = FontWeight.Bold,
+                                        color = scheme.onSurface,
+                                        maxLines = 1,
+                                        overflow = TextOverflow.Ellipsis
+                                    )
+                                }
+                            }
+                        }
+                    }
+                }
+
+                // ── 4. Origin & NFC Microchip Card ──
+                AnimaCard(
+                    modifier = Modifier.fillMaxWidth(),
+                    variant = AnimaCardVariant.Elevated
+                ) {
+                    Column(
+                        modifier = Modifier.padding(16.dp),
+                        verticalArrangement = Arrangement.spacedBy(12.dp)
+                    ) {
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(12.dp)
+                        ) {
+                            Box(
+                                modifier = Modifier
+                                    .size(36.dp)
+                                    .clip(RoundedCornerShape(12.dp))
+                                    .background(InfoBlue.copy(alpha = 0.12f)),
+                                contentAlignment = Alignment.Center
+                            ) {
+                                AnimaIconGlyph(AnimaIcon.Home, InfoBlue, iconSize = 18.dp)
+                            }
+                            Column(
+                                modifier = Modifier.weight(1f),
+                                verticalArrangement = Arrangement.spacedBy(2.dp)
+                            ) {
+                                Text(
+                                    text = "PENGASUH / SHELTER",
+                                    fontSize = 9.sp,
+                                    fontWeight = FontWeight.Bold,
+                                    letterSpacing = 0.5.sp,
+                                    color = scheme.onSurfaceVariant
+                                )
+                                Text(
+                                    text = pet.shelterName ?: "Adopsi Mandiri (U2U)",
+                                    fontSize = 13.5.sp,
+                                    fontWeight = FontWeight.Bold,
+                                    color = scheme.onSurface
+                                )
+                            }
+                        }
+
+                        HorizontalDivider(color = scheme.outline.copy(alpha = 0.45f))
+
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(12.dp)
+                        ) {
+                            Box(
+                                modifier = Modifier
+                                    .size(36.dp)
+                                    .clip(RoundedCornerShape(12.dp))
+                                    .background(extended.accentSoft),
+                                contentAlignment = Alignment.Center
+                            ) {
+                                AnimaIconGlyph(AnimaIcon.Qr, scheme.primary, iconSize = 18.dp)
+                            }
+                            Column(
+                                modifier = Modifier.weight(1f),
+                                verticalArrangement = Arrangement.spacedBy(2.dp)
+                            ) {
+                                Text(
+                                    text = "MICROCHIP NFC ID",
+                                    fontSize = 9.sp,
+                                    fontWeight = FontWeight.Bold,
+                                    letterSpacing = 0.5.sp,
+                                    color = scheme.onSurfaceVariant
+                                )
+                                Row(
+                                    modifier = Modifier.fillMaxWidth(),
+                                    horizontalArrangement = Arrangement.SpaceBetween,
+                                    verticalAlignment = Alignment.CenterVertically
+                                ) {
+                                    Text(
+                                        text = formattedMicrochip,
+                                        fontSize = 13.sp,
+                                        fontWeight = FontWeight.Bold,
+                                        fontFamily = FontFamily.Monospace,
+                                        color = scheme.onSurface
+                                    )
+                                    Box(
+                                        modifier = Modifier
+                                            .clip(RoundedCornerShape(5.dp))
+                                            .background(extended.successContainer)
+                                            .padding(horizontal = 6.dp, vertical = 2.dp)
+                                    ) {
+                                        Text(
+                                            text = "ACTIVE",
+                                            fontSize = 8.5.sp,
+                                            fontWeight = FontWeight.Bold,
+                                            letterSpacing = 0.5.sp,
+                                            color = ForestGreen
+                                        )
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+
+                // ── 5. Medical Summary Section ──
+                AnimaCard(
+                    modifier = Modifier.fillMaxWidth(),
+                    variant = AnimaCardVariant.Elevated
                 ) {
                     Column(
                         modifier = Modifier.padding(16.dp),
                         verticalArrangement = Arrangement.spacedBy(10.dp)
-                    ) {
-                        PetKeyValueLineComponent("Ras", pet.breed)
-                        HorizontalDivider(color = BrandGreen.copy(alpha = 0.14f))
-                        PetKeyValueLineComponent("Warna", pet.colorCoat)
-                        HorizontalDivider(color = BrandGreen.copy(alpha = 0.14f))
-                        PetKeyValueLineComponent("Tanggal Lahir", pet.birthDate)
-                        HorizontalDivider(color = BrandGreen.copy(alpha = 0.14f))
-                        PetKeyValueLineComponent("Jenis Kelamin", pet.gender)
-                        HorizontalDivider(color = BrandGreen.copy(alpha = 0.14f))
-                        PetKeyValueLineComponent("Microchip", pet.microchip)
-                    }
-                }
-
-                Surface(
-                    shape = RoundedCornerShape(20.dp),
-                    color = scheme.surface,
-                    border = BorderStroke(1.dp, scheme.outline.copy(alpha = 0.55f)),
-                    shadowElevation = 1.dp,
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(horizontal = 16.dp)
-                ) {
-                    Column(
-                        modifier = Modifier.padding(16.dp),
-                        verticalArrangement = Arrangement.spacedBy(6.dp)
                     ) {
                         Row(
                             modifier = Modifier.fillMaxWidth(),
                             horizontalArrangement = Arrangement.SpaceBetween,
                             verticalAlignment = Alignment.CenterVertically
                         ) {
+                            Row(
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(8.dp)
+                            ) {
+                                Box(
+                                    modifier = Modifier
+                                        .size(32.dp)
+                                        .clip(RoundedCornerShape(10.dp))
+                                        .background(extended.accentSoft),
+                                    contentAlignment = Alignment.Center
+                                ) {
+                                    VectorSymbol(UiSymbol.HeartFilled, scheme.primary, size = 15.dp)
+                                }
+                                Text(
+                                    text = "Ringkasan Kesehatan & Vaksin",
+                                    fontSize = 14.5.sp,
+                                    fontWeight = FontWeight.Bold,
+                                    color = scheme.onSurface
+                                )
+                            }
+
                             Text(
-                                text = "Tentang ${pet.name}",
+                                text = "${medicalRecords.size} Log",
+                                fontSize = 11.5.sp,
+                                fontWeight = FontWeight.SemiBold,
+                                color = scheme.primary,
+                                modifier = Modifier.clickable { showMedicalSheet = true }
+                            )
+                        }
+
+                        if (medicalRecords.isEmpty()) {
+                            Text(
+                                text = "Belum ada catatan vaksin atau pemeriksaan publik yang tercatat.",
+                                fontSize = 12.5.sp,
+                                color = scheme.onSurfaceVariant
+                            )
+                        } else {
+                            medicalRecords.take(3).forEachIndexed { idx, rec ->
+                                if (idx > 0) {
+                                    HorizontalDivider(color = scheme.outline.copy(alpha = 0.35f))
+                                }
+                                Row(
+                                    modifier = Modifier.fillMaxWidth(),
+                                    horizontalArrangement = Arrangement.SpaceBetween,
+                                    verticalAlignment = Alignment.CenterVertically
+                                ) {
+                                    Column(modifier = Modifier.weight(1f)) {
+                                        Text(
+                                            text = rec.title,
+                                            fontSize = 13.sp,
+                                            fontWeight = FontWeight.SemiBold,
+                                            color = scheme.onSurface,
+                                            maxLines = 1,
+                                            overflow = TextOverflow.Ellipsis
+                                        )
+                                        Text(
+                                            text = rec.clinicName ?: rec.recordDate,
+                                            fontSize = 11.5.sp,
+                                            color = scheme.onSurfaceVariant
+                                        )
+                                    }
+                                    Text(
+                                        text = rec.recordDate,
+                                        fontSize = 11.5.sp,
+                                        fontWeight = FontWeight.SemiBold,
+                                        color = scheme.primary
+                                    )
+                                }
+                            }
+                        }
+                    }
+                }
+
+                // ── 6. Ciri Khusus & Karakteristik (jika tersedia) ──
+                if (!pet.distinctiveFeatures.isNullOrBlank()) {
+                    AnimaCard(
+                        modifier = Modifier.fillMaxWidth(),
+                        variant = AnimaCardVariant.Accent
+                    ) {
+                        Column(
+                            modifier = Modifier.padding(16.dp),
+                            verticalArrangement = Arrangement.spacedBy(8.dp)
+                        ) {
+                            Row(
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(8.dp)
+                            ) {
+                                Box(
+                                    modifier = Modifier
+                                        .size(22.dp)
+                                        .clip(RoundedCornerShape(7.dp))
+                                        .background(scheme.primary),
+                                    contentAlignment = Alignment.Center
+                                ) {
+                                    VectorSymbol(UiSymbol.Pin, Color.White, size = 12.dp)
+                                }
+                                Text(
+                                    text = "Ciri Khusus & Karakteristik",
+                                    fontSize = 13.sp,
+                                    fontWeight = FontWeight.Bold,
+                                    color = scheme.primary
+                                )
+                            }
+                            Text(
+                                text = pet.distinctiveFeatures,
+                                fontSize = 13.sp,
+                                lineHeight = 20.sp,
+                                color = scheme.onSurface
+                            )
+                        }
+                    }
+                }
+
+                // ── 7. Deskripsi Profil ("Tentang {pet.name}") ──
+                Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                    Text(
+                        text = "Tentang ${pet.name}",
+                        fontSize = 16.5.sp,
+                        fontWeight = FontWeight.Bold,
+                        letterSpacing = (-0.3).sp,
+                        color = scheme.onBackground
+                    )
+                    Text(
+                        text = pet.about,
+                        fontSize = 13.5.sp,
+                        lineHeight = 21.sp,
+                        color = scheme.onSurfaceVariant
+                    )
+                }
+            }
+        }
+
+        // ── 8. Floating Glassmorphic Header ──
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .statusBarsPadding()
+                .padding(horizontal = 16.dp, vertical = 10.dp),
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            GlassCircleActionButton(
+                onClick = onBack,
+                contentDescription = "Kembali"
+            ) {
+                VectorSymbol(UiSymbol.ChevronLeft, Color.White, size = 19.dp)
+            }
+
+            Row(
+                horizontalArrangement = Arrangement.spacedBy(10.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                GlassCircleActionButton(
+                    onClick = { showPassportDialog = true },
+                    contentDescription = "Paspor Digital"
+                ) {
+                    AnimaIconGlyph(AnimaIcon.Qr, Color.White, iconSize = 18.dp)
+                }
+
+                GlassCircleActionButton(
+                    onClick = onToggleFavorite,
+                    contentDescription = "Favorit"
+                ) {
+                    VectorSymbol(
+                        symbol = if (pet.isFavorite) UiSymbol.HeartFilled else UiSymbol.HeartOutline,
+                        tint = if (pet.isFavorite) AccentPink else Color.White,
+                        size = 18.dp
+                    )
+                }
+
+                GlassCircleActionButton(
+                    onClick = { sharePassport() },
+                    contentDescription = "Bagikan"
+                ) {
+                    VectorSymbol(UiSymbol.Megaphone, Color.White, size = 18.dp)
+                }
+            }
+        }
+
+        // ── 9. Floating Island Dock (Bottom Action Capsule) ──
+        Box(
+            modifier = Modifier
+                .align(Alignment.BottomCenter)
+                .fillMaxWidth()
+                .padding(horizontal = 20.dp, vertical = 14.dp)
+        ) {
+            Surface(
+                shape = RoundedCornerShape(26.dp),
+                color = extended.surfaceElevated,
+                border = BorderStroke(1.2.dp, scheme.outline.copy(alpha = 0.75f)),
+                shadowElevation = 8.dp,
+                modifier = Modifier.fillMaxWidth()
+            ) {
+                Row(
+                    modifier = Modifier.padding(8.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(10.dp)
+                ) {
+                    // Squircle Edit / Toggle Status Button
+                    Box(
+                        modifier = Modifier
+                            .size(48.dp)
+                            .clip(RoundedCornerShape(18.dp))
+                            .background(extended.accentSoft)
+                            .border(1.dp, scheme.outline.copy(alpha = 0.6f), RoundedCornerShape(18.dp))
+                            .clickable(
+                                onClickLabel = "Ubah status kesehatan",
+                                role = Role.Button,
+                                onClick = onToggleHealthStatus
+                            ),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        VectorSymbol(UiSymbol.Edit, scheme.onSurface, size = 19.dp)
+                    }
+
+                    // Primary Capsule Action Pill
+                    Box(
+                        modifier = Modifier
+                            .weight(1f)
+                            .height(48.dp)
+                            .clip(RoundedCornerShape(20.dp))
+                            .background(
+                                Brush.horizontalGradient(
+                                    listOf(extended.primaryGradientStart, extended.primaryGradientEnd)
+                                )
+                            )
+                            .clickable(role = Role.Button) { showMedicalSheet = true },
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(8.dp)
+                        ) {
+                            AnimaIconGlyph(AnimaIcon.Medical, Color.White, iconSize = 18.dp)
+                            Text(
+                                text = "Paspor & Log Medis",
+                                color = Color.White,
+                                fontSize = 14.sp,
+                                fontWeight = FontWeight.Bold,
+                                letterSpacing = 0.2.sp
+                            )
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    // ── Modal: Paspor Digital Resmi (porting passport.tsx) ──
+    if (showPassportDialog) {
+        DigitalPassportDialog(
+            pet = pet,
+            formattedMicrochip = formattedMicrochip,
+            isMale = isMale,
+            onShare = { sharePassport() },
+            onDismiss = { showPassportDialog = false }
+        )
+    }
+
+    // ── Modal: Rekam Medis & Vaksin (porting medical-log.tsx) ──
+    if (showMedicalSheet) {
+        MedicalLogDialog(
+            pet = pet,
+            formattedMicrochip = formattedMicrochip,
+            medicalRecords = medicalRecords,
+            onBookVet = {
+                showMedicalSheet = false
+                onOpenVetCare()
+            },
+            onDismiss = { showMedicalSheet = false }
+        )
+    }
+}
+
+@Composable
+private fun GlassCircleActionButton(
+    onClick: () -> Unit,
+    contentDescription: String,
+    content: @Composable () -> Unit
+) {
+    Box(
+        modifier = Modifier
+            .size(40.dp)
+            .clip(RoundedCornerShape(14.dp))
+            .background(Color(0xFF0F172A).copy(alpha = 0.65f))
+            .border(1.dp, Color.White.copy(alpha = 0.22f), RoundedCornerShape(14.dp))
+            .clickable(onClickLabel = contentDescription, role = Role.Button, onClick = onClick),
+        contentAlignment = Alignment.Center
+    ) {
+        content()
+    }
+}
+
+@Composable
+private fun DigitalPassportDialog(
+    pet: ManagedPetItem,
+    formattedMicrochip: String,
+    isMale: Boolean,
+    onShare: () -> Unit,
+    onDismiss: () -> Unit
+) {
+    val scheme = MaterialTheme.colorScheme
+    val extended = AnimaTheme.colors
+
+    val mrzName = pet.name.uppercase().replace(Regex("[^A-Z0-9]+"), "<")
+    val mrzId = formattedMicrochip.replace(Regex("[^A-Za-z0-9]"), "").uppercase()
+    val mrzLine1 = "P<ANIMA<<$mrzName".padEnd(34, '<').take(34)
+    val mrzLine2 = "${mrzId}<${if (isMale) "M" else "F"}<UNITY".padEnd(34, '<').take(34)
+
+    Dialog(onDismissRequest = onDismiss) {
+        AnimaCard(
+            modifier = Modifier.fillMaxWidth(),
+            variant = AnimaCardVariant.Elevated,
+            highlighted = true
+        ) {
+            Column {
+                Column(
+                    modifier = Modifier.padding(20.dp),
+                    verticalArrangement = Arrangement.spacedBy(16.dp)
+                ) {
+                    // Brand Header
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(8.dp)
+                        ) {
+                            Box(
+                                modifier = Modifier
+                                    .size(32.dp)
+                                    .clip(RoundedCornerShape(9.dp))
+                                    .background(extended.accentSoft),
+                                contentAlignment = Alignment.Center
+                            ) {
+                                AnimaIconGlyph(AnimaIcon.Pets, scheme.primary, iconSize = 16.dp)
+                            }
+                            Column {
+                                Text(
+                                    text = "ANIMA UNITY",
+                                    fontSize = 12.sp,
+                                    fontWeight = FontWeight.Bold,
+                                    letterSpacing = 0.6.sp,
+                                    color = scheme.onSurface
+                                )
+                                Text(
+                                    text = "OFFICIAL PASSPORT",
+                                    fontSize = 8.5.sp,
+                                    fontWeight = FontWeight.Bold,
+                                    letterSpacing = 0.8.sp,
+                                    color = scheme.onSurfaceVariant
+                                )
+                            }
+                        }
+
+                        Row(
+                            modifier = Modifier
+                                .clip(RoundedCornerShape(8.dp))
+                                .background(extended.successContainer)
+                                .padding(horizontal = 9.dp, vertical = 4.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(4.dp)
+                        ) {
+                            VectorSymbol(UiSymbol.Check, SuccessGreen, size = 12.dp)
+                            Text(
+                                text = "VERIFIED",
+                                fontSize = 10.sp,
+                                fontWeight = FontWeight.Bold,
+                                letterSpacing = 0.5.sp,
+                                color = ForestGreen
+                            )
+                        }
+                    }
+
+                    // Identity Row
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(14.dp)
+                    ) {
+                        CategoryPetPortrait(
+                            category = pet.kind,
+                            accent = pet.accent,
+                            modifier = Modifier
+                                .size(74.dp)
+                                .clip(RoundedCornerShape(18.dp))
+                                .border(2.dp, scheme.primary, RoundedCornerShape(18.dp))
+                        )
+
+                        Column(
+                            modifier = Modifier.weight(1f),
+                            verticalArrangement = Arrangement.spacedBy(3.dp)
+                        ) {
+                            Text(
+                                text = "NAMA",
+                                fontSize = 8.5.sp,
+                                fontWeight = FontWeight.Bold,
+                                letterSpacing = 1.sp,
+                                color = scheme.onSurfaceVariant
+                            )
+                            Text(
+                                text = pet.name,
+                                fontSize = 20.sp,
+                                fontWeight = FontWeight.Bold,
+                                color = scheme.onSurface
+                            )
+                            Text(
+                                text = "${pet.breed} · ${if (isMale) "Jantan ♂" else "Betina ♀"}",
+                                fontSize = 12.5.sp,
+                                fontWeight = FontWeight.Medium,
+                                color = scheme.onSurfaceVariant
+                            )
+                            Row(
+                                modifier = Modifier
+                                    .padding(top = 2.dp)
+                                    .clip(RoundedCornerShape(8.dp))
+                                    .background(scheme.background)
+                                    .border(1.dp, scheme.outline, RoundedCornerShape(8.dp))
+                                    .padding(horizontal = 9.dp, vertical = 4.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(6.dp)
+                            ) {
+                                AnimaIconGlyph(AnimaIcon.Qr, scheme.primary, iconSize = 13.dp)
+                                Text(
+                                    text = formattedMicrochip,
+                                    fontSize = 11.5.sp,
+                                    fontWeight = FontWeight.Bold,
+                                    fontFamily = FontFamily.Monospace,
+                                    color = scheme.onSurface
+                                )
+                            }
+                        }
+                    }
+
+                    // QR Verification Block
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .clip(RoundedCornerShape(16.dp))
+                            .background(scheme.background)
+                            .border(1.dp, scheme.outline.copy(alpha = 0.65f), RoundedCornerShape(16.dp))
+                            .padding(12.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(12.dp)
+                    ) {
+                        Box(
+                            modifier = Modifier
+                                .size(76.dp)
+                                .clip(RoundedCornerShape(12.dp))
+                                .background(Color.White)
+                                .border(1.5.dp, scheme.primary, RoundedCornerShape(12.dp)),
+                            contentAlignment = Alignment.Center
+                        ) {
+                            AnimaIconGlyph(AnimaIcon.Qr, Color(0xFF0F172A), iconSize = 48.dp)
+                        }
+
+                        Column(
+                            modifier = Modifier.weight(1f),
+                            verticalArrangement = Arrangement.spacedBy(4.dp)
+                        ) {
+                            Text(
+                                text = "Pindai Paspor",
                                 fontSize = 14.sp,
                                 fontWeight = FontWeight.Bold,
                                 color = scheme.onSurface
                             )
-                            VectorSymbol(UiSymbol.HeartOutline, AccentPink, size = 14.dp)
+                            Text(
+                                text = "Gunakan kode ini untuk verifikasi sertifikat vaksin & rekam medis darurat.",
+                                fontSize = 11.5.sp,
+                                lineHeight = 16.sp,
+                                color = scheme.onSurfaceVariant
+                            )
                         }
-                        Text(
-                            text = pet.about,
-                            fontSize = 12.sp,
-                            lineHeight = 18.sp,
-                            color = scheme.onSurfaceVariant
+                    }
+
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(10.dp)
+                    ) {
+                        AnimaSecondaryButton(
+                            label = "Tutup",
+                            onClick = onDismiss,
+                            modifier = Modifier.weight(1f)
+                        )
+                        AnimaPrimaryButton(
+                            label = "Bagikan",
+                            showArrow = false,
+                            onClick = onShare,
+                            modifier = Modifier.weight(1f)
                         )
                     }
                 }
-            }
 
-            PetDetailSubTab.Kesehatan -> {
-                Surface(
-                    shape = RoundedCornerShape(20.dp),
-                    color = scheme.surface,
-                    border = BorderStroke(1.dp, scheme.outline.copy(alpha = 0.55f)),
-                    shadowElevation = 1.dp,
+                // MRZ Strip ala Paspor Resmi
+                Column(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .padding(horizontal = 16.dp)
+                        .background(scheme.background)
+                        .border(1.dp, scheme.outline.copy(alpha = 0.5f))
+                        .padding(horizontal = 20.dp, vertical = 10.dp),
+                    verticalArrangement = Arrangement.spacedBy(2.dp)
                 ) {
-                    Column(
-                        modifier = Modifier.padding(16.dp),
-                        verticalArrangement = Arrangement.spacedBy(10.dp)
-                    ) {
-                        PetKeyValueLineComponent("Vaksin Rabies", "Aktif s/d Nov 2027")
-                        PetKeyValueLineComponent("Obat Cacing", "Selesai • 10 Okt 2026")
-                        PetKeyValueLineComponent("Berat Terakhir", pet.weight)
-                        Button(
-                            onClick = onOpenVetCare,
-                            shape = CircleShape,
-                            colors = ButtonDefaults.buttonColors(
-                                containerColor = BrandGreen,
-                                contentColor = Color.White
-                            ),
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .height(46.dp)
-                        ) {
-                            Row(
-                                verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.spacedBy(6.dp)
-                            ) {
-                                Text(
-                                    text = "Jadwalkan Pemeriksaan Vet Care",
-                                    fontSize = 12.5.sp,
-                                    fontWeight = FontWeight.Bold
-                                )
-                                VectorSymbol(UiSymbol.ArrowRight, Color.White, size = 13.dp)
-                            }
-                        }
-                    }
-                }
-            }
-
-            PetDetailSubTab.Riwayat -> {
-                Surface(
-                    shape = RoundedCornerShape(20.dp),
-                    color = scheme.surface,
-                    border = BorderStroke(1.dp, scheme.outline.copy(alpha = 0.55f)),
-                    shadowElevation = 1.dp,
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(horizontal = 16.dp)
-                ) {
-                    Column(
-                        modifier = Modifier.padding(16.dp),
-                        verticalArrangement = Arrangement.spacedBy(10.dp)
-                    ) {
-                        if (medicalRecords.isEmpty()) {
-                            PetKeyValueLineComponent("Belum ada", "Belum ada riwayat pemeriksaan medis", maxLines = 2)
-                        } else {
-                            medicalRecords.forEachIndexed { idx, rec ->
-                                if (idx > 0) {
-                                    HorizontalDivider(color = scheme.outline.copy(alpha = 0.5f))
-                                }
-                                val clinicOrVet = listOfNotNull(rec.clinicName, rec.vetName)
-                                    .filter { it.isNotBlank() }
-                                    .joinToString(" · ")
-                                val summary = if (clinicOrVet.isNotBlank()) {
-                                    "${rec.title} · $clinicOrVet"
-                                } else {
-                                    rec.title
-                                }
-                                PetKeyValueLineComponent(rec.recordDate, summary, maxLines = 3)
-                            }
-                        }
-                    }
-                }
-            }
-
-            PetDetailSubTab.Foto -> {
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(horizontal = 16.dp),
-                    horizontalArrangement = Arrangement.spacedBy(10.dp)
-                ) {
-                    listOf(pet.accent, AccentYellow, AquaTop).forEach { tone ->
-                        CategoryPetPortrait(
-                            category = pet.kind,
-                            accent = tone,
-                            modifier = Modifier
-                                .weight(1f)
-                                .height(104.dp)
-                                .clip(RoundedCornerShape(16.dp))
-                        )
-                    }
+                    Text(
+                        text = mrzLine1,
+                        fontFamily = FontFamily.Monospace,
+                        fontSize = 10.sp,
+                        letterSpacing = 1.sp,
+                        color = scheme.onSurfaceVariant,
+                        maxLines = 1
+                    )
+                    Text(
+                        text = mrzLine2,
+                        fontFamily = FontFamily.Monospace,
+                        fontSize = 10.sp,
+                        letterSpacing = 1.sp,
+                        color = scheme.onSurfaceVariant,
+                        maxLines = 1
+                    )
                 }
             }
         }
     }
 }
 
+@Composable
+private fun MedicalLogDialog(
+    pet: ManagedPetItem,
+    formattedMicrochip: String,
+    medicalRecords: List<PetMedicalRecordItem>,
+    onBookVet: () -> Unit,
+    onDismiss: () -> Unit
+) {
+    val scheme = MaterialTheme.colorScheme
+    val extended = AnimaTheme.colors
 
+    Dialog(onDismissRequest = onDismiss) {
+        AnimaCard(
+            modifier = Modifier.fillMaxWidth(),
+            variant = AnimaCardVariant.Elevated
+        ) {
+            Column(
+                modifier = Modifier.padding(20.dp),
+                verticalArrangement = Arrangement.spacedBy(14.dp)
+            ) {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Column {
+                        Text(
+                            text = "Rekam Medis & Vaksin",
+                            fontSize = 16.sp,
+                            fontWeight = FontWeight.Bold,
+                            color = scheme.onSurface
+                        )
+                        Text(
+                            text = "${pet.name} · $formattedMicrochip",
+                            fontSize = 11.5.sp,
+                            color = scheme.onSurfaceVariant
+                        )
+                    }
+
+                    Box(
+                        modifier = Modifier
+                            .clip(CircleShape)
+                            .background(extended.accentSoft)
+                            .padding(horizontal = 10.dp, vertical = 4.dp)
+                    ) {
+                        Text(
+                            text = "${medicalRecords.size} Catatan",
+                            fontSize = 11.sp,
+                            fontWeight = FontWeight.Bold,
+                            color = scheme.primary
+                        )
+                    }
+                }
+
+                if (medicalRecords.isEmpty()) {
+                    Column(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .clip(RoundedCornerShape(16.dp))
+                            .background(scheme.background)
+                            .padding(18.dp),
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                        verticalArrangement = Arrangement.spacedBy(6.dp)
+                    ) {
+                        VectorSymbol(UiSymbol.HeartOutline, scheme.primary, size = 28.dp)
+                        Text(
+                            text = "Belum Ada Catatan Medis",
+                            fontSize = 14.sp,
+                            fontWeight = FontWeight.Bold,
+                            color = scheme.onSurface
+                        )
+                        Text(
+                            text = "Jadwalkan kunjungan dokter hewan untuk mulai mencatat vaksin dan pemeriksaan ${pet.name}.",
+                            fontSize = 12.sp,
+                            lineHeight = 17.sp,
+                            textAlign = TextAlign.Center,
+                            color = scheme.onSurfaceVariant
+                        )
+                    }
+                } else {
+                    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                        medicalRecords.forEach { rec ->
+                            val clinicOrVet = listOfNotNull(rec.clinicName, rec.vetName)
+                                .filter { it.isNotBlank() }
+                                .joinToString(" · ")
+                            Column(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .clip(RoundedCornerShape(14.dp))
+                                    .background(scheme.background)
+                                    .border(1.dp, scheme.outline.copy(alpha = 0.5f), RoundedCornerShape(14.dp))
+                                    .padding(12.dp),
+                                verticalArrangement = Arrangement.spacedBy(4.dp)
+                            ) {
+                                Row(
+                                    modifier = Modifier.fillMaxWidth(),
+                                    horizontalArrangement = Arrangement.SpaceBetween
+                                ) {
+                                    Text(
+                                        text = rec.title,
+                                        fontSize = 13.sp,
+                                        fontWeight = FontWeight.Bold,
+                                        color = scheme.onSurface,
+                                        modifier = Modifier.weight(1f)
+                                    )
+                                    Text(
+                                        text = rec.recordDate,
+                                        fontSize = 11.sp,
+                                        fontWeight = FontWeight.SemiBold,
+                                        color = scheme.primary
+                                    )
+                                }
+                                if (clinicOrVet.isNotBlank()) {
+                                    Text(
+                                        text = clinicOrVet,
+                                        fontSize = 12.sp,
+                                        color = scheme.onSurfaceVariant
+                                    )
+                                }
+                            }
+                        }
+                    }
+                }
+
+                AnimaPrimaryButton(
+                    label = "Jadwalkan Pemeriksaan Vet Care",
+                    onClick = onBookVet
+                )
+                AnimaSecondaryButton(
+                    label = "Tutup",
+                    onClick = onDismiss
+                )
+            }
+        }
+    }
+}

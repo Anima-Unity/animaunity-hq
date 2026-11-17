@@ -385,21 +385,22 @@ fun CommunityPostItem.toLocalizedTag(): String = when (category.trim().uppercase
 }
 
 fun CommunityPostItem.toPostUi(): PostUi {
-    val displayBody = buildString {
-        if (title.isNotBlank()) {
-            append(title.trim())
-            append("\n")
-        }
-        append((body ?: bodySnippet).trim())
-    }
+    val cleanTitle = title.trim()
+    val cleanBody = (body ?: bodySnippet).trim().ifBlank { cleanTitle }
     val timeLabel = createdAt.substringBefore('T').ifBlank { "Baru saja" }
     return PostUi(
         id = id,
         author = author.name,
         time = timeLabel,
         tag = toLocalizedTag(),
-        body = displayBody,
+        body = cleanBody,
         likes = upvoteCount,
-        comments = replyCount
+        comments = replyCount,
+        title = cleanTitle,
+        urgency = if (category.equals("URGENT_SOS", ignoreCase = true)) "urgent" else null,
+        views = viewCount,
+        isPinned = isPinned,
+        isUpvotedByMe = isUpvotedByMe,
+        isBookmarkedByMe = isBookmarkedByMe
     )
 }

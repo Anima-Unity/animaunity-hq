@@ -59,6 +59,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.example.animaunity_android_rust.core.designsystem.theme.AnimaTheme
 import com.example.animaunity_android_rust.core.designsystem.theme.BrandGreen
 import com.example.animaunity_android_rust.core.designsystem.theme.ForestGreen
 import com.example.animaunity_android_rust.core.designsystem.theme.MintGreen
@@ -101,6 +102,7 @@ internal fun AnimaBottomBar(
     userName: String = ""
 ) {
     val scheme = MaterialTheme.colorScheme
+    val extended = AnimaTheme.colors
     val haptic = LocalHapticFeedback.current
     val tabs = HomeTab.entries
     val tabCount = tabs.size.toFloat()
@@ -148,8 +150,8 @@ internal fun AnimaBottomBar(
                 ambientColor = shadowTint,
                 spotColor = shadowTint
             )
-            .background(scheme.surface, shape)
-            .border(Dp.Hairline, scheme.outline.copy(alpha = 0.30f), shape)
+            .background(extended.surfaceGlass, shape)
+            .border(1.dp, if (darkTheme) extended.borderGlow else scheme.outline.copy(alpha = 0.55f), shape)
             .drawWithCache {
                 // Semua ukuran & brush dihitung sekali per perubahan size/warna,
                 // bukan per frame.

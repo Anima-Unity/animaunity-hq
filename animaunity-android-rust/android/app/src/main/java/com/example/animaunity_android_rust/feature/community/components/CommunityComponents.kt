@@ -1,5 +1,8 @@
 package com.example.animaunity_android_rust.feature.community.components
 
+import androidx.compose.animation.core.Spring
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.spring
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
@@ -20,13 +23,16 @@ import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.scale
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
@@ -34,9 +40,9 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.StrokeCap
-import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.graphics.StrokeJoin
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.text.font.FontWeight
@@ -45,20 +51,23 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.animaunity_android_rust.core.designsystem.components.AnimaCard
-import com.example.animaunity_android_rust.core.designsystem.components.MascotRemoteImage
 import com.example.animaunity_android_rust.core.designsystem.components.InitialAvatar
+import com.example.animaunity_android_rust.core.designsystem.components.MascotRemoteImage
+import com.example.animaunity_android_rust.core.designsystem.components.PetPortraitPlaceholder
 import com.example.animaunity_android_rust.core.designsystem.components.UiSymbol
 import com.example.animaunity_android_rust.core.designsystem.components.VectorSymbol
-import com.example.animaunity_android_rust.core.designsystem.components.PetPortraitPlaceholder
 import com.example.animaunity_android_rust.core.designsystem.illustrations.drawIntroHeart
 import com.example.animaunity_android_rust.core.designsystem.illustrations.drawIntroPaw
 import com.example.animaunity_android_rust.core.designsystem.theme.AccentLavender
 import com.example.animaunity_android_rust.core.designsystem.theme.AccentPink
 import com.example.animaunity_android_rust.core.designsystem.theme.AccentYellow
+import com.example.animaunity_android_rust.core.designsystem.theme.AnimaTheme
+import com.example.animaunity_android_rust.core.designsystem.theme.ErrorRed
 import com.example.animaunity_android_rust.core.designsystem.theme.ForestGreen
 import com.example.animaunity_android_rust.core.designsystem.theme.InkGreen
 import com.example.animaunity_android_rust.core.designsystem.theme.Mint
 import com.example.animaunity_android_rust.core.designsystem.theme.SuccessGreen
+import com.example.animaunity_android_rust.core.designsystem.theme.WarningAmber
 import com.example.animaunity_android_rust.core.model.PostUi
 
 private const val COMMUNITY_MASCOT_URL =
@@ -67,6 +76,7 @@ private const val COMMUNITY_MASCOT_URL =
 @Composable
 internal fun CommunityHero(
     onWriteClick: () -> Unit,
+    onGuidelinesClick: () -> Unit = {},
     modifier: Modifier = Modifier
 ) {
     val heroShape = RoundedCornerShape(bottomStart = 28.dp, bottomEnd = 28.dp)
@@ -140,22 +150,50 @@ internal fun CommunityHero(
                 }
 
                 Row(
-                    modifier = Modifier
-                        .height(38.dp)
-                        .clip(CircleShape)
-                        .background(InkGreen)
-                        .clickable(role = Role.Button, onClick = onWriteClick)
-                        .padding(horizontal = 16.dp),
                     verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(6.dp)
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
-                    WriteSquareGlyph(tint = Color.White, size = 14.dp)
-                    Text(
-                        text = "Tulis",
-                        fontSize = 12.5.sp,
-                        fontWeight = FontWeight.SemiBold,
-                        color = Color.White
-                    )
+                    Box(
+                        modifier = Modifier
+                            .size(36.dp)
+                            .clip(CircleShape)
+                            .background(Color.White.copy(alpha = 0.75f))
+                            .clickable(
+                                onClickLabel = "Pedoman komunitas",
+                                role = Role.Button,
+                                onClick = onGuidelinesClick
+                            ),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        VectorSymbol(
+                            symbol = UiSymbol.Help,
+                            tint = InkGreen,
+                            size = 16.dp
+                        )
+                    }
+
+                    Row(
+                        modifier = Modifier
+                            .height(38.dp)
+                            .clip(CircleShape)
+                            .background(InkGreen)
+                            .clickable(
+                                onClickLabel = "Tulis diskusi baru",
+                                role = Role.Button,
+                                onClick = onWriteClick
+                            )
+                            .padding(horizontal = 16.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(6.dp)
+                    ) {
+                        WriteSquareGlyph(tint = Color.White, size = 14.dp)
+                        Text(
+                            text = "Tulis",
+                            fontSize = 12.5.sp,
+                            fontWeight = FontWeight.SemiBold,
+                            color = Color.White
+                        )
+                    }
                 }
             }
 
@@ -244,30 +282,51 @@ internal fun CommunityPostCard(
     post: PostUi,
     onUpvote: () -> Unit,
     onOpenReplies: () -> Unit,
+    onToggleBookmark: () -> Unit = {},
+    isDetail: Boolean = false,
     modifier: Modifier = Modifier
 ) {
     val scheme = MaterialTheme.colorScheme
-    val isAdoptionPost = post.tag.equals("Adopsi", ignoreCase = true)
+    val extended = AnimaTheme.colors
 
-    AnimaCard(modifier = modifier.fillMaxWidth()) {
+    val isAdoptionPost = post.tag.equals("Adopsi", ignoreCase = true)
+    val isUrgentPost = post.urgency.equals("urgent", ignoreCase = true) ||
+        post.tag.equals("Urgent SOS", ignoreCase = true)
+    val isResolvedPost = post.urgency.equals("resolved", ignoreCase = true)
+
+    val upvoteScale by animateFloatAsState(
+        targetValue = if (post.isUpvotedByMe) 1.08f else 1f,
+        animationSpec = spring(
+            dampingRatio = Spring.DampingRatioMediumBouncy,
+            stiffness = Spring.StiffnessMediumLow
+        ),
+        label = "upvoteScale"
+    )
+
+    AnimaCard(
+        modifier = modifier.fillMaxWidth(),
+        highlighted = post.isPinned || isUrgentPost,
+        onClick = if (isDetail) null else onOpenReplies
+    ) {
         Column(
             modifier = Modifier
                 .fillMaxWidth()
                 .padding(14.dp),
             verticalArrangement = Arrangement.spacedBy(10.dp)
         ) {
+            // ── Header Author + Tag + Bookmark ──
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(10.dp)
             ) {
-                Box(modifier = Modifier.size(44.dp)) {
-                    InitialAvatar(name = post.author, diameter = 44.dp)
+                Box(modifier = Modifier.size(42.dp)) {
+                    InitialAvatar(name = post.author, diameter = 42.dp)
                     Box(
                         modifier = Modifier
                             .align(Alignment.BottomEnd)
                             .offset(x = 2.dp, y = 2.dp)
-                            .size(16.dp)
+                            .size(15.dp)
                             .clip(CircleShape)
                             .background(ForestGreen)
                             .border(1.5.dp, scheme.surface, CircleShape),
@@ -276,7 +335,7 @@ internal fun CommunityPostCard(
                         VectorSymbol(
                             symbol = UiSymbol.Check,
                             tint = Color.White,
-                            size = 9.dp
+                            size = 8.dp
                         )
                     }
                 }
@@ -325,6 +384,27 @@ internal fun CommunityPostCard(
                                 color = ForestGreen
                             )
                         }
+
+                        if (isUrgentPost || isResolvedPost || post.isPinned) {
+                            val (badgeBg, badgeFg, badgeText) = when {
+                                isUrgentPost -> Triple(ErrorRed.copy(alpha = 0.14f), ErrorRed, "SOS")
+                                isResolvedPost -> Triple(extended.successContainer, ForestGreen, "Selesai")
+                                else -> Triple(WarningAmber.copy(alpha = 0.18f), Color(0xFFB45309), "Pinned")
+                            }
+                            Box(
+                                modifier = Modifier
+                                    .clip(CircleShape)
+                                    .background(badgeBg)
+                                    .padding(horizontal = 7.dp, vertical = 2.dp)
+                            ) {
+                                Text(
+                                    text = badgeText,
+                                    fontSize = 9.5.sp,
+                                    fontWeight = FontWeight.Bold,
+                                    color = badgeFg
+                                )
+                            }
+                        }
                     }
                 }
 
@@ -332,29 +412,57 @@ internal fun CommunityPostCard(
                     modifier = Modifier
                         .size(28.dp)
                         .clip(CircleShape)
-                        .clickable(role = Role.Button, onClick = onOpenReplies),
+                        .clickable(
+                            onClickLabel = "Simpan diskusi",
+                            role = Role.Button,
+                            onClick = onToggleBookmark
+                        ),
                     contentAlignment = Alignment.Center
                 ) {
-                    Text(
-                        text = "•••",
-                        fontSize = 10.sp,
-                        fontWeight = FontWeight.Bold,
-                        color = InkGreen.copy(alpha = 0.75f)
+                    VectorSymbol(
+                        symbol = UiSymbol.Bookmark,
+                        tint = if (post.isBookmarkedByMe) ForestGreen else InkGreen.copy(alpha = 0.55f),
+                        size = 15.dp
                     )
                 }
             }
 
-            if (isAdoptionPost) {
+            // ── Judul & Isi Thread (Struktur Data Legacy) ──
+            val parsedLines = post.body.lines().filter { it.isNotBlank() }
+            val displayTitle = post.title.ifBlank {
+                if (parsedLines.size > 1) parsedLines.first() else ""
+            }
+            val displayBody = if (post.title.isBlank() && parsedLines.size > 1) {
+                parsedLines.drop(1).joinToString("\n")
+            } else {
+                post.body
+            }
+
+            if (displayTitle.isNotBlank()) {
+                Text(
+                    text = displayTitle,
+                    fontSize = 15.sp,
+                    lineHeight = 20.sp,
+                    fontWeight = FontWeight.Bold,
+                    color = InkGreen,
+                    maxLines = if (isDetail) Int.MAX_VALUE else 2,
+                    overflow = TextOverflow.Ellipsis
+                )
+            }
+
+            if (isAdoptionPost && !isDetail) {
                 Row(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.spacedBy(10.dp),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     Text(
-                        text = post.body,
+                        text = displayBody,
                         fontSize = 12.sp,
                         lineHeight = 17.sp,
                         color = scheme.onSurface,
+                        maxLines = 3,
+                        overflow = TextOverflow.Ellipsis,
                         modifier = Modifier.weight(1f)
                     )
 
@@ -373,13 +481,16 @@ internal fun CommunityPostCard(
                 }
             } else {
                 Text(
-                    text = post.body,
+                    text = displayBody,
                     fontSize = 12.sp,
                     lineHeight = 17.5.sp,
-                    color = scheme.onSurface
+                    color = scheme.onSurface,
+                    maxLines = if (isDetail) Int.MAX_VALUE else 3,
+                    overflow = TextOverflow.Ellipsis
                 )
             }
 
+            // ── Footer Interaksi (Design System AnimaUnity) ──
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.SpaceBetween,
@@ -387,13 +498,19 @@ internal fun CommunityPostCard(
             ) {
                 Row(
                     verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(14.dp)
+                    horizontalArrangement = Arrangement.spacedBy(12.dp)
                 ) {
                     Row(
                         modifier = Modifier
+                            .scale(upvoteScale)
                             .clip(CircleShape)
-                            .clickable(role = Role.Button, onClick = onUpvote)
-                            .padding(vertical = 4.dp),
+                            .background(if (post.isUpvotedByMe) AccentPink.copy(alpha = 0.14f) else Color.Transparent)
+                            .clickable(
+                                onClickLabel = "Dukung diskusi",
+                                role = Role.Button,
+                                onClick = onUpvote
+                            )
+                            .padding(horizontal = 6.dp, vertical = 4.dp),
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.spacedBy(5.dp)
                     ) {
@@ -402,21 +519,25 @@ internal fun CommunityPostCard(
                                 cx = size.width / 2f,
                                 cy = size.height / 2f,
                                 s = size.minDimension,
-                                color = AccentPink
+                                color = if (post.isUpvotedByMe) AccentPink else AccentPink.copy(alpha = 0.72f)
                             )
                         }
                         Text(
                             text = post.likes.toString(),
                             fontSize = 11.5.sp,
                             fontWeight = FontWeight.SemiBold,
-                            color = scheme.onSurface
+                            color = if (post.isUpvotedByMe) InkGreen else scheme.onSurface
                         )
                     }
 
                     Row(
                         modifier = Modifier
                             .clip(CircleShape)
-                            .clickable(role = Role.Button, onClick = onOpenReplies)
+                            .clickable(
+                                onClickLabel = "Lihat komentar",
+                                role = Role.Button,
+                                onClick = onOpenReplies
+                            )
                             .padding(vertical = 4.dp),
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.spacedBy(5.dp)
@@ -433,13 +554,25 @@ internal fun CommunityPostCard(
                             color = scheme.onSurfaceVariant
                         )
                     }
+
+                    if (post.views != null) {
+                        Text(
+                            text = "• ${post.views}x dilihat",
+                            fontSize = 10.5.sp,
+                            color = scheme.onSurfaceVariant
+                        )
+                    }
                 }
 
                 Row(
                     modifier = Modifier
                         .clip(CircleShape)
                         .background(Mint)
-                        .clickable(role = Role.Button, onClick = onOpenReplies)
+                        .clickable(
+                            onClickLabel = "Balas diskusi",
+                            role = Role.Button,
+                            onClick = onOpenReplies
+                        )
                         .padding(horizontal = 12.dp, vertical = 6.dp),
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(5.dp)
@@ -466,7 +599,6 @@ private fun PeekingCommunityCatMascot(modifier: Modifier = Modifier) {
         val earInner = Color(0xFFF49CA8)
         val stroke = Stroke(width = 1.8.dp.toPx(), cap = StrokeCap.Round, join = StrokeJoin.Round)
 
-        // Percikan kuning di kiri atas telinga
         drawLine(AccentYellow, Offset(w * 0.14f, h * 0.22f), Offset(w * 0.04f, h * 0.16f), 2.5.dp.toPx(), StrokeCap.Round)
         drawLine(AccentYellow, Offset(w * 0.20f, h * 0.15f), Offset(w * 0.14f, h * 0.05f), 2.5.dp.toPx(), StrokeCap.Round)
 
@@ -544,7 +676,6 @@ private fun PeekingCommunityCatMascot(modifier: Modifier = Modifier) {
         }
         drawPath(mouth, InkGreen, style = stroke)
 
-        // Kaki depan menumpu di tepi bawah banner
         listOf(cx - rx * 0.62f, cx + rx * 0.28f).forEach { pawX ->
             drawRoundRect(
                 color = Color.White,
@@ -567,6 +698,7 @@ private fun PeekingCommunityCatMascot(modifier: Modifier = Modifier) {
 private fun FilterCategoryGlyph(category: String, tint: Color, size: Dp) {
     when (category) {
         "Semua" -> VectorSymbol(symbol = UiSymbol.Comment, tint = tint, size = size)
+        "Announcement" -> VectorSymbol(symbol = UiSymbol.Megaphone, tint = tint, size = size)
         "Kesehatan" -> Canvas(modifier = Modifier.size(size)) {
             drawIntroPaw(this.size.width / 2f, this.size.height / 2f, this.size.minDimension, tint)
         }
@@ -577,6 +709,7 @@ private fun FilterCategoryGlyph(category: String, tint: Color, size: Dp) {
             drawLine(tint, Offset(9.5f * u, 16.5f * u), Offset(14.5f * u, 16.5f * u), stroke.width, StrokeCap.Round)
             drawLine(tint, Offset(10.5f * u, 19.5f * u), Offset(13.5f * u, 19.5f * u), stroke.width, StrokeCap.Round)
         }
+        "Urgent SOS" -> VectorSymbol(symbol = UiSymbol.Bell, tint = tint, size = size)
         else -> Canvas(modifier = Modifier.size(size)) {
             val u = this.size.width / 24f
             val path = Path().apply {

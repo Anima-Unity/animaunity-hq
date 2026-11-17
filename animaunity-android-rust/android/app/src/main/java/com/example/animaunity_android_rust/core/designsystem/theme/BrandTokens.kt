@@ -2,22 +2,27 @@ package com.example.animaunity_android_rust.core.designsystem.theme
 
 import androidx.compose.ui.unit.dp
 
-/** Icon System: stroke 2dp, grid 24dp, radius 4dp. */
+/**
+ * Icon System
+ *
+ * Consistent icon specifications for the Retro Vintage UI.
+ * Grid: 24dp
+ * Stroke: 2dp
+ * Corner: 4dp
+ */
 object AnimaIconSpec {
     val stroke = 2.dp
     val size = 24.dp
     val corner = 4.dp
-}
 
-/** Motion presets (ms). */
-object AnimaMotion {
-    const val buttonHover = 200
-    const val buttonClick = 150
-    const val cardHover = 250
-    const val fade = 200
-    const val slide = 300
-    const val bounce = 400
-    const val spring = 600
-    const val successCheck = 600
-    const val toast = 3000
+    // Additional icon sizes
+    val sizeXs = 16.dp
+    val sizeSm = 20.dp
+    val sizeLg = 32.dp
+    val sizeXl = 40.dp
+
+    // Icon container
+    val containerSm = 32.dp
+    val containerMd = 40.dp
+    val containerLg = 48.dp
 }

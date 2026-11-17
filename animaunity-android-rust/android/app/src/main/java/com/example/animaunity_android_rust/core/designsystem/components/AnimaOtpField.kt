@@ -1,5 +1,14 @@
 package com.example.animaunity_android_rust.core.designsystem.components
 
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.RepeatMode
+import androidx.compose.animation.core.Spring
+import androidx.compose.animation.core.animateFloat
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.infiniteRepeatable
+import androidx.compose.animation.core.rememberInfiniteTransition
+import androidx.compose.animation.core.spring
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
@@ -8,6 +17,8 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
@@ -23,21 +34,24 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.scale
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
+import com.example.animaunity_android_rust.core.designsystem.theme.AnimaMotion
+import com.example.animaunity_android_rust.core.designsystem.theme.AnimaTheme
 
 const val OTP_LENGTH = 6
 
 /**
- * Input kode OTP berupa kotak-kotak digit. Satu BasicTextField tersembunyi menerima input keyboard
- * (termasuk tempel dari saran clipboard), kotak-kotaknya hanya menampilkan hasil.
- * [onComplete] dipanggil otomatis saat digit terakhir terisi.
+ * Input kode OTP modern dengan kotak digit ber-elevasi, active cursor pulse,
+ * dan animasi skala saat terisi.
  */
 @Composable
 fun AnimaOtpField(
@@ -49,8 +63,20 @@ fun AnimaOtpField(
     onComplete: (String) -> Unit = {}
 ) {
     val scheme = MaterialTheme.colorScheme
+    val extended = AnimaTheme.colors
     val focusRequester = remember { FocusRequester() }
     var focused by remember { mutableStateOf(false) }
+
+    val pulseTransition = rememberInfiniteTransition(label = "otp_cursor_pulse")
+    val cursorAlpha by pulseTransition.animateFloat(
+        initialValue = 1f,
+        targetValue = 0.15f,
+        animationSpec = infiniteRepeatable(
+            animation = tween(durationMillis = 550),
+            repeatMode = RepeatMode.Reverse
+        ),
+        label = "otp_cursor_alpha"
+    )
 
     LaunchedEffect(Unit) {
         runCatching { focusRequester.requestFocus() }
@@ -86,30 +112,70 @@ fun AnimaOtpField(
                 ) {
                     repeat(length) { index ->
                         val char = value.getOrNull(index)
+                        val isFilled = char != null
                         val isActive = focused && index == value.length.coerceAtMost(length - 1)
-                        val borderColor = when {
-                            isError -> scheme.error
-                            isActive -> scheme.primary
-                            else -> scheme.outline
-                        }
+
+                        val boxScale by animateFloatAsState(
+                            targetValue = if (isActive) 1.04f else 1f,
+                            animationSpec = spring(
+                                dampingRatio = Spring.DampingRatioMediumBouncy,
+                                stiffness = Spring.StiffnessMedium
+                            ),
+                            label = "otp_box_scale_$index"
+                        )
+
+                        val borderColor by animateColorAsState(
+                            targetValue = when {
+                                isError -> scheme.error
+                                isActive -> scheme.primary
+                                isFilled -> extended.borderGlow
+                                else -> scheme.outline
+                            },
+                            animationSpec = tween(AnimaMotion.fade),
+                            label = "otp_box_border_$index"
+                        )
+
+                        val bgColor by animateColorAsState(
+                            targetValue = when {
+                                isError -> scheme.error.copy(alpha = 0.06f)
+                                isFilled -> extended.accentSoft.copy(alpha = 0.45f)
+                                else -> extended.surfaceElevated
+                            },
+                            animationSpec = tween(AnimaMotion.fade),
+                            label = "otp_box_bg_$index"
+                        )
+
                         Box(
                             modifier = Modifier
                                 .weight(1f)
                                 .height(60.dp)
+                                .scale(boxScale)
                                 .clip(MaterialTheme.shapes.medium)
-                                .background(scheme.background)
+                                .background(bgColor)
                                 .border(
-                                    width = if (isActive || isError) 2.dp else 1.dp,
+                                    width = if (isActive || isError) 2.dp else 1.2.dp,
                                     color = borderColor,
                                     shape = MaterialTheme.shapes.medium
                                 ),
                             contentAlignment = Alignment.Center
                         ) {
-                            Text(
-                                text = char?.toString() ?: "",
-                                style = MaterialTheme.typography.headlineSmall,
-                                color = if (isError) scheme.error else scheme.onSurface
-                            )
+                            if (char != null) {
+                                Text(
+                                    text = char.toString(),
+                                    style = MaterialTheme.typography.headlineSmall,
+                                    fontWeight = FontWeight.Bold,
+                                    color = if (isError) scheme.error else scheme.onSurface
+                                )
+                            } else if (isActive) {
+                                Box(
+                                    modifier = Modifier
+                                        .width(2.dp)
+                                        .height(22.dp)
+                                        .alpha(cursorAlpha)
+                                        .clip(CircleShape)
+                                        .background(scheme.primary)
+                                )
+                            }
                         }
                     }
                 }

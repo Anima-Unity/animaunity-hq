@@ -6,6 +6,8 @@ import androidx.compose.animation.core.spring
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
@@ -16,9 +18,12 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
@@ -28,6 +33,7 @@ import androidx.compose.ui.unit.dp
 import com.example.animaunity_android_rust.core.designsystem.components.UiSymbol
 import com.example.animaunity_android_rust.core.designsystem.components.VectorSymbol
 import com.example.animaunity_android_rust.core.designsystem.illustrations.AnimaBrandMark
+import com.example.animaunity_android_rust.core.designsystem.theme.AnimaTheme
 import com.example.animaunity_android_rust.core.designsystem.theme.ErrorRed
 import com.example.animaunity_android_rust.core.designsystem.theme.ink
 import com.example.animaunity_android_rust.core.designsystem.theme.inkStrong
@@ -36,16 +42,10 @@ private val ActionSize = 40.dp
 private val ActionShape = RoundedCornerShape(14.dp)
 private val TouchTarget = 48.dp
 private val TouchInset = (TouchTarget - ActionSize) / 2
-private val BellIconSize = 24.dp
+private val BellIconSize = 21.dp
 private val DotSize = 8.dp
 private val DotRing = 1.5.dp
 
-/**
- * Header global: logo + notifikasi. Pengaturan dan avatar sudah dipindah
- * (avatar ke tab Profile di bottom nav). Parameter userName, userAvatarUrl,
- * showProfileAvatar, onSettings, onProfileClick dipertahankan hanya agar
- * pemanggil lama tetap kompatibel; tidak dipakai.
- */
 @Suppress("UNUSED_PARAMETER")
 @Composable
 fun GlobalHeader(
@@ -87,6 +87,15 @@ private fun NotificationAction(
     onClick: () -> Unit
 ) {
     val scheme = MaterialTheme.colorScheme
+    val extended = AnimaTheme.colors
+    val interaction = remember { MutableInteractionSource() }
+    val pressed by interaction.collectIsPressedAsState()
+
+    val pressScale = animateFloatAsState(
+        targetValue = if (pressed) 0.92f else 1f,
+        animationSpec = spring(Spring.DampingRatioMediumBouncy, Spring.StiffnessMedium),
+        label = "notif_press"
+    )
 
     val dot = animateFloatAsState(
         targetValue = if (showDot) 1f else 0f,
@@ -94,7 +103,14 @@ private fun NotificationAction(
         label = "notificationDot"
     )
 
-    Box(modifier = Modifier.size(TouchTarget)) {
+    Box(
+        modifier = Modifier
+            .size(TouchTarget)
+            .graphicsLayer {
+                scaleX = pressScale.value
+                scaleY = pressScale.value
+            }
+    ) {
         Box(
             modifier = Modifier
                 .matchParentSize()
@@ -103,14 +119,24 @@ private fun NotificationAction(
                     contentDescription = "Notifikasi"
                     if (showDot) stateDescription = "Ada notifikasi baru"
                 }
-                .clickable(role = Role.Button, onClick = onClick),
+                .clickable(
+                    interactionSource = interaction,
+                    indication = null,
+                    role = Role.Button,
+                    onClick = onClick
+                ),
             contentAlignment = Alignment.Center
         ) {
             Box(
                 modifier = Modifier
                     .size(ActionSize)
-                    .background(scheme.primaryContainer, ActionShape)
-                    .border(1.dp, scheme.outline, ActionShape),
+                    .shadow(2.dp, ActionShape)
+                    .background(extended.surfaceGlass, ActionShape)
+                    .border(
+                        width = 1.dp,
+                        color = if (showDot) extended.borderGlow else scheme.outline.copy(alpha = 0.75f),
+                        shape = ActionShape
+                    ),
                 contentAlignment = Alignment.Center
             ) {
                 VectorSymbol(UiSymbol.Bell, scheme.ink, size = BellIconSize)

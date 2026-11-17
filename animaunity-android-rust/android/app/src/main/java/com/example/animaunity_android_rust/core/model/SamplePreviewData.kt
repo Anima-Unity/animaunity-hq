@@ -21,7 +21,13 @@ data class PostUi(
     val tag: String,
     val body: String,
     val likes: Int,
-    val comments: Int
+    val comments: Int,
+    val title: String = "",
+    val urgency: String? = null,
+    val views: Int? = null,
+    val isPinned: Boolean = false,
+    val isUpvotedByMe: Boolean = false,
+    val isBookmarkedByMe: Boolean = false
 )
 
 // TODO: ganti dengan data dari Rust core (UniFFI). Sementara data contoh supaya UI bisa dinilai.
@@ -37,6 +43,8 @@ val SamplePosts = listOf(
         author = "Dita Pramesti",
         time = "2 jam lalu",
         tag = "Kesehatan",
+        title = "Kucing kurang nafsu makan sejak kemarin, kapan harus ke dokter?",
+        views = 128,
         body = "Kucingku kurang nafsu makan sejak kemarin. Ada yang pernah mengalami hal serupa? Sebaiknya langsung ke dokter hewan atau diamati dulu?",
         likes = 18,
         comments = 7
@@ -46,6 +54,8 @@ val SamplePosts = listOf(
         author = "Raka Wijaya",
         time = "5 jam lalu",
         tag = "Tips",
+        title = "Rutinitas menyikat gigi anjing sejak kecil agar bebas karang gigi",
+        views = 214,
         body = "Biasakan menyikat gigi anjing 3 kali seminggu sejak kecil. Awalnya susah, tapi lama-lama mereka terbiasa dan napasnya jauh lebih segar.",
         likes = 42,
         comments = 11
@@ -55,6 +65,8 @@ val SamplePosts = listOf(
         author = "Sari Lestari",
         time = "Kemarin",
         tag = "Adopsi",
+        title = "Open Adopt: 3 anak kucing domestik sehat & sudah vaksin pertama",
+        views = 340,
         body = "Ada 3 anak kucing sehat yang butuh rumah baru, sudah vaksin pertama. Hubungi aku kalau berminat ya!",
         likes = 64,
         comments = 23
