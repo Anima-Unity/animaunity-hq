@@ -8,6 +8,8 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.listSaver
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import com.example.animaunity_android_rust.AuthUser
+import com.example.animaunity_android_rust.ProfileUpdateRequest
 import com.example.animaunity_android_rust.core.bridge.AnimaRustBridge
 import java.io.File
 import kotlinx.coroutines.CoroutineScope
@@ -23,6 +25,7 @@ class ProfileState(
     var profileLoading by mutableStateOf(false)
     var profileInfo by mutableStateOf<String?>(null)
     var profileError by mutableStateOf<String?>(null)
+    var profileUser by mutableStateOf<AuthUser?>(null)
 
     private var profileEpoch: Long = 0L
 
@@ -36,6 +39,16 @@ class ProfileState(
         profileLoading = false
         profileInfo = null
         profileError = null
+        profileUser = null
+    }
+
+    private fun applyProfile(user: AuthUser) {
+        profileUser = user
+        onUserProfileSynced(
+            user.name,
+            user.email,
+            user.avatarUrl
+        )
     }
 
     fun uploadAvatar(localPath: String) {
@@ -43,27 +56,32 @@ class ProfileState(
             runCatching { File(localPath).delete() }
             return
         }
+
         profileLoading = true
-        profileInfo = null
-        profileError = null
+        clearFeedback()
         val epoch = profileEpoch
+
         coroutineScope.launch {
             try {
-                val res = bridge.authUploadAvatar(filePath = localPath)
+                val result = bridge.authUploadAvatar(filePath = localPath)
                 if (epoch != profileEpoch) return@launch
+
                 profileLoading = false
-                if (res.success) {
-                    if (!res.avatarUrl.isNullOrBlank()) {
-                        onAvatarUpdated(res.avatarUrl!!)
+
+                if (result.success) {
+                    val avatar = result.avatarUrl
+                    if (!avatar.isNullOrBlank()) {
+                        profileUser = profileUser?.copy(avatarUrl = avatar)
+                        onAvatarUpdated(avatar)
                     }
-                    profileInfo = res.message ?: "Foto profil berhasil diperbarui."
+                    profileInfo = result.message ?: "Foto profil berhasil diperbarui."
                 } else {
-                    profileError = res.message ?: "Gagal mengunggah avatar."
+                    profileError = result.message ?: "Gagal mengunggah avatar."
                 }
-            } catch (e: Exception) {
+            } catch (error: Exception) {
                 if (epoch != profileEpoch) return@launch
                 profileLoading = false
-                profileError = e.message ?: "Terjadi kesalahan saat mengunggah avatar."
+                profileError = error.message ?: "Terjadi kesalahan saat mengunggah avatar."
             } finally {
                 runCatching { File(localPath).delete() }
             }
@@ -72,29 +90,59 @@ class ProfileState(
 
     fun refreshProfile() {
         if (profileLoading) return
+
         profileLoading = true
-        profileInfo = null
-        profileError = null
+        clearFeedback()
         val epoch = profileEpoch
+
         coroutineScope.launch {
             try {
-                val me = bridge.authGetMe()
+                val result = bridge.userGetProfile()
                 if (epoch != profileEpoch) return@launch
+
                 profileLoading = false
-                if (me.success && me.user != null) {
-                    onUserProfileSynced(
-                        me.user!!.name,
-                        me.user!!.email,
-                        me.user!!.avatarUrl
-                    )
-                    profileInfo = "Data profil tersinkronisasi."
+
+                if (result.success && result.user != null) {
+                    applyProfile(result.user!!)
+                    profileInfo = "Data profil berhasil disinkronkan."
                 } else {
-                    profileError = me.message ?: "Gagal menyinkronkan profil."
+                    profileError = result.message ?: "Gagal memuat profil."
                 }
-            } catch (e: Exception) {
+            } catch (error: Exception) {
                 if (epoch != profileEpoch) return@launch
                 profileLoading = false
-                profileError = e.message ?: "Terjadi kesalahan saat menyinkronkan profil."
+                profileError = error.message ?: "Terjadi kesalahan saat memuat profil."
+            }
+        }
+    }
+
+    fun saveProfile(request: ProfileUpdateRequest) {
+        if (profileLoading) return
+
+        profileLoading = true
+        clearFeedback()
+        val epoch = profileEpoch
+
+        coroutineScope.launch {
+            try {
+                val result = bridge.userUpdateProfile(request)
+                if (epoch != profileEpoch) return@launch
+
+                profileLoading = false
+
+                if (result.success && result.user != null) {
+                    applyProfile(result.user!!)
+                    profileInfo = result.message ?: "Profil berhasil diperbarui."
+                } else {
+                    profileError = result.message ?: "Gagal memperbarui profil."
+                    if (result.user != null) {
+                        applyProfile(result.user!!)
+                    }
+                }
+            } catch (error: Exception) {
+                if (epoch != profileEpoch) return@launch
+                profileLoading = false
+                profileError = error.message ?: "Terjadi kesalahan saat menyimpan profil."
             }
         }
     }
@@ -107,10 +155,7 @@ class ProfileState(
             onAvatarUpdated: (avatarUrl: String) -> Unit
         ) = listSaver<ProfileState, Any?>(
             save = { state ->
-                listOf(
-                    state.profileInfo,
-                    state.profileError
-                )
+                listOf(state.profileInfo, state.profileError)
             },
             restore = { saved ->
                 ProfileState(

@@ -17,6 +17,7 @@ import com.example.animaunity_android_rust.PetGenericResult
 import com.example.animaunity_android_rust.PetListResult
 import com.example.animaunity_android_rust.PetMedicalListResult
 import com.example.animaunity_android_rust.ProfileResult
+import com.example.animaunity_android_rust.ProfileUpdateRequest
 import com.example.animaunity_android_rust.SessionCheckResult
 import com.example.animaunity_android_rust.SessionListResult
 import com.example.animaunity_android_rust.VetAppointmentDetailResult
@@ -74,6 +75,7 @@ import com.example.animaunity_android_rust.petsUpdate as uniffiPetsUpdate
 import com.example.animaunity_android_rust.petsUploadPhoto as uniffiPetsUploadPhoto
 import com.example.animaunity_android_rust.uniffiEnsureInitialized
 import com.example.animaunity_android_rust.userGetProfile as uniffiUserGetProfile
+import com.example.animaunity_android_rust.userUpdateProfile as uniffiUserUpdateProfile
 import com.example.animaunity_android_rust.vetCreateAppointment as uniffiVetCreateAppointment
 import com.example.animaunity_android_rust.vetCreateReview as uniffiVetCreateReview
 import com.example.animaunity_android_rust.vetGetClinicDoctors as uniffiVetGetClinicDoctors
@@ -281,6 +283,14 @@ class AnimaRustBridge(
             apiBaseUrl = apiBaseUrl,
             storageDir = storageDir,
             masterKeyHex = masterKeyHex
+        )
+
+    suspend fun userUpdateProfile(request: ProfileUpdateRequest): ProfileResult =
+        uniffiUserUpdateProfile(
+            apiBaseUrl = apiBaseUrl,
+            storageDir = storageDir,
+            masterKeyHex = masterKeyHex,
+            request = request
         )
 
     // --- Pets Domain ---

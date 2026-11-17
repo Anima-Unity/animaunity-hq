@@ -26,11 +26,13 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -50,6 +52,8 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.example.animaunity_android_rust.ProfileUpdateRequest
+import com.example.animaunity_android_rust.AuthUser
 import com.example.animaunity_android_rust.core.designsystem.components.UserAvatar
 import com.example.animaunity_android_rust.core.designsystem.illustrations.GroovyBackdropStyle
 import com.example.animaunity_android_rust.core.designsystem.illustrations.RetroGroovyCompactBackground
@@ -66,11 +70,13 @@ fun EditProfileScreen(
     userName: String,
     userEmail: String,
     avatarUrl: String?,
+    profileUser: AuthUser?,
     isUploading: Boolean,
     infoMessage: String?,
     errorMessage: String?,
     onUploadAvatarFile: (localFilePath: String) -> Unit,
     onRefreshProfile: () -> Unit,
+    onSaveProfile: (ProfileUpdateRequest) -> Unit,
     onBack: () -> Unit
 ) {
     val context = LocalContext.current
@@ -80,6 +86,29 @@ fun EditProfileScreen(
     val cardBg = if (isDark) scheme.surface else GroovySurface
 
     var localError by rememberSaveable { mutableStateOf<String?>(null) }
+    var name by rememberSaveable { mutableStateOf(userName) }
+    var bio by rememberSaveable { mutableStateOf("") }
+    var phone by rememberSaveable { mutableStateOf("") }
+    var dateOfBirth by rememberSaveable { mutableStateOf("") }
+    var gender by rememberSaveable { mutableStateOf("") }
+    var city by rememberSaveable { mutableStateOf("") }
+    var country by rememberSaveable { mutableStateOf("") }
+
+    LaunchedEffect(Unit) {
+        if (profileUser == null) onRefreshProfile()
+    }
+
+    LaunchedEffect(profileUser?.id, profileUser?.profileVersion) {
+        profileUser?.let { user ->
+            name = user.name
+            bio = user.bio.orEmpty()
+            phone = user.phone.orEmpty()
+            dateOfBirth = user.dateOfBirth.orEmpty().take(10)
+            gender = user.gender.orEmpty()
+            city = user.city.orEmpty()
+            country = user.country.orEmpty()
+        }
+    }
 
     val imagePicker = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.GetContent()
@@ -227,6 +256,142 @@ fun EditProfileScreen(
                                     )
                                     Spacer(Modifier.width(6.dp))
                                     GroovyRightArrowSticker()
+                                }
+                            }
+                        }
+                    }
+                }
+
+                item {
+                    Surface(
+                        shape = RoundedCornerShape(20.dp),
+                        color = cardBg,
+                        border = BorderStroke(1.2.dp, ink.copy(alpha = 0.16f)),
+                        shadowElevation = 2.dp,
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        Column(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(18.dp),
+                            verticalArrangement = Arrangement.spacedBy(12.dp)
+                        ) {
+                            Text(
+                                text = "Informasi Pribadi",
+                                fontSize = 17.sp,
+                                fontWeight = FontWeight.ExtraBold,
+                                color = ink
+                            )
+
+                            OutlinedTextField(
+                                value = name,
+                                onValueChange = { name = it },
+                                label = { Text("Nama") },
+                                singleLine = true,
+                                enabled = !isUploading,
+                                modifier = Modifier.fillMaxWidth()
+                            )
+                            OutlinedTextField(
+                                value = bio,
+                                onValueChange = { bio = it },
+                                label = { Text("Bio") },
+                                minLines = 3,
+                                maxLines = 5,
+                                enabled = !isUploading,
+                                modifier = Modifier.fillMaxWidth()
+                            )
+                            OutlinedTextField(
+                                value = phone,
+                                onValueChange = { phone = it },
+                                label = { Text("Nomor telepon") },
+                                singleLine = true,
+                                enabled = !isUploading,
+                                modifier = Modifier.fillMaxWidth()
+                            )
+                            OutlinedTextField(
+                                value = dateOfBirth,
+                                onValueChange = { dateOfBirth = it },
+                                label = { Text("Tanggal lahir (YYYY-MM-DD)") },
+                                placeholder = { Text("1998-12-31") },
+                                singleLine = true,
+                                enabled = !isUploading,
+                                modifier = Modifier.fillMaxWidth()
+                            )
+                            OutlinedTextField(
+                                value = gender,
+                                onValueChange = { gender = it },
+                                label = { Text("Gender") },
+                                singleLine = true,
+                                enabled = !isUploading,
+                                modifier = Modifier.fillMaxWidth()
+                            )
+                            OutlinedTextField(
+                                value = city,
+                                onValueChange = { city = it },
+                                label = { Text("Kota") },
+                                singleLine = true,
+                                enabled = !isUploading,
+                                modifier = Modifier.fillMaxWidth()
+                            )
+                            OutlinedTextField(
+                                value = country,
+                                onValueChange = { country = it },
+                                label = { Text("Negara") },
+                                singleLine = true,
+                                enabled = !isUploading,
+                                modifier = Modifier.fillMaxWidth()
+                            )
+
+                            Text(
+                                text = "Email: $userEmail",
+                                fontSize = 13.sp,
+                                color = ink.copy(alpha = 0.65f)
+                            )
+
+                            Surface(
+                                onClick = {
+                                    val dateValid = dateOfBirth.isBlank() ||
+                                        Regex("^\\d{4}-\\d{2}-\\d{2}$").matches(dateOfBirth)
+
+                                    if (name.isBlank()) {
+                                        localError = "Nama tidak boleh kosong."
+                                    } else if (!dateValid) {
+                                        localError = "Format tanggal lahir harus YYYY-MM-DD."
+                                    } else {
+                                        localError = null
+                                        onSaveProfile(
+                                            ProfileUpdateRequest(
+                                                name = name.trim(),
+                                                bio = bio,
+                                                phone = phone,
+                                                dateOfBirth = dateOfBirth,
+                                                gender = gender,
+                                                city = city,
+                                                country = country,
+                                                profileVersion = profileUser?.profileVersion
+                                            )
+                                        )
+                                    }
+                                },
+                                enabled = !isUploading,
+                                shape = CircleShape,
+                                color = GroovySage,
+                                border = BorderStroke(1.2.dp, ink),
+                                shadowElevation = 2.dp,
+                                modifier = Modifier.fillMaxWidth()
+                            ) {
+                                Box(
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .padding(vertical = 13.dp),
+                                    contentAlignment = Alignment.Center
+                                ) {
+                                    Text(
+                                        text = if (isUploading) "Menyimpan..." else "Simpan Perubahan",
+                                        fontSize = 14.sp,
+                                        fontWeight = FontWeight.Bold,
+                                        color = GroovyInk
+                                    )
                                 }
                             }
                         }

@@ -35,6 +35,23 @@ pub struct AuthUser {
     pub email_verified_at: Option<String>,
     pub created_at: Option<String>,
     pub avatar_url: Option<String>,
+
+    #[serde(default)]
+    pub bio: Option<String>,
+    #[serde(default)]
+    pub phone: Option<String>,
+    #[serde(default)]
+    pub date_of_birth: Option<String>,
+    #[serde(default)]
+    pub gender: Option<String>,
+    #[serde(default)]
+    pub city: Option<String>,
+    #[serde(default)]
+    pub country: Option<String>,
+    #[serde(default)]
+    pub profile_version: Option<i64>,
+    #[serde(default)]
+    pub deleted_at: Option<String>,
 }
 
 #[derive(Serialize, Deserialize, Debug, Clone)]
@@ -666,9 +683,49 @@ mod tests {
                 email_verified_at: None,
                 created_at: None,
                 avatar_url: None,
+                bio: None,
+                phone: None,
+                date_of_birth: None,
+                gender: None,
+                city: None,
+                country: None,
+                profile_version: None,
+                deleted_at: None,
             }),
             mfa_verified: true,
         }
+    }
+
+    #[test]
+    fn test_legacy_session_without_profile_fields_deserializes() {
+        let legacy = serde_json::json!({
+            "access_token": "legacy_access",
+            "refresh_token": "legacy_refresh",
+            "user": {
+                "id": "legacy-user",
+                "name": "Legacy User",
+                "email": "legacy@example.com",
+                "role": "USER",
+                "email_verified_at": null,
+                "created_at": null,
+                "avatar_url": null
+            },
+            "mfa_verified": true
+        });
+
+        let session: SessionTokens =
+            serde_json::from_value(legacy).expect("legacy session should deserialize");
+
+        let user = session.user.expect("legacy user should exist");
+        assert_eq!(user.id, "legacy-user");
+        assert!(user.bio.is_none());
+        assert!(user.phone.is_none());
+        assert!(user.date_of_birth.is_none());
+        assert!(user.gender.is_none());
+        assert!(user.city.is_none());
+        assert!(user.country.is_none());
+        assert!(user.profile_version.is_none());
+        assert!(user.deleted_at.is_none());
     }
 
     #[test]

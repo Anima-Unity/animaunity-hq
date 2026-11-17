@@ -367,6 +367,7 @@ fun AppRootContent(appState: AnimaAppState) {
                 userName = appState.userName.ifBlank { "Sahabat" },
                 userEmail = appState.userEmail,
                 avatarUrl = appState.userAvatarUrl,
+                profileUser = profileState.profileUser,
                 isUploading = profileState.profileLoading,
                 infoMessage = profileState.profileInfo,
                 errorMessage = profileState.profileError,
@@ -375,6 +376,9 @@ fun AppRootContent(appState: AnimaAppState) {
                 },
                 onRefreshProfile = {
                     profileState.refreshProfile()
+                },
+                onSaveProfile = { request ->
+                    profileState.saveProfile(request)
                 },
                 onBack = { appState.navigateTo(AppRoute.Home) }
             )

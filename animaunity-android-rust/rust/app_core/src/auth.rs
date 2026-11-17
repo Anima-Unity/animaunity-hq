@@ -113,6 +113,19 @@ fn parse_user_dto(value: &Value) -> Option<AuthUser> {
             .or_else(|| string_field(value, "createdAt")),
         avatar_url: string_field(value, "avatar_url")
             .or_else(|| string_field(value, "avatarUrl")),
+        bio: string_field(value, "bio"),
+        phone: string_field(value, "phone"),
+        date_of_birth: string_field(value, "date_of_birth")
+            .or_else(|| string_field(value, "dateOfBirth")),
+        gender: string_field(value, "gender"),
+        city: string_field(value, "city"),
+        country: string_field(value, "country"),
+        profile_version: value
+            .get("profile_version")
+            .or_else(|| value.get("profileVersion"))
+            .and_then(Value::as_i64),
+        deleted_at: string_field(value, "deleted_at")
+            .or_else(|| string_field(value, "deletedAt")),
     })
 }
 
@@ -279,7 +292,7 @@ async fn perform_token_refresh(
     }
 }
 
-async fn send_authenticated_json(
+pub(crate) async fn send_authenticated_json(
     client: &reqwest::Client,
     method: Method,
     url: &str,
@@ -2056,6 +2069,60 @@ mod tests {
     use super::*;
 
     #[test]
+    fn test_parse_user_dto_profile_fields_and_camel_case() {
+        let payload = json!({
+            "id": "user-123",
+            "name": "Anima User",
+            "email": "user@animaunity.id",
+            "role": "USER",
+            "emailVerifiedAt": "2026-01-01T00:00:00Z",
+            "createdAt": "2025-01-01T00:00:00Z",
+            "avatarUrl": "https://example.com/avatar.webp",
+            "bio": "Pet lover",
+            "phone": "+628123456789",
+            "dateOfBirth": "1998-05-20",
+            "gender": "MALE",
+            "city": "Bekasi",
+            "country": "Indonesia",
+            "profileVersion": 7,
+            "deletedAt": null
+        });
+
+        let user = parse_user_dto(&payload).expect("user DTO should parse");
+
+        assert_eq!(user.id, "user-123");
+        assert_eq!(user.bio.as_deref(), Some("Pet lover"));
+        assert_eq!(user.phone.as_deref(), Some("+628123456789"));
+        assert_eq!(user.date_of_birth.as_deref(), Some("1998-05-20"));
+        assert_eq!(user.gender.as_deref(), Some("MALE"));
+        assert_eq!(user.city.as_deref(), Some("Bekasi"));
+        assert_eq!(user.country.as_deref(), Some("Indonesia"));
+        assert_eq!(user.profile_version, Some(7));
+        assert_eq!(user.avatar_url.as_deref(), Some("https://example.com/avatar.webp"));
+        assert!(user.deleted_at.is_none());
+    }
+
+    #[test]
+    fn test_parse_user_dto_snake_case_profile_fields() {
+        let payload = json!({
+            "id": "user-456",
+            "name": "Test User",
+            "email": "test@example.com",
+            "bio": "Hello",
+            "date_of_birth": "2000-01-01",
+            "profile_version": 12,
+            "deleted_at": "2026-01-01T00:00:00Z"
+        });
+
+        let user = parse_user_dto(&payload).expect("user DTO should parse");
+
+        assert_eq!(user.bio.as_deref(), Some("Hello"));
+        assert_eq!(user.date_of_birth.as_deref(), Some("2000-01-01"));
+        assert_eq!(user.profile_version, Some(12));
+        assert_eq!(user.deleted_at.as_deref(), Some("2026-01-01T00:00:00Z"));
+    }
+
+    #[test]
     fn test_parse_oauth2_login_response() {
         let temp_dir = std::env::temp_dir().join("animaunity_test_oauth2_parse_v2");
         let storage_dir = temp_dir.to_str().unwrap();
@@ -2131,6 +2198,14 @@ mod tests {
                 email_verified_at: None,
                 created_at: None,
                 avatar_url: None,
+                bio: None,
+                phone: None,
+                date_of_birth: None,
+                gender: None,
+                city: None,
+                country: None,
+                profile_version: None,
+                deleted_at: None,
             }),
             mfa_verified: true,
         };
