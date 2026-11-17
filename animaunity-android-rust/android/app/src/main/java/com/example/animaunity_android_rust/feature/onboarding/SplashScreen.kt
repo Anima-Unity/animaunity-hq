@@ -45,6 +45,8 @@ import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import coil.compose.SubcomposeAsyncImage
+import com.example.animaunity_android_rust.core.designsystem.illustrations.GroovyBackdropStyle
+import com.example.animaunity_android_rust.core.designsystem.illustrations.RetroGroovyCompactBackground
 import com.example.animaunity_android_rust.core.designsystem.illustrations.drawIntroHeart
 import com.example.animaunity_android_rust.core.designsystem.illustrations.drawIntroSparkle
 import com.example.animaunity_android_rust.core.designsystem.theme.CreamBottom
@@ -80,10 +82,8 @@ fun SplashScreen(
         label = "spinner_rotation"
     )
 
-    Box(
-        modifier = Modifier
-            .fillMaxSize()
-            .background(Brush.verticalGradient(listOf(bgTop, bgBottom)))
+    RetroGroovyCompactBackground(
+        style = GroovyBackdropStyle.CompactFull
     ) {
         // Dekorasi latar retro: bintang empat sudut & garis awan tipis
         Canvas(modifier = Modifier.fillMaxSize()) {
@@ -180,25 +180,23 @@ fun SplashScreen(
 
             Spacer(modifier = Modifier.weight(0.12f))
 
-            // Ilustrasi bawah via Coil dengan fallback vektor retro
+            // Ilustrasi bawah: dekorasi pelangi & bunga daisy permanen di belakang gambar Coil
             Box(
                 modifier = Modifier
                     .fillMaxWidth()
                     .weight(0.64f),
                 contentAlignment = Alignment.BottomCenter
             ) {
+                SplashRetroDecorativeBackdrop(inkColor = inkColor)
+
                 SubcomposeAsyncImage(
                     model = heroImageUrl,
                     contentDescription = "Anima Unity Mascots",
-                    modifier = Modifier.fillMaxSize(),
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .padding(horizontal = 12.dp),
                     contentScale = ContentScale.Fit,
-                    alignment = Alignment.BottomCenter,
-                    loading = {
-                        SplashRetroFallbackIllustration(inkColor = inkColor)
-                    },
-                    error = {
-                        SplashRetroFallbackIllustration(inkColor = inkColor)
-                    }
+                    alignment = Alignment.BottomCenter
                 )
 
                 // Loader titik-titik melingkar di bagian bawah (sesuai referensi)
@@ -292,7 +290,7 @@ internal fun RetroAnimaLogoMark(
 }
 
 @Composable
-private fun SplashRetroFallbackIllustration(inkColor: Color) {
+private fun SplashRetroDecorativeBackdrop(inkColor: Color) {
     Canvas(modifier = Modifier.fillMaxSize()) {
         val w = size.width
         val h = size.height

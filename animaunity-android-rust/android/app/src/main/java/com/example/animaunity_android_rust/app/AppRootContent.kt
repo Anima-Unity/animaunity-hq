@@ -29,6 +29,8 @@ import com.example.animaunity_android_rust.feature.onboarding.SplashScreen
 import com.example.animaunity_android_rust.feature.auth.screens.ForgotPasswordCodeScreen
 import com.example.animaunity_android_rust.feature.auth.screens.ForgotPasswordScreen
 import com.example.animaunity_android_rust.feature.auth.screens.LoginScreen
+import com.example.animaunity_android_rust.feature.auth.screens.AuthSuccessScreen
+import com.example.animaunity_android_rust.feature.auth.screens.AuthLandingScreen
 import com.example.animaunity_android_rust.feature.auth.screens.MfaScreen
 import com.example.animaunity_android_rust.feature.auth.screens.RegisterScreen
 import com.example.animaunity_android_rust.feature.auth.screens.ResetPasswordScreen
@@ -44,7 +46,7 @@ fun AppRootContent(appState: AnimaAppState) {
     val authState = rememberAuthFlowState(
         bridge = appState.bridge,
         onAuthenticated = { name, email, avatarUrl ->
-            appState.enterHome(name = name, email = email, avatarUrl = avatarUrl)
+            appState.onAuthSucceeded(name = name, email = email, avatarUrl = avatarUrl)
         },
         onNavigateToMfa = { appState.navigateTo(AppRoute.Mfa) },
         onNavigateToVerifyEmail = { appState.navigateTo(AppRoute.VerifyEmail) },
@@ -121,8 +123,21 @@ fun AppRootContent(appState: AnimaAppState) {
             AppRoute.Splash -> SplashScreen()
 
             AppRoute.Onboarding -> OnboardingScreen(
-                onSkip = { appState.navigateTo(AppRoute.Login) },
-                onFinished = { appState.navigateTo(AppRoute.Register) }
+                onSkip = { appState.navigateTo(AppRoute.AuthLanding) },
+                onFinished = { appState.navigateTo(AppRoute.AuthLanding) }
+            )
+
+            AppRoute.AuthLanding -> AuthLandingScreen(
+                onLoginClick = { appState.navigateTo(AppRoute.Login) },
+                onRegisterClick = { appState.navigateTo(AppRoute.Register) },
+                onGoogleSignIn = {
+                    authState.startGoogleOAuth(context = context, fromRegister = false)
+                }
+            )
+
+            AppRoute.AuthSuccess -> AuthSuccessScreen(
+                userName = appState.userName,
+                onContinueToHome = { appState.enterHome() }
             )
 
             AppRoute.Login -> LoginScreen(

@@ -73,6 +73,11 @@ class AnimaAppState(
         navigateTo(AppRoute.Home)
     }
 
+    fun onAuthSucceeded(name: String = userName, email: String = userEmail, avatarUrl: String? = userAvatarUrl) {
+        updateAuthenticatedUser(name = name, email = email, avatarUrl = avatarUrl)
+        navigateTo(AppRoute.AuthSuccess)
+    }
+
     fun handleBack() {
         val target = backTarget ?: return
         if (route == AppRoute.ResetPassword) {

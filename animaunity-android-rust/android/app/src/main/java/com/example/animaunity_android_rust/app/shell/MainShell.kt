@@ -16,6 +16,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import com.example.animaunity_android_rust.CommunityReplyItem
@@ -24,6 +25,8 @@ import com.example.animaunity_android_rust.PetMedicalRecordItem
 import com.example.animaunity_android_rust.VetAppointmentItem
 import com.example.animaunity_android_rust.VetClinicItem
 import com.example.animaunity_android_rust.core.designsystem.components.AnimaIcon
+import com.example.animaunity_android_rust.core.designsystem.illustrations.GroovyBackdropStyle
+import com.example.animaunity_android_rust.core.designsystem.illustrations.RetroGroovyCompactBackground
 import com.example.animaunity_android_rust.core.designsystem.theme.AnimaUnityTheme
 import com.example.animaunity_android_rust.core.model.PetUi
 import com.example.animaunity_android_rust.core.model.PostUi
@@ -99,9 +102,12 @@ fun MainShell(
         onTabSelected(HomeTab.Home)
     }
 
+    RetroGroovyCompactBackground(
+        style = GroovyBackdropStyle.ContentSubtle
+    ) {
     Scaffold(
         modifier = modifier,
-        containerColor = MaterialTheme.colorScheme.background,
+        containerColor = Color.Transparent,
         contentWindowInsets = WindowInsets(0.dp, 0.dp, 0.dp, 0.dp),
         bottomBar = {
             AnimaBottomBar(
@@ -195,12 +201,13 @@ fun MainShell(
                             petCount = pets.size
                         )
                     }
-                }
             }
         }
     }
 }
 
+    }
+}
 @Composable
 private fun PreviewShell(dark: Boolean, start: HomeTab) {
     var tab by remember { mutableStateOf(start) }
@@ -216,12 +223,4 @@ private fun PreviewShell(dark: Boolean, start: HomeTab) {
             userEmail = "dita@email.com"
         )
     }
-}
-
-@Preview(name = "Shell · Light · Home", showBackground = true, widthDp = 360, heightDp = 800)
-@Composable
-private fun MainShellPreviewLight() = PreviewShell(dark = false, start = HomeTab.Home)
-
-@Preview(name = "Shell · Dark · Vet Care", showBackground = true, widthDp = 360, heightDp = 800)
-@Composable
-private fun MainShellPreviewDark() = PreviewShell(dark = true, start = HomeTab.VetCare)
+ }

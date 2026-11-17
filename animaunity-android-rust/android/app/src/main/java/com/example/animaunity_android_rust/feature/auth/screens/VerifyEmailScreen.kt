@@ -1,20 +1,25 @@
 package com.example.animaunity_android_rust.feature.auth.screens
 
-import com.example.animaunity_android_rust.feature.auth.components.*
-import com.example.animaunity_android_rust.feature.auth.validation.*
-
+import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -22,15 +27,28 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextAlign
-import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import com.example.animaunity_android_rust.core.designsystem.components.AnimaPrimaryButton
-import com.example.animaunity_android_rust.core.designsystem.components.AnimaTextField
-import com.example.animaunity_android_rust.core.designsystem.theme.AnimaUnityTheme
+import com.example.animaunity_android_rust.core.designsystem.theme.RetroDarkBrown
+import com.example.animaunity_android_rust.core.designsystem.theme.RetroOrange
+import com.example.animaunity_android_rust.feature.auth.components.AuthAssets
+import com.example.animaunity_android_rust.feature.auth.components.CoilHeroIllustration
+import com.example.animaunity_android_rust.feature.auth.components.RetroAuthScaffold
+import com.example.animaunity_android_rust.feature.auth.components.RetroFieldIcon
+import com.example.animaunity_android_rust.feature.auth.components.RetroOutlinePillButton
+import com.example.animaunity_android_rust.feature.auth.components.RetroPillInputField
+import com.example.animaunity_android_rust.feature.auth.components.drawVerifyEnvelopeIllustration
+import kotlinx.coroutines.delay
 
 @Composable
 fun VerifyEmailScreen(
@@ -42,50 +60,140 @@ fun VerifyEmailScreen(
     errorMessage: String? = null,
     infoMessage: String? = null
 ) {
+    val scheme = MaterialTheme.colorScheme
+    val isDark = scheme.background.red < 0.25f
+    val inkColor = if (isDark) scheme.onBackground else RetroDarkBrown
+
     var inputEmail by rememberSaveable(email) { mutableStateOf(email) }
     val currentEmail = inputEmail.trim()
     val isEmailValid = currentEmail.isNotBlank() && currentEmail.contains("@")
 
-    AuthScaffold(
-        title = "Verifikasi\nEmail",
-        subtitle = if (email.isNotBlank()) "Tautan verifikasi telah dikirim ke $email." else "Masukkan email terdaftar kamu untuk menerima tautan verifikasi baru.",
-        style = BubblegumHeader
+    var secondsLeft by rememberSaveable { mutableStateOf(45) }
+    var resendRound by rememberSaveable { mutableStateOf(0) }
+
+    LaunchedEffect(resendRound) {
+        while (secondsLeft > 0) {
+            delay(1_000)
+            secondsLeft -= 1
+        }
+    }
+
+    RetroAuthScaffold(
+        showBackButton = true,
+        onBack = onChangeEmail,
+        showBottomCornerDecorations = true
     ) {
-        Column(
+        Spacer(modifier = Modifier.height(18.dp))
+
+        CoilHeroIllustration(
+            imageUrl = AuthAssets.AUTH_VERIFY_MAIL_URL,
+            contentDescription = "Verify Email Envelope",
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(vertical = 12.dp),
-            horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.spacedBy(16.dp)
+                .height(175.dp)
         ) {
-            Box(
-                modifier = Modifier
-                    .size(80.dp)
-                    .clip(CircleShape)
-                    .background(MaterialTheme.colorScheme.primaryContainer),
-                contentAlignment = Alignment.Center
-            ) {
-                Text(
-                    text = "✉️",
-                    style = MaterialTheme.typography.headlineLarge
-                )
+            Canvas(modifier = Modifier.fillMaxSize()) {
+                drawVerifyEnvelopeIllustration(inkColor = inkColor)
+            }
+        }
+
+        Spacer(modifier = Modifier.height(10.dp))
+
+        Text(
+            text = "Verify Your Email",
+            fontSize = 27.sp,
+            fontWeight = FontWeight.ExtraBold,
+            letterSpacing = (-0.6).sp,
+            color = inkColor,
+            textAlign = TextAlign.Center
+        )
+
+        Spacer(modifier = Modifier.height(10.dp))
+
+        if (email.isNotBlank()) {
+            Text(
+                text = "We've sent a verification link to",
+                style = MaterialTheme.typography.bodyMedium,
+                color = inkColor.copy(alpha = 0.78f),
+                textAlign = TextAlign.Center
+            )
+            Text(
+                text = email,
+                style = MaterialTheme.typography.bodyLarge,
+                fontWeight = FontWeight.Bold,
+                color = inkColor,
+                textAlign = TextAlign.Center,
+                modifier = Modifier.padding(top = 2.dp)
+            )
+            Spacer(modifier = Modifier.height(14.dp))
+            Text(
+                text = "Please check your inbox and click the link\nto verify your account.",
+                style = MaterialTheme.typography.bodyMedium,
+                lineHeight = 20.sp,
+                color = inkColor.copy(alpha = 0.78f),
+                textAlign = TextAlign.Center
+            )
+        } else {
+            Text(
+                text = "Enter your registered email address to receive a new verification link.",
+                style = MaterialTheme.typography.bodyMedium,
+                color = inkColor.copy(alpha = 0.78f),
+                textAlign = TextAlign.Center
+            )
+            Spacer(modifier = Modifier.height(12.dp))
+            RetroPillInputField(
+                value = inputEmail,
+                onValueChange = { inputEmail = it },
+                placeholder = "Email Address",
+                leadingIcon = RetroFieldIcon.Mail,
+                keyboardType = KeyboardType.Email,
+                imeAction = ImeAction.Done
+            )
+        }
+
+        Spacer(modifier = Modifier.height(22.dp))
+
+        // Kartu timer "Didn't receive the email? Resend in 00:45" sesuai referensi
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .clip(RoundedCornerShape(18.dp))
+                .background(if (isDark) scheme.surfaceVariant else Color(0xFFF3E4CA))
+                .border(1.dp, inkColor.copy(alpha = 0.14f), RoundedCornerShape(18.dp))
+                .clickable(
+                    enabled = secondsLeft == 0 && !isLoading && isEmailValid,
+                    role = Role.Button
+                ) {
+                    onResend(currentEmail)
+                    secondsLeft = 45
+                    resendRound += 1
+                }
+                .padding(horizontal = 18.dp, vertical = 14.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(14.dp)
+        ) {
+            Canvas(modifier = Modifier.size(28.dp)) {
+                val stroke = Stroke(width = 1.8.dp.toPx(), cap = StrokeCap.Round)
+                drawCircle(inkColor, radius = size.minDimension * 0.42f, style = stroke)
+                drawLine(inkColor, center, Offset(center.x, center.y - size.minDimension * 0.22f), strokeWidth = 1.8.dp.toPx(), cap = StrokeCap.Round)
+                drawLine(inkColor, center, Offset(center.x + size.minDimension * 0.18f, center.y + size.minDimension * 0.10f), strokeWidth = 1.8.dp.toPx(), cap = StrokeCap.Round)
             }
 
-            if (email.isBlank()) {
-                AnimaTextField(
-                    value = inputEmail,
-                    onValueChange = { inputEmail = it },
-                    label = "Email Terdaftar",
-                    placeholder = "nama@email.com",
-                    keyboardType = KeyboardType.Email,
-                    imeAction = ImeAction.Done
-                )
-            } else {
+            Column {
                 Text(
-                    text = "Buka aplikasi email kamu dan klik tautan verifikasi yang kami kirimkan.",
+                    text = "Didn't receive the email?",
                     style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    textAlign = TextAlign.Center
+                    color = inkColor.copy(alpha = 0.85f)
+                )
+                Text(
+                    text = if (secondsLeft > 0) {
+                        "Resend in 00:%02d".format(secondsLeft)
+                    } else {
+                        "Resend verification link"
+                    },
+                    style = MaterialTheme.typography.bodyMedium,
+                    fontWeight = FontWeight.Bold,
+                    color = RetroOrange
                 )
             }
         }
@@ -93,69 +201,44 @@ fun VerifyEmailScreen(
         if (infoMessage != null) {
             Text(
                 text = infoMessage,
-                style = MaterialTheme.typography.bodyMedium,
+                style = MaterialTheme.typography.bodySmall,
                 fontWeight = FontWeight.SemiBold,
-                color = MaterialTheme.colorScheme.primary,
+                color = Color(0xFF2E7D32),
                 textAlign = TextAlign.Center,
-                modifier = Modifier.fillMaxWidth()
+                modifier = Modifier.fillMaxWidth().padding(top = 10.dp)
             )
         }
 
         if (errorMessage != null) {
             Text(
                 text = errorMessage,
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.error,
+                style = MaterialTheme.typography.bodySmall,
+                color = scheme.error,
                 textAlign = TextAlign.Center,
-                modifier = Modifier.fillMaxWidth()
+                modifier = Modifier.fillMaxWidth().padding(top = 10.dp)
             )
         }
 
-        AnimaPrimaryButton(
-            label = "Saya Sudah Verifikasi",
+        Spacer(modifier = Modifier.height(18.dp))
+
+        RetroOutlinePillButton(
+            label = "Back to Login",
+            onClick = onChangeEmail,
+            enabled = !isLoading
+        )
+
+        Spacer(modifier = Modifier.height(10.dp))
+
+        TextButton(
             onClick = { if (isEmailValid) onCheckStatus(currentEmail) },
-            loading = isLoading,
-            enabled = isEmailValid
-        )
-
-        Column(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.spacedBy(4.dp)
+            enabled = !isLoading && isEmailValid
         ) {
-            TextButton(
-                onClick = { if (isEmailValid) onResend(currentEmail) },
-                enabled = !isLoading && isEmailValid
-            ) {
-                Text(
-                    text = "Kirim ulang email verifikasi",
-                    style = MaterialTheme.typography.labelLarge
-                )
-            }
-
-            TextButton(
-                onClick = onChangeEmail,
-                enabled = !isLoading
-            ) {
-                Text(
-                    text = if (email.isNotBlank()) "Ubah email" else "Kembali ke Masuk",
-                    style = MaterialTheme.typography.labelMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                )
-            }
+            Text(
+                text = if (isLoading) "Checking status..." else "I've verified my email",
+                style = MaterialTheme.typography.labelLarge,
+                fontWeight = FontWeight.Bold,
+                color = RetroOrange
+            )
         }
-    }
-}
-
-@Preview(name = "Verify Email · Light", showBackground = true, widthDp = 360, heightDp = 800)
-@Composable
-private fun VerifyEmailPreviewLight() {
-    AnimaUnityTheme(darkTheme = false) {
-        VerifyEmailScreen(
-            email = "user@animaunity.com",
-            onCheckStatus = {},
-            onResend = {},
-            onChangeEmail = {}
-        )
     }
 }

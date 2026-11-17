@@ -1,8 +1,8 @@
 package com.example.animaunity_android_rust.feature.auth.screens
 
-import com.example.animaunity_android_rust.feature.auth.components.*
-import com.example.animaunity_android_rust.feature.auth.validation.*
-
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -11,16 +11,21 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
-import androidx.compose.ui.tooling.preview.Preview
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import com.example.animaunity_android_rust.core.designsystem.components.AnimaPrimaryButton
-import com.example.animaunity_android_rust.core.designsystem.components.AnimaTextField
-import com.example.animaunity_android_rust.core.designsystem.theme.AnimaUnityTheme
+import com.example.animaunity_android_rust.core.designsystem.theme.RetroDarkBrown
+import com.example.animaunity_android_rust.feature.auth.components.RetroAuthScaffold
+import com.example.animaunity_android_rust.feature.auth.components.RetroBrandHeader
+import com.example.animaunity_android_rust.feature.auth.components.RetroFieldIcon
+import com.example.animaunity_android_rust.feature.auth.components.RetroPillInputField
+import com.example.animaunity_android_rust.feature.auth.validation.validateEmail
 
-/** Langkah 1: user memasukkan email akun untuk menerima kode reset. */
 @Composable
 fun ForgotPasswordScreen(
     onSendCode: (email: String) -> Unit,
@@ -28,6 +33,10 @@ fun ForgotPasswordScreen(
     isLoading: Boolean = false,
     errorMessage: String? = null
 ) {
+    val scheme = MaterialTheme.colorScheme
+    val isDark = scheme.background.red < 0.25f
+    val inkColor = if (isDark) scheme.onBackground else RetroDarkBrown
+
     var email by rememberSaveable { mutableStateOf("") }
     var submitted by rememberSaveable { mutableStateOf(false) }
 
@@ -38,16 +47,42 @@ fun ForgotPasswordScreen(
         if (validateEmail(email) == null) onSendCode(email.trim())
     }
 
-    AuthScaffold(
-        title = "Lupa Kata\nSandi?",
-        subtitle = "Tenang, masukkan email akunmu. Kami akan mengirim kode 6 digit untuk mengatur ulang kata sandi.",
-        style = AquaHeader
+    RetroAuthScaffold(
+        showBackButton = true,
+        onBack = onBackToLogin,
+        showBottomCornerDecorations = true
     ) {
-        AnimaTextField(
+        Spacer(modifier = Modifier.height(18.dp))
+
+        RetroBrandHeader(inkColor = inkColor, logoSize = 48.dp, titleSize = 20)
+
+        Spacer(modifier = Modifier.height(22.dp))
+
+        Text(
+            text = "Forgot Password?",
+            fontSize = 27.sp,
+            fontWeight = FontWeight.ExtraBold,
+            letterSpacing = (-0.6).sp,
+            color = inkColor,
+            textAlign = TextAlign.Center
+        )
+
+        Spacer(modifier = Modifier.height(8.dp))
+
+        Text(
+            text = "Enter your account email and we'll send\na 6-digit code to reset your password.",
+            style = MaterialTheme.typography.bodyMedium,
+            color = inkColor.copy(alpha = 0.78f),
+            textAlign = TextAlign.Center
+        )
+
+        Spacer(modifier = Modifier.height(24.dp))
+
+        RetroPillInputField(
             value = email,
             onValueChange = { email = it },
-            label = "Email",
-            placeholder = "nama@email.com",
+            placeholder = "Email Address",
+            leadingIcon = RetroFieldIcon.Mail,
             error = emailError,
             keyboardType = KeyboardType.Email,
             imeAction = ImeAction.Done,
@@ -57,38 +92,26 @@ fun ForgotPasswordScreen(
         if (errorMessage != null) {
             Text(
                 text = errorMessage,
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.error
+                style = MaterialTheme.typography.bodySmall,
+                color = scheme.error,
+                textAlign = TextAlign.Center,
+                modifier = Modifier.fillMaxWidth()
             )
         }
 
+        Spacer(modifier = Modifier.height(18.dp))
+
         AnimaPrimaryButton(
-            label = "Kirim Kode",
+            label = "Send Code",
             onClick = { submit() },
-            loading = isLoading
+            loading = isLoading,
+            showArrow = false
         )
 
-        TextButton(
-            onClick = onBackToLogin,
-            modifier = Modifier.align(Alignment.CenterHorizontally)
-        ) {
-            Text("Kembali ke Masuk", style = MaterialTheme.typography.labelLarge)
+        Spacer(modifier = Modifier.height(8.dp))
+
+        TextButton(onClick = onBackToLogin) {
+            Text("Back to Login", style = MaterialTheme.typography.labelLarge, color = inkColor.copy(alpha = 0.8f))
         }
-    }
-}
-
-@Preview(name = "ForgotPassword · Light", showBackground = true, widthDp = 360, heightDp = 800)
-@Composable
-private fun ForgotPasswordPreviewLight() {
-    AnimaUnityTheme(darkTheme = false) {
-        ForgotPasswordScreen(onSendCode = {}, onBackToLogin = {})
-    }
-}
-
-@Preview(name = "ForgotPassword · Dark", showBackground = true, widthDp = 360, heightDp = 800)
-@Composable
-private fun ForgotPasswordPreviewDark() {
-    AnimaUnityTheme(darkTheme = true) {
-        ForgotPasswordScreen(onSendCode = {}, onBackToLogin = {})
     }
 }

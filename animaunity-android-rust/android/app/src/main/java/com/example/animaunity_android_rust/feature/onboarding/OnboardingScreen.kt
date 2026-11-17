@@ -48,6 +48,8 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.example.animaunity_android_rust.core.designsystem.illustrations.GroovyBackdropStyle
+import com.example.animaunity_android_rust.core.designsystem.illustrations.RetroGroovyCompactBackground
 import com.example.animaunity_android_rust.core.designsystem.theme.CreamBottom
 import com.example.animaunity_android_rust.core.designsystem.theme.CreamTop
 import com.example.animaunity_android_rust.core.designsystem.theme.RetroDarkBrown
@@ -107,10 +109,8 @@ fun OnboardingScreen(
         label = "bob"
     )
 
-    Box(
-        modifier = Modifier
-            .fillMaxSize()
-            .background(Brush.verticalGradient(listOf(bgTop, bgBottom)))
+    RetroGroovyCompactBackground(
+        style = GroovyBackdropStyle.CompactFull
     ) {
         Column(
             modifier = Modifier

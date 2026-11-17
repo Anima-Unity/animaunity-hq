@@ -17,7 +17,7 @@ fun SystemBarsEffect(route: AppRoute, darkTheme: Boolean) {
                 controller.isAppearanceLightStatusBars = true
                 controller.isAppearanceLightNavigationBars = true
             }
-            AppRoute.Login, AppRoute.Register, AppRoute.VerifyEmail, AppRoute.Mfa,
+            AppRoute.AuthLanding, AppRoute.Login, AppRoute.AuthSuccess, AppRoute.Register, AppRoute.VerifyEmail, AppRoute.Mfa,
             AppRoute.ForgotPassword, AppRoute.ForgotCode, AppRoute.ResetPassword,
             AppRoute.Home, AppRoute.EditProfile, AppRoute.Security -> {
                 controller.isAppearanceLightStatusBars = true
