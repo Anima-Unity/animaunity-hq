@@ -1,8 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <color name="splash_background">#FFFFD257</color>
-    <color name="splash_mark_left">#FF0B4A38</color>
-    <color name="splash_mark_right">#FF1E8C6A</color>
-    <color name="splash_accent">#FFF59BB0</color>
-    <color name="app_background">#FFF4FAF7</color>
+    <color name="splash_background">#FFFFF8EB</color>
+    <color name="splash_mark_left">#FF422C22</color>
+    <color name="splash_mark_right">#FFE85A32</color>
+    <color name="splash_accent">#FFF6C45D</color>
+    <color name="app_background">#FFFFF8EB</color>
 </resources>

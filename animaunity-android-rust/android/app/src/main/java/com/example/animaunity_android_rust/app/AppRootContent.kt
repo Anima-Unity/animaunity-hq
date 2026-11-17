@@ -25,6 +25,7 @@ import com.example.animaunity_android_rust.feature.security.state.rememberSecuri
 import com.example.animaunity_android_rust.feature.vetcare.state.rememberVetCareState
 import com.example.animaunity_android_rust.app.debug.DesignSystemShowcase
 import com.example.animaunity_android_rust.feature.onboarding.OnboardingScreen
+import com.example.animaunity_android_rust.feature.onboarding.SplashScreen
 import com.example.animaunity_android_rust.feature.auth.screens.ForgotPasswordCodeScreen
 import com.example.animaunity_android_rust.feature.auth.screens.ForgotPasswordScreen
 import com.example.animaunity_android_rust.feature.auth.screens.LoginScreen
@@ -117,18 +118,7 @@ fun AppRootContent(appState: AnimaAppState) {
         label = "routeCrossfade"
     ) { current ->
         when (current) {
-            AppRoute.Splash -> {
-                Box(
-                    modifier = Modifier
-                        .fillMaxSize()
-                        .background(MaterialTheme.colorScheme.background),
-                    contentAlignment = Alignment.Center
-                ) {
-                    CircularProgressIndicator(
-                        color = MaterialTheme.colorScheme.primary
-                    )
-                }
-            }
+            AppRoute.Splash -> SplashScreen()
 
             AppRoute.Onboarding -> OnboardingScreen(
                 onSkip = { appState.navigateTo(AppRoute.Login) },

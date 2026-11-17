@@ -14,6 +14,7 @@ import com.example.animaunity_android_rust.app.navigation.resolveBackTarget
 import com.example.animaunity_android_rust.core.bridge.AnimaRustBridge
 import com.example.animaunity_android_rust.app.shell.HomeTab
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
 @Stable
@@ -85,6 +86,7 @@ class AnimaAppState(
     }
 
     suspend fun bootstrapSession() {
+        delay(950)
         try {
             val sessionCheck = bridge.authCheckSession()
             if (sessionCheck.hasSession && sessionCheck.user != null) {

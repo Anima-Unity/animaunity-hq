@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <color name="splash_background">#FFFFD257</color>
-    <color name="splash_mark_left">#FF0B4A38</color>
-    <color name="splash_mark_right">#FF1E8C6A</color>
-    <color name="app_background">#FF101A15</color>
+    <color name="splash_background">#FF211B18</color>
+    <color name="splash_mark_left">#FFFFF2DE</color>
+    <color name="splash_mark_right">#FFFF805B</color>
+    <color name="app_background">#FF211B18</color>
 </resources>

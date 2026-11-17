@@ -14,17 +14,17 @@
                 android:startY="0"
                 android:endX="108"
                 android:endY="108">
-                <item android:offset="0" android:color="#FF1A8265" />
-                <item android:offset="1" android:color="#FF0A4A38" />
+                <item android:offset="0" android:color="#FFFFFDF7" />
+                <item android:offset="1" android:color="#FFFAF0DC" />
             </gradient>
         </aapt:attr>
     </path>
 
-    <!-- Bentuk lembut dekoratif, senada dengan splash di referensi -->
+    <!-- Aksesoris lembut retro -->
     <path
-        android:fillColor="#1AE8FAF3"
-        android:pathData="M92,92 m-34,0 a34,34 0,1 0,68 0 a34,34 0,1 0,-68 0" />
+        android:fillColor="#26F6C45D"
+        android:pathData="M90,90 m-32,0 a32,32 0,1 0,64 0 a32,32 0,1 0,-64 0" />
     <path
-        android:fillColor="#14E8FAF3"
-        android:pathData="M14,10 m-26,0 a26,26 0,1 0,52 0 a26,26 0,1 0,-52 0" />
+        android:fillColor="#1CE85A32"
+        android:pathData="M16,14 m-24,0 a24,24 0,1 0,48 0 a24,24 0,1 0,-48 0" />
 </vector>
