@@ -17,8 +17,13 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.runtime.derivedStateOf
+import com.example.animaunity_android_rust.core.designsystem.illustrations.GroovyBackdropStyle
+import com.example.animaunity_android_rust.core.designsystem.illustrations.RetroGroovyCompactBackground
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
@@ -61,6 +66,7 @@ import com.example.animaunity_android_rust.core.model.PostUi
 import com.example.animaunity_android_rust.feature.community.components.CommunityFilterRow
 import com.example.animaunity_android_rust.feature.community.components.CommunityHero
 import com.example.animaunity_android_rust.feature.community.components.CommunityPostCard
+import com.example.animaunity_android_rust.feature.community.components.CommunityShareComposerBar
 
 private val Filters = listOf("Semua", "Announcement", "Tips", "Kesehatan", "Urgent SOS", "Adopsi")
 private val PostCategories = listOf("Kesehatan", "Tips", "Urgent SOS", "Adopsi")
@@ -76,7 +82,8 @@ fun CommunityTabScreen(
     onToggleUpvote: (String) -> Unit = {},
     onLoadReplies: (String) -> Unit = {},
     onCreateReply: (postId: String, body: String, onDone: () -> Unit) -> Unit = { _, _, _ -> },
-    userName: String = "Sobat Anima"
+    userName: String = "Sobat Anima",
+    onDetailVisibilityChange: (Boolean) -> Unit = {}
 ) {
     val scheme = MaterialTheme.colorScheme
     var filter by rememberSaveable { mutableStateOf(Filters.first()) }
@@ -106,36 +113,50 @@ fun CommunityTabScreen(
     }
 
     val activeThreadPost = enrichedPosts.firstOrNull { it.id == activeThreadPostId }
+    LaunchedEffect(activeThreadPost != null) {
+        onDetailVisibilityChange(activeThreadPost != null)
+    }
     if (activeThreadPost != null) {
         BackHandler { activeThreadPostId = null }
         LaunchedEffect(activeThreadPost.id) {
             onLoadReplies(activeThreadPost.id)
         }
-        ThreadDetailScreen(
-            post = activeThreadPost,
-            replies = repliesByPostId[activeThreadPost.id].orEmpty(),
-            isSubmitting = isSubmitting,
-            onBack = { activeThreadPostId = null },
-            onUpvote = { onToggleUpvote(activeThreadPost.id) },
-            onToggleBookmark = {
-                localBookmarks[activeThreadPost.id] = !activeThreadPost.isBookmarkedByMe
-            },
-            onSendReply = { replyBody, onDone ->
-                onCreateReply(activeThreadPost.id, replyBody, onDone)
-            }
-        )
+        RetroGroovyCompactBackground(
+            style = GroovyBackdropStyle.ContentSubtle,
+            modifier = Modifier.fillMaxSize()
+        ) {
+            ThreadDetailScreen(
+                post = activeThreadPost,
+                replies = repliesByPostId[activeThreadPost.id].orEmpty(),
+                isSubmitting = isSubmitting,
+                onBack = { activeThreadPostId = null },
+                onUpvote = { onToggleUpvote(activeThreadPost.id) },
+                onToggleBookmark = {
+                    localBookmarks[activeThreadPost.id] = !activeThreadPost.isBookmarkedByMe
+                },
+                onSendReply = { replyBody, onDone ->
+                    onCreateReply(activeThreadPost.id, replyBody, onDone)
+                }
+            )
+        }
         return
     }
 
-    LazyColumn(
-        modifier = Modifier
-            .fillMaxSize()
-            .background(scheme.background),
-        contentPadding = PaddingValues(bottom = 28.dp),
-        verticalArrangement = Arrangement.spacedBy(12.dp)
+    val listState = rememberLazyListState()
+    val collapseFraction by remember {
+        derivedStateOf {
+            if (listState.firstVisibleItemIndex > 0) 1f
+            else (listState.firstVisibleItemScrollOffset / 180f).coerceIn(0f, 1f)
+        }
+    }
+
+    RetroGroovyCompactBackground(
+        style = GroovyBackdropStyle.ContentSubtle,
+        modifier = Modifier.fillMaxSize()
     ) {
-        item {
+        Column(modifier = Modifier.fillMaxSize()) {
             CommunityHero(
+                collapseFraction = collapseFraction,
                 onWriteClick = {
                     if (onCreatePost != null) {
                         showNewPostModal = true
@@ -145,7 +166,16 @@ fun CommunityTabScreen(
                 },
                 onGuidelinesClick = { showGuidelinesDialog = true }
             )
-        }
+
+            LazyColumn(
+                state = listState,
+                modifier = Modifier
+                    .weight(1f)
+                    .fillMaxWidth()
+                    .background(Color.Transparent),
+                contentPadding = PaddingValues(top = 12.dp, bottom = 96.dp),
+                verticalArrangement = Arrangement.spacedBy(12.dp)
+            ) {
 
         item {
             CommunityFilterRow(
@@ -153,6 +183,19 @@ fun CommunityTabScreen(
                 selectedFilter = filter,
                 onSelectFilter = { filter = it },
                 modifier = Modifier.padding(top = 2.dp)
+            )
+        }
+
+        item {
+            CommunityShareComposerBar(
+                userName = userName,
+                onClick = {
+                    if (onCreatePost != null) {
+                        showNewPostModal = true
+                    } else {
+                        onNewPost()
+                    }
+                }
             )
         }
 
@@ -252,6 +295,8 @@ fun CommunityTabScreen(
                 }
             }
         }
+        }
+    }
 
     // ── Modal: Buat Diskusi Baru (porting community/create.tsx) ──
     if (showNewPostModal && onCreatePost != null) {
@@ -309,7 +354,7 @@ private fun CreateDiscussionDialog(
         onDismissRequest = onDismiss,
         properties = DialogProperties(
             usePlatformDefaultWidth = false,
-            decorFitsSystemWindows = false
+            decorFitsSystemWindows = true
         )
     ) {
         Surface(
@@ -511,13 +556,13 @@ private fun ThreadDetailScreen(
     Column(
         modifier = Modifier
             .fillMaxSize()
-            .background(scheme.background)
             .imePadding()
     ) {
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .background(extended.surfaceElevated)
+                .background(extended.surfaceElevated.copy(alpha = 0.94f))
+                .statusBarsPadding()
                 .padding(horizontal = 16.dp, vertical = 10.dp),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(12.dp)
@@ -685,6 +730,7 @@ private fun ThreadDetailScreen(
             modifier = Modifier
                 .fillMaxWidth()
                 .background(extended.surfaceElevated)
+                .navigationBarsPadding()
                 .padding(horizontal = 14.dp, vertical = 10.dp),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(10.dp)

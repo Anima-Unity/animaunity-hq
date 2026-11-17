@@ -9,7 +9,9 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -39,10 +41,10 @@ import com.example.animaunity_android_rust.core.designsystem.theme.AnimaSpacing
 import com.example.animaunity_android_rust.core.model.PetUi
 
 private val DsPrimary = Color(0xFFE85A3C)
-private val DsSecondary = Color(0xFF4EC0B2)
 private val DsSuccess = Color(0xFF4CAF7D)
 private val DsWarning = Color(0xFFF6A623)
 private val DsInfo = Color(0xFF5BC0EB)
+private val DsNeutral = Color(0xFFF8F6EB)
 private val DsDark = Color(0xFF2E1F1B)
 private val DsSurface = Color(0xFFFFFFFF)
 
@@ -99,8 +101,8 @@ internal fun HomePetsSection(
                     border = BorderStroke(1.dp, ink.copy(alpha = 0.14f)),
                     shadowElevation = 2.dp,
                     modifier = Modifier
-                        .width(92.dp)
-                        .height(94.dp)
+                        .width(96.dp)
+                        .height(104.dp)
                 ) {
                     Column(
                         modifier = Modifier
@@ -111,7 +113,7 @@ internal fun HomePetsSection(
                     ) {
                         Box(
                             modifier = Modifier
-                                .size(32.dp)
+                                .size(34.dp)
                                 .clip(CircleShape)
                                 .background(DsPrimary),
                             contentAlignment = Alignment.Center
@@ -125,7 +127,7 @@ internal fun HomePetsSection(
 
                         Text(
                             text = "Tambah",
-                            modifier = Modifier.padding(top = 6.dp),
+                            modifier = Modifier.padding(top = 7.dp),
                             fontSize = AnimaFont.small,
                             lineHeight = 12.sp,
                             fontWeight = FontWeight.SemiBold,
@@ -165,21 +167,22 @@ private fun PetSummaryCard(
         ),
         shadowElevation = if (isSelected) 4.dp else 2.dp,
         modifier = Modifier
-            .width(206.dp)
-            .height(94.dp)
+            .width(236.dp)
+            .height(104.dp)
     ) {
         Row(
             modifier = Modifier
                 .fillMaxSize()
-                .padding(horizontal = 10.dp, vertical = 10.dp),
+                .padding(10.dp),
             verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(10.dp)
+            horizontalArrangement = Arrangement.spacedBy(12.dp)
         ) {
+            // Frame portrait proporsional seperti kartu Milo di Design System
             Box(
                 modifier = Modifier
-                    .size(58.dp)
+                    .size(82.dp)
                     .clip(RoundedCornerShape(14.dp))
-                    .border(1.dp, ink.copy(alpha = 0.12f), RoundedCornerShape(14.dp))
+                    .border(1.dp, ink.copy(alpha = 0.10f), RoundedCornerShape(14.dp))
             ) {
                 PetPortraitPlaceholder(
                     kind = pet.kind,
@@ -189,49 +192,78 @@ private fun PetSummaryCard(
             }
 
             Column(
-                modifier = Modifier.weight(1f),
-                verticalArrangement = Arrangement.spacedBy(3.dp)
+                modifier = Modifier
+                    .weight(1f)
+                    .fillMaxHeight(),
+                verticalArrangement = Arrangement.SpaceBetween
             ) {
                 Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(AnimaSpacing.xs)
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.Top
                 ) {
-                    Text(
-                        text = pet.name,
-                        fontSize = AnimaFont.bodyLg,
-                        fontWeight = FontWeight.Bold,
-                        color = ink,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                        modifier = Modifier.weight(1f, fill = false)
-                    )
-                    Text(
-                        text = genderSymbol,
-                        fontSize = AnimaFont.body,
-                        fontWeight = FontWeight.Bold,
-                        color = genderColor
-                    )
+                    Column(
+                        modifier = Modifier.weight(1f),
+                        verticalArrangement = Arrangement.spacedBy(2.dp)
+                    ) {
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(4.dp)
+                        ) {
+                            Text(
+                                text = pet.name,
+                                fontSize = 16.sp,
+                                fontWeight = FontWeight.Bold,
+                                color = ink,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis,
+                                modifier = Modifier.weight(1f, fill = false)
+                            )
+                            Text(
+                                text = genderSymbol,
+                                fontSize = 14.sp,
+                                fontWeight = FontWeight.Bold,
+                                color = genderColor
+                            )
+                        }
+
+                        Text(
+                            text = "${pet.age} • ${pet.kind}",
+                            fontSize = AnimaFont.small,
+                            color = ink.copy(alpha = 0.66f),
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
+                        )
+                    }
+
+                    // Badge hati bulat di pojok kanan atas seperti kartu Milo di Design System
+                    Box(
+                        modifier = Modifier
+                            .size(24.dp)
+                            .clip(CircleShape)
+                            .background(if (isSelected) DsPrimary else DsNeutral),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        VectorSymbol(
+                            symbol = UiSymbol.HeartFilled,
+                            tint = if (isSelected) Color.White else DsPrimary.copy(alpha = 0.55f),
+                            size = 11.dp
+                        )
+                    }
                 }
 
-                Text(
-                    text = "${pet.age} • ${pet.kind}",
-                    fontSize = AnimaFont.small,
-                    color = ink.copy(alpha = 0.66f),
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis
-                )
-
                 Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(6.dp)
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
                 ) {
                     Row(
                         modifier = Modifier
                             .clip(CircleShape)
                             .background(statusColor.copy(alpha = 0.16f))
-                            .padding(horizontal = 7.dp, vertical = 2.5.dp),
+                            .padding(horizontal = 8.dp, vertical = 3.dp),
                         verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(AnimaSpacing.xs)
+                        horizontalArrangement = Arrangement.spacedBy(5.dp)
                     ) {
                         Box(
                             modifier = Modifier
@@ -241,7 +273,7 @@ private fun PetSummaryCard(
                         )
                         Text(
                             text = statusLabel,
-                            fontSize = 10.sp,
+                            fontSize = 10.5.sp,
                             fontWeight = FontWeight.SemiBold,
                             color = ink
                         )
@@ -249,8 +281,8 @@ private fun PetSummaryCard(
 
                     VectorSymbol(
                         symbol = UiSymbol.ChevronRight,
-                        tint = ink.copy(alpha = 0.45f),
-                        size = 12.dp
+                        tint = ink.copy(alpha = 0.55f),
+                        size = 14.dp
                     )
                 }
             }

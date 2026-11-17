@@ -95,6 +95,7 @@ fun MainShell(
     onCancelVetAppointment: (String) -> Unit = {}
 ) {
     val holder = rememberSaveableStateHolder()
+    var hideBottomBarForDetail by remember { mutableStateOf(false) }
     val displayName = userName.trim().ifBlank { "Sahabat" }
     val firstName = displayName.substringBefore(' ')
 
@@ -110,13 +111,18 @@ fun MainShell(
         containerColor = Color.Transparent,
         contentWindowInsets = WindowInsets(0.dp, 0.dp, 0.dp, 0.dp),
         bottomBar = {
-            AnimaBottomBar(
-                selected = selectedTab,
-                darkTheme = darkTheme,
-                onSelect = onTabSelected,
-                userAvatarUrl = userAvatarUrl,
-                userName = displayName
-            )
+            if (!hideBottomBarForDetail) {
+                AnimaBottomBar(
+                    selected = selectedTab,
+                    darkTheme = darkTheme,
+                    onSelect = { tab ->
+                        hideBottomBarForDetail = false
+                        onTabSelected(tab)
+                    },
+                    userAvatarUrl = userAvatarUrl,
+                    userName = displayName
+                )
+            }
         }
     ) { innerPadding ->
         Box(
@@ -169,7 +175,8 @@ fun MainShell(
                             onCreatePost = onCreatePost,
                             onToggleUpvote = onTogglePostUpvote,
                             onLoadReplies = onLoadPostReplies,
-                            onCreateReply = onCreatePostReply
+                            onCreateReply = onCreatePostReply,
+                            onDetailVisibilityChange = { hideBottomBarForDetail = it }
                         )
 
                         HomeTab.VetCare -> VetCareTabScreen(
@@ -201,13 +208,13 @@ fun MainShell(
                             petCount = pets.size
                         )
                     }
+                }
             }
         }
     }
 }
-
-    }
 }
+
 @Composable
 private fun PreviewShell(dark: Boolean, start: HomeTab) {
     var tab by remember { mutableStateOf(start) }

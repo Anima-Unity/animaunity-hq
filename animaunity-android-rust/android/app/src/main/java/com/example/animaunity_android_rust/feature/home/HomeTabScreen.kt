@@ -132,7 +132,7 @@ fun HomeTabScreen(
                 modifier = Modifier
                     .fillMaxWidth()
                     .padding(horizontal = AnimaSpacing.lg)
-                    .padding(top = 186.dp)
+                    .padding(top = 208.dp)
             )
         }
 

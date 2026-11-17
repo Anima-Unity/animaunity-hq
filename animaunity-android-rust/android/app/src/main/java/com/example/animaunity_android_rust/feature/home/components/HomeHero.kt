@@ -61,7 +61,7 @@ fun HomeHero(
     Box(
         modifier = modifier
             .fillMaxWidth()
-            .height(216.dp)
+            .height(236.dp)
             .clip(heroShape)
             .background(
                 if (isDark) {
@@ -81,9 +81,9 @@ fun HomeHero(
         Canvas(modifier = Modifier.fillMaxSize()) {
             val w = size.width
             val h = size.height
-            drawIntroSparkle(w * 0.54f, h * 0.34f, 15.dp.toPx(), DsAccent)
-            drawIntroSparkle(w * 0.91f, h * 0.35f, 13.dp.toPx(), DsPrimary)
-            drawIntroHeart(w * 0.60f, h * 0.56f, 12.dp.toPx(), DsPrimary)
+            drawIntroSparkle(w * 0.54f, h * 0.30f, 15.dp.toPx(), DsAccent)
+            drawIntroSparkle(w * 0.91f, h * 0.32f, 13.dp.toPx(), DsPrimary)
+            drawIntroHeart(w * 0.60f, h * 0.52f, 12.dp.toPx(), DsPrimary)
         }
 
         Column(
@@ -109,23 +109,14 @@ fun HomeHero(
                     modifier = Modifier
                         .align(Alignment.TopStart)
                         .padding(top = 6.dp, end = 132.dp),
-                    verticalArrangement = Arrangement.spacedBy(6.dp)
+                    verticalArrangement = Arrangement.spacedBy(5.dp)
                 ) {
-                    Row(
-                        modifier = Modifier
-                            .clip(CircleShape)
-                            .background(DsAccent.copy(alpha = 0.32f))
-                            .border(1.dp, ink.copy(alpha = 0.16f), CircleShape)
-                            .padding(horizontal = 9.dp, vertical = 2.dp),
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        Text(
-                            text = "✦ Halo, $firstName",
-                            fontSize = AnimaFont.small,
-                            fontWeight = FontWeight.SemiBold,
-                            color = ink
-                        )
-                    }
+                    Text(
+                        text = "Halo, $firstName",
+                        fontSize = AnimaFont.label,
+                        fontWeight = FontWeight.Medium,
+                        color = ink.copy(alpha = 0.72f)
+                    )
 
                     Text(
                         text = "Together for a\nkinder tomorrow",
@@ -135,18 +126,21 @@ fun HomeHero(
                         color = ink
                     )
 
-                    Row(horizontalArrangement = Arrangement.spacedBy(5.dp)) {
+                    Row(
+                        modifier = Modifier.padding(top = 4.dp),
+                        horizontalArrangement = Arrangement.spacedBy(6.dp)
+                    ) {
                         listOf("Compassion", "Community").forEach { tag ->
                             Box(
                                 modifier = Modifier
                                     .clip(CircleShape)
-                                    .background(Color.White.copy(alpha = if (isDark) 0.12f else 0.90f))
+                                    .background(Color.White.copy(alpha = if (isDark) 0.12f else 0.92f))
                                     .border(1.dp, ink.copy(alpha = 0.14f), CircleShape)
-                                    .padding(horizontal = 8.dp, vertical = 2.dp)
+                                    .padding(horizontal = 9.dp, vertical = 3.dp)
                             ) {
                                 Text(
                                     text = tag,
-                                    fontSize = 10.sp,
+                                    fontSize = 10.5.sp,
                                     fontWeight = FontWeight.SemiBold,
                                     color = ink.copy(alpha = 0.85f)
                                 )
@@ -162,7 +156,7 @@ fun HomeHero(
                     contentScale = ContentScale.Fit,
                     modifier = Modifier
                         .align(Alignment.BottomEnd)
-                        .padding(end = AnimaSpacing.xxs, bottom = 18.dp)
+                        .padding(end = AnimaSpacing.xxs, bottom = 28.dp)
                         .size(width = 136.dp, height = 114.dp)
                 ) { }
             }
