@@ -1,11 +1,6 @@
 package com.example.animaunity_android_rust.feature.home.components
-import com.example.animaunity_android_rust.core.designsystem.theme.MascotEarInner
-import com.example.animaunity_android_rust.core.designsystem.theme.MascotFurSlate
-import com.example.animaunity_android_rust.core.designsystem.theme.AnimaFont
-import com.example.animaunity_android_rust.core.designsystem.theme.AnimaSpacing
-import com.example.animaunity_android_rust.core.designsystem.theme.CaveatFont
-import com.example.animaunity_android_rust.core.designsystem.theme.MintGreen
 
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -20,61 +15,71 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.Path
-import androidx.compose.ui.graphics.StrokeCap
-import androidx.compose.ui.graphics.StrokeJoin
-import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.animaunity_android_rust.core.designsystem.components.UiSymbol
 import com.example.animaunity_android_rust.core.designsystem.components.VectorSymbol
-import com.example.animaunity_android_rust.core.designsystem.illustrations.drawIntroHeart
-import com.example.animaunity_android_rust.core.designsystem.illustrations.drawIntroPaw
-import com.example.animaunity_android_rust.core.designsystem.theme.AccentPink
-import com.example.animaunity_android_rust.core.designsystem.theme.AquaTop
-import com.example.animaunity_android_rust.core.designsystem.theme.BrandGreen
-import com.example.animaunity_android_rust.core.designsystem.theme.ForestGreen
-import com.example.animaunity_android_rust.core.designsystem.theme.InkGreen
-import com.example.animaunity_android_rust.core.designsystem.theme.Mint
+import com.example.animaunity_android_rust.core.designsystem.illustrations.drawIntroSparkle
+import com.example.animaunity_android_rust.core.designsystem.theme.AnimaFont
+import com.example.animaunity_android_rust.core.designsystem.theme.AnimaSpacing
+
+private val DsPrimary = Color(0xFFE85A3C)
+private val DsSecondary = Color(0xFF4EC0B2)
+private val DsAccent = Color(0xFFF6C445)
+private val DsNeutral = Color(0xFFF8F6EB)
+private val DsDark = Color(0xFF2E1F1B)
 
 @Composable
 internal fun HomeFooterBanner(
     onClick: () -> Unit,
     modifier: Modifier = Modifier
 ) {
+    val scheme = MaterialTheme.colorScheme
+    val isDark = scheme.background.red < 0.25f
+    val ink = if (isDark) scheme.onBackground else DsDark
+
     Surface(
         modifier = modifier
             .fillMaxWidth()
-            .height(94.dp)
-            .clip(RoundedCornerShape(18.dp))
+            .height(92.dp)
+            .clip(RoundedCornerShape(16.dp))
             .clickable(role = Role.Button, onClick = onClick),
-        shape = RoundedCornerShape(18.dp)
+        shape = RoundedCornerShape(16.dp),
+        border = BorderStroke(1.dp, ink.copy(alpha = 0.14f)),
+        shadowElevation = 2.dp
     ) {
         Box(
             modifier = Modifier
                 .fillMaxSize()
                 .background(
-                    Brush.horizontalGradient(
-                        colors = listOf(
-                            Mint,
-                            AquaTop.copy(alpha = 0.55f),
-                            MintGreen.copy(alpha = 0.55f)
+                    if (isDark) {
+                        Brush.horizontalGradient(listOf(scheme.surface, scheme.surfaceVariant))
+                    } else {
+                        Brush.horizontalGradient(
+                            colors = listOf(
+                                DsNeutral,
+                                DsAccent.copy(alpha = 0.26f),
+                                DsSecondary.copy(alpha = 0.20f)
+                            )
                         )
-                    )
+                    }
                 )
         ) {
+            Canvas(modifier = Modifier.fillMaxSize()) {
+                drawIntroSparkle(size.width * 0.91f, size.height * 0.28f, 13.dp.toPx(), DsPrimary)
+            }
+
             Row(
                 modifier = Modifier
                     .align(Alignment.CenterStart)
@@ -86,33 +91,31 @@ internal fun HomeFooterBanner(
                     modifier = Modifier
                         .size(44.dp)
                         .clip(CircleShape)
-                        .background(ForestGreen),
+                        .background(DsPrimary),
                     contentAlignment = Alignment.Center
                 ) {
                     VectorSymbol(
                         symbol = UiSymbol.HeartFilled,
                         tint = Color.White,
-                        size = 22.dp
+                        size = 21.dp
                     )
                 }
 
                 Column(verticalArrangement = Arrangement.spacedBy(AnimaSpacing.xxs)) {
                     Text(
-                        text = "Bersama AnimaUnity",
-                        fontFamily = CaveatFont,
-                        fontSize = 22.sp,
+                        text = "For a kinder world ♥",
+                        fontSize = 17.sp,
                         fontWeight = FontWeight.Bold,
-                        color = InkGreen
+                        color = ink
                     )
                     Text(
-                        text = "Kita wujudkan dunia yang lebih baik untuk hewan kesayangan.",
+                        text = "Bersama AnimaUnity mewujudkan lingkungan ramah hewan.",
                         fontSize = AnimaFont.small,
-                        lineHeight = 13.5.sp,
-                        color = InkGreen.copy(alpha = 0.85f)
+                        lineHeight = 14.sp,
+                        color = ink.copy(alpha = 0.78f)
                     )
                 }
             }
-
         }
     }
 }

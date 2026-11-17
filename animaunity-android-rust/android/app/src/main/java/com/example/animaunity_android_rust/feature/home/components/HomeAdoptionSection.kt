@@ -1,11 +1,9 @@
 package com.example.animaunity_android_rust.feature.home.components
-import com.example.animaunity_android_rust.core.designsystem.theme.inkStrong
-import com.example.animaunity_android_rust.core.designsystem.theme.AnimaAlpha
-import com.example.animaunity_android_rust.core.designsystem.theme.AnimaFont
-import com.example.animaunity_android_rust.core.designsystem.theme.AnimaSpacing
 
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -35,15 +33,18 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.example.animaunity_android_rust.core.designsystem.components.PetPortraitPlaceholder
 import com.example.animaunity_android_rust.core.designsystem.components.UiSymbol
 import com.example.animaunity_android_rust.core.designsystem.components.VectorSymbol
-import com.example.animaunity_android_rust.core.designsystem.components.PetPortraitPlaceholder
-import com.example.animaunity_android_rust.core.designsystem.theme.AccentPink
-import com.example.animaunity_android_rust.core.designsystem.theme.ErrorRed
-import com.example.animaunity_android_rust.core.designsystem.theme.ForestGreen
-import com.example.animaunity_android_rust.core.designsystem.theme.InfoBlue
-import com.example.animaunity_android_rust.core.designsystem.theme.InkGreen
-import com.example.animaunity_android_rust.core.designsystem.theme.Mint
+import com.example.animaunity_android_rust.core.designsystem.illustrations.drawIntroSparkle
+import com.example.animaunity_android_rust.core.designsystem.theme.AnimaFont
+import com.example.animaunity_android_rust.core.designsystem.theme.AnimaSpacing
+
+private val DsPrimary = Color(0xFFE85A3C)
+private val DsSuccess = Color(0xFF4CAF7D)
+private val DsInfo = Color(0xFF5BC0EB)
+private val DsDark = Color(0xFF2E1F1B)
+private val DsSurface = Color(0xFFFFFFFF)
 
 internal data class AdoptionPreviewItem(
     val id: String,
@@ -73,17 +74,15 @@ internal fun HomeAdoptionSection(
             onAction = onOpenPets,
             modifier = Modifier.padding(horizontal = AnimaSpacing.lg),
             leadingIcon = {
-                VectorSymbol(
-                    symbol = UiSymbol.HeartFilled,
-                    tint = AccentPink,
-                    size = 16.dp
-                )
+                Canvas(modifier = Modifier.size(16.dp)) {
+                    drawIntroSparkle(size.width / 2f, size.height / 2f, size.minDimension, DsPrimary)
+                }
             }
         )
 
         LazyRow(
             contentPadding = PaddingValues(horizontal = AnimaSpacing.lg),
-            horizontalArrangement = Arrangement.spacedBy(10.dp)
+            horizontalArrangement = Arrangement.spacedBy(12.dp)
         ) {
             items(items, key = { it.id }) { item ->
                 AdoptionCard(
@@ -105,14 +104,17 @@ private fun AdoptionCard(
     onClick: () -> Unit
 ) {
     val scheme = MaterialTheme.colorScheme
+    val isDark = scheme.background.red < 0.25f
+    val ink = if (isDark) scheme.onBackground else DsDark
+    val cardBg = if (isDark) scheme.surface else DsSurface
 
     Surface(
         onClick = onClick,
-        shape = MaterialTheme.shapes.medium,
-        color = scheme.surface,
-        border = BorderStroke(1.dp, scheme.outline.copy(alpha = AnimaAlpha.outlineSoft)),
-        shadowElevation = 2.dp,
-        modifier = Modifier.width(152.dp)
+        shape = RoundedCornerShape(16.dp),
+        color = cardBg,
+        border = BorderStroke(1.dp, ink.copy(alpha = 0.12f)),
+        shadowElevation = 3.dp,
+        modifier = Modifier.width(160.dp)
     ) {
         Column {
             Box(
@@ -120,7 +122,7 @@ private fun AdoptionCard(
                     .fillMaxWidth()
                     .height(104.dp)
                     .padding(6.dp)
-                    .clip(MaterialTheme.shapes.small)
+                    .clip(RoundedCornerShape(12.dp))
             ) {
                 PetPortraitPlaceholder(
                     kind = item.kind,
@@ -128,23 +130,46 @@ private fun AdoptionCard(
                     modifier = Modifier.fillMaxSize()
                 )
 
+                // Chip Available seperti pada Badges & Chips Design System
+                Row(
+                    modifier = Modifier
+                        .align(Alignment.TopStart)
+                        .padding(6.dp)
+                        .clip(CircleShape)
+                        .background(DsSurface.copy(alpha = 0.94f))
+                        .padding(horizontal = 7.dp, vertical = 2.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(4.dp)
+                ) {
+                    Box(
+                        modifier = Modifier
+                            .size(6.dp)
+                            .clip(CircleShape)
+                            .background(DsSuccess)
+                    )
+                    Text(
+                        text = "Available",
+                        fontSize = 9.sp,
+                        fontWeight = FontWeight.SemiBold,
+                        color = DsDark
+                    )
+                }
+
                 Box(
                     modifier = Modifier
                         .align(Alignment.TopEnd)
                         .padding(6.dp)
-                        .size(28.dp)
+                        .size(26.dp)
                         .clip(CircleShape)
-                        .background(Color.White.copy(alpha = 0.94f))
-                        .clickable(
-                            role = Role.Button,
-                            onClick = onToggleLike
-                        ),
+                        .background(DsSurface.copy(alpha = 0.94f))
+                        .border(1.dp, DsDark.copy(alpha = 0.12f), CircleShape)
+                        .clickable(role = Role.Button, onClick = onToggleLike),
                     contentAlignment = Alignment.Center
                 ) {
                     VectorSymbol(
                         symbol = if (liked) UiSymbol.HeartFilled else UiSymbol.HeartOutline,
-                        tint = if (liked) ErrorRed else InkGreen,
-                        size = 14.dp
+                        tint = if (liked) DsPrimary else DsDark,
+                        size = 13.dp
                     )
                 }
             }
@@ -166,7 +191,7 @@ private fun AdoptionCard(
                         text = item.name,
                         fontSize = AnimaFont.bodyLg,
                         fontWeight = FontWeight.Bold,
-                        color = scheme.onSurface,
+                        color = ink,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis
                     )
@@ -175,14 +200,14 @@ private fun AdoptionCard(
                         text = item.gender,
                         fontSize = AnimaFont.body,
                         fontWeight = FontWeight.Bold,
-                        color = if (item.gender == "♂") InfoBlue else AccentPink
+                        color = if (item.gender == "♂") DsInfo else DsPrimary
                     )
                 }
 
                 Text(
-                    text = "${item.kind} • ${item.age}",
+                    text = "${item.age} • ${item.kind}",
                     fontSize = AnimaFont.small,
-                    color = scheme.onSurfaceVariant,
+                    color = ink.copy(alpha = 0.66f),
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis
                 )
@@ -193,14 +218,14 @@ private fun AdoptionCard(
                 ) {
                     VectorSymbol(
                         symbol = UiSymbol.Pin,
-                        tint = androidx.compose.material3.MaterialTheme.colorScheme.inkStrong,
+                        tint = DsPrimary,
                         size = 10.dp
                     )
 
                     Text(
                         text = item.city,
                         fontSize = AnimaFont.small,
-                        color = scheme.onSurfaceVariant,
+                        color = ink.copy(alpha = 0.72f),
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis
                     )
@@ -211,7 +236,7 @@ private fun AdoptionCard(
                         .padding(top = 5.dp)
                         .fillMaxWidth()
                         .clip(CircleShape)
-                        .background(scheme.primary)
+                        .background(DsPrimary)
                         .padding(horizontal = 10.dp, vertical = 6.dp),
                     horizontalArrangement = Arrangement.Center,
                     verticalAlignment = Alignment.CenterVertically
@@ -220,12 +245,12 @@ private fun AdoptionCard(
                         text = "Adopsi Sekarang",
                         fontSize = AnimaFont.small,
                         fontWeight = FontWeight.SemiBold,
-                        color = scheme.onPrimary,
+                        color = Color.White,
                         maxLines = 1
                     )
                     VectorSymbol(
                         symbol = UiSymbol.ArrowRight,
-                        tint = scheme.onPrimary,
+                        tint = Color.White,
                         size = 11.dp,
                         modifier = Modifier.padding(start = AnimaSpacing.xs)
                     )

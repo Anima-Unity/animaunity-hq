@@ -1,9 +1,4 @@
 package com.example.animaunity_android_rust.feature.home.components
-import com.example.animaunity_android_rust.core.designsystem.theme.ink
-import com.example.animaunity_android_rust.core.designsystem.theme.inkStrong
-import com.example.animaunity_android_rust.core.designsystem.theme.AnimaAlpha
-import com.example.animaunity_android_rust.core.designsystem.theme.AnimaFont
-import com.example.animaunity_android_rust.core.designsystem.theme.AnimaSpacing
 
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Canvas
@@ -35,18 +30,21 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.example.animaunity_android_rust.core.designsystem.components.PetPortraitPlaceholder
 import com.example.animaunity_android_rust.core.designsystem.components.UiSymbol
 import com.example.animaunity_android_rust.core.designsystem.components.VectorSymbol
-import com.example.animaunity_android_rust.core.designsystem.components.PetPortraitPlaceholder
-import com.example.animaunity_android_rust.core.designsystem.illustrations.drawIntroPaw
-import com.example.animaunity_android_rust.core.designsystem.theme.AccentPink
-import com.example.animaunity_android_rust.core.designsystem.theme.BrandGreen
-import com.example.animaunity_android_rust.core.designsystem.theme.ForestGreen
-import com.example.animaunity_android_rust.core.designsystem.theme.InfoBlue
-import com.example.animaunity_android_rust.core.designsystem.theme.InkGreen
-import com.example.animaunity_android_rust.core.designsystem.theme.SuccessGreen
-import com.example.animaunity_android_rust.core.designsystem.theme.WarningAmber
+import com.example.animaunity_android_rust.core.designsystem.illustrations.drawIntroSparkle
+import com.example.animaunity_android_rust.core.designsystem.theme.AnimaFont
+import com.example.animaunity_android_rust.core.designsystem.theme.AnimaSpacing
 import com.example.animaunity_android_rust.core.model.PetUi
+
+private val DsPrimary = Color(0xFFE85A3C)
+private val DsSecondary = Color(0xFF4EC0B2)
+private val DsSuccess = Color(0xFF4CAF7D)
+private val DsWarning = Color(0xFFF6A623)
+private val DsInfo = Color(0xFF5BC0EB)
+private val DsDark = Color(0xFF2E1F1B)
+private val DsSurface = Color(0xFFFFFFFF)
 
 @Composable
 internal fun HomePetsSection(
@@ -56,6 +54,11 @@ internal fun HomePetsSection(
     onOpenPets: () -> Unit,
     modifier: Modifier = Modifier
 ) {
+    val scheme = MaterialTheme.colorScheme
+    val isDark = scheme.background.red < 0.25f
+    val ink = if (isDark) scheme.onBackground else DsDark
+    val cardBg = if (isDark) scheme.surface else DsSurface
+
     Column(
         modifier = modifier,
         verticalArrangement = Arrangement.spacedBy(10.dp)
@@ -66,15 +69,15 @@ internal fun HomePetsSection(
             onAction = onOpenPets,
             modifier = Modifier.padding(horizontal = AnimaSpacing.lg),
             leadingIcon = {
-                val inkColor = androidx.compose.material3.MaterialTheme.colorScheme.ink; Canvas(modifier = Modifier.size(18.dp)) {
-                    drawIntroPaw(size.width / 2f, size.height / 2f, size.minDimension, inkColor)
+                Canvas(modifier = Modifier.size(16.dp)) {
+                    drawIntroSparkle(size.width / 2f, size.height / 2f, size.minDimension, DsPrimary)
                 }
             }
         )
 
         LazyRow(
             contentPadding = PaddingValues(horizontal = AnimaSpacing.lg),
-            horizontalArrangement = Arrangement.spacedBy(10.dp)
+            horizontalArrangement = Arrangement.spacedBy(12.dp)
         ) {
             itemsIndexed(pets, key = { _, pet -> pet.id }) { index, pet ->
                 PetSummaryCard(
@@ -91,12 +94,13 @@ internal fun HomePetsSection(
             item(key = "add_pet_tile") {
                 Surface(
                     onClick = onOpenPets,
-                    shape = MaterialTheme.shapes.medium,
-                    color = MaterialTheme.colorScheme.surface,
-                    border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = AnimaAlpha.outlineSoft)),
+                    shape = RoundedCornerShape(16.dp),
+                    color = cardBg,
+                    border = BorderStroke(1.dp, ink.copy(alpha = 0.14f)),
+                    shadowElevation = 2.dp,
                     modifier = Modifier
-                        .width(88.dp)
-                        .height(92.dp)
+                        .width(92.dp)
+                        .height(94.dp)
                 ) {
                     Column(
                         modifier = Modifier
@@ -107,14 +111,14 @@ internal fun HomePetsSection(
                     ) {
                         Box(
                             modifier = Modifier
-                                .size(30.dp)
+                                .size(32.dp)
                                 .clip(CircleShape)
-                                .background(MaterialTheme.colorScheme.primary),
+                                .background(DsPrimary),
                             contentAlignment = Alignment.Center
                         ) {
                             VectorSymbol(
                                 symbol = UiSymbol.Plus,
-                                tint = MaterialTheme.colorScheme.onPrimary,
+                                tint = Color.White,
                                 size = 16.dp
                             )
                         }
@@ -125,7 +129,7 @@ internal fun HomePetsSection(
                             fontSize = AnimaFont.small,
                             lineHeight = 12.sp,
                             fontWeight = FontWeight.SemiBold,
-                            color = MaterialTheme.colorScheme.onSurface
+                            color = ink
                         )
                     }
                 }
@@ -142,24 +146,27 @@ private fun PetSummaryCard(
     onClick: () -> Unit
 ) {
     val scheme = MaterialTheme.colorScheme
+    val isDark = scheme.background.red < 0.25f
+    val ink = if (isDark) scheme.onBackground else DsDark
     val isHealthy = index % 2 == 0
     val genderSymbol = if (index % 2 == 0) "♀" else "♂"
-    val genderColor = if (index % 2 == 0) AccentPink else InfoBlue
-    val statusColor = if (isHealthy) SuccessGreen else WarningAmber
+    val genderColor = if (index % 2 == 0) DsPrimary else DsInfo
+    val statusColor = if (isHealthy) DsSuccess else DsWarning
     val statusLabel = if (isHealthy) "Sehat" else "Perawatan"
+    val cardBg = if (isDark) scheme.surface else DsSurface
 
     Surface(
         onClick = onClick,
-        shape = MaterialTheme.shapes.medium,
-        color = scheme.surface,
+        shape = RoundedCornerShape(16.dp),
+        color = cardBg,
         border = BorderStroke(
             width = if (isSelected) 1.5.dp else 1.dp,
-            color = if (isSelected) scheme.primary else scheme.outline.copy(alpha = AnimaAlpha.outlineSoft)
+            color = if (isSelected) DsPrimary else ink.copy(alpha = 0.12f)
         ),
-        shadowElevation = if (isSelected) 2.dp else 1.dp,
+        shadowElevation = if (isSelected) 4.dp else 2.dp,
         modifier = Modifier
-            .width(198.dp)
-            .height(92.dp)
+            .width(206.dp)
+            .height(94.dp)
     ) {
         Row(
             modifier = Modifier
@@ -170,11 +177,9 @@ private fun PetSummaryCard(
         ) {
             Box(
                 modifier = Modifier
-                    .size(56.dp)
-                    .clip(CircleShape)
-                    .border(2.dp, pet.accent.copy(alpha = 0.85f), CircleShape)
-                    .padding(AnimaSpacing.xxs)
-                    .clip(CircleShape)
+                    .size(58.dp)
+                    .clip(RoundedCornerShape(14.dp))
+                    .border(1.dp, ink.copy(alpha = 0.12f), RoundedCornerShape(14.dp))
             ) {
                 PetPortraitPlaceholder(
                     kind = pet.kind,
@@ -195,7 +200,7 @@ private fun PetSummaryCard(
                         text = pet.name,
                         fontSize = AnimaFont.bodyLg,
                         fontWeight = FontWeight.Bold,
-                        color = scheme.onSurface,
+                        color = ink,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
                         modifier = Modifier.weight(1f, fill = false)
@@ -209,9 +214,9 @@ private fun PetSummaryCard(
                 }
 
                 Text(
-                    text = "${pet.kind} • ${pet.age}",
+                    text = "${pet.age} • ${pet.kind}",
                     fontSize = AnimaFont.small,
-                    color = scheme.onSurfaceVariant,
+                    color = ink.copy(alpha = 0.66f),
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis
                 )
@@ -223,35 +228,28 @@ private fun PetSummaryCard(
                     Row(
                         modifier = Modifier
                             .clip(CircleShape)
-                            .background(statusColor.copy(alpha = 0.14f))
-                            .padding(horizontal = 7.dp, vertical = 3.dp),
+                            .background(statusColor.copy(alpha = 0.16f))
+                            .padding(horizontal = 7.dp, vertical = 2.5.dp),
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.spacedBy(AnimaSpacing.xs)
                     ) {
                         Box(
                             modifier = Modifier
-                                .size(12.dp)
+                                .size(6.dp)
                                 .clip(CircleShape)
-                                .background(statusColor),
-                            contentAlignment = Alignment.Center
-                        ) {
-                            VectorSymbol(
-                                symbol = UiSymbol.Check,
-                                tint = Color.White,
-                                size = 8.dp
-                            )
-                        }
+                                .background(statusColor)
+                        )
                         Text(
                             text = statusLabel,
-                            fontSize = AnimaFont.small,
+                            fontSize = 10.sp,
                             fontWeight = FontWeight.SemiBold,
-                            color = if (isHealthy) androidx.compose.material3.MaterialTheme.colorScheme.inkStrong else androidx.compose.material3.MaterialTheme.colorScheme.ink
+                            color = ink
                         )
                     }
 
                     VectorSymbol(
-                        symbol = UiSymbol.ArrowRight,
-                        tint = androidx.compose.material3.MaterialTheme.colorScheme.inkStrong,
+                        symbol = UiSymbol.ChevronRight,
+                        tint = ink.copy(alpha = 0.45f),
                         size = 12.dp
                     )
                 }

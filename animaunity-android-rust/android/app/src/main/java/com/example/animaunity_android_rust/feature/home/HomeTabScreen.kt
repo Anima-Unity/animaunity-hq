@@ -1,7 +1,5 @@
 package com.example.animaunity_android_rust.feature.home
-import com.example.animaunity_android_rust.core.designsystem.theme.AnimaSpacing
 
-import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -10,7 +8,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateMapOf
@@ -21,16 +18,13 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
-import com.example.animaunity_android_rust.core.designsystem.theme.AccentLavender
-import com.example.animaunity_android_rust.core.designsystem.theme.AccentPink
-import com.example.animaunity_android_rust.core.designsystem.theme.AccentYellow
-import com.example.animaunity_android_rust.core.designsystem.theme.AquaTop
-import com.example.animaunity_android_rust.core.designsystem.theme.BrandGreen
-import com.example.animaunity_android_rust.core.designsystem.theme.CreamTop
-import com.example.animaunity_android_rust.core.designsystem.theme.InfoBlue
-import com.example.animaunity_android_rust.core.designsystem.theme.Mint
-import com.example.animaunity_android_rust.core.designsystem.theme.Peach
-import com.example.animaunity_android_rust.core.designsystem.theme.SkyBlue
+import com.example.animaunity_android_rust.core.designsystem.theme.AnimaSpacing
+import com.example.animaunity_android_rust.core.designsystem.theme.CreamBottom
+import com.example.animaunity_android_rust.core.designsystem.theme.RetroLavender
+import com.example.animaunity_android_rust.core.designsystem.theme.RetroMint
+import com.example.animaunity_android_rust.core.designsystem.theme.RetroOrange
+import com.example.animaunity_android_rust.core.designsystem.theme.RetroPink
+import com.example.animaunity_android_rust.core.designsystem.theme.RetroYellow
 import com.example.animaunity_android_rust.core.model.PetUi
 import com.example.animaunity_android_rust.core.model.PostUi
 import com.example.animaunity_android_rust.core.model.SamplePosts
@@ -54,18 +48,18 @@ private data class CompactFeatureItem(
 )
 
 private val CompactFeatures = listOf(
-    CompactFeatureItem("adopt", "Adopsi\nHewan", Mint, AquaTop.copy(alpha = 0.55f)),
-    CompactFeatureItem("consult", "Jadwalkan\nKonsultasi", Peach.copy(alpha = 0.35f), Peach.copy(alpha = 0.70f)),
-    CompactFeatureItem("medical", "Rekam\nMedis", SkyBlue.copy(alpha = 0.22f), SkyBlue.copy(alpha = 0.42f)),
-    CompactFeatureItem("donate", "Donasi\nPawHelp", CreamTop, AccentYellow.copy(alpha = 0.38f)),
-    CompactFeatureItem("community", "Gabung\nKomunitas", AccentLavender.copy(alpha = 0.22f), AccentLavender.copy(alpha = 0.38f)),
-    CompactFeatureItem("clinic", "Cari Klinik &\nDokter", Mint, BrandGreen.copy(alpha = 0.22f))
+    CompactFeatureItem("adopt", "Adopsi\nHewan", RetroMint.copy(alpha = 0.55f), Color(0xFFFFFDF7)),
+    CompactFeatureItem("consult", "Jadwalkan\nKonsultasi", RetroYellow.copy(alpha = 0.50f), Color(0xFFFFFDF7)),
+    CompactFeatureItem("medical", "Rekam\nMedis", RetroPink.copy(alpha = 0.45f), Color(0xFFFFFDF7)),
+    CompactFeatureItem("donate", "Donasi\nPawHelp", RetroOrange.copy(alpha = 0.28f), CreamBottom),
+    CompactFeatureItem("community", "Gabung\nKomunitas", RetroLavender.copy(alpha = 0.48f), Color(0xFFFFFDF7)),
+    CompactFeatureItem("clinic", "Cari Klinik &\nDokter", RetroMint.copy(alpha = 0.42f), RetroYellow.copy(alpha = 0.35f))
 )
 
 private val AdoptionRecommendations = listOf(
-    HomeAdoptionPreviewItem("ad-1", "Luna", "♀", "Kucing", "3 bulan", "Jakarta", AccentLavender),
-    HomeAdoptionPreviewItem("ad-2", "Max", "♂", "Anjing", "5 bulan", "Bekasi", AccentYellow),
-    HomeAdoptionPreviewItem("ad-3", "Milo", "♀", "Kucing", "3 bulan", "Depok", AccentPink)
+    HomeAdoptionPreviewItem("ad-1", "Luna", "♀", "Kucing", "3 bulan", "Jakarta", RetroLavender),
+    HomeAdoptionPreviewItem("ad-2", "Max", "♂", "Anjing", "5 bulan", "Bekasi", RetroYellow),
+    HomeAdoptionPreviewItem("ad-3", "Milo", "♀", "Kucing", "3 bulan", "Depok", RetroPink)
 )
 
 @Composable
@@ -115,10 +109,9 @@ fun HomeTabScreen(
     Column(
         modifier = Modifier
             .fillMaxSize()
-            .background(MaterialTheme.colorScheme.background)
             .verticalScroll(rememberScrollState())
-            .padding(bottom = 18.dp),
-        verticalArrangement = Arrangement.spacedBy(14.dp)
+            .padding(bottom = 96.dp),
+        verticalArrangement = Arrangement.spacedBy(15.dp)
     ) {
         Box(modifier = Modifier.fillMaxWidth()) {
             HomeHero(

@@ -3,6 +3,7 @@ package com.example.animaunity_android_rust.app.shell.components
 import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.spring
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -15,15 +16,15 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.shadow
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
@@ -33,18 +34,10 @@ import androidx.compose.ui.unit.dp
 import com.example.animaunity_android_rust.core.designsystem.components.UiSymbol
 import com.example.animaunity_android_rust.core.designsystem.components.VectorSymbol
 import com.example.animaunity_android_rust.core.designsystem.illustrations.AnimaBrandMark
-import com.example.animaunity_android_rust.core.designsystem.theme.AnimaTheme
-import com.example.animaunity_android_rust.core.designsystem.theme.ErrorRed
-import com.example.animaunity_android_rust.core.designsystem.theme.ink
-import com.example.animaunity_android_rust.core.designsystem.theme.inkStrong
 
-private val ActionSize = 40.dp
-private val ActionShape = RoundedCornerShape(14.dp)
-private val TouchTarget = 48.dp
-private val TouchInset = (TouchTarget - ActionSize) / 2
-private val BellIconSize = 21.dp
-private val DotSize = 8.dp
-private val DotRing = 1.5.dp
+private val DsPrimary = Color(0xFFE85A3C)
+private val DsDark = Color(0xFF2E1F1B)
+private val DsSurface = Color(0xFFFFFFFF)
 
 @Suppress("UNUSED_PARAMETER")
 @Composable
@@ -60,16 +53,18 @@ fun GlobalHeader(
     trailingAction: (@Composable () -> Unit)? = null
 ) {
     val scheme = MaterialTheme.colorScheme
+    val isDark = scheme.background.red < 0.25f
+    val ink = if (isDark) scheme.onBackground else DsDark
 
     Row(
         modifier = modifier.fillMaxWidth(),
         horizontalArrangement = Arrangement.SpaceBetween,
         verticalAlignment = Alignment.CenterVertically
     ) {
-        AnimaBrandMark(textColor = scheme.inkStrong)
+        AnimaBrandMark(textColor = ink)
 
         Row(
-            horizontalArrangement = Arrangement.spacedBy(4.dp),
+            horizontalArrangement = Arrangement.spacedBy(6.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
             NotificationAction(
@@ -87,16 +82,17 @@ private fun NotificationAction(
     onClick: () -> Unit
 ) {
     val scheme = MaterialTheme.colorScheme
-    val extended = AnimaTheme.colors
+    val isDark = scheme.background.red < 0.25f
+    val ink = if (isDark) scheme.onBackground else DsDark
+    val pillBg = if (isDark) scheme.surface else DsSurface
+
     val interaction = remember { MutableInteractionSource() }
     val pressed by interaction.collectIsPressedAsState()
-
     val pressScale = animateFloatAsState(
         targetValue = if (pressed) 0.92f else 1f,
         animationSpec = spring(Spring.DampingRatioMediumBouncy, Spring.StiffnessMedium),
         label = "notif_press"
     )
-
     val dot = animateFloatAsState(
         targetValue = if (showDot) 1f else 0f,
         animationSpec = spring(Spring.DampingRatioMediumBouncy, Spring.StiffnessMedium),
@@ -105,15 +101,16 @@ private fun NotificationAction(
 
     Box(
         modifier = Modifier
-            .size(TouchTarget)
+            .size(44.dp)
             .graphicsLayer {
                 scaleX = pressScale.value
                 scaleY = pressScale.value
-            }
+            },
+        contentAlignment = Alignment.Center
     ) {
-        Box(
+        Surface(
             modifier = Modifier
-                .matchParentSize()
+                .size(38.dp)
                 .clip(CircleShape)
                 .semantics {
                     contentDescription = "Notifikasi"
@@ -125,38 +122,33 @@ private fun NotificationAction(
                     role = Role.Button,
                     onClick = onClick
                 ),
-            contentAlignment = Alignment.Center
+            shape = CircleShape,
+            color = pillBg,
+            border = BorderStroke(1.dp, ink.copy(alpha = 0.16f)),
+            shadowElevation = 2.dp
         ) {
-            Box(
-                modifier = Modifier
-                    .size(ActionSize)
-                    .shadow(2.dp, ActionShape)
-                    .background(extended.surfaceGlass, ActionShape)
-                    .border(
-                        width = 1.dp,
-                        color = if (showDot) extended.borderGlow else scheme.outline.copy(alpha = 0.75f),
-                        shape = ActionShape
-                    ),
-                contentAlignment = Alignment.Center
-            ) {
-                VectorSymbol(UiSymbol.Bell, scheme.ink, size = BellIconSize)
+            Box(contentAlignment = Alignment.Center) {
+                VectorSymbol(
+                    symbol = UiSymbol.Bell,
+                    tint = ink,
+                    size = 19.dp
+                )
+                if (dot.value > 0.01f) {
+                    Box(
+                        modifier = Modifier
+                            .align(Alignment.TopEnd)
+                            .padding(top = 7.dp, end = 7.dp)
+                            .size(8.dp)
+                            .graphicsLayer {
+                                scaleX = dot.value
+                                scaleY = dot.value
+                            }
+                            .clip(CircleShape)
+                            .background(DsPrimary)
+                            .border(1.5.dp, pillBg, CircleShape)
+                    )
+                }
             }
         }
-
-        Box(
-            modifier = Modifier
-                .align(Alignment.TopEnd)
-                .padding(top = TouchInset, end = TouchInset)
-                .size(DotSize + DotRing * 2)
-                .graphicsLayer {
-                    val s = dot.value
-                    scaleX = s
-                    scaleY = s
-                    alpha = s.coerceIn(0f, 1f)
-                }
-                .background(scheme.background, CircleShape)
-                .padding(DotRing)
-                .background(ErrorRed, CircleShape)
-        )
     }
 }

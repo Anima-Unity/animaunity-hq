@@ -1,8 +1,6 @@
 package com.example.animaunity_android_rust.feature.home.components
-import com.example.animaunity_android_rust.core.designsystem.theme.inkStrong
-import com.example.animaunity_android_rust.core.designsystem.theme.AnimaFont
-import com.example.animaunity_android_rust.core.designsystem.theme.AnimaSpacing
 
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -16,9 +14,9 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
@@ -26,7 +24,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.StrokeCap
@@ -39,9 +36,17 @@ import androidx.compose.ui.unit.sp
 import com.example.animaunity_android_rust.core.designsystem.components.UiSymbol
 import com.example.animaunity_android_rust.core.designsystem.components.VectorSymbol
 import com.example.animaunity_android_rust.core.designsystem.illustrations.drawIntroHeart
-import com.example.animaunity_android_rust.core.designsystem.theme.BrandGreen
-import com.example.animaunity_android_rust.core.designsystem.theme.ForestGreen
-import com.example.animaunity_android_rust.core.designsystem.theme.InkGreen
+import com.example.animaunity_android_rust.core.designsystem.illustrations.drawIntroSparkle
+import com.example.animaunity_android_rust.core.designsystem.theme.AnimaFont
+import com.example.animaunity_android_rust.core.designsystem.theme.AnimaSpacing
+
+private val DsPrimary = Color(0xFFE85A3C)
+private val DsSecondary = Color(0xFF4EC0B2)
+private val DsAccent = Color(0xFFF6C445)
+private val DsTertiary = Color(0xFFA97BE5)
+private val DsPastel = Color(0xFFD9C6F7)
+private val DsDark = Color(0xFF2E1F1B)
+private val DsSurface = Color(0xFFFFFFFF)
 
 internal data class HomeFeatureItem(
     val key: String,
@@ -66,11 +71,9 @@ internal fun HomeFeatureGrid(
             actionLabel = "Lihat Semua",
             onAction = onSeeAll,
             leadingIcon = {
-                VectorSymbol(
-                    symbol = UiSymbol.Grid,
-                    tint = androidx.compose.material3.MaterialTheme.colorScheme.inkStrong,
-                    size = 17.dp
-                )
+                Canvas(modifier = Modifier.size(16.dp)) {
+                    drawIntroSparkle(size.width / 2f, size.height / 2f, size.minDimension, DsPrimary)
+                }
             }
         )
 
@@ -102,65 +105,71 @@ private fun FeatureCard(
     modifier: Modifier = Modifier
 ) {
     val scheme = MaterialTheme.colorScheme
-    val shape = MaterialTheme.shapes.medium
+    val isDark = scheme.background.red < 0.25f
+    val ink = if (isDark) scheme.onBackground else DsDark
+    val cardBg = if (isDark) scheme.surface else DsSurface
+    val badgeBg = when (item.key) {
+        "adopt" -> DsAccent.copy(alpha = 0.28f)
+        "consult" -> DsSecondary.copy(alpha = 0.24f)
+        "medical" -> DsPrimary.copy(alpha = 0.20f)
+        "donate" -> DsAccent.copy(alpha = 0.34f)
+        "community" -> DsPastel.copy(alpha = 0.55f)
+        else -> DsSecondary.copy(alpha = 0.24f)
+    }
 
-    Row(
+    Surface(
         modifier = modifier
-            .height(64.dp)
-            .clip(shape)
-            .background(
-                Brush.horizontalGradient(
-                    colors = listOf(item.startColor, item.endColor)
-                )
-            )
-            .border(
-                width = 1.dp,
-                color = scheme.outline.copy(alpha = 0.45f),
-                shape = shape
-            )
-            .clickable(
-                role = Role.Button,
-                onClick = onClick
-            )
-            .padding(horizontal = AnimaSpacing.md, vertical = AnimaSpacing.sm),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(10.dp)
+            .height(66.dp)
+            .clip(RoundedCornerShape(16.dp))
+            .clickable(role = Role.Button, onClick = onClick),
+        shape = RoundedCornerShape(16.dp),
+        color = cardBg,
+        border = BorderStroke(1.dp, ink.copy(alpha = 0.12f)),
+        shadowElevation = 2.dp
     ) {
-        Box(
+        Row(
             modifier = Modifier
-                .size(38.dp)
-                .clip(CircleShape)
-                .background(Color.White.copy(alpha = 0.85f)),
-            contentAlignment = Alignment.Center
+                .fillMaxWidth()
+                .padding(horizontal = AnimaSpacing.md, vertical = AnimaSpacing.sm),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(10.dp)
         ) {
-            FeatureGlyph(key = item.key)
+            Box(
+                modifier = Modifier
+                    .size(40.dp)
+                    .clip(RoundedCornerShape(12.dp))
+                    .background(badgeBg)
+                    .border(1.2.dp, ink, RoundedCornerShape(12.dp)),
+                contentAlignment = Alignment.Center
+            ) {
+                RetroOutlinedFeatureIcon(key = item.key)
+            }
+
+            Text(
+                text = item.title,
+                modifier = Modifier.weight(1f),
+                fontSize = AnimaFont.body,
+                lineHeight = 15.sp,
+                fontWeight = FontWeight.SemiBold,
+                color = ink,
+                maxLines = 2
+            )
+
+            VectorSymbol(
+                symbol = UiSymbol.ArrowRight,
+                tint = ink.copy(alpha = 0.45f),
+                size = 13.dp
+            )
         }
-
-        Text(
-            text = item.title,
-            modifier = Modifier.weight(1f),
-            fontSize = AnimaFont.body,
-            lineHeight = 15.sp,
-            fontWeight = FontWeight.SemiBold,
-            color = InkGreen,
-            maxLines = 2
-        )
-
-        VectorSymbol(
-            symbol = UiSymbol.ArrowRight,
-            tint = InkGreen,
-            size = 14.dp
-        )
     }
 }
 
 @Composable
-private fun FeatureGlyph(key: String) {
-    Canvas(modifier = Modifier.size(24.dp)) {
+private fun RetroOutlinedFeatureIcon(key: String) {
+    Canvas(modifier = Modifier.size(22.dp)) {
         val w = size.width
         val h = size.height
-        val sw = 2.dp.toPx()
-        val stroke = Stroke(width = sw, cap = StrokeCap.Round, join = StrokeJoin.Round)
+        val stroke = Stroke(width = 1.6.dp.toPx(), cap = StrokeCap.Round, join = StrokeJoin.Round)
 
         when (key) {
             "adopt" -> {
@@ -174,8 +183,9 @@ private fun FeatureGlyph(key: String) {
                     lineTo(w * 0.12f, h * 0.46f)
                     close()
                 }
-                drawPath(house, ForestGreen)
-                drawIntroHeart(w * 0.50f, h * 0.60f, w * 0.30f, Color.White)
+                drawPath(house, DsAccent)
+                drawPath(house, DsDark, style = stroke)
+                drawIntroHeart(w * 0.50f, h * 0.62f, w * 0.28f, DsPrimary)
             }
 
             "consult" -> {
@@ -189,52 +199,61 @@ private fun FeatureGlyph(key: String) {
                     lineTo(w * 0.18f, h * 0.68f)
                     close()
                 }
-                drawPath(bubble, InkGreen, style = stroke)
+                drawPath(bubble, Color.White)
+                drawPath(bubble, DsDark, style = stroke)
                 listOf(0.36f, 0.50f, 0.64f).forEach { xf ->
-                    drawCircle(InkGreen, 1.4.dp.toPx(), Offset(w * xf, h * 0.45f))
+                    drawCircle(DsSecondary, 1.6.dp.toPx(), Offset(w * xf, h * 0.45f))
                 }
             }
 
             "medical" -> {
-                drawCircle(BrandGreen, radius = w * 0.42f, center = Offset(w * 0.50f, h * 0.50f))
-                drawRect(
-                    color = Color.White,
-                    topLeft = Offset(w * 0.43f, h * 0.28f),
-                    size = Size(w * 0.14f, h * 0.44f)
-                )
-                drawRect(
-                    color = Color.White,
-                    topLeft = Offset(w * 0.28f, h * 0.43f),
-                    size = Size(w * 0.44f, h * 0.14f)
-                )
+                val cross = Path().apply {
+                    moveTo(w * 0.38f, h * 0.16f)
+                    lineTo(w * 0.62f, h * 0.16f)
+                    lineTo(w * 0.62f, h * 0.38f)
+                    lineTo(w * 0.84f, h * 0.38f)
+                    lineTo(w * 0.84f, h * 0.62f)
+                    lineTo(w * 0.62f, h * 0.62f)
+                    lineTo(w * 0.62f, h * 0.84f)
+                    lineTo(w * 0.38f, h * 0.84f)
+                    lineTo(w * 0.38f, h * 0.62f)
+                    lineTo(w * 0.16f, h * 0.62f)
+                    lineTo(w * 0.16f, h * 0.38f)
+                    lineTo(w * 0.38f, h * 0.38f)
+                    close()
+                }
+                drawPath(cross, DsPrimary)
+                drawPath(cross, DsDark, style = stroke)
             }
 
             "donate" -> {
-                drawIntroHeart(w * 0.52f, h * 0.34f, w * 0.34f, ForestGreen)
-                val hand = Path().apply {
-                    moveTo(w * 0.16f, h * 0.66f)
-                    lineTo(w * 0.44f, h * 0.66f)
-                    quadraticTo(w * 0.58f, h * 0.66f, w * 0.78f, h * 0.58f)
-                    lineTo(w * 0.84f, h * 0.68f)
-                    quadraticTo(w * 0.60f, h * 0.82f, w * 0.34f, h * 0.82f)
-                    lineTo(w * 0.16f, h * 0.82f)
-                    close()
-                }
-                drawPath(hand, ForestGreen)
+                drawRect(DsAccent, topLeft = Offset(w * 0.22f, h * 0.42f), size = Size(w * 0.56f, h * 0.42f))
+                drawRect(DsDark, topLeft = Offset(w * 0.22f, h * 0.42f), size = Size(w * 0.56f, h * 0.42f), style = stroke)
+                drawRect(DsPrimary, topLeft = Offset(w * 0.18f, h * 0.28f), size = Size(w * 0.64f, h * 0.16f))
+                drawRect(DsDark, topLeft = Offset(w * 0.18f, h * 0.28f), size = Size(w * 0.64f, h * 0.16f), style = stroke)
+                drawLine(DsPrimary, Offset(w * 0.50f, h * 0.28f), Offset(w * 0.50f, h * 0.84f), strokeWidth = 2.4.dp.toPx())
             }
 
             "community" -> {
-                drawCircle(InkGreen, w * 0.13f, Offset(w * 0.50f, h * 0.32f))
+                drawCircle(DsTertiary, w * 0.15f, Offset(w * 0.50f, h * 0.32f))
+                drawCircle(DsDark, w * 0.15f, Offset(w * 0.50f, h * 0.32f), style = stroke)
                 drawArc(
-                    color = InkGreen,
+                    color = DsTertiary,
                     startAngle = 180f,
                     sweepAngle = 180f,
                     useCenter = true,
-                    topLeft = Offset(w * 0.26f, h * 0.50f),
-                    size = Size(w * 0.48f, h * 0.56f)
+                    topLeft = Offset(w * 0.24f, h * 0.50f),
+                    size = Size(w * 0.52f, h * 0.56f)
                 )
-                drawCircle(InkGreen.copy(alpha = 0.8f), w * 0.10f, Offset(w * 0.24f, h * 0.38f))
-                drawCircle(InkGreen.copy(alpha = 0.8f), w * 0.10f, Offset(w * 0.76f, h * 0.38f))
+                drawArc(
+                    color = DsDark,
+                    startAngle = 180f,
+                    sweepAngle = 180f,
+                    useCenter = true,
+                    topLeft = Offset(w * 0.24f, h * 0.50f),
+                    size = Size(w * 0.52f, h * 0.56f),
+                    style = stroke
+                )
             }
 
             else -> {
@@ -244,15 +263,16 @@ private fun FeatureGlyph(key: String) {
                     cubicTo(w * 0.26f, h * 0.64f, w * 0.54f, h * 0.64f, w * 0.54f, h * 0.44f)
                     lineTo(w * 0.54f, h * 0.22f)
                 }
-                drawPath(tube, ForestGreen, style = stroke)
+                drawPath(tube, DsDark, style = stroke)
                 val tail = Path().apply {
                     moveTo(w * 0.40f, h * 0.59f)
                     lineTo(w * 0.40f, h * 0.72f)
                     cubicTo(w * 0.40f, h * 0.86f, w * 0.74f, h * 0.86f, w * 0.74f, h * 0.68f)
                     lineTo(w * 0.74f, h * 0.54f)
                 }
-                drawPath(tail, ForestGreen, style = stroke)
-                drawCircle(ForestGreen, w * 0.09f, Offset(w * 0.74f, h * 0.48f))
+                drawPath(tail, DsDark, style = stroke)
+                drawCircle(DsSecondary, w * 0.11f, Offset(w * 0.74f, h * 0.46f))
+                drawCircle(DsDark, w * 0.11f, Offset(w * 0.74f, h * 0.46f), style = stroke)
             }
         }
     }
