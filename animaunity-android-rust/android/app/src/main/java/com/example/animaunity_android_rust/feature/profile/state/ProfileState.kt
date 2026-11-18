@@ -12,7 +12,9 @@ import com.example.animaunity_android_rust.AuthUser
 import com.example.animaunity_android_rust.ProfileUpdateRequest
 import com.example.animaunity_android_rust.core.bridge.AnimaRustBridge
 import java.io.File
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
 
 @Stable
@@ -28,6 +30,7 @@ class ProfileState(
     var profileUser by mutableStateOf<AuthUser?>(null)
 
     private var profileEpoch: Long = 0L
+    private var activeProfileJob: Job? = null
 
     fun clearFeedback() {
         profileInfo = null
@@ -35,6 +38,8 @@ class ProfileState(
     }
 
     fun resetAll() {
+        activeProfileJob?.cancel()
+        activeProfileJob = null
         profileEpoch++
         profileLoading = false
         profileInfo = null
@@ -61,7 +66,7 @@ class ProfileState(
         clearFeedback()
         val epoch = profileEpoch
 
-        coroutineScope.launch {
+        activeProfileJob = coroutineScope.launch {
             try {
                 val result = bridge.authUploadAvatar(filePath = localPath)
                 if (epoch != profileEpoch) return@launch
@@ -78,6 +83,8 @@ class ProfileState(
                 } else {
                     profileError = result.message ?: "Gagal mengunggah avatar."
                 }
+            } catch (cancelled: CancellationException) {
+                throw cancelled
             } catch (error: Exception) {
                 if (epoch != profileEpoch) return@launch
                 profileLoading = false
@@ -95,7 +102,7 @@ class ProfileState(
         clearFeedback()
         val epoch = profileEpoch
 
-        coroutineScope.launch {
+        activeProfileJob = coroutineScope.launch {
             try {
                 val result = bridge.userGetProfile()
                 if (epoch != profileEpoch) return@launch
@@ -108,6 +115,8 @@ class ProfileState(
                 } else {
                     profileError = result.message ?: "Gagal memuat profil."
                 }
+            } catch (cancelled: CancellationException) {
+                throw cancelled
             } catch (error: Exception) {
                 if (epoch != profileEpoch) return@launch
                 profileLoading = false
@@ -123,7 +132,7 @@ class ProfileState(
         clearFeedback()
         val epoch = profileEpoch
 
-        coroutineScope.launch {
+        activeProfileJob = coroutineScope.launch {
             try {
                 val result = bridge.userUpdateProfile(request)
                 if (epoch != profileEpoch) return@launch
@@ -139,6 +148,8 @@ class ProfileState(
                         applyProfile(result.user!!)
                     }
                 }
+            } catch (cancelled: CancellationException) {
+                throw cancelled
             } catch (error: Exception) {
                 if (epoch != profileEpoch) return@launch
                 profileLoading = false

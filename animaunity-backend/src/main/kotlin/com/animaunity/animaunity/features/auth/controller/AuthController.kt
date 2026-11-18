@@ -2,9 +2,7 @@ package com.animaunity.animaunity.controller
 
 import com.animaunity.animaunity.dto.*
 import com.animaunity.animaunity.service.AuthService
-import com.animaunity.animaunity.service.StorageService
 import com.animaunity.animaunity.service.RefreshTokenService
-import com.animaunity.animaunity.repository.UserRepository
 import io.swagger.v3.oas.annotations.Operation
 import io.swagger.v3.oas.annotations.responses.ApiResponse
 import io.swagger.v3.oas.annotations.responses.ApiResponses
@@ -15,11 +13,9 @@ import io.swagger.v3.oas.annotations.media.Schema
 import jakarta.servlet.http.HttpServletRequest
 import jakarta.validation.Valid
 import org.springframework.http.HttpStatus
-import org.springframework.http.MediaType
 import org.springframework.http.ResponseEntity
 import org.springframework.security.core.Authentication
 import org.springframework.web.bind.annotation.*
-import org.springframework.web.multipart.MultipartFile
 import java.util.UUID
 
 @Tag(name = "🔐 Core Auth", description = "Kumpulan API Endpoint untuk mengelola daur hidup autentikasi pengguna (Registrasi, Sesi Login, Logout, dan Profil Sesi)")
@@ -27,8 +23,6 @@ import java.util.UUID
 @RequestMapping("/api/v1/auth")
 class AuthController(
     private val authService: AuthService,
-    private val storageService: StorageService,
-    private val userRepository: UserRepository,
     private val refreshTokenService: RefreshTokenService
 ) {
 
@@ -166,53 +160,5 @@ class AuthController(
         }
     }
 
-    @Operation(
-        summary = "Mengunggah Foto Profil (Avatar)",
-        description = "Menerima file gambar melalui form-data, mengunggahnya ke Object Storage (Supabase S3), dan menyimpan URL publiknya ke dalam database pengguna.",
-        security = [SecurityRequirement(name = "bearerAuth")]
-    )
-    @ApiResponses(
-        ApiResponse(
-            responseCode = "200",
-            description = "Foto profil berhasil diunggah dan disimpan"
-        ),
-        ApiResponse(
-            responseCode = "400",
-            description = "Format file tidak didukung atau ukuran melebihi batas",
-            content = [Content(mediaType = "application/json", schema = Schema(implementation = ErrorResponse::class))]
-        )
-    )
-    @PostMapping("/me/avatar", consumes = [MediaType.MULTIPART_FORM_DATA_VALUE])
-    fun uploadAvatar(
-        authentication: Authentication,
-        @RequestParam("avatar") file: MultipartFile
-    ): ResponseEntity<Any> {
-        return try {
-            val userId = UUID.fromString(authentication.principal.toString())
 
-            val uploadResult = storageService.uploadPublicFile(file, "avatars", userId.toString())
-
-            uploadResult.fold(
-                onSuccess = { publicUrl ->
-                    val user = userRepository.findById(userId).orElseThrow { Exception("User tidak ditemukan") }
-                    user.profilePhotoPath = publicUrl
-                    userRepository.save(user)
-
-                    ResponseEntity.ok(
-                        mapOf(
-                            "message" to "Foto profil berhasil diperbarui",
-                            "avatar_url" to publicUrl
-                        )
-                    )
-                },
-                onFailure = { e ->
-                    ResponseEntity.status(HttpStatus.BAD_REQUEST)
-                        .body(ErrorResponse("Gagal mengunggah foto: ${e.message}"))
-                }
-            )
-        } catch (e: Exception) {
-            ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR)
-                .body(ErrorResponse("Kesalahan sistem: ${e.message}"))
-        }
-    }
 }

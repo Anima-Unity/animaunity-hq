@@ -1,8 +1,9 @@
 package com.example.animaunity_android_rust.feature.profile.screens
 
 import android.content.ContentResolver
+import android.graphics.Bitmap
+import android.graphics.BitmapFactory
 import android.net.Uri
-import android.provider.OpenableColumns
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.BorderStroke
@@ -38,6 +39,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -66,7 +68,10 @@ import com.example.animaunity_android_rust.core.designsystem.components.UserAvat
 import com.example.animaunity_android_rust.core.designsystem.components.VectorSymbol
 import com.example.animaunity_android_rust.core.designsystem.illustrations.GroovyBackdropStyle
 import com.example.animaunity_android_rust.core.designsystem.illustrations.RetroGroovyCompactBackground
+import java.io.ByteArrayOutputStream
 import java.io.File
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 
 // Palet 70s Retro Groovy (token tidak diubah)
 private val GroovyInk = Color(0xFF2B231D)
@@ -79,6 +84,7 @@ private val GroovySage = Color(0xFF7FB8B0)
 private val GroovyCardCream = Color(0xFFFFF7E8)
 
 private const val BIO_MAX_LENGTH = 150
+private const val MAX_AVATAR_SIZE_BYTES = 5L * 1024L * 1024L
 private val AvatarOuter = 150.dp
 
 enum class FavoritePetStatus { Healthy, Care }
@@ -132,6 +138,8 @@ fun EditProfileScreen(
     val cardBg = if (isDark) scheme.surface else GroovyCardCream
 
     var localError by rememberSaveable { mutableStateOf<String?>(null) }
+    var pendingAvatarFile by remember { mutableStateOf<File?>(null) }
+    var cropBitmap by remember { mutableStateOf<Bitmap?>(null) }
     var name by rememberSaveable { mutableStateOf(userName) }
     var bio by rememberSaveable { mutableStateOf("") }
     var phone by rememberSaveable { mutableStateOf("") }
@@ -162,15 +170,15 @@ fun EditProfileScreen(
         if (uri != null) {
             localError = null
             try {
-                val fileName = resolveDisplayName(context.contentResolver, uri) ?: "avatar_upload.jpg"
-                val safeExt = fileName.substringAfterLast('.', "jpg").lowercase()
-                val tempFile = File(context.cacheDir, "avatar_upload_${System.currentTimeMillis()}.$safeExt")
-                context.contentResolver.openInputStream(uri)?.use { input ->
-                    tempFile.outputStream().use { output -> input.copyTo(output) }
-                } ?: throw IllegalStateException("File gambar tidak dapat dibuka.")
-                onUploadAvatarFile(tempFile.absolutePath)
-            } catch (e: Exception) {
-                localError = e.message ?: "Gagal menyiapkan file gambar."
+                val tempFile = copyAvatarToCache(
+                    contentResolver = context.contentResolver,
+                    uri = uri,
+                    cacheDir = context.cacheDir,
+                )
+                pendingAvatarFile?.delete()
+                pendingAvatarFile = tempFile
+            } catch (error: Exception) {
+                localError = error.message ?: "Gagal menyiapkan file gambar."
             }
         }
     }
@@ -202,6 +210,51 @@ fun EditProfileScreen(
     }
     val pickPhoto: () -> Unit = { imagePicker.launch("image/*") }
     val activeError = localError ?: errorMessage
+
+    LaunchedEffect(pendingAvatarFile) {
+        val source = pendingAvatarFile
+        if (source == null) {
+            cropBitmap = null
+        } else {
+            val decoded = withContext(Dispatchers.IO) {
+                BitmapFactory.decodeFile(source.absolutePath)
+            }
+            if (decoded == null) {
+                source.delete()
+                pendingAvatarFile = null
+                localError = "Gambar tidak dapat dibaca. Silakan pilih foto lain."
+            } else {
+                cropBitmap = decoded
+            }
+        }
+    }
+
+    cropBitmap?.let { bitmap ->
+        AvatarCropDialog(
+            bitmap = bitmap,
+            onDismiss = {
+                pendingAvatarFile?.delete()
+                pendingAvatarFile = null
+                cropBitmap = null
+            },
+            onConfirm = { cropped ->
+                val source = pendingAvatarFile
+                var output: File? = null
+                try {
+                    output = writeCroppedAvatarToCache(cropped, context.cacheDir)
+                    onUploadAvatarFile(output.absolutePath)
+                    localError = null
+                } catch (error: Exception) {
+                    output?.delete()
+                    localError = error.message ?: "Gagal menyiapkan foto hasil crop."
+                } finally {
+                    source?.delete()
+                    pendingAvatarFile = null
+                    cropBitmap = null
+                }
+            }
+        )
+    }
 
     RetroGroovyCompactBackground(
         style = GroovyBackdropStyle.ContentSubtle,
@@ -910,12 +963,102 @@ private fun PersonIcon(tint: Color) = LineIcon { s ->
     drawPath(shoulders, tint, style = s)
 }
 
-private fun resolveDisplayName(contentResolver: ContentResolver, uri: Uri): String? {
-    contentResolver.query(uri, arrayOf(OpenableColumns.DISPLAY_NAME), null, null, null)?.use { cursor ->
-        val nameIndex = cursor.getColumnIndex(OpenableColumns.DISPLAY_NAME)
-        if (nameIndex >= 0 && cursor.moveToFirst()) {
-            return cursor.getString(nameIndex)
-        }
+private fun writeCroppedAvatarToCache(bitmap: Bitmap, cacheDir: File): File {
+    val maxDimension = 1024
+    val outputBitmap = if (bitmap.width > maxDimension || bitmap.height > maxDimension) {
+        val scale = maxDimension.toFloat() / maxOf(bitmap.width, bitmap.height)
+        Bitmap.createScaledBitmap(
+            bitmap,
+            (bitmap.width * scale).toInt().coerceAtLeast(1),
+            (bitmap.height * scale).toInt().coerceAtLeast(1),
+            true
+        )
+    } else {
+        bitmap
     }
-    return null
+
+    val tempFile = File.createTempFile("avatar_cropped_", ".jpg", cacheDir)
+    try {
+        var encoded: ByteArray? = null
+        for (quality in listOf(92, 85, 78, 70, 62)) {
+            val stream = ByteArrayOutputStream()
+            outputBitmap.compress(Bitmap.CompressFormat.JPEG, quality, stream)
+            val candidate = stream.toByteArray()
+            if (candidate.size <= MAX_AVATAR_SIZE_BYTES) {
+                encoded = candidate
+                break
+            }
+        }
+
+        val bytes = encoded
+            ?: throw IllegalArgumentException("Hasil crop terlalu besar untuk diunggah.")
+
+        tempFile.writeBytes(bytes)
+        if (tempFile.length() == 0L || tempFile.length() > MAX_AVATAR_SIZE_BYTES) {
+            throw IllegalArgumentException("Ukuran foto hasil crop tidak valid.")
+        }
+        return tempFile
+    } catch (error: Exception) {
+        tempFile.delete()
+        throw error
+    } finally {
+        if (outputBitmap !== bitmap) outputBitmap.recycle()
+    }
+}
+
+private fun copyAvatarToCache(
+    contentResolver: ContentResolver,
+    uri: Uri,
+    cacheDir: File,
+): File {
+    val mimeType = contentResolver.getType(uri)
+        ?.substringBefore(';')
+        ?.trim()
+        ?.lowercase()
+        ?: throw IllegalArgumentException("Format gambar tidak dapat dikenali.")
+
+    val extension = when (mimeType) {
+        "image/jpeg", "image/jpg" -> "jpg"
+        "image/png" -> "png"
+        "image/webp" -> "webp"
+        else -> throw IllegalArgumentException(
+            "Format avatar harus JPG, JPEG, PNG, atau WebP."
+        )
+    }
+
+    val input = contentResolver.openInputStream(uri)
+        ?: throw IllegalStateException("File gambar tidak dapat dibuka.")
+
+    val tempFile = File.createTempFile("avatar_upload_", ".$extension", cacheDir)
+
+    try {
+        input.use { source ->
+            tempFile.outputStream().buffered().use { output ->
+                val buffer = ByteArray(8 * 1024)
+                var totalBytes = 0L
+
+                while (true) {
+                    val bytesRead = source.read(buffer)
+                    if (bytesRead < 0) break
+                    if (bytesRead == 0) continue
+
+                    totalBytes += bytesRead
+                    if (totalBytes > MAX_AVATAR_SIZE_BYTES) {
+                        throw IllegalArgumentException("Ukuran avatar maksimal 5 MB.")
+                    }
+
+                    output.write(buffer, 0, bytesRead)
+                }
+            }
+        }
+
+        if (tempFile.length() == 0L) {
+            throw IllegalArgumentException("File gambar kosong.")
+        }
+
+        return tempFile
+    } catch (error: Exception) {
+        tempFile.delete()
+        throw error
+    }
 }

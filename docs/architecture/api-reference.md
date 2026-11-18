@@ -47,9 +47,7 @@ menggantikan pemeriksaan tersebut.
 | `POST` | `/api/v1/auth/refresh` | Public | Exchange a refresh token for renewed tokens |
 | `POST` | `/api/v1/auth/revoke` | Authenticated | Revoke a refresh token |
 | `POST` | `/api/v1/auth/oauth2/login` | Public | Authenticate through the OAuth2 login endpoint |
-| `POST` | `/api/v1/auth/me/avatar` | Authenticated | Upload the current user's avatar |
 
-The avatar endpoint uses `multipart/form-data`.
 
 ### 2.2 Email verification
 
@@ -294,7 +292,6 @@ Most JSON endpoints use `application/json`.
 
 The following endpoints explicitly declare multipart upload handling:
 
-- `POST /api/v1/auth/me/avatar`
 - `POST /api/v1/users/me/avatar`
 - `POST /api/v1/pets/{id}/photos`
 - `POST /api/v1/vets/clinics/{clinicId}/image`

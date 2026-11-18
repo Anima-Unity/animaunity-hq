@@ -181,7 +181,7 @@ class AuthService(
                 role = user.role,
                 emailVerifiedAt = user.emailVerifiedAt?.toString(),
                 createdAt = user.createdAt.toString(),
-                avatarUrl = user.profilePhotoPath
+                avatarUrl = user.avatarUrl ?: user.profilePhotoPath
             )
         )
     }

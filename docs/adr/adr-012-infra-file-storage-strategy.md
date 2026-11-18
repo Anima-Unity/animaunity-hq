@@ -235,6 +235,48 @@ Timestamp prefix mencegah cache collision saat user mengupload ulang.
 - Public bucket = URL avatar dapat diakses siapa saja yang tahu path-nya — acceptable untuk foto profil, tapi perlu dikomunikasikan ke user dalam privacy policy
 - `forcePathStyle` adalah workaround Supabase — jika vendor berubah, konfigurasi ini perlu di-review
 
+## Current Implementation — 2026-11-18
+
+> This section records the current implementation and supersedes historical
+> endpoint, response-contract, and cleanup details above where they differ.
+
+### Canonical API Contract
+
+Avatar upload is owned by the User Profile API. The sole supported endpoint is:
+
+| Method | Path | Auth | Multipart field |
+|--------|------|------|-----------------|
+| `POST` | `/api/v1/users/me/avatar` | Bearer JWT | `file` |
+
+- Content type: `multipart/form-data`
+- Accepted formats: JPEG, PNG, and WebP
+- Maximum file size: 5 MB
+- Success response: `data.avatar_url`, with response metadata under `meta`
+- The legacy `POST /api/v1/auth/me/avatar` endpoint has been removed.
+- Clients must not use `/api/v1/auth/avatar` as an alternative upload route.
+
+### Current Backend Ownership and Persistence
+
+- `ProfileController` handles the canonical upload endpoint.
+- `ProfileService` owns avatar persistence and replacement behavior.
+- The canonical `avatarUrl` field is updated for the authenticated user.
+- Replacement cleanup is transaction-aware: the previous owned storage object
+  is deleted after commit; a newly uploaded object is cleaned up on rollback.
+- External URLs and objects belonging to other users are not deleted.
+
+### Client Migration
+
+Android Rust uploads to `/api/v1/users/me/avatar` using multipart field `file`.
+The UniFFI-facing `auth_upload_avatar` function remains unchanged as a client API.
+The mobile client already uses the canonical Users endpoint.
+
+### Verification
+
+The current implementation has targeted backend coverage for canonical upload,
+validation, authentication, persistence, rollback cleanup, and rejection of the
+removed legacy Auth endpoint. Historical test status above describes the
+original implementation snapshot, not the current verification state.
+
 ## References
 
 - Supabase S3 Compatibility: https://supabase.com/docs/guides/storage/s3/compatibility

@@ -1111,7 +1111,7 @@ private fun uniffiCheckApiChecksums(lib: IntegrityCheckingUniffiLib) {
     if ((lib.uniffi_app_core_checksum_func_auth_revoke_token() and 0xFFFF) != 45454) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
-    if ((lib.uniffi_app_core_checksum_func_auth_upload_avatar() and 0xFFFF) != 28462) {
+    if ((lib.uniffi_app_core_checksum_func_auth_upload_avatar() and 0xFFFF) != 3026) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
     if ((lib.uniffi_app_core_checksum_func_auth_verify_email() and 0xFFFF) != 21248) {
@@ -4905,7 +4905,7 @@ public object FfiConverterSequenceTypeVetReviewItem: FfiConverterRustBuffer<List
     }
 
         /**
-         * 5. POST /api/v1/auth/me/avatar
+         * 5. POST /api/v1/users/me/avatar
          */
     @Suppress("ASSIGNED_BUT_NEVER_ACCESSED_VARIABLE")
      suspend fun `authUploadAvatar`(`apiBaseUrl`: kotlin.String, `filePath`: kotlin.String, `storageDir`: kotlin.String, `masterKeyHex`: kotlin.String) : AvatarUploadResult {

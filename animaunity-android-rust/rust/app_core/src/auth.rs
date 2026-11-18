@@ -2,6 +2,7 @@ use crate::storage::{self, AuthUser, SessionTokens};
 use crate::user::ProfileResult;
 use reqwest::{Method, Response};
 use serde_json::{json, Value};
+use std::io::Read;
 use std::path::Path;
 use std::sync::OnceLock;
 use tokio::runtime::Runtime;
@@ -616,7 +617,59 @@ pub async fn auth_get_me(
     })
 }
 
-/// 5. POST /api/v1/auth/me/avatar
+const MAX_AVATAR_SIZE_BYTES: u64 = 5 * 1024 * 1024;
+
+fn avatar_mime_for_path(path: &Path) -> Result<&'static str, String> {
+    match path
+        .extension()
+        .and_then(|ext| ext.to_str())
+        .map(str::to_ascii_lowercase)
+        .as_deref()
+    {
+        Some("jpg") | Some("jpeg") => Ok("image/jpeg"),
+        Some("png") => Ok("image/png"),
+        Some("webp") => Ok("image/webp"),
+        _ => Err("Format avatar harus JPG, JPEG, PNG, atau WebP.".to_string()),
+    }
+}
+
+fn validate_avatar_image(bytes: &[u8], mime: &str) -> Result<(), String> {
+    if bytes.is_empty() {
+        return Err("File gambar kosong.".to_string());
+    }
+
+    if bytes.len() as u64 > MAX_AVATAR_SIZE_BYTES {
+        return Err("Ukuran avatar maksimal 5 MB.".to_string());
+    }
+
+    let valid = match mime {
+        "image/jpeg" => bytes.starts_with(&[0xFF, 0xD8, 0xFF]),
+        "image/png" => bytes.starts_with(b"\x89PNG\r\n\x1A\n"),
+        "image/webp" => {
+            bytes.len() >= 12
+                && &bytes[0..4] == b"RIFF"
+                && &bytes[8..12] == b"WEBP"
+        }
+        _ => false,
+    };
+
+    if !valid {
+        return Err("Isi file tidak sesuai dengan format gambar.".to_string());
+    }
+
+    Ok(())
+}
+
+fn is_valid_avatar_url(value: &str) -> bool {
+    reqwest::Url::parse(value)
+        .map(|url| {
+            matches!(url.scheme(), "http" | "https")
+                && url.host_str().is_some()
+        })
+        .unwrap_or(false)
+}
+
+/// 5. POST /api/v1/users/me/avatar
 #[uniffi::export]
 pub async fn auth_upload_avatar(
     api_base_url: String,
@@ -625,37 +678,95 @@ pub async fn auth_upload_avatar(
     master_key_hex: String,
 ) -> AvatarUploadResult {
     let handle = get_tokio_runtime().spawn(async move {
-        let bytes = match std::fs::read(&file_path) {
-            Ok(b) => b,
-            Err(e) => {
+        let path = Path::new(&file_path);
+
+        let mime = match avatar_mime_for_path(path) {
+            Ok(mime) => mime,
+            Err(message) => {
                 return AvatarUploadResult {
                     success: false,
                     avatar_url: None,
-                    message: Some(format!("Gagal membaca file gambar: {e}")),
+                    message: Some(message),
                 }
             }
         };
 
-        let path = Path::new(&file_path);
+        let metadata = match std::fs::metadata(path) {
+            Ok(metadata) => metadata,
+            Err(error) => {
+                return AvatarUploadResult {
+                    success: false,
+                    avatar_url: None,
+                    message: Some(format!("Gagal membaca informasi file gambar: {error}")),
+                }
+            }
+        };
+
+        if !metadata.is_file() {
+            return AvatarUploadResult {
+                success: false,
+                avatar_url: None,
+                message: Some("Path avatar bukan file.".to_string()),
+            };
+        }
+
+        if metadata.len() == 0 {
+            return AvatarUploadResult {
+                success: false,
+                avatar_url: None,
+                message: Some("File gambar kosong.".to_string()),
+            };
+        }
+
+        if metadata.len() > MAX_AVATAR_SIZE_BYTES {
+            return AvatarUploadResult {
+                success: false,
+                avatar_url: None,
+                message: Some("Ukuran avatar maksimal 5 MB.".to_string()),
+            };
+        }
+
+        let mut file = match std::fs::File::open(path) {
+            Ok(file) => file,
+            Err(error) => {
+                return AvatarUploadResult {
+                    success: false,
+                    avatar_url: None,
+                    message: Some(format!("Gagal membuka file gambar: {error}")),
+                }
+            }
+        };
+
+        let mut bytes = Vec::new();
+        if let Err(error) = file
+            .by_ref()
+            .take(MAX_AVATAR_SIZE_BYTES + 1)
+            .read_to_end(&mut bytes)
+        {
+            return AvatarUploadResult {
+                success: false,
+                avatar_url: None,
+                message: Some(format!("Gagal membaca file gambar: {error}")),
+            };
+        }
+
+        if let Err(message) = validate_avatar_image(&bytes, mime) {
+            return AvatarUploadResult {
+                success: false,
+                avatar_url: None,
+                message: Some(message),
+            };
+        }
+
         let file_name = path
             .file_name()
-            .and_then(|n| n.to_str())
+            .and_then(|name| name.to_str())
             .unwrap_or("avatar.jpg")
             .to_string();
-        let mime = match path
-            .extension()
-            .and_then(|e| e.to_str())
-            .map(|e| e.to_ascii_lowercase())
-            .as_deref()
-        {
-            Some("png") => "image/png",
-            Some("webp") => "image/webp",
-            _ => "image/jpeg",
-        };
 
         let client = reqwest::Client::new();
         let url = format!(
-            "{}/api/v1/auth/me/avatar",
+            "{}/api/v1/users/me/avatar",
             api_base_url.trim_end_matches('/')
         );
 
@@ -664,7 +775,7 @@ pub async fn auth_upload_avatar(
                 .file_name(fname)
                 .mime_str(mime)
                 .expect("MIME type valid");
-            let form = reqwest::multipart::Form::new().part("avatar", part);
+            let form = reqwest::multipart::Form::new().part("file", part);
             client
                 .post(&url)
                 .header("Authorization", format!("Bearer {token}"))
@@ -673,7 +784,7 @@ pub async fn auth_upload_avatar(
         };
 
         let session = match storage::load_session(&storage_dir, &master_key_hex) {
-            Ok(Some(s)) => s,
+            Ok(Some(session)) => session,
             _ => {
                 return AvatarUploadResult {
                     success: false,
@@ -690,36 +801,39 @@ pub async fn auth_upload_avatar(
         )
         .await
         {
-            Ok(res) => res,
-            Err(err) => {
+            Ok(response) => response,
+            Err(error) => {
                 return AvatarUploadResult {
                     success: false,
                     avatar_url: None,
-                    message: Some(format!("Koneksi unggah avatar gagal: {err}")),
+                    message: Some(format!("Koneksi unggah avatar gagal: {error}")),
                 }
             }
         };
 
         if response.status() == reqwest::StatusCode::UNAUTHORIZED {
-            match perform_token_refresh(&client, &api_base_url, &storage_dir, &master_key_hex).await
+            match perform_token_refresh(&client, &api_base_url, &storage_dir, &master_key_hex)
+                .await
             {
                 Ok(refreshed) => {
                     response = match send_once(refreshed.access_token, bytes, file_name).await {
-                        Ok(res) => res,
-                        Err(err) => {
+                        Ok(response) => response,
+                        Err(error) => {
                             return AvatarUploadResult {
                                 success: false,
                                 avatar_url: None,
-                                message: Some(format!("Koneksi ulang unggah avatar gagal: {err}")),
+                                message: Some(format!(
+                                    "Koneksi ulang unggah avatar gagal: {error}"
+                                )),
                             }
                         }
                     };
                 }
-                Err(err) => {
+                Err(error) => {
                     return AvatarUploadResult {
                         success: false,
                         avatar_url: None,
-                        message: Some(err),
+                        message: Some(error),
                     }
                 }
             }
@@ -731,34 +845,52 @@ pub async fn auth_upload_avatar(
 
         if status.is_success() {
             let avatar_url = string_field(data, "avatar_url")
-                .or_else(|| string_field(&body, "avatar_url"));
-            if let Some(ref new_url) = avatar_url {
-                if let Ok(Some(mut saved)) = storage::load_session(&storage_dir, &master_key_hex) {
-                    if let Some(ref mut user) = saved.user {
-                        user.avatar_url = Some(new_url.clone());
-                    }
-                    let _ = storage::save_session(&storage_dir, &master_key_hex, &saved);
+                .or_else(|| string_field(&body, "avatar_url"))
+                .filter(|value| is_valid_avatar_url(value));
+
+            let Some(avatar_url) = avatar_url else {
+                return AvatarUploadResult {
+                    success: false,
+                    avatar_url: None,
+                    message: Some(
+                        "Server menerima upload tetapi tidak mengembalikan URL avatar yang valid."
+                            .to_string(),
+                    ),
+                };
+            };
+
+            if let Ok(Some(mut saved)) =
+                storage::load_session(&storage_dir, &master_key_hex)
+            {
+                if let Some(ref mut user) = saved.user {
+                    user.avatar_url = Some(avatar_url.clone());
                 }
+                let _ = storage::save_session(&storage_dir, &master_key_hex, &saved);
             }
+
             AvatarUploadResult {
                 success: true,
-                avatar_url,
+                avatar_url: Some(avatar_url),
                 message: extract_error_message(&body),
             }
         } else {
             AvatarUploadResult {
                 success: false,
                 avatar_url: None,
-                message: extract_error_message(&body)
-                    .or_else(|| Some(format!("Gagal mengunggah avatar (HTTP {})", status.as_u16()))),
+                message: extract_error_message(&body).or_else(|| {
+                    Some(format!(
+                        "Gagal mengunggah avatar (HTTP {})",
+                        status.as_u16()
+                    ))
+                }),
             }
         }
     });
 
-    handle.await.unwrap_or_else(|e| AvatarUploadResult {
+    handle.await.unwrap_or_else(|error| AvatarUploadResult {
         success: false,
         avatar_url: None,
-        message: Some(format!("Task execution error: {e}")),
+        message: Some(format!("Task execution error: {error}")),
     })
 }
 
@@ -2256,4 +2388,53 @@ mod tests {
 
         let _ = storage::clear_session(storage_dir);
     }
+
+    #[test]
+    fn test_avatar_mime_accepts_only_supported_extensions() {
+        assert_eq!(
+            avatar_mime_for_path(Path::new("avatar.jpg")).unwrap(),
+            "image/jpeg"
+        );
+        assert_eq!(
+            avatar_mime_for_path(Path::new("avatar.JPEG")).unwrap(),
+            "image/jpeg"
+        );
+        assert_eq!(
+            avatar_mime_for_path(Path::new("avatar.png")).unwrap(),
+            "image/png"
+        );
+        assert_eq!(
+            avatar_mime_for_path(Path::new("avatar.webp")).unwrap(),
+            "image/webp"
+        );
+        assert!(avatar_mime_for_path(Path::new("avatar.gif")).is_err());
+        assert!(avatar_mime_for_path(Path::new("avatar.heic")).is_err());
+        assert!(avatar_mime_for_path(Path::new("avatar")).is_err());
+    }
+
+    #[test]
+    fn test_validate_avatar_image_checks_format_signature() {
+        let jpeg = [0xFF, 0xD8, 0xFF, 0x00];
+        let png = b"\x89PNG\r\n\x1A\n";
+        let webp = b"RIFF\x00\x00\x00\x00WEBP";
+
+        assert!(validate_avatar_image(&jpeg, "image/jpeg").is_ok());
+        assert!(validate_avatar_image(png, "image/png").is_ok());
+        assert!(validate_avatar_image(webp, "image/webp").is_ok());
+
+        assert!(validate_avatar_image(&jpeg, "image/png").is_err());
+        assert!(validate_avatar_image(&[], "image/jpeg").is_err());
+        assert!(validate_avatar_image(b"not-an-image", "image/jpeg").is_err());
+    }
+
+    #[test]
+    fn test_avatar_url_requires_valid_http_or_https_url() {
+        assert!(is_valid_avatar_url("https://cdn.example.com/avatar.webp"));
+        assert!(is_valid_avatar_url("http://localhost/avatar.jpg"));
+        assert!(!is_valid_avatar_url(""));
+        assert!(!is_valid_avatar_url("javascript:alert(1)"));
+        assert!(!is_valid_avatar_url("file:///tmp/avatar.jpg"));
+        assert!(!is_valid_avatar_url("not-a-url"));
+    }
+
 }
