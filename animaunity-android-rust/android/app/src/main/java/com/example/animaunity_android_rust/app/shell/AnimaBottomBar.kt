@@ -29,7 +29,9 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.semantics.Role
+import coil.compose.SubcomposeAsyncImage
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
@@ -118,11 +120,42 @@ internal fun AnimaBottomBar(
                         verticalArrangement = Arrangement.Center
                     ) {
                         Box(contentAlignment = Alignment.Center) {
-                            AnimaNavIcon(
-                                kind = navKind,
-                                palette = palette,
-                                iconSize = 24.dp
-                            )
+                            val cleanAvatarUrl = userAvatarUrl?.trim()?.takeIf { it.isNotEmpty() }
+                            if (tab == HomeTab.Profile && cleanAvatarUrl != null) {
+                                SubcomposeAsyncImage(
+                                    model = cleanAvatarUrl,
+                                    contentDescription = "Foto Profil ${userName.ifBlank { "Pengguna" }}",
+                                    contentScale = ContentScale.Crop,
+                                    modifier = Modifier
+                                        .size(24.dp)
+                                        .clip(CircleShape)
+                                        .border(
+                                            width = if (isSelected) 1.6.dp else 1.dp,
+                                            color = if (isSelected) DsPrimary else ink.copy(alpha = 0.35f),
+                                            shape = CircleShape
+                                        ),
+                                    loading = {
+                                        AnimaNavIcon(
+                                            kind = NavIconKind.Profile,
+                                            palette = palette,
+                                            iconSize = 24.dp
+                                        )
+                                    },
+                                    error = {
+                                        AnimaNavIcon(
+                                            kind = NavIconKind.Profile,
+                                            palette = palette,
+                                            iconSize = 24.dp
+                                        )
+                                    }
+                                )
+                            } else {
+                                AnimaNavIcon(
+                                    kind = navKind,
+                                    palette = palette,
+                                    iconSize = 24.dp
+                                )
+                            }
                         }
 
                         Text(
