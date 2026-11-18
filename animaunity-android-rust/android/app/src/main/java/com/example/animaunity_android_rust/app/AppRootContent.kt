@@ -83,6 +83,12 @@ fun AppRootContent(appState: AnimaAppState) {
         }
     }
 
+    LaunchedEffect(appState.isAuthenticated, appState.route) {
+        if (appState.isAuthenticated && appState.route == AppRoute.Home) {
+            profileState.refreshProfile()
+        }
+    }
+
     appState.onLeaveMfaRoute = { authState.clearMfaChallengeState() }
     appState.onClearResetToken = { authState.clearResetToken() }
     appState.onDeepLinkVerification = { token, email ->
