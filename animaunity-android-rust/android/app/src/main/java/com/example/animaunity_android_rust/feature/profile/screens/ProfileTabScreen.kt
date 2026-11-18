@@ -10,7 +10,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -19,14 +19,13 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.wrapContentHeight
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Switch
 import androidx.compose.material3.SwitchDefaults
@@ -43,6 +42,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
@@ -56,8 +56,8 @@ import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
 import androidx.compose.ui.input.nestedscroll.NestedScrollSource
 import androidx.compose.ui.input.nestedscroll.nestedScroll
-import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
@@ -67,33 +67,38 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.lerp
 import androidx.compose.ui.unit.sp
 import com.example.animaunity_android_rust.app.shell.components.GlobalHeader
-import com.example.animaunity_android_rust.core.designsystem.components.MascotRemoteImage
 import com.example.animaunity_android_rust.core.designsystem.components.UiSymbol
 import com.example.animaunity_android_rust.core.designsystem.components.UserAvatar
 import com.example.animaunity_android_rust.core.designsystem.components.VectorSymbol
 import com.example.animaunity_android_rust.core.designsystem.illustrations.GroovyBackdropStyle
 import com.example.animaunity_android_rust.core.designsystem.illustrations.RetroGroovyCompactBackground
-import com.example.animaunity_android_rust.core.designsystem.illustrations.drawIntroHeart
-import com.example.animaunity_android_rust.core.designsystem.illustrations.drawIntroPaw
-import com.example.animaunity_android_rust.core.designsystem.illustrations.drawIntroSparkle
 import com.example.animaunity_android_rust.core.model.SamplePets
 import kotlin.math.PI
 import kotlin.math.cos
+import kotlin.math.roundToInt
 import kotlin.math.sin
 
-private const val PROFILE_MASCOT_URL =
-    "https://i.supaimg.com/bffacf42-0e07-4b00-af45-123648e402b8"
-
-// Palet 70s Retro Groovy
+// Palet 70s Retro Groovy (token tidak diubah)
 private val GroovyInk = Color(0xFF2B231D)
 private val GroovyOrange = Color(0xFFE85D3F)
-private val GroovyMarigold = Color(0xFFF59E2D)
 private val GroovyButter = Color(0xFFFBE88E)
-private val GroovySage = Color(0xFF7FB8B0)
-private val GroovyViolet = Color(0xFFA97BE5)
-private val GroovyCream = Color(0xFFF8F6EB)
-private val GroovySurface = Color(0xFFFFFFFF)
+private val GroovyMarigold = Color(0xFFF59E2D)
 
+// Warna permukaan khusus layar ini (krem lembut sesuai mockup)
+private val GroovyCardCream = Color(0xFFFFF7E8)
+private val GroovyPeach = Color(0xFFFFEBD0)
+private val GroovyBioPill = Color(0xFFFBE6B8)
+private val GroovyVerified = Color(0xFF3B9BEB)
+
+private val HeroExpandedHeight = 290.dp
+private val AvatarOuter = 150.dp
+
+/**
+ * Halaman Profile.
+ *
+ * [heroDecor] = ilustrasi dekoratif header (bunga kiri, pelangi kanan, awan) sebagai URL (String)
+ * atau resource drawable (Int). Null = tanpa dekorasi. Tidak digambar via Canvas.
+ */
 @Composable
 fun ProfileTabScreen(
     userName: String,
@@ -106,10 +111,23 @@ fun ProfileTabScreen(
     onOpenDesignSystem: () -> Unit,
     onLogout: () -> Unit,
     petCount: Int = SamplePets.size,
-    activityCount: Int = 12,
-    ratingLabel: String = "4.8",
+    rescueCount: Int = 12,
+    adoptionCount: Int = 8,
+    donationLabel: String = "Rp 1.4M",
     notificationCount: Int = 3,
-    membershipLabel: String? = "Premium Member"
+    username: String? = null,
+    bio: String? = null,
+    isVerified: Boolean = false,
+    levelLabel: String = "Level 3 • Animal Hero",
+    levelProgress: Float = 0.75f,
+    heroDecor: Any? = null,
+    onOpenPets: () -> Unit = {},
+    onOpenActivityHistory: () -> Unit = {},
+    onOpenDonations: () -> Unit = {},
+    onOpenNotifications: () -> Unit = {},
+    onOpenHelp: () -> Unit = {},
+    onOpenAbout: () -> Unit = onOpenDesignSystem,
+    onOpenLevel: () -> Unit = {}
 ) {
     val scheme = MaterialTheme.colorScheme
     val isDark = scheme.background.red < 0.25f
@@ -117,10 +135,12 @@ fun ProfileTabScreen(
 
     var confirmLogout by rememberSaveable { mutableStateOf(false) }
     val firstName = userName.trim().substringBefore(' ').ifBlank { userName }
+    val handle = username?.takeIf { it.isNotBlank() }?.let { "@$it" }
+        ?: userEmail.takeIf { it.isNotBlank() }
 
     val listState = rememberLazyListState()
     val density = LocalDensity.current
-    val maxCollapsePx = with(density) { 162.dp.toPx() }
+    val maxCollapsePx = with(density) { HeroExpandedHeight.toPx() }
     var collapsedPx by remember { mutableFloatStateOf(0f) }
 
     val nestedScrollConnection = remember(maxCollapsePx) {
@@ -159,85 +179,60 @@ fun ProfileTabScreen(
             .nestedScroll(nestedScrollConnection)
     ) {
         Column(modifier = Modifier.fillMaxSize()) {
-            // Collapsing 70s Retro Hero
             ProfileHeroSection(
                 firstName = firstName,
                 userName = userName,
                 userAvatarUrl = userAvatarUrl,
-                membershipLabel = membershipLabel,
+                handle = handle,
+                bio = bio,
+                isVerified = isVerified,
                 hasUnread = notificationCount > 0,
                 collapseFraction = collapseFraction,
+                decor = heroDecor,
                 onNotifications = onOpenSecurity,
                 onSettings = onOpenSecurity,
-                onMembership = onOpenEditProfile
+                onEditProfile = onOpenEditProfile
             )
 
             LazyColumn(
                 state = listState,
                 modifier = Modifier
                     .weight(1f)
-                    .fillMaxWidth()
-                    .background(Color.Transparent),
-                contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 12.dp, bottom = 96.dp),
+                    .fillMaxWidth(),
+                contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 96.dp),
                 verticalArrangement = Arrangement.spacedBy(12.dp)
             ) {
                 item {
                     StatsCard(
+                        rescueCount = rescueCount,
+                        adoptionCount = adoptionCount,
+                        donationLabel = donationLabel
+                    )
+                }
+
+                item {
+                    LevelCard(
+                        label = levelLabel,
+                        progress = levelProgress,
+                        onClick = onOpenLevel
+                    )
+                }
+
+                item {
+                    ProfileMenuCard(
                         petCount = petCount,
-                        activityCount = activityCount,
-                        ratingLabel = ratingLabel
-                    )
-                }
-
-                item {
-                    ProfileBanner(
-                        userName = userName,
-                        userAvatarUrl = userAvatarUrl,
-                        subtitle = userEmail.ifBlank { "Kelola informasi profil dan akun Anda" },
-                        onClick = onOpenEditProfile
-                    )
-                }
-
-                item {
-                    InviteBanner(onInvite = onOpenEditProfile)
-                }
-
-                item {
-                    AccountSettingsBentoSection(
                         notificationCount = notificationCount,
                         darkTheme = darkTheme,
                         onDarkThemeChange = onDarkThemeChange,
+                        onOpenPets = onOpenPets,
+                        onOpenActivityHistory = onOpenActivityHistory,
+                        onOpenDonations = onOpenDonations,
                         onOpenSecurity = onOpenSecurity,
-                        onOpenDesignSystem = onOpenDesignSystem
+                        onOpenNotifications = onOpenNotifications,
+                        onOpenHelp = onOpenHelp,
+                        onOpenAbout = onOpenAbout,
+                        onLogoutClick = { confirmLogout = true }
                     )
-                }
-
-                item {
-                    OutlinedButton(
-                        onClick = { confirmLogout = true },
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .height(46.dp),
-                        shape = CircleShape,
-                        border = BorderStroke(1.2.dp, GroovyOrange.copy(alpha = 0.65f)),
-                        colors = ButtonDefaults.outlinedButtonColors(
-                            containerColor = GroovyOrange.copy(alpha = 0.12f),
-                            contentColor = GroovyOrange
-                        )
-                    ) {
-                        Row(
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(8.dp)
-                        ) {
-                            GroovyLogoutSticker()
-                            Text(
-                                text = "Keluar dari Akun",
-                                fontSize = 13.5.sp,
-                                fontWeight = FontWeight.Bold,
-                                color = if (isDark) GroovyButter else GroovyOrange
-                            )
-                        }
-                    }
                 }
             }
         }
@@ -265,96 +260,42 @@ fun ProfileTabScreen(
     }
 }
 
+// ───────────────────────────── Hero ─────────────────────────────
+
 @Composable
 private fun ProfileHeroSection(
     firstName: String,
     userName: String,
     userAvatarUrl: String?,
-    membershipLabel: String?,
+    handle: String?,
+    bio: String?,
+    isVerified: Boolean,
     hasUnread: Boolean,
     collapseFraction: Float,
+    decor: Any?,
     onNotifications: () -> Unit,
     onSettings: () -> Unit,
-    onMembership: () -> Unit
+    onEditProfile: () -> Unit
 ) {
     val scheme = MaterialTheme.colorScheme
     val isDark = scheme.background.red < 0.25f
     val ink = if (isDark) scheme.onBackground else GroovyInk
     val f = collapseFraction.coerceIn(0f, 1f)
-    val heroShape = RoundedCornerShape(
-        bottomStart = lerp(28.dp, 18.dp, f),
-        bottomEnd = lerp(28.dp, 18.dp, f)
-    )
-    val expandableHeight = lerp(162.dp, 0.dp, f)
+    val expandableHeight = lerp(HeroExpandedHeight, 0.dp, f)
     val contentAlpha = (1f - f * 1.45f).coerceIn(0f, 1f)
+    val decorAlpha = contentAlpha * (if (isDark) 0.3f else 1f)
 
-    Box(
-        modifier = Modifier
-            .fillMaxWidth()
-            .clip(heroShape)
-            .background(
-                if (isDark) {
-                    Brush.verticalGradient(listOf(scheme.surface, scheme.surfaceVariant))
-                } else {
-                    Brush.verticalGradient(
-                        colors = listOf(
-                            GroovyCream,
-                            GroovyButter.copy(alpha = lerpFloat(0.45f, 0.20f, f)),
-                            GroovySage.copy(alpha = lerpFloat(0.24f, 0.10f, f))
-                        )
-                    )
-                }
-            )
-            .border(1.dp, ink.copy(alpha = 0.12f), heroShape)
-    ) {
-        if (contentAlpha > 0.02f) {
-            Canvas(
+    Box(modifier = Modifier.fillMaxWidth()) {
+        if (decor != null && decorAlpha > 0.02f) {
+            coil.compose.SubcomposeAsyncImage(
+                model = decor,
+                contentDescription = null,
+                contentScale = ContentScale.Crop,
+                alignment = Alignment.TopCenter,
                 modifier = Modifier
                     .matchParentSize()
-                    .alpha(contentAlpha)
-            ) {
-                val w = size.width
-                val h = size.height
-                val outline = Stroke(width = 1.35.dp.toPx(), cap = StrokeCap.Round, join = StrokeJoin.Round)
-
-                // Pelangi retro 4-lapis di sudut kanan bawah sesuai estetika 1000176101.png
-                val cx = w * 0.78f
-                val cy = h * 0.98f
-                val bands = listOf(
-                    GroovyOrange to w * 0.36f,
-                    GroovyMarigold to w * 0.30f,
-                    GroovySage to w * 0.24f,
-                    GroovyViolet to w * 0.18f
-                )
-                bands.forEach { (color, r) ->
-                    drawArc(
-                        color = color.copy(alpha = 0.68f),
-                        startAngle = 180f,
-                        sweepAngle = 180f,
-                        useCenter = true,
-                        topLeft = Offset(cx - r, cy - r),
-                        size = Size(r * 2f, r * 2f)
-                    )
-                    drawArc(
-                        color = GroovyInk.copy(alpha = 0.50f),
-                        startAngle = 180f,
-                        sweepAngle = 180f,
-                        useCenter = false,
-                        topLeft = Offset(cx - r, cy - r),
-                        size = Size(r * 2f, r * 2f),
-                        style = outline
-                    )
-                }
-
-                // Awan krem lembut & bunga aster 70s
-                drawCircle(GroovySurface.copy(alpha = 0.92f), 22.dp.toPx(), Offset(w * 0.42f, h * 0.98f))
-                drawCircle(GroovySurface.copy(alpha = 0.92f), 28.dp.toPx(), Offset(w * 0.64f, h * 1.00f))
-                drawCircle(GroovySurface.copy(alpha = 0.92f), 26.dp.toPx(), Offset(w * 0.90f, h * 0.98f))
-
-                drawRetroDaisy(Offset(w * 0.46f, h * 0.78f), 11.dp.toPx(), GroovyMarigold, GroovyOrange)
-                drawIntroPaw(w * 0.52f, h * 0.34f, 18.dp.toPx(), GroovyOrange.copy(alpha = 0.22f))
-                drawIntroSparkle(w * 0.90f, h * 0.36f, 13.dp.toPx(), GroovyMarigold)
-            }
+                    .alpha(decorAlpha)
+            )
         }
 
         Column(
@@ -362,7 +303,7 @@ private fun ProfileHeroSection(
                 .fillMaxWidth()
                 .statusBarsPadding()
                 .padding(horizontal = 16.dp)
-                .padding(top = 4.dp, bottom = lerp(12.dp, 8.dp, f))
+                .padding(top = 4.dp, bottom = lerp(10.dp, 6.dp, f))
         ) {
             GlobalHeader(
                 userName = userName,
@@ -391,200 +332,173 @@ private fun ProfileHeroSection(
                     modifier = Modifier
                         .fillMaxWidth()
                         .height(expandableHeight)
+                        .clipToBounds()
                         .alpha(contentAlpha)
                 ) {
                     Column(
                         modifier = Modifier
-                            .align(Alignment.TopStart)
-                            .padding(top = 6.dp, end = 146.dp),
-                        verticalArrangement = Arrangement.spacedBy(5.dp)
+                            .fillMaxWidth()
+                            .wrapContentHeight(Alignment.Top, unbounded = true)
+                            .padding(top = 6.dp),
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                        verticalArrangement = Arrangement.spacedBy(6.dp)
                     ) {
-                        Row(verticalAlignment = Alignment.Top) {
-                            Column {
-                                Text(
-                                    text = "Hello,",
-                                    fontSize = 19.sp,
-                                    lineHeight = 22.sp,
-                                    fontWeight = FontWeight.Bold,
-                                    color = ink
-                                )
-                                Text(
-                                    text = "$firstName!",
-                                    fontSize = 30.sp,
-                                    lineHeight = 33.sp,
-                                    fontWeight = FontWeight.ExtraBold,
-                                    letterSpacing = (-0.5).sp,
-                                    color = ink,
-                                    maxLines = 1,
-                                    overflow = TextOverflow.Ellipsis
-                                )
-                            }
-
-                            // 3 garis sunburst Marigold sesuai referensi 1000176101.png
-                            Canvas(
-                                modifier = Modifier
-                                    .padding(start = 6.dp, top = 4.dp)
-                                    .size(22.dp)
-                            ) {
-                                val sw = 2.6.dp.toPx()
-                                drawLine(
-                                    color = GroovyMarigold,
-                                    start = Offset(size.width * 0.20f, size.height * 0.78f),
-                                    end = Offset(size.width * 0.35f, size.height * 0.16f),
-                                    strokeWidth = sw,
-                                    cap = StrokeCap.Round
-                                )
-                                drawLine(
-                                    color = GroovyMarigold,
-                                    start = Offset(size.width * 0.42f, size.height * 0.85f),
-                                    end = Offset(size.width * 0.84f, size.height * 0.34f),
-                                    strokeWidth = sw,
-                                    cap = StrokeCap.Round
-                                )
-                                drawLine(
-                                    color = GroovyMarigold,
-                                    start = Offset(size.width * 0.52f, size.height * 0.92f),
-                                    end = Offset(size.width * 0.92f, size.height * 0.72f),
-                                    strokeWidth = sw,
-                                    cap = StrokeCap.Round
-                                )
-                            }
-                        }
-
-                        Text(
-                            text = "Bersama Anima, selalu peduli\nuntuk hewan kesayangan ♥",
-                            fontSize = 11.5.sp,
-                            lineHeight = 15.sp,
-                            fontWeight = FontWeight.Medium,
-                            color = ink.copy(alpha = 0.85f)
+                        ProfileAvatar(
+                            userName = userName,
+                            avatarUrl = userAvatarUrl,
+                            onClick = onEditProfile
                         )
 
-                        if (membershipLabel != null) {
-                            Row(
-                                modifier = Modifier
-                                    .padding(top = 2.dp)
-                                    .height(30.dp)
-                                    .clip(CircleShape)
-                                    .background(
-                                        Brush.horizontalGradient(
-                                            colors = listOf(GroovyButter, GroovyMarigold.copy(alpha = 0.45f))
-                                        )
-                                    )
-                                    .border(1.2.dp, GroovyInk, CircleShape)
-                                    .clickable(role = Role.Button, onClick = onMembership)
-                                    .padding(horizontal = 12.dp),
-                                verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.spacedBy(6.dp)
+                        Row(
+                            modifier = Modifier
+                                .padding(top = 4.dp)
+                                .padding(horizontal = 24.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(6.dp)
+                        ) {
+                            Text(
+                                text = userName,
+                                fontSize = 24.sp,
+                                fontWeight = FontWeight.ExtraBold,
+                                color = ink,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis,
+                                modifier = Modifier.weight(1f, fill = false)
+                            )
+                            if (isVerified) VerifiedBadge()
+                        }
+
+                        if (!handle.isNullOrBlank()) {
+                            Text(
+                                text = handle,
+                                fontSize = 14.sp,
+                                fontWeight = FontWeight.Medium,
+                                color = ink.copy(alpha = 0.75f),
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis
+                            )
+                        }
+
+                        if (!bio.isNullOrBlank()) {
+                            Surface(
+                                shape = RoundedCornerShape(22.dp),
+                                color = if (isDark) scheme.surfaceVariant else GroovyBioPill,
+                                border = BorderStroke(1.dp, ink.copy(alpha = 0.08f)),
+                                modifier = Modifier.fillMaxWidth(0.84f)
                             ) {
-                                GroovyCrownSticker()
                                 Text(
-                                    text = membershipLabel,
-                                    fontSize = 11.sp,
-                                    fontWeight = FontWeight.Bold,
-                                    color = GroovyInk
-                                )
-                                VectorSymbol(
-                                    symbol = UiSymbol.ChevronRight,
-                                    tint = GroovyInk,
-                                    size = 12.dp
+                                    text = bio,
+                                    fontSize = 14.sp,
+                                    lineHeight = 19.sp,
+                                    fontWeight = FontWeight.Medium,
+                                    color = ink,
+                                    textAlign = TextAlign.Center,
+                                    maxLines = 2,
+                                    overflow = TextOverflow.Ellipsis,
+                                    modifier = Modifier.padding(horizontal = 18.dp, vertical = 10.dp)
                                 )
                             }
                         }
                     }
-
-                    coil.compose.SubcomposeAsyncImage(
-                        model = PROFILE_MASCOT_URL,
-                        contentDescription = "Maskot kucing AnimaUnity",
-                        contentScale = ContentScale.Fit,
-                        alignment = Alignment.BottomEnd,
-                        modifier = Modifier
-                            .align(Alignment.BottomEnd)
-                            .padding(bottom = 2.dp)
-                            .size(width = 148.dp, height = 158.dp)
-                    )
                 }
             }
         }
     }
 }
 
-private fun lerpFloat(start: Float, stop: Float, fraction: Float): Float =
-    start + (stop - start) * fraction
-
-private fun DrawScope.drawRetroDaisy(
-    center: Offset,
-    radius: Float,
-    petalColor: Color,
-    coreColor: Color
+@Composable
+private fun ProfileAvatar(
+    userName: String,
+    avatarUrl: String?,
+    onClick: () -> Unit
 ) {
-    val outline = Stroke(width = 1.2.dp.toPx(), cap = StrokeCap.Round)
-    val count = 6
-    for (i in 0 until count) {
-        val angle = (i * 2.0 * PI) / count
-        val px = center.x + cos(angle).toFloat() * radius * 0.60f
-        val py = center.y + sin(angle).toFloat() * radius * 0.60f
-        drawCircle(petalColor, radius * 0.44f, Offset(px, py))
-        drawCircle(GroovyInk, radius * 0.44f, Offset(px, py), style = outline)
+    Box(modifier = Modifier.size(AvatarOuter)) {
+        Box(
+            modifier = Modifier
+                .fillMaxSize()
+                .clip(CircleShape)
+                .background(GroovyButter)
+                .border(
+                    width = 4.dp,
+                    brush = Brush.sweepGradient(
+                        listOf(GroovyMarigold, GroovyOrange, GroovyButter, GroovyMarigold)
+                    ),
+                    shape = CircleShape
+                )
+                .padding(6.dp)
+                .clickable(role = Role.Button, onClick = onClick),
+            contentAlignment = Alignment.Center
+        ) {
+            UserAvatar(
+                name = userName.ifBlank { "Sahabat" },
+                avatarUrl = avatarUrl,
+                diameter = AvatarOuter - 20.dp
+            )
+        }
+
+        Surface(
+            onClick = onClick,
+            shape = CircleShape,
+            color = Color.White,
+            shadowElevation = 3.dp,
+            modifier = Modifier
+                .align(Alignment.BottomEnd)
+                .offset(x = (-2).dp, y = (-2).dp)
+                .size(38.dp)
+        ) {
+            Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                CameraIcon(GroovyInk)
+            }
+        }
     }
-    drawCircle(coreColor, radius * 0.36f, center)
-    drawCircle(GroovyInk, radius * 0.36f, center, style = outline)
 }
+
+// ───────────────────────────── Statistik & level ─────────────────────────────
 
 @Composable
 private fun StatsCard(
-    petCount: Int,
-    activityCount: Int,
-    ratingLabel: String,
-    modifier: Modifier = Modifier
+    rescueCount: Int,
+    adoptionCount: Int,
+    donationLabel: String
 ) {
     val scheme = MaterialTheme.colorScheme
     val isDark = scheme.background.red < 0.25f
     val ink = if (isDark) scheme.onBackground else GroovyInk
-    val cardBg = if (isDark) scheme.surface else GroovySurface
+    val cardBg = if (isDark) scheme.surface else GroovyCardCream
 
     Surface(
-        shape = RoundedCornerShape(18.dp),
+        shape = RoundedCornerShape(20.dp),
         color = cardBg,
-        border = BorderStroke(1.dp, ink.copy(alpha = 0.14f)),
+        border = BorderStroke(1.dp, ink.copy(alpha = 0.10f)),
         shadowElevation = 2.dp,
-        modifier = modifier.fillMaxWidth()
+        modifier = Modifier.fillMaxWidth()
     ) {
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(vertical = 13.dp),
+                .padding(vertical = 14.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
             StatItem(
-                value = petCount.toString(),
-                label = "Hewan Peliharaan",
+                value = rescueCount.toString(),
+                label = "Rescue",
                 ink = ink,
                 modifier = Modifier.weight(1f)
-            ) {
-                Canvas(Modifier.size(19.dp)) {
-                    drawIntroPaw(size.width / 2f, size.height / 2f, size.minDimension, GroovyOrange)
-                }
-            }
+            )
             StatDivider(ink.copy(alpha = 0.14f))
             StatItem(
-                value = activityCount.toString(),
-                label = "Aktivitas Bulan Ini",
+                value = adoptionCount.toString(),
+                label = "Adopsi",
                 ink = ink,
                 modifier = Modifier.weight(1f)
-            ) {
-                Canvas(Modifier.size(19.dp)) {
-                    drawIntroHeart(size.width / 2f, size.height / 2f, size.minDimension, GroovySage)
-                }
-            }
+            )
             StatDivider(ink.copy(alpha = 0.14f))
             StatItem(
-                value = ratingLabel,
-                label = "Rating Komunitas",
+                value = donationLabel,
+                label = "Donasi",
                 ink = ink,
                 modifier = Modifier.weight(1f)
-            ) {
-                GroovyStarSticker()
-            }
+            )
         }
     }
 }
@@ -594,7 +508,7 @@ private fun StatDivider(color: Color) {
     Box(
         Modifier
             .width(1.dp)
-            .height(34.dp)
+            .height(36.dp)
             .background(color)
     )
 }
@@ -604,30 +518,25 @@ private fun StatItem(
     value: String,
     label: String,
     ink: Color,
-    modifier: Modifier = Modifier,
-    icon: @Composable () -> Unit
+    modifier: Modifier = Modifier
 ) {
     Column(
         modifier = modifier.padding(horizontal = 4.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.spacedBy(3.dp)
+        verticalArrangement = Arrangement.spacedBy(2.dp)
     ) {
-        Row(
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(5.dp)
-        ) {
-            icon()
-            Text(
-                text = value,
-                fontSize = 16.sp,
-                fontWeight = FontWeight.ExtraBold,
-                color = ink
-            )
-        }
+        Text(
+            text = value,
+            fontSize = 20.sp,
+            fontWeight = FontWeight.ExtraBold,
+            color = ink,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis
+        )
         Text(
             text = label,
-            fontSize = 10.sp,
-            color = ink.copy(alpha = 0.65f),
+            fontSize = 12.sp,
+            color = ink.copy(alpha = 0.70f),
             textAlign = TextAlign.Center,
             maxLines = 1,
             overflow = TextOverflow.Ellipsis
@@ -636,332 +545,160 @@ private fun StatItem(
 }
 
 @Composable
-private fun ProfileBanner(
-    userName: String,
-    userAvatarUrl: String?,
-    subtitle: String,
+private fun LevelCard(
+    label: String,
+    progress: Float,
     onClick: () -> Unit
-) {
-    Surface(
-        modifier = Modifier
-            .fillMaxWidth()
-            .clip(RoundedCornerShape(18.dp))
-            .clickable(role = Role.Button, onClick = onClick),
-        shape = RoundedCornerShape(18.dp),
-        border = BorderStroke(1.2.dp, GroovyInk),
-        shadowElevation = 3.dp
-    ) {
-        Box(
-            modifier = Modifier
-                .fillMaxWidth()
-                .background(
-                    Brush.horizontalGradient(
-                        colors = listOf(
-                            GroovyOrange,
-                            Color(0xFFEF7A4B),
-                            GroovyMarigold
-                        )
-                    )
-                )
-        ) {
-            Canvas(modifier = Modifier.matchParentSize()) {
-                drawCircle(
-                    color = GroovyButter.copy(alpha = 0.22f),
-                    radius = size.height * 0.85f,
-                    center = Offset(size.width * 0.90f, size.height * 0.85f)
-                )
-                drawIntroPaw(
-                    cx = size.width * 0.72f,
-                    cy = size.height * 0.30f,
-                    s = 22.dp.toPx(),
-                    color = Color.White.copy(alpha = 0.20f)
-                )
-            }
-
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(horizontal = 14.dp, vertical = 12.dp),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(14.dp)
-            ) {
-                Box(modifier = Modifier.size(64.dp)) {
-                    Box(
-                        modifier = Modifier
-                            .fillMaxSize()
-                            .clip(CircleShape)
-                            .background(GroovyButter)
-                            .border(2.dp, GroovyInk, CircleShape)
-                            .padding(2.dp),
-                        contentAlignment = Alignment.Center
-                    ) {
-                        UserAvatar(
-                            name = userName.ifBlank { "Sahabat" },
-                            avatarUrl = userAvatarUrl,
-                            diameter = 56.dp
-                        )
-                    }
-
-                    // Stiker kamera retro tanpa border kaku
-                    Box(
-                        modifier = Modifier
-                            .align(Alignment.BottomEnd)
-                            .offset(x = 2.dp, y = 2.dp)
-                            .size(24.dp),
-                        contentAlignment = Alignment.Center
-                    ) {
-                        GroovyCameraSticker()
-                    }
-                }
-
-                Column(
-                    modifier = Modifier.weight(1f),
-                    verticalArrangement = Arrangement.spacedBy(3.dp)
-                ) {
-                    Text(
-                        text = "Profil Saya",
-                        fontSize = 17.sp,
-                        fontWeight = FontWeight.ExtraBold,
-                        color = Color.White
-                    )
-                    Text(
-                        text = subtitle,
-                        fontSize = 11.5.sp,
-                        color = Color.White.copy(alpha = 0.92f),
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis
-                    )
-                }
-
-                VectorSymbol(
-                    symbol = UiSymbol.ChevronRight,
-                    tint = Color.White,
-                    size = 18.dp
-                )
-            }
-        }
-    }
-}
-
-@Composable
-private fun InviteBanner(onInvite: () -> Unit) {
-    Surface(
-        modifier = Modifier
-            .fillMaxWidth()
-            .clip(RoundedCornerShape(18.dp)),
-        shape = RoundedCornerShape(18.dp),
-        border = BorderStroke(1.dp, GroovyInk.copy(alpha = 0.16f))
-    ) {
-        Box(
-            modifier = Modifier
-                .fillMaxWidth()
-                .background(
-                    Brush.horizontalGradient(
-                        colors = listOf(
-                            GroovyCream,
-                            GroovyButter.copy(alpha = 0.55f),
-                            GroovySage.copy(alpha = 0.30f)
-                        )
-                    )
-                )
-                .padding(horizontal = 14.dp, vertical = 12.dp)
-        ) {
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(8.dp)
-            ) {
-                Column(
-                    modifier = Modifier.weight(1f),
-                    verticalArrangement = Arrangement.spacedBy(5.dp)
-                ) {
-                    Text(
-                        text = "Ajak Teman, Tebar Kebaikan!",
-                        fontSize = 14.sp,
-                        fontWeight = FontWeight.ExtraBold,
-                        color = GroovyInk
-                    )
-                    Text(
-                        text = "Dapatkan bonus menarik untuk\nAnda dan teman yang bergabung.",
-                        fontSize = 10.5.sp,
-                        lineHeight = 14.sp,
-                        color = GroovyInk.copy(alpha = 0.80f)
-                    )
-                    Row(
-                        modifier = Modifier
-                            .padding(top = 3.dp)
-                            .height(33.dp)
-                            .clip(CircleShape)
-                            .background(GroovyOrange)
-                            .border(1.2.dp, GroovyInk, CircleShape)
-                            .clickable(role = Role.Button, onClick = onInvite)
-                            .padding(horizontal = 14.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(6.dp)
-                    ) {
-                        Text(
-                            text = "Undang Teman",
-                            fontSize = 11.5.sp,
-                            fontWeight = FontWeight.Bold,
-                            color = Color.White
-                        )
-                        VectorSymbol(
-                            symbol = UiSymbol.ArrowRight,
-                            tint = Color.White,
-                            size = 12.dp
-                        )
-                    }
-                }
-
-                coil.compose.SubcomposeAsyncImage(
-                    model = "https://i.supaimg.com/bffacf42-0e07-4b00-af45-123648e402b8/022d76c4-86d2-49d0-9766-081c681e3eb4.png",
-                    contentDescription = "Ilustrasi Kado Undangan",
-                    contentScale = ContentScale.Fit,
-                    modifier = Modifier.size(76.dp)
-                )
-            }
-        }
-    }
-}
-
-@Composable
-private fun AccountSettingsBentoSection(
-    notificationCount: Int,
-    darkTheme: Boolean,
-    onDarkThemeChange: (Boolean) -> Unit,
-    onOpenSecurity: () -> Unit,
-    onOpenDesignSystem: () -> Unit
 ) {
     val scheme = MaterialTheme.colorScheme
     val isDark = scheme.background.red < 0.25f
     val ink = if (isDark) scheme.onBackground else GroovyInk
-    val tileBg = if (isDark) scheme.surface else GroovySurface
+    val p = progress.coerceIn(0f, 1f)
 
-    Column(
-        modifier = Modifier.fillMaxWidth(),
-        verticalArrangement = Arrangement.spacedBy(10.dp)
+    Surface(
+        onClick = onClick,
+        shape = RoundedCornerShape(20.dp),
+        color = if (isDark) scheme.surface else GroovyPeach,
+        border = BorderStroke(1.dp, GroovyOrange.copy(alpha = 0.35f)),
+        shadowElevation = 2.dp,
+        modifier = Modifier.fillMaxWidth()
     ) {
         Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.SpaceBetween,
-            verticalAlignment = Alignment.CenterVertically
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 16.dp, vertical = 14.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(14.dp)
         ) {
-            Text(
-                text = "Pengaturan Akun",
-                fontSize = 15.5.sp,
-                fontWeight = FontWeight.ExtraBold,
-                color = ink
-            )
+            Box(modifier = Modifier.size(40.dp), contentAlignment = Alignment.Center) {
+                Text("🐾", fontSize = 30.sp)
+            }
 
-            Row(
-                modifier = Modifier
-                    .clip(CircleShape)
-                    .clickable(role = Role.Button, onClick = onOpenDesignSystem)
-                    .padding(horizontal = 6.dp, vertical = 4.dp),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(3.dp)
+            Column(
+                modifier = Modifier.weight(1f),
+                verticalArrangement = Arrangement.spacedBy(8.dp)
             ) {
                 Text(
-                    text = "Lihat Semua",
-                    fontSize = 11.5.sp,
-                    fontWeight = FontWeight.SemiBold,
-                    color = GroovyOrange
+                    text = label,
+                    fontSize = 16.sp,
+                    fontWeight = FontWeight.ExtraBold,
+                    color = ink,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
                 )
-                VectorSymbol(
-                    symbol = UiSymbol.ChevronRight,
-                    tint = GroovyOrange,
-                    size = 13.dp
-                )
-            }
-        }
-
-        // Baris 1 Bento Grid (4 Kolom) dengan stiker ilustrasi 70s Groovy tanpa lingkaran border kaku
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.spacedBy(8.dp)
-        ) {
-            BentoMenuTile(
-                label = "Keamanan\nAkun",
-                icon = { GroovyShieldSticker() },
-                onClick = onOpenSecurity,
-                modifier = Modifier.weight(1f)
-            )
-
-            BentoMenuTile(
-                label = "Notifikasi",
-                badgeCount = notificationCount,
-                icon = { GroovyBellSticker() },
-                onClick = {},
-                modifier = Modifier.weight(1f)
-            )
-
-            BentoMenuTile(
-                label = "Metode\nPembayaran",
-                icon = { GroovyWalletSticker() },
-                onClick = {},
-                modifier = Modifier.weight(1f)
-            )
-
-            BentoMenuTile(
-                label = "Donasi Saya",
-                icon = { GroovyDonationSticker() },
-                onClick = {},
-                modifier = Modifier.weight(1f)
-            )
-        }
-
-        // Baris 2 Bento Grid: Pencapaian, Bantuan & Dukungan, Mode Gelap
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.spacedBy(8.dp)
-        ) {
-            BentoMenuTile(
-                label = "Pencapaian",
-                icon = { GroovyTrophySticker() },
-                onClick = {},
-                modifier = Modifier.weight(1f)
-            )
-
-            BentoMenuTile(
-                label = "Bantuan &\nDukungan",
-                icon = { GroovySupportSticker() },
-                onClick = {},
-                modifier = Modifier.weight(1f)
-            )
-
-            Surface(
-                onClick = { onDarkThemeChange(!darkTheme) },
-                shape = RoundedCornerShape(16.dp),
-                color = tileBg,
-                border = BorderStroke(1.dp, ink.copy(alpha = 0.14f)),
-                shadowElevation = 1.dp,
-                modifier = Modifier
-                    .weight(2.08f)
-                    .height(88.dp)
-            ) {
                 Row(
-                    modifier = Modifier
-                        .fillMaxSize()
-                        .padding(horizontal = 12.dp, vertical = 10.dp),
                     verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.SpaceBetween
+                    horizontalArrangement = Arrangement.spacedBy(12.dp)
                 ) {
-                    Column(
-                        verticalArrangement = Arrangement.spacedBy(6.dp),
-                        modifier = Modifier.weight(1f)
+                    Box(
+                        modifier = Modifier
+                            .weight(1f)
+                            .height(9.dp)
+                            .clip(CircleShape)
+                            .background(ink.copy(alpha = 0.12f))
                     ) {
-                        GroovyMoonSticker()
-
-                        Text(
-                            text = "Mode Gelap",
-                            fontSize = 11.sp,
-                            fontWeight = FontWeight.Bold,
-                            color = ink,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis
+                        Box(
+                            modifier = Modifier
+                                .fillMaxHeight()
+                                .fillMaxWidth(p)
+                                .clip(CircleShape)
+                                .background(GroovyOrange)
                         )
                     }
+                    Text(
+                        text = "${(p * 100).roundToInt()}%",
+                        fontSize = 13.sp,
+                        fontWeight = FontWeight.SemiBold,
+                        color = ink
+                    )
+                }
+            }
 
+            VectorSymbol(
+                symbol = UiSymbol.ChevronRight,
+                tint = ink.copy(alpha = 0.70f),
+                size = 18.dp
+            )
+        }
+    }
+}
+
+// ───────────────────────────── Menu ─────────────────────────────
+
+@Composable
+private fun ProfileMenuCard(
+    petCount: Int,
+    notificationCount: Int,
+    darkTheme: Boolean,
+    onDarkThemeChange: (Boolean) -> Unit,
+    onOpenPets: () -> Unit,
+    onOpenActivityHistory: () -> Unit,
+    onOpenDonations: () -> Unit,
+    onOpenSecurity: () -> Unit,
+    onOpenNotifications: () -> Unit,
+    onOpenHelp: () -> Unit,
+    onOpenAbout: () -> Unit,
+    onLogoutClick: () -> Unit
+) {
+    val scheme = MaterialTheme.colorScheme
+    val isDark = scheme.background.red < 0.25f
+    val ink = if (isDark) scheme.onBackground else GroovyInk
+    val cardBg = if (isDark) scheme.surface else GroovyCardCream
+    val iconTint = ink.copy(alpha = 0.85f)
+
+    Surface(
+        shape = RoundedCornerShape(22.dp),
+        color = cardBg,
+        border = BorderStroke(1.dp, ink.copy(alpha = 0.10f)),
+        shadowElevation = 2.dp,
+        modifier = Modifier.fillMaxWidth()
+    ) {
+        Column(modifier = Modifier.fillMaxWidth()) {
+            MenuRow(
+                label = "Hewan Peliharaan Saya",
+                ink = ink,
+                onClick = onOpenPets,
+                icon = { Text("🐱", fontSize = 22.sp) },
+                trailingText = petCount.toString()
+            )
+            MenuDivider(ink)
+            MenuRow(
+                label = "Riwayat Aktivitas",
+                ink = ink,
+                onClick = onOpenActivityHistory,
+                icon = { ClockIcon(iconTint) }
+            )
+            MenuDivider(ink)
+            MenuRow(
+                label = "Donasi Saya",
+                ink = ink,
+                onClick = onOpenDonations,
+                icon = { HeartIcon(iconTint) }
+            )
+            MenuDivider(ink)
+            MenuRow(
+                label = "Pengaturan Akun",
+                ink = ink,
+                onClick = onOpenSecurity,
+                icon = { GearIcon(iconTint) }
+            )
+            MenuDivider(ink)
+            MenuRow(
+                label = "Notifikasi",
+                ink = ink,
+                onClick = onOpenNotifications,
+                icon = { BellIcon(iconTint) },
+                badgeCount = notificationCount
+            )
+            MenuDivider(ink)
+            MenuRow(
+                label = "Mode Gelap",
+                ink = ink,
+                onClick = { onDarkThemeChange(!darkTheme) },
+                icon = { MoonIcon(iconTint) },
+                showChevron = false,
+                verticalPadding = 6.dp,
+                trailing = {
                     Switch(
                         checked = darkTheme,
                         onCheckedChange = null,
@@ -974,314 +711,262 @@ private fun AccountSettingsBentoSection(
                         )
                     )
                 }
-            }
+            )
+            MenuDivider(ink)
+            MenuRow(
+                label = "Bantuan & Dukungan",
+                ink = ink,
+                onClick = onOpenHelp,
+                icon = { GlyphCircleIcon("?", iconTint) }
+            )
+            MenuDivider(ink)
+            MenuRow(
+                label = "Tentang Anima Unity",
+                ink = ink,
+                onClick = onOpenAbout,
+                icon = { GlyphCircleIcon("i", iconTint) }
+            )
+            MenuDivider(ink)
+            MenuRow(
+                label = "Keluar",
+                ink = ink,
+                labelColor = if (isDark) GroovyButter else GroovyOrange,
+                onClick = onLogoutClick,
+                icon = { LogoutIcon(GroovyOrange) }
+            )
         }
     }
 }
 
 @Composable
-private fun BentoMenuTile(
+private fun MenuRow(
     label: String,
-    icon: @Composable () -> Unit,
+    ink: Color,
     onClick: () -> Unit,
+    icon: @Composable () -> Unit,
     modifier: Modifier = Modifier,
-    badgeCount: Int = 0
+    labelColor: Color = ink,
+    trailingText: String? = null,
+    badgeCount: Int = 0,
+    showChevron: Boolean = true,
+    verticalPadding: Dp = 13.dp,
+    trailing: (@Composable () -> Unit)? = null
 ) {
-    val scheme = MaterialTheme.colorScheme
-    val isDark = scheme.background.red < 0.25f
-    val ink = if (isDark) scheme.onBackground else GroovyInk
-    val tileBg = if (isDark) scheme.surface else GroovySurface
+    Row(
+        modifier = modifier
+            .fillMaxWidth()
+            .clickable(role = Role.Button, onClick = onClick)
+            .padding(horizontal = 14.dp, vertical = verticalPadding),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(14.dp)
+    ) {
+        Box(modifier = Modifier.size(28.dp), contentAlignment = Alignment.Center) { icon() }
 
-    Box(modifier = modifier.height(88.dp)) {
-        Surface(
-            onClick = onClick,
-            shape = RoundedCornerShape(16.dp),
-            color = tileBg,
-            border = BorderStroke(1.dp, ink.copy(alpha = 0.14f)),
-            shadowElevation = 1.dp,
-            modifier = Modifier.fillMaxSize()
-        ) {
-            Column(
-                modifier = Modifier
-                    .fillMaxSize()
-                    .padding(horizontal = 6.dp, vertical = 8.dp),
-                horizontalAlignment = Alignment.CenterHorizontally,
-                verticalArrangement = Arrangement.Center
-            ) {
-                icon()
+        Text(
+            text = label,
+            fontSize = 15.sp,
+            fontWeight = FontWeight.Medium,
+            color = labelColor,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+            modifier = Modifier.weight(1f)
+        )
 
-                Spacer(Modifier.height(6.dp))
-
-                Text(
-                    text = label,
-                    fontSize = 10.sp,
-                    lineHeight = 12.5.sp,
-                    fontWeight = FontWeight.SemiBold,
-                    color = ink,
-                    textAlign = TextAlign.Center,
-                    maxLines = 2,
-                    overflow = TextOverflow.Ellipsis
-                )
-            }
+        if (trailingText != null) {
+            Text(
+                text = trailingText,
+                fontSize = 14.sp,
+                fontWeight = FontWeight.SemiBold,
+                color = ink.copy(alpha = 0.80f)
+            )
         }
-
-        if (badgeCount > 0) {
-            Box(
-                modifier = Modifier
-                    .align(Alignment.TopEnd)
-                    .offset(x = 3.dp, y = (-4).dp)
-                    .size(19.dp)
-                    .clip(CircleShape)
-                    .background(GroovyOrange)
-                    .border(1.2.dp, GroovyInk, CircleShape),
-                contentAlignment = Alignment.Center
-            ) {
-                Text(
-                    text = badgeCount.toString(),
-                    fontSize = 9.5.sp,
-                    fontWeight = FontWeight.Bold,
-                    color = Color.White
-                )
-            }
+        if (badgeCount > 0) CountBadge(badgeCount)
+        trailing?.invoke()
+        if (showChevron) {
+            VectorSymbol(
+                symbol = UiSymbol.ChevronRight,
+                tint = ink.copy(alpha = 0.70f),
+                size = 16.dp
+            )
         }
     }
 }
 
-// ── Stiker Ilustrasi 70s Groovy (Tanpa border lingkaran kaku) ──
+@Composable
+private fun MenuDivider(ink: Color) {
+    Box(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(start = 56.dp, end = 14.dp)
+            .height(1.dp)
+            .background(ink.copy(alpha = 0.08f))
+    )
+}
 
 @Composable
-private fun GroovyCrownSticker() {
-    Canvas(modifier = Modifier.size(15.dp)) {
+private fun CountBadge(count: Int) {
+    Box(
+        modifier = Modifier
+            .size(22.dp)
+            .clip(CircleShape)
+            .background(GroovyOrange),
+        contentAlignment = Alignment.Center
+    ) {
+        Text(
+            text = if (count > 99) "99+" else count.toString(),
+            fontSize = 11.sp,
+            fontWeight = FontWeight.Bold,
+            color = Color.White,
+            maxLines = 1
+        )
+    }
+}
+
+// ───────────────────────────── Ikon garis (outline) ─────────────────────────────
+
+@Composable
+private fun LineIcon(
+    modifier: Modifier = Modifier,
+    size: Dp = 26.dp,
+    block: DrawScope.(stroke: Stroke) -> Unit
+) {
+    Canvas(modifier = modifier.size(size)) {
+        this.block(Stroke(width = 1.7.dp.toPx(), cap = StrokeCap.Round, join = StrokeJoin.Round))
+    }
+}
+
+@Composable
+private fun ClockIcon(tint: Color) = LineIcon { s ->
+    val w = size.width
+    val h = size.height
+    drawCircle(tint, w * 0.40f, Offset(w * 0.5f, h * 0.5f), style = s)
+    drawLine(tint, Offset(w * 0.5f, h * 0.5f), Offset(w * 0.5f, h * 0.27f), s.width, StrokeCap.Round)
+    drawLine(tint, Offset(w * 0.5f, h * 0.5f), Offset(w * 0.67f, h * 0.60f), s.width, StrokeCap.Round)
+}
+
+@Composable
+private fun HeartIcon(tint: Color) = LineIcon { s ->
+    val w = size.width
+    val h = size.height
+    val cx = w * 0.5f
+    val cy = h * 0.52f
+    val r = w * 0.38f
+    val heart = Path().apply {
+        moveTo(cx, cy + r * 0.88f)
+        cubicTo(cx - r * 1.15f, cy + r * 0.14f, cx - r * 1.10f, cy - r * 0.84f, cx, cy - r * 0.34f)
+        cubicTo(cx + r * 1.10f, cy - r * 0.84f, cx + r * 1.15f, cy + r * 0.14f, cx, cy + r * 0.88f)
+        close()
+    }
+    drawPath(heart, tint, style = s)
+}
+
+@Composable
+private fun GearIcon(tint: Color) = LineIcon { s ->
+    val w = size.width
+    val c = Offset(w / 2f, size.height / 2f)
+    drawCircle(tint, w * 0.15f, c, style = s)
+    drawCircle(tint, w * 0.29f, c, style = s)
+    for (i in 0 until 8) {
+        val a = i * PI / 4.0
+        val dx = cos(a).toFloat()
+        val dy = sin(a).toFloat()
+        drawLine(
+            tint,
+            Offset(c.x + dx * w * 0.29f, c.y + dy * w * 0.29f),
+            Offset(c.x + dx * w * 0.42f, c.y + dy * w * 0.42f),
+            s.width * 1.9f,
+            StrokeCap.Round
+        )
+    }
+}
+
+@Composable
+private fun BellIcon(tint: Color) = LineIcon { s ->
+    val w = size.width
+    val h = size.height
+    val bell = Path().apply {
+        moveTo(w * 0.22f, h * 0.72f)
+        cubicTo(w * 0.24f, h * 0.62f, w * 0.26f, h * 0.60f, w * 0.26f, h * 0.44f)
+        cubicTo(w * 0.26f, h * 0.18f, w * 0.74f, h * 0.18f, w * 0.74f, h * 0.44f)
+        cubicTo(w * 0.74f, h * 0.60f, w * 0.76f, h * 0.62f, w * 0.78f, h * 0.72f)
+        close()
+    }
+    drawPath(bell, tint, style = s)
+    drawLine(tint, Offset(w * 0.43f, h * 0.85f), Offset(w * 0.57f, h * 0.85f), s.width, StrokeCap.Round)
+}
+
+@Composable
+private fun MoonIcon(tint: Color) = LineIcon { s ->
+    val w = size.width
+    val h = size.height
+    val moon = Path().apply {
+        moveTo(w * 0.62f, h * 0.12f)
+        cubicTo(w * 0.08f, h * 0.18f, w * 0.08f, h * 0.82f, w * 0.62f, h * 0.88f)
+        cubicTo(w * 0.34f, h * 0.70f, w * 0.34f, h * 0.30f, w * 0.62f, h * 0.12f)
+        close()
+    }
+    drawPath(moon, tint, style = s)
+}
+
+@Composable
+private fun LogoutIcon(tint: Color) = LineIcon { s ->
+    val w = size.width
+    val h = size.height
+    val door = Path().apply {
+        moveTo(w * 0.50f, h * 0.18f)
+        lineTo(w * 0.20f, h * 0.18f)
+        lineTo(w * 0.20f, h * 0.82f)
+        lineTo(w * 0.50f, h * 0.82f)
+    }
+    drawPath(door, tint, style = s)
+    drawLine(tint, Offset(w * 0.40f, h * 0.50f), Offset(w * 0.84f, h * 0.50f), s.width, StrokeCap.Round)
+    drawLine(tint, Offset(w * 0.68f, h * 0.34f), Offset(w * 0.84f, h * 0.50f), s.width, StrokeCap.Round)
+    drawLine(tint, Offset(w * 0.68f, h * 0.66f), Offset(w * 0.84f, h * 0.50f), s.width, StrokeCap.Round)
+}
+
+@Composable
+private fun CameraIcon(tint: Color) = LineIcon(size = 20.dp) { s ->
+    val w = size.width
+    val h = size.height
+    drawRoundRect(tint, Offset(w * 0.10f, h * 0.26f), Size(w * 0.80f, h * 0.58f), CornerRadius(w * 0.14f), style = s)
+    drawCircle(tint, w * 0.18f, Offset(w * 0.5f, h * 0.55f), style = s)
+    drawLine(tint, Offset(w * 0.34f, h * 0.26f), Offset(w * 0.40f, h * 0.14f), s.width, StrokeCap.Round)
+    drawLine(tint, Offset(w * 0.40f, h * 0.14f), Offset(w * 0.60f, h * 0.14f), s.width, StrokeCap.Round)
+    drawLine(tint, Offset(w * 0.60f, h * 0.14f), Offset(w * 0.66f, h * 0.26f), s.width, StrokeCap.Round)
+}
+
+@Composable
+private fun GlyphCircleIcon(glyph: String, tint: Color) {
+    Box(
+        modifier = Modifier
+            .size(24.dp)
+            .border(1.7.dp, tint, CircleShape),
+        contentAlignment = Alignment.Center
+    ) {
+        Text(
+            text = glyph,
+            fontSize = 14.sp,
+            fontWeight = FontWeight.Bold,
+            color = tint
+        )
+    }
+}
+
+@Composable
+private fun VerifiedBadge() {
+    Canvas(modifier = Modifier.size(22.dp)) {
         val w = size.width
         val h = size.height
-        val outline = Stroke(width = 1.2.dp.toPx(), cap = StrokeCap.Round, join = StrokeJoin.Round)
-        val crown = Path().apply {
-            moveTo(w * 0.14f, h * 0.78f)
-            lineTo(w * 0.18f, h * 0.30f)
-            lineTo(w * 0.38f, h * 0.52f)
-            lineTo(w * 0.50f, h * 0.22f)
-            lineTo(w * 0.62f, h * 0.52f)
-            lineTo(w * 0.82f, h * 0.30f)
-            lineTo(w * 0.86f, h * 0.78f)
-            close()
+        drawCircle(GroovyVerified)
+        val tick = Path().apply {
+            moveTo(w * 0.28f, h * 0.52f)
+            lineTo(w * 0.43f, h * 0.67f)
+            lineTo(w * 0.73f, h * 0.35f)
         }
-        drawPath(crown, GroovyMarigold)
-        drawPath(crown, GroovyInk, style = outline)
-    }
-}
-
-@Composable
-private fun GroovyStarSticker() {
-    Canvas(modifier = Modifier.size(19.dp)) {
-        val cx = size.width / 2f
-        val cy = size.height / 2f
-        val outerR = size.minDimension * 0.45f
-        val innerR = outerR * 0.48f
-        val path = Path()
-        for (i in 0 until 10) {
-            val r = if (i % 2 == 0) outerR else innerR
-            val angle = -PI / 2.0 + i * PI / 5.0
-            val x = cx + cos(angle).toFloat() * r
-            val y = cy + sin(angle).toFloat() * r
-            if (i == 0) path.moveTo(x, y) else path.lineTo(x, y)
-        }
-        path.close()
-        drawPath(path, GroovyMarigold)
-        drawPath(path, GroovyInk, style = Stroke(width = 1.2.dp.toPx(), join = StrokeJoin.Round))
-    }
-}
-
-@Composable
-private fun GroovyCameraSticker() {
-    Canvas(modifier = Modifier.size(24.dp)) {
-        val w = size.width
-        val h = size.height
-        val outline = Stroke(width = 1.3.dp.toPx(), cap = StrokeCap.Round, join = StrokeJoin.Round)
-        drawRoundRect(
-            color = GroovyButter,
-            topLeft = Offset(w * 0.12f, h * 0.26f),
-            size = Size(w * 0.76f, h * 0.56f),
-            cornerRadius = CornerRadius(5.dp.toPx())
+        drawPath(
+            tick,
+            Color.White,
+            style = Stroke(width = 2.2.dp.toPx(), cap = StrokeCap.Round, join = StrokeJoin.Round)
         )
-        drawRoundRect(
-            color = GroovyInk,
-            topLeft = Offset(w * 0.12f, h * 0.26f),
-            size = Size(w * 0.76f, h * 0.56f),
-            cornerRadius = CornerRadius(5.dp.toPx()),
-            style = outline
-        )
-        drawCircle(GroovySage, w * 0.16f, Offset(w * 0.50f, h * 0.54f))
-        drawCircle(GroovyInk, w * 0.16f, Offset(w * 0.50f, h * 0.54f), style = outline)
-    }
-}
-
-@Composable
-private fun GroovyShieldSticker(size: Dp = 32.dp) {
-    Canvas(modifier = Modifier.size(size)) {
-        val w = this.size.width
-        val h = this.size.height
-        val outline = Stroke(width = 1.35.dp.toPx(), cap = StrokeCap.Round, join = StrokeJoin.Round)
-        val shield = Path().apply {
-            moveTo(w * 0.50f, h * 0.12f)
-            lineTo(w * 0.82f, h * 0.24f)
-            quadraticTo(w * 0.82f, h * 0.64f, w * 0.50f, h * 0.88f)
-            quadraticTo(w * 0.18f, h * 0.64f, w * 0.18f, h * 0.24f)
-            close()
-        }
-        drawPath(shield, GroovySage)
-        drawPath(shield, GroovyInk, style = outline)
-        drawIntroHeart(w * 0.50f, h * 0.48f, w * 0.24f, GroovyButter)
-    }
-}
-
-@Composable
-private fun GroovyBellSticker(size: Dp = 32.dp) {
-    Canvas(modifier = Modifier.size(size)) {
-        val w = this.size.width
-        val h = this.size.height
-        val outline = Stroke(width = 1.35.dp.toPx(), cap = StrokeCap.Round, join = StrokeJoin.Round)
-        val bell = Path().apply {
-            moveTo(w * 0.24f, h * 0.68f)
-            cubicTo(w * 0.24f, h * 0.24f, w * 0.76f, h * 0.24f, w * 0.76f, h * 0.68f)
-            lineTo(w * 0.84f, h * 0.74f)
-            lineTo(w * 0.16f, h * 0.74f)
-            close()
-        }
-        drawPath(bell, GroovyMarigold)
-        drawPath(bell, GroovyInk, style = outline)
-        drawCircle(GroovyOrange, w * 0.09f, Offset(w * 0.50f, h * 0.82f))
-        drawCircle(GroovyInk, w * 0.09f, Offset(w * 0.50f, h * 0.82f), style = outline)
-    }
-}
-
-@Composable
-private fun GroovyWalletSticker(size: Dp = 32.dp) {
-    Canvas(modifier = Modifier.size(size)) {
-        val w = this.size.width
-        val h = this.size.height
-        val outline = Stroke(width = 1.35.dp.toPx(), cap = StrokeCap.Round, join = StrokeJoin.Round)
-        drawRoundRect(
-            color = GroovyButter,
-            topLeft = Offset(w * 0.16f, h * 0.26f),
-            size = Size(w * 0.68f, h * 0.50f),
-            cornerRadius = CornerRadius(7.dp.toPx())
-        )
-        drawRoundRect(
-            color = GroovyInk,
-            topLeft = Offset(w * 0.16f, h * 0.26f),
-            size = Size(w * 0.68f, h * 0.50f),
-            cornerRadius = CornerRadius(7.dp.toPx()),
-            style = outline
-        )
-        drawRoundRect(
-            color = GroovyOrange,
-            topLeft = Offset(w * 0.58f, h * 0.42f),
-            size = Size(w * 0.26f, h * 0.18f),
-            cornerRadius = CornerRadius(4.dp.toPx())
-        )
-        drawRoundRect(
-            color = GroovyInk,
-            topLeft = Offset(w * 0.58f, h * 0.42f),
-            size = Size(w * 0.26f, h * 0.18f),
-            cornerRadius = CornerRadius(4.dp.toPx()),
-            style = outline
-        )
-    }
-}
-
-@Composable
-private fun GroovyDonationSticker(size: Dp = 32.dp) {
-    Canvas(modifier = Modifier.size(size)) {
-        val w = this.size.width
-        val h = this.size.height
-        val outline = Stroke(width = 1.35.dp.toPx(), cap = StrokeCap.Round, join = StrokeJoin.Round)
-        drawIntroHeart(w * 0.50f, h * 0.42f, w * 0.36f, GroovyOrange)
-        val hand = Path().apply {
-            moveTo(w * 0.18f, h * 0.72f)
-            quadraticTo(w * 0.50f, h * 0.86f, w * 0.82f, h * 0.68f)
-            lineTo(w * 0.78f, h * 0.82f)
-            quadraticTo(w * 0.48f, h * 0.94f, w * 0.18f, h * 0.80f)
-            close()
-        }
-        drawPath(hand, GroovyButter)
-        drawPath(hand, GroovyInk, style = outline)
-    }
-}
-
-@Composable
-private fun GroovyTrophySticker(size: Dp = 32.dp) {
-    Canvas(modifier = Modifier.size(size)) {
-        val w = this.size.width
-        val h = this.size.height
-        val outline = Stroke(width = 1.35.dp.toPx(), cap = StrokeCap.Round, join = StrokeJoin.Round)
-        val cup = Path().apply {
-            moveTo(w * 0.26f, h * 0.20f)
-            lineTo(w * 0.74f, h * 0.20f)
-            quadraticTo(w * 0.72f, h * 0.56f, w * 0.50f, h * 0.60f)
-            quadraticTo(w * 0.28f, h * 0.56f, w * 0.26f, h * 0.20f)
-            close()
-        }
-        drawPath(cup, GroovyMarigold)
-        drawPath(cup, GroovyInk, style = outline)
-        drawLine(GroovyInk, Offset(w * 0.50f, h * 0.60f), Offset(w * 0.50f, h * 0.78f), 1.6.dp.toPx(), StrokeCap.Round)
-        drawRoundRect(GroovyOrange, Offset(w * 0.32f, h * 0.76f), Size(w * 0.36f, h * 0.10f), CornerRadius(3.dp.toPx()))
-        drawRoundRect(GroovyInk, Offset(w * 0.32f, h * 0.76f), Size(w * 0.36f, h * 0.10f), CornerRadius(3.dp.toPx()), style = outline)
-    }
-}
-
-@Composable
-private fun GroovySupportSticker(size: Dp = 32.dp) {
-    Canvas(modifier = Modifier.size(size)) {
-        val w = this.size.width
-        val h = this.size.height
-        val outline = Stroke(width = 1.35.dp.toPx(), cap = StrokeCap.Round, join = StrokeJoin.Round)
-        val bubble = Path().apply {
-            moveTo(w * 0.20f, h * 0.72f)
-            cubicTo(w * 0.08f, h * 0.52f, w * 0.16f, h * 0.18f, w * 0.50f, h * 0.18f)
-            cubicTo(w * 0.84f, h * 0.18f, w * 0.92f, h * 0.68f, w * 0.54f, h * 0.72f)
-            lineTo(w * 0.30f, h * 0.86f)
-            lineTo(w * 0.32f, h * 0.72f)
-            close()
-        }
-        drawPath(bubble, GroovyViolet.copy(alpha = 0.85f))
-        drawPath(bubble, GroovyInk, style = outline)
-        drawIntroSparkle(w * 0.50f, h * 0.46f, w * 0.26f, GroovyButter)
-    }
-}
-
-@Composable
-private fun GroovyMoonSticker(size: Dp = 32.dp) {
-    Canvas(modifier = Modifier.size(size)) {
-        val w = this.size.width
-        val h = this.size.height
-        val outline = Stroke(width = 1.35.dp.toPx(), cap = StrokeCap.Round, join = StrokeJoin.Round)
-        val moon = Path().apply {
-            moveTo(w * 0.56f, h * 0.16f)
-            cubicTo(w * 0.22f, h * 0.20f, w * 0.22f, h * 0.80f, w * 0.62f, h * 0.82f)
-            cubicTo(w * 0.42f, h * 0.72f, w * 0.42f, h * 0.30f, w * 0.56f, h * 0.16f)
-            close()
-        }
-        drawPath(moon, GroovyButter)
-        drawPath(moon, GroovyInk, style = outline)
-        drawIntroSparkle(w * 0.72f, h * 0.36f, w * 0.20f, GroovyMarigold)
-    }
-}
-
-@Composable
-private fun GroovyLogoutSticker(size: Dp = 18.dp) {
-    Canvas(modifier = Modifier.size(size)) {
-        val w = this.size.width
-        val h = this.size.height
-        val stroke = Stroke(width = 1.6.dp.toPx(), cap = StrokeCap.Round, join = StrokeJoin.Round)
-        val door = Path().apply {
-            moveTo(w * 0.52f, h * 0.18f)
-            lineTo(w * 0.22f, h * 0.18f)
-            lineTo(w * 0.22f, h * 0.82f)
-            lineTo(w * 0.52f, h * 0.82f)
-        }
-        drawPath(door, GroovyOrange, style = stroke)
-        drawLine(GroovyOrange, Offset(w * 0.44f, h * 0.50f), Offset(w * 0.84f, h * 0.50f), 1.6.dp.toPx(), StrokeCap.Round)
-        drawLine(GroovyOrange, Offset(w * 0.68f, h * 0.34f), Offset(w * 0.84f, h * 0.50f), 1.6.dp.toPx(), StrokeCap.Round)
-        drawLine(GroovyOrange, Offset(w * 0.68f, h * 0.66f), Offset(w * 0.84f, h * 0.50f), 1.6.dp.toPx(), StrokeCap.Round)
     }
 }

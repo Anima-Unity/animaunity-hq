@@ -350,7 +350,7 @@ internal inline fun<T, reified E: Throwable> uniffiTraitInterfaceCallWithError(
         }
     }
 }
-// Initial value and increment amount for handles.
+// Initial value and increment amount for handles. 
 // These ensure that Kotlin-generated handles always have the lowest bit set
 private const val UNIFFI_HANDLEMAP_INITIAL = 1.toLong()
 private const val UNIFFI_HANDLEMAP_DELTA = 2.toLong()
@@ -360,7 +360,7 @@ private const val UNIFFI_HANDLEMAP_DELTA = 2.toLong()
 // This is used pass an opaque 64-bit handle representing a foreign object to the Rust code.
 internal class UniffiHandleMap<T: Any> {
     private val map = ConcurrentHashMap<Long, T>()
-    // Start
+    // Start 
     private val counter = java.util.concurrent.atomic.AtomicLong(UNIFFI_HANDLEMAP_INITIAL)
 
     val size: Int
@@ -796,19 +796,19 @@ internal object IntegrityCheckingUniffiLib {
     external fun ffi_app_core_uniffi_contract_version(
     ): Int
 
-
+        
 }
 
 internal object UniffiLib {
-
+    
 
     init {
         Native.register(UniffiLib::class.java, findLibraryName(componentName = "app_core"))
-
+        
     }
 
     internal fun ensureInitialized() = Unit
-    external fun uniffi_app_core_fn_func_greet(`name`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus,
+    external fun uniffi_app_core_fn_func_greet(`name`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
     ): RustBuffer.ByValue
     external fun uniffi_app_core_fn_func_auth_check_email(`apiBaseUrl`: RustBuffer.ByValue,`email`: RustBuffer.ByValue,
     ): Long
@@ -920,13 +920,13 @@ internal object UniffiLib {
     ): Long
     external fun uniffi_app_core_fn_func_vet_update_appointment_status(`apiBaseUrl`: RustBuffer.ByValue,`storageDir`: RustBuffer.ByValue,`masterKeyHex`: RustBuffer.ByValue,`appointmentId`: RustBuffer.ByValue,`status`: RustBuffer.ByValue,
     ): Long
-    external fun ffi_app_core_rustbuffer_alloc(`size`: Long,uniffi_out_err: UniffiRustCallStatus,
+    external fun ffi_app_core_rustbuffer_alloc(`size`: Long,uniffi_out_err: UniffiRustCallStatus, 
     ): RustBuffer.ByValue
-    external fun ffi_app_core_rustbuffer_from_bytes(`bytes`: ForeignBytes.ByValue,uniffi_out_err: UniffiRustCallStatus,
+    external fun ffi_app_core_rustbuffer_from_bytes(`bytes`: ForeignBytes.ByValue,uniffi_out_err: UniffiRustCallStatus, 
     ): RustBuffer.ByValue
-    external fun ffi_app_core_rustbuffer_free(`buf`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus,
+    external fun ffi_app_core_rustbuffer_free(`buf`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
     ): Unit
-    external fun ffi_app_core_rustbuffer_reserve(`buf`: RustBuffer.ByValue,`additional`: Long,uniffi_out_err: UniffiRustCallStatus,
+    external fun ffi_app_core_rustbuffer_reserve(`buf`: RustBuffer.ByValue,`additional`: Long,uniffi_out_err: UniffiRustCallStatus, 
     ): RustBuffer.ByValue
     external fun ffi_app_core_rust_future_poll_u8(`handle`: Long,`callback`: UniffiRustFutureContinuationCallback,`callbackData`: Long,
     ): Unit
@@ -934,7 +934,7 @@ internal object UniffiLib {
     ): Unit
     external fun ffi_app_core_rust_future_free_u8(`handle`: Long,
     ): Unit
-    external fun ffi_app_core_rust_future_complete_u8(`handle`: Long,uniffi_out_err: UniffiRustCallStatus,
+    external fun ffi_app_core_rust_future_complete_u8(`handle`: Long,uniffi_out_err: UniffiRustCallStatus, 
     ): Int
     external fun ffi_app_core_rust_future_poll_i8(`handle`: Long,`callback`: UniffiRustFutureContinuationCallback,`callbackData`: Long,
     ): Unit
@@ -942,7 +942,7 @@ internal object UniffiLib {
     ): Unit
     external fun ffi_app_core_rust_future_free_i8(`handle`: Long,
     ): Unit
-    external fun ffi_app_core_rust_future_complete_i8(`handle`: Long,uniffi_out_err: UniffiRustCallStatus,
+    external fun ffi_app_core_rust_future_complete_i8(`handle`: Long,uniffi_out_err: UniffiRustCallStatus, 
     ): Byte
     external fun ffi_app_core_rust_future_poll_u16(`handle`: Long,`callback`: UniffiRustFutureContinuationCallback,`callbackData`: Long,
     ): Unit
@@ -950,7 +950,7 @@ internal object UniffiLib {
     ): Unit
     external fun ffi_app_core_rust_future_free_u16(`handle`: Long,
     ): Unit
-    external fun ffi_app_core_rust_future_complete_u16(`handle`: Long,uniffi_out_err: UniffiRustCallStatus,
+    external fun ffi_app_core_rust_future_complete_u16(`handle`: Long,uniffi_out_err: UniffiRustCallStatus, 
     ): Int
     external fun ffi_app_core_rust_future_poll_i16(`handle`: Long,`callback`: UniffiRustFutureContinuationCallback,`callbackData`: Long,
     ): Unit
@@ -958,7 +958,7 @@ internal object UniffiLib {
     ): Unit
     external fun ffi_app_core_rust_future_free_i16(`handle`: Long,
     ): Unit
-    external fun ffi_app_core_rust_future_complete_i16(`handle`: Long,uniffi_out_err: UniffiRustCallStatus,
+    external fun ffi_app_core_rust_future_complete_i16(`handle`: Long,uniffi_out_err: UniffiRustCallStatus, 
     ): Short
     external fun ffi_app_core_rust_future_poll_u32(`handle`: Long,`callback`: UniffiRustFutureContinuationCallback,`callbackData`: Long,
     ): Unit
@@ -966,7 +966,7 @@ internal object UniffiLib {
     ): Unit
     external fun ffi_app_core_rust_future_free_u32(`handle`: Long,
     ): Unit
-    external fun ffi_app_core_rust_future_complete_u32(`handle`: Long,uniffi_out_err: UniffiRustCallStatus,
+    external fun ffi_app_core_rust_future_complete_u32(`handle`: Long,uniffi_out_err: UniffiRustCallStatus, 
     ): Int
     external fun ffi_app_core_rust_future_poll_i32(`handle`: Long,`callback`: UniffiRustFutureContinuationCallback,`callbackData`: Long,
     ): Unit
@@ -974,7 +974,7 @@ internal object UniffiLib {
     ): Unit
     external fun ffi_app_core_rust_future_free_i32(`handle`: Long,
     ): Unit
-    external fun ffi_app_core_rust_future_complete_i32(`handle`: Long,uniffi_out_err: UniffiRustCallStatus,
+    external fun ffi_app_core_rust_future_complete_i32(`handle`: Long,uniffi_out_err: UniffiRustCallStatus, 
     ): Int
     external fun ffi_app_core_rust_future_poll_u64(`handle`: Long,`callback`: UniffiRustFutureContinuationCallback,`callbackData`: Long,
     ): Unit
@@ -982,7 +982,7 @@ internal object UniffiLib {
     ): Unit
     external fun ffi_app_core_rust_future_free_u64(`handle`: Long,
     ): Unit
-    external fun ffi_app_core_rust_future_complete_u64(`handle`: Long,uniffi_out_err: UniffiRustCallStatus,
+    external fun ffi_app_core_rust_future_complete_u64(`handle`: Long,uniffi_out_err: UniffiRustCallStatus, 
     ): Long
     external fun ffi_app_core_rust_future_poll_i64(`handle`: Long,`callback`: UniffiRustFutureContinuationCallback,`callbackData`: Long,
     ): Unit
@@ -990,7 +990,7 @@ internal object UniffiLib {
     ): Unit
     external fun ffi_app_core_rust_future_free_i64(`handle`: Long,
     ): Unit
-    external fun ffi_app_core_rust_future_complete_i64(`handle`: Long,uniffi_out_err: UniffiRustCallStatus,
+    external fun ffi_app_core_rust_future_complete_i64(`handle`: Long,uniffi_out_err: UniffiRustCallStatus, 
     ): Long
     external fun ffi_app_core_rust_future_poll_f32(`handle`: Long,`callback`: UniffiRustFutureContinuationCallback,`callbackData`: Long,
     ): Unit
@@ -998,7 +998,7 @@ internal object UniffiLib {
     ): Unit
     external fun ffi_app_core_rust_future_free_f32(`handle`: Long,
     ): Unit
-    external fun ffi_app_core_rust_future_complete_f32(`handle`: Long,uniffi_out_err: UniffiRustCallStatus,
+    external fun ffi_app_core_rust_future_complete_f32(`handle`: Long,uniffi_out_err: UniffiRustCallStatus, 
     ): Float
     external fun ffi_app_core_rust_future_poll_f64(`handle`: Long,`callback`: UniffiRustFutureContinuationCallback,`callbackData`: Long,
     ): Unit
@@ -1006,7 +1006,7 @@ internal object UniffiLib {
     ): Unit
     external fun ffi_app_core_rust_future_free_f64(`handle`: Long,
     ): Unit
-    external fun ffi_app_core_rust_future_complete_f64(`handle`: Long,uniffi_out_err: UniffiRustCallStatus,
+    external fun ffi_app_core_rust_future_complete_f64(`handle`: Long,uniffi_out_err: UniffiRustCallStatus, 
     ): Double
     external fun ffi_app_core_rust_future_poll_rust_buffer(`handle`: Long,`callback`: UniffiRustFutureContinuationCallback,`callbackData`: Long,
     ): Unit
@@ -1014,7 +1014,7 @@ internal object UniffiLib {
     ): Unit
     external fun ffi_app_core_rust_future_free_rust_buffer(`handle`: Long,
     ): Unit
-    external fun ffi_app_core_rust_future_complete_rust_buffer(`handle`: Long,uniffi_out_err: UniffiRustCallStatus,
+    external fun ffi_app_core_rust_future_complete_rust_buffer(`handle`: Long,uniffi_out_err: UniffiRustCallStatus, 
     ): RustBuffer.ByValue
     external fun ffi_app_core_rust_future_poll_void(`handle`: Long,`callback`: UniffiRustFutureContinuationCallback,`callbackData`: Long,
     ): Unit
@@ -1022,10 +1022,10 @@ internal object UniffiLib {
     ): Unit
     external fun ffi_app_core_rust_future_free_void(`handle`: Long,
     ): Unit
-    external fun ffi_app_core_rust_future_complete_void(`handle`: Long,uniffi_out_err: UniffiRustCallStatus,
+    external fun ffi_app_core_rust_future_complete_void(`handle`: Long,uniffi_out_err: UniffiRustCallStatus, 
     ): Unit
 
-
+        
 }
 
 private fun uniffiCheckContractApiVersion(lib: IntegrityCheckingUniffiLib) {
@@ -1322,7 +1322,7 @@ inline fun <T : Disposable?, R> T.use(block: (T) -> R) =
         }
     }
 
-/**
+/** 
  * Placeholder object used to signal that we're constructing an interface with a FFI handle.
  *
  * This is the first argument for interface constructors that input a raw handle. It exists is that
@@ -1333,7 +1333,7 @@ inline fun <T : Disposable?, R> T.use(block: (T) -> R) =
  * */
 object UniffiWithHandle
 
-/**
+/** 
  * Used to instantiate an interface without an actual pointer, for fakes in tests, mostly.
  *
  * @suppress
@@ -1539,15 +1539,15 @@ public object FfiConverterString: FfiConverter<String, RustBuffer.ByValue> {
 
 data class AuthGenericResult (
     var `success`: kotlin.Boolean
-    ,
+    , 
     var `message`: kotlin.String?
-
+    
 ){
+    
 
+    
 
-
-
-
+    
     companion object
 }
 
@@ -1577,41 +1577,41 @@ public object FfiConverterTypeAuthGenericResult: FfiConverterRustBuffer<AuthGene
 
 data class AuthUser (
     var `id`: kotlin.String
-    ,
+    , 
     var `name`: kotlin.String
-    ,
+    , 
     var `email`: kotlin.String
-    ,
+    , 
     var `role`: kotlin.String
-    ,
+    , 
     var `emailVerifiedAt`: kotlin.String?
-    ,
+    , 
     var `createdAt`: kotlin.String?
-    ,
+    , 
     var `avatarUrl`: kotlin.String?
-    ,
+    , 
     var `bio`: kotlin.String?
-    ,
+    , 
     var `phone`: kotlin.String?
-    ,
+    , 
     var `dateOfBirth`: kotlin.String?
-    ,
+    , 
     var `gender`: kotlin.String?
-    ,
+    , 
     var `city`: kotlin.String?
-    ,
+    , 
     var `country`: kotlin.String?
-    ,
+    , 
     var `profileVersion`: kotlin.Long?
-    ,
+    , 
     var `deletedAt`: kotlin.String?
-
+    
 ){
+    
 
+    
 
-
-
-
+    
     companion object
 }
 
@@ -1680,17 +1680,17 @@ public object FfiConverterTypeAuthUser: FfiConverterRustBuffer<AuthUser> {
 
 data class AvatarUploadResult (
     var `success`: kotlin.Boolean
-    ,
+    , 
     var `avatarUrl`: kotlin.String?
-    ,
+    , 
     var `message`: kotlin.String?
-
+    
 ){
+    
 
+    
 
-
-
-
+    
     companion object
 }
 
@@ -1723,17 +1723,17 @@ public object FfiConverterTypeAvatarUploadResult: FfiConverterRustBuffer<AvatarU
 
 data class CommunityAuthor (
     var `id`: kotlin.String
-    ,
+    , 
     var `name`: kotlin.String
-    ,
+    , 
     var `avatarUrl`: kotlin.String?
-
+    
 ){
+    
 
+    
 
-
-
-
+    
     companion object
 }
 
@@ -1766,15 +1766,15 @@ public object FfiConverterTypeCommunityAuthor: FfiConverterRustBuffer<CommunityA
 
 data class CommunityGenericResult (
     var `success`: kotlin.Boolean
-    ,
+    , 
     var `message`: kotlin.String?
-
+    
 ){
+    
 
+    
 
-
-
-
+    
     companion object
 }
 
@@ -1804,17 +1804,17 @@ public object FfiConverterTypeCommunityGenericResult: FfiConverterRustBuffer<Com
 
 data class CommunityPostDetailResult (
     var `success`: kotlin.Boolean
-    ,
+    , 
     var `post`: CommunityPostItem?
-    ,
+    , 
     var `message`: kotlin.String?
-
+    
 ){
+    
 
+    
 
-
-
-
+    
     companion object
 }
 
@@ -1847,39 +1847,39 @@ public object FfiConverterTypeCommunityPostDetailResult: FfiConverterRustBuffer<
 
 data class CommunityPostItem (
     var `id`: kotlin.String
-    ,
+    , 
     var `author`: CommunityAuthor
-    ,
+    , 
     var `title`: kotlin.String
-    ,
+    , 
     var `bodySnippet`: kotlin.String
-    ,
+    , 
     var `body`: kotlin.String?
-    ,
+    , 
     var `category`: kotlin.String
-    ,
+    , 
     var `viewCount`: kotlin.Int
-    ,
+    , 
     var `upvoteCount`: kotlin.Int
-    ,
+    , 
     var `replyCount`: kotlin.Int
-    ,
+    , 
     var `isPinned`: kotlin.Boolean
-    ,
+    , 
     var `isLocked`: kotlin.Boolean
-    ,
+    , 
     var `createdAt`: kotlin.String
-    ,
+    , 
     var `isUpvotedByMe`: kotlin.Boolean
-    ,
+    , 
     var `isBookmarkedByMe`: kotlin.Boolean
-
+    
 ){
+    
 
+    
 
-
-
-
+    
     companion object
 }
 
@@ -1945,21 +1945,21 @@ public object FfiConverterTypeCommunityPostItem: FfiConverterRustBuffer<Communit
 
 data class CommunityPostListResult (
     var `success`: kotlin.Boolean
-    ,
+    , 
     var `posts`: List<CommunityPostItem>
-    ,
+    , 
     var `totalElements`: kotlin.ULong
-    ,
+    , 
     var `totalPages`: kotlin.UInt
-    ,
+    , 
     var `message`: kotlin.String?
-
+    
 ){
+    
 
+    
 
-
-
-
+    
     companion object
 }
 
@@ -1998,17 +1998,17 @@ public object FfiConverterTypeCommunityPostListResult: FfiConverterRustBuffer<Co
 
 data class CommunityReplyDetailResult (
     var `success`: kotlin.Boolean
-    ,
+    , 
     var `reply`: CommunityReplyItem?
-    ,
+    , 
     var `message`: kotlin.String?
-
+    
 ){
+    
 
+    
 
-
-
-
+    
     companion object
 }
 
@@ -2041,23 +2041,23 @@ public object FfiConverterTypeCommunityReplyDetailResult: FfiConverterRustBuffer
 
 data class CommunityReplyItem (
     var `id`: kotlin.String
-    ,
+    , 
     var `author`: CommunityAuthor
-    ,
+    , 
     var `body`: kotlin.String
-    ,
+    , 
     var `createdAt`: kotlin.String
-    ,
+    , 
     var `parentId`: kotlin.String?
-    ,
+    , 
     var `replyToUsername`: kotlin.String?
-
+    
 ){
+    
 
+    
 
-
-
-
+    
     companion object
 }
 
@@ -2099,17 +2099,17 @@ public object FfiConverterTypeCommunityReplyItem: FfiConverterRustBuffer<Communi
 
 data class CommunityReplyListResult (
     var `success`: kotlin.Boolean
-    ,
+    , 
     var `replies`: List<CommunityReplyItem>
-    ,
+    , 
     var `message`: kotlin.String?
-
+    
 ){
+    
 
+    
 
-
-
-
+    
     companion object
 }
 
@@ -2142,19 +2142,19 @@ public object FfiConverterTypeCommunityReplyListResult: FfiConverterRustBuffer<C
 
 data class CommunityToggleResult (
     var `success`: kotlin.Boolean
-    ,
+    , 
     var `active`: kotlin.Boolean
-    ,
+    , 
     var `count`: kotlin.Int
-    ,
+    , 
     var `message`: kotlin.String?
-
+    
 ){
+    
 
+    
 
-
-
-
+    
     companion object
 }
 
@@ -2190,21 +2190,21 @@ public object FfiConverterTypeCommunityToggleResult: FfiConverterRustBuffer<Comm
 
 data class EmailCheckResult (
     var `success`: kotlin.Boolean
-    ,
+    , 
     var `exists`: kotlin.Boolean
-    ,
+    , 
     var `verified`: kotlin.Boolean
-    ,
+    , 
     var `emailVerifiedAt`: kotlin.String?
-    ,
+    , 
     var `message`: kotlin.String?
-
+    
 ){
+    
 
+    
 
-
-
-
+    
     companion object
 }
 
@@ -2243,19 +2243,19 @@ public object FfiConverterTypeEmailCheckResult: FfiConverterRustBuffer<EmailChec
 
 data class LoginResult (
     var `success`: kotlin.Boolean
-    ,
+    , 
     var `mfaRequired`: kotlin.Boolean
-    ,
+    , 
     var `user`: AuthUser?
-    ,
+    , 
     var `message`: kotlin.String?
-
+    
 ){
+    
 
+    
 
-
-
-
+    
     companion object
 }
 
@@ -2291,21 +2291,21 @@ public object FfiConverterTypeLoginResult: FfiConverterRustBuffer<LoginResult> {
 
 data class MfaSetupResult (
     var `success`: kotlin.Boolean
-    ,
+    , 
     var `secret`: kotlin.String?
-    ,
+    , 
     var `qrCodeUrl`: kotlin.String?
-    ,
+    , 
     var `enabled`: kotlin.Boolean
-    ,
+    , 
     var `message`: kotlin.String?
-
+    
 ){
+    
 
+    
 
-
-
-
+    
     companion object
 }
 
@@ -2344,19 +2344,19 @@ public object FfiConverterTypeMfaSetupResult: FfiConverterRustBuffer<MfaSetupRes
 
 data class MfaStatusResult (
     var `success`: kotlin.Boolean
-    ,
+    , 
     var `enabled`: kotlin.Boolean
-    ,
+    , 
     var `verified`: kotlin.Boolean
-    ,
+    , 
     var `message`: kotlin.String?
-
+    
 ){
+    
 
+    
 
-
-
-
+    
     companion object
 }
 
@@ -2392,17 +2392,17 @@ public object FfiConverterTypeMfaStatusResult: FfiConverterRustBuffer<MfaStatusR
 
 data class PetDetailResult (
     var `success`: kotlin.Boolean
-    ,
+    , 
     var `pet`: PetItem?
-    ,
+    , 
     var `message`: kotlin.String?
-
+    
 ){
+    
 
+    
 
-
-
-
+    
     companion object
 }
 
@@ -2435,15 +2435,15 @@ public object FfiConverterTypePetDetailResult: FfiConverterRustBuffer<PetDetailR
 
 data class PetGenericResult (
     var `success`: kotlin.Boolean
-    ,
+    , 
     var `message`: kotlin.String?
-
+    
 ){
+    
 
+    
 
-
-
-
+    
     companion object
 }
 
@@ -2473,51 +2473,51 @@ public object FfiConverterTypePetGenericResult: FfiConverterRustBuffer<PetGeneri
 
 data class PetItem (
     var `id`: kotlin.String
-    ,
+    , 
     var `shelterId`: kotlin.String?
-    ,
+    , 
     var `shelterName`: kotlin.String
-    ,
+    , 
     var `userId`: kotlin.String?
-    ,
+    , 
     var `name`: kotlin.String
-    ,
+    , 
     var `species`: kotlin.String?
-    ,
+    , 
     var `breed`: kotlin.String?
-    ,
+    , 
     var `color`: kotlin.String?
-    ,
+    , 
     var `dateOfBirth`: kotlin.String?
-    ,
+    , 
     var `ageMonths`: kotlin.Int?
-    ,
+    , 
     var `gender`: kotlin.String?
-    ,
+    , 
     var `size`: kotlin.String?
-    ,
+    , 
     var `distinctiveFeatures`: kotlin.String?
-    ,
+    , 
     var `microchipId`: kotlin.String?
-    ,
+    , 
     var `photoPath`: kotlin.String?
-    ,
+    , 
     var `photoUrls`: List<kotlin.String>
-    ,
+    , 
     var `photos`: List<PetPhotoItem>
-    ,
+    , 
     var `description`: kotlin.String?
-    ,
+    , 
     var `status`: kotlin.String
-    ,
+    , 
     var `createdAt`: kotlin.String
-
+    
 ){
+    
 
+    
 
-
-
-
+    
     companion object
 }
 
@@ -2601,21 +2601,21 @@ public object FfiConverterTypePetItem: FfiConverterRustBuffer<PetItem> {
 
 data class PetListResult (
     var `success`: kotlin.Boolean
-    ,
+    , 
     var `pets`: List<PetItem>
-    ,
+    , 
     var `totalElements`: kotlin.ULong
-    ,
+    , 
     var `totalPages`: kotlin.UInt
-    ,
+    , 
     var `message`: kotlin.String?
-
+    
 ){
+    
 
+    
 
-
-
-
+    
     companion object
 }
 
@@ -2654,17 +2654,17 @@ public object FfiConverterTypePetListResult: FfiConverterRustBuffer<PetListResul
 
 data class PetMedicalListResult (
     var `success`: kotlin.Boolean
-    ,
+    , 
     var `records`: List<PetMedicalRecordItem>
-    ,
+    , 
     var `message`: kotlin.String?
-
+    
 ){
+    
 
+    
 
-
-
-
+    
     companion object
 }
 
@@ -2697,37 +2697,37 @@ public object FfiConverterTypePetMedicalListResult: FfiConverterRustBuffer<PetMe
 
 data class PetMedicalRecordItem (
     var `id`: kotlin.String
-    ,
+    , 
     var `petId`: kotlin.String
-    ,
+    , 
     var `recordType`: kotlin.String
-    ,
+    , 
     var `title`: kotlin.String
-    ,
+    , 
     var `diagnosis`: kotlin.String?
-    ,
+    , 
     var `prescription`: kotlin.String?
-    ,
+    , 
     var `clinicName`: kotlin.String?
-    ,
+    , 
     var `vetName`: kotlin.String?
-    ,
+    , 
     var `recordDate`: kotlin.String
-    ,
+    , 
     var `nextDueDate`: kotlin.String?
-    ,
+    , 
     var `weightKg`: kotlin.Double?
-    ,
+    , 
     var `notes`: kotlin.String?
-    ,
+    , 
     var `createdAt`: kotlin.String
-
+    
 ){
+    
 
+    
 
-
-
-
+    
     companion object
 }
 
@@ -2790,19 +2790,19 @@ public object FfiConverterTypePetMedicalRecordItem: FfiConverterRustBuffer<PetMe
 
 data class PetPhotoItem (
     var `id`: kotlin.String
-    ,
+    , 
     var `photoUrl`: kotlin.String
-    ,
+    , 
     var `isPrimary`: kotlin.Boolean
-    ,
+    , 
     var `sortOrder`: kotlin.Int
-
+    
 ){
+    
 
+    
 
-
-
-
+    
     companion object
 }
 
@@ -2838,17 +2838,17 @@ public object FfiConverterTypePetPhotoItem: FfiConverterRustBuffer<PetPhotoItem>
 
 data class ProfileResult (
     var `success`: kotlin.Boolean
-    ,
+    , 
     var `user`: AuthUser?
-    ,
+    , 
     var `message`: kotlin.String?
-
+    
 ){
+    
 
+    
 
-
-
-
+    
     companion object
 }
 
@@ -2881,27 +2881,27 @@ public object FfiConverterTypeProfileResult: FfiConverterRustBuffer<ProfileResul
 
 data class ProfileUpdateRequest (
     var `name`: kotlin.String?
-    ,
+    , 
     var `bio`: kotlin.String?
-    ,
+    , 
     var `phone`: kotlin.String?
-    ,
+    , 
     var `dateOfBirth`: kotlin.String?
-    ,
+    , 
     var `gender`: kotlin.String?
-    ,
+    , 
     var `city`: kotlin.String?
-    ,
+    , 
     var `country`: kotlin.String?
-    ,
+    , 
     var `profileVersion`: kotlin.Long?
-
+    
 ){
+    
 
+    
 
-
-
-
+    
     companion object
 }
 
@@ -2949,17 +2949,17 @@ public object FfiConverterTypeProfileUpdateRequest: FfiConverterRustBuffer<Profi
 
 data class SessionCheckResult (
     var `hasSession`: kotlin.Boolean
-    ,
+    , 
     var `user`: AuthUser?
-    ,
+    , 
     var `mfaRequired`: kotlin.Boolean
-
+    
 ){
+    
 
+    
 
-
-
-
+    
     companion object
 }
 
@@ -2992,21 +2992,21 @@ public object FfiConverterTypeSessionCheckResult: FfiConverterRustBuffer<Session
 
 data class SessionItem (
     var `id`: kotlin.String
-    ,
+    , 
     var `userId`: kotlin.String
-    ,
+    , 
     var `createdAt`: kotlin.String
-    ,
+    , 
     var `expiresAt`: kotlin.String
-    ,
+    , 
     var `deviceInfo`: kotlin.String
-
+    
 ){
+    
 
+    
 
-
-
-
+    
     companion object
 }
 
@@ -3045,21 +3045,21 @@ public object FfiConverterTypeSessionItem: FfiConverterRustBuffer<SessionItem> {
 
 data class SessionListResult (
     var `success`: kotlin.Boolean
-    ,
+    , 
     var `sessions`: List<SessionItem>
-    ,
+    , 
     var `activeCount`: kotlin.UInt
-    ,
+    , 
     var `maxSessions`: kotlin.UInt
-    ,
+    , 
     var `message`: kotlin.String?
-
+    
 ){
+    
 
+    
 
-
-
-
+    
     companion object
 }
 
@@ -3098,17 +3098,17 @@ public object FfiConverterTypeSessionListResult: FfiConverterRustBuffer<SessionL
 
 data class VetAppointmentDetailResult (
     var `success`: kotlin.Boolean
-    ,
+    , 
     var `appointment`: VetAppointmentItem?
-    ,
+    , 
     var `message`: kotlin.String?
-
+    
 ){
+    
 
+    
 
-
-
-
+    
     companion object
 }
 
@@ -3141,37 +3141,37 @@ public object FfiConverterTypeVetAppointmentDetailResult: FfiConverterRustBuffer
 
 data class VetAppointmentItem (
     var `id`: kotlin.String
-    ,
+    , 
     var `doctorProfileId`: kotlin.String
-    ,
+    , 
     var `doctorName`: kotlin.String
-    ,
+    , 
     var `clinicId`: kotlin.String?
-    ,
+    , 
     var `clinicName`: kotlin.String?
-    ,
+    , 
     var `petId`: kotlin.String
-    ,
+    , 
     var `petName`: kotlin.String
-    ,
+    , 
     var `appointmentDate`: kotlin.String
-    ,
+    , 
     var `startTime`: kotlin.String
-    ,
+    , 
     var `endTime`: kotlin.String
-    ,
+    , 
     var `notes`: kotlin.String?
-    ,
+    , 
     var `status`: kotlin.String
-    ,
+    , 
     var `createdAt`: kotlin.String
-
+    
 ){
+    
 
+    
 
-
-
-
+    
     companion object
 }
 
@@ -3234,17 +3234,17 @@ public object FfiConverterTypeVetAppointmentItem: FfiConverterRustBuffer<VetAppo
 
 data class VetAppointmentListResult (
     var `success`: kotlin.Boolean
-    ,
+    , 
     var `appointments`: List<VetAppointmentItem>
-    ,
+    , 
     var `message`: kotlin.String?
-
+    
 ){
+    
 
+    
 
-
-
-
+    
     companion object
 }
 
@@ -3277,55 +3277,55 @@ public object FfiConverterTypeVetAppointmentListResult: FfiConverterRustBuffer<V
 
 data class VetClinicItem (
     var `id`: kotlin.String
-    ,
+    , 
     var `name`: kotlin.String
-    ,
+    , 
     var `tagline`: kotlin.String?
-    ,
+    , 
     var `address`: kotlin.String
-    ,
+    , 
     var `city`: kotlin.String
-    ,
+    , 
     var `phone`: kotlin.String
-    ,
+    , 
     var `whatsapp`: kotlin.String?
-    ,
+    , 
     var `doctorInCharge`: kotlin.String
-    ,
+    , 
     var `doctorTitle`: kotlin.String
-    ,
+    , 
     var `leadDoctorId`: kotlin.String?
-    ,
+    , 
     var `rating`: kotlin.Double
-    ,
+    , 
     var `totalReviews`: kotlin.Int
-    ,
+    , 
     var `isOpen`: kotlin.Boolean
-    ,
+    , 
     var `isEmergency24h`: kotlin.Boolean
-    ,
+    , 
     var `isVerified`: kotlin.Boolean
-    ,
+    , 
     var `facilities`: List<kotlin.String>
-    ,
+    , 
     var `imageUrl`: kotlin.String?
-    ,
+    , 
     var `bannerUrl`: kotlin.String?
-    ,
+    , 
     var `consultationFee`: kotlin.String?
-    ,
+    , 
     var `operatingHours`: kotlin.String?
-    ,
+    , 
     var `distanceStr`: kotlin.String?
-    ,
+    , 
     var `etaStr`: kotlin.String?
-
+    
 ){
+    
 
+    
 
-
-
-
+    
     companion object
 }
 
@@ -3415,17 +3415,17 @@ public object FfiConverterTypeVetClinicItem: FfiConverterRustBuffer<VetClinicIte
 
 data class VetClinicListResult (
     var `success`: kotlin.Boolean
-    ,
+    , 
     var `clinics`: List<VetClinicItem>
-    ,
+    , 
     var `message`: kotlin.String?
-
+    
 ){
+    
 
+    
 
-
-
-
+    
     companion object
 }
 
@@ -3458,39 +3458,39 @@ public object FfiConverterTypeVetClinicListResult: FfiConverterRustBuffer<VetCli
 
 data class VetDoctorItem (
     var `id`: kotlin.String
-    ,
+    , 
     var `userId`: kotlin.String
-    ,
+    , 
     var `clinicId`: kotlin.String?
-    ,
+    , 
     var `clinicName`: kotlin.String?
-    ,
+    , 
     var `fullName`: kotlin.String
-    ,
+    , 
     var `title`: kotlin.String?
-    ,
+    , 
     var `licenseNumber`: kotlin.String
-    ,
+    , 
     var `specialization`: kotlin.String?
-    ,
+    , 
     var `bio`: kotlin.String?
-    ,
+    , 
     var `photoUrl`: kotlin.String?
-    ,
+    , 
     var `consultationFee`: kotlin.String?
-    ,
+    , 
     var `isLeadDoctor`: kotlin.Boolean
-    ,
+    , 
     var `status`: kotlin.String
-    ,
+    , 
     var `schedules`: List<VetDoctorScheduleItem>
-
+    
 ){
+    
 
+    
 
-
-
-
+    
     companion object
 }
 
@@ -3556,17 +3556,17 @@ public object FfiConverterTypeVetDoctorItem: FfiConverterRustBuffer<VetDoctorIte
 
 data class VetDoctorListResult (
     var `success`: kotlin.Boolean
-    ,
+    , 
     var `doctors`: List<VetDoctorItem>
-    ,
+    , 
     var `message`: kotlin.String?
-
+    
 ){
+    
 
+    
 
-
-
-
+    
     companion object
 }
 
@@ -3599,19 +3599,19 @@ public object FfiConverterTypeVetDoctorListResult: FfiConverterRustBuffer<VetDoc
 
 data class VetDoctorScheduleItem (
     var `id`: kotlin.String?
-    ,
+    , 
     var `dayOfWeek`: kotlin.String
-    ,
+    , 
     var `startTime`: kotlin.String
-    ,
+    , 
     var `endTime`: kotlin.String
-
+    
 ){
+    
 
+    
 
-
-
-
+    
     companion object
 }
 
@@ -3647,15 +3647,15 @@ public object FfiConverterTypeVetDoctorScheduleItem: FfiConverterRustBuffer<VetD
 
 data class VetGenericResult (
     var `success`: kotlin.Boolean
-    ,
+    , 
     var `message`: kotlin.String?
-
+    
 ){
+    
 
+    
 
-
-
-
+    
     companion object
 }
 
@@ -3685,29 +3685,29 @@ public object FfiConverterTypeVetGenericResult: FfiConverterRustBuffer<VetGeneri
 
 data class VetReviewItem (
     var `id`: kotlin.String
-    ,
+    , 
     var `clinicId`: kotlin.String
-    ,
+    , 
     var `clinicName`: kotlin.String
-    ,
+    , 
     var `doctorName`: kotlin.String?
-    ,
+    , 
     var `reviewerName`: kotlin.String
-    ,
+    , 
     var `rating`: kotlin.Int
-    ,
+    , 
     var `comment`: kotlin.String?
-    ,
+    , 
     var `doctorReply`: kotlin.String?
-    ,
+    , 
     var `createdAt`: kotlin.String
-
+    
 ){
+    
 
+    
 
-
-
-
+    
     companion object
 }
 
@@ -3758,17 +3758,17 @@ public object FfiConverterTypeVetReviewItem: FfiConverterRustBuffer<VetReviewIte
 
 data class VetReviewListResult (
     var `success`: kotlin.Boolean
-    ,
+    , 
     var `reviews`: List<VetReviewItem>
-    ,
+    , 
     var `message`: kotlin.String?
-
+    
 ){
+    
 
+    
 
-
-
-
+    
     companion object
 }
 
@@ -4431,13 +4431,13 @@ public object FfiConverterSequenceTypeVetReviewItem: FfiConverterRustBuffer<List
             return FfiConverterString.lift(
     uniffiRustCall() { _status ->
     UniffiLib.uniffi_app_core_fn_func_greet(
-
-
+    
+        
         FfiConverterString.lower(`name`),_status)
 }
     )
     }
-
+    
 
         /**
          * 9. GET /api/v1/auth/email/check
