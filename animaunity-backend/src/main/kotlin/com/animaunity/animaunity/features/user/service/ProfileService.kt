@@ -15,6 +15,10 @@ import java.time.LocalDateTime
 import java.time.LocalDate
 import java.time.format.DateTimeFormatter
 import java.util.UUID
+import java.net.URI
+import org.slf4j.LoggerFactory
+import org.springframework.transaction.support.TransactionSynchronization
+import org.springframework.transaction.support.TransactionSynchronizationManager
 import org.springframework.cache.annotation.Cacheable
 import org.springframework.cache.annotation.CacheEvict
 import org.springframework.beans.factory.annotation.Value
@@ -34,11 +38,15 @@ class ProfileService(
     @Value("\${supabase.s3.bucket}")
     private lateinit var bucketName: String
 
+    @Value("\${supabase.s3.endpoint}")
+    private lateinit var storageEndpoint: String
+
     companion object {
         private const val ACTION_PROFILE_UPDATE = "PROFILE_UPDATE"
         private const val ACTION_AVATAR_UPLOAD = "AVATAR_UPLOAD"
         private const val ACTION_ACCOUNT_DELETE = "ACCOUNT_DELETE"
         private const val ACTION_PASSWORD_CHANGE = "PASSWORD_CHANGE"
+        private val logger = LoggerFactory.getLogger(ProfileService::class.java)
     }
     
       /**
@@ -155,7 +163,10 @@ class ProfileService(
     }
 
     /**
-     * Upload avatar
+     * Upload avatar with transaction-aware storage cleanup.
+     *
+     * The previous object is deleted only after the database transaction commits.
+     * The newly uploaded object is deleted if the transaction rolls back.
      */
     @CacheEvict(value = ["publicProfiles"], key = "#userId.toString()")
     @Transactional
@@ -164,31 +175,7 @@ class ProfileService(
             .orElseThrow { IllegalArgumentException("User not found") }
 
         val oldUrl = user.avatarUrl ?: user.profilePhotoPath
-
-        oldUrl?.let { url ->
-            try {
-                val prefix = "/storage/v1/object/public/$bucketName/"
-                val objectKey = url.substringAfter(prefix)
-
-                if (objectKey.isNotBlank() && objectKey != url) {
-                    println("\n🚀 [DEBUG-S3] Mencoba menghapus file lama dengan Object Key: $objectKey")
-
-                    val deleteResult = storageService.deleteFile(objectKey)
-
-                    if (deleteResult.isFailure) {
-                        println("❌ [ERROR-S3] Gagal menghapus file: ${deleteResult.exceptionOrNull()?.message}\n")
-                    } else {
-                        println("✅ [SUCCESS-S3] File lama berhasil dimusnahkan dari Storage!\n")
-                    }
-                } else {
-                    println("⚠️ [WARN-S3] Format URL aneh, gagal mengekstrak S3 Key dari: $url\n")
-                }
-            } catch (e: Exception) {
-                println("❌ [ERROR-S3] Kesalahan sistem saat proses delete: ${e.message}\n")
-            }
-        }
-
-        user.profilePhotoPath = null
+        val oldObjectKey = extractAvatarObjectKey(oldUrl, userId)
 
         val uploadResult = storageService.uploadPublicFile(
             file = file,
@@ -196,10 +183,40 @@ class ProfileService(
             identifier = userId.toString()
         )
 
-        val newAvatarUrl = uploadResult.getOrElse { exception: Throwable ->
-            throw IllegalArgumentException(exception.message)
+        val newAvatarUrl = uploadResult.getOrElse { exception ->
+            throw IllegalArgumentException(
+                exception.message ?: "Gagal mengunggah avatar"
+            )
         }
 
+        val newObjectKey = extractAvatarObjectKey(newAvatarUrl, userId)
+            ?: run {
+                logger.error("Generated avatar URL did not match the configured storage location for user {}", userId)
+                throw IllegalStateException("URL avatar hasil upload tidak sesuai konfigurasi storage")
+            }
+
+        if (!TransactionSynchronizationManager.isSynchronizationActive()) {
+            deleteObjectBestEffort(newObjectKey, "new avatar after missing transaction synchronization")
+            throw IllegalStateException("Avatar upload requires an active database transaction")
+        }
+
+        TransactionSynchronizationManager.registerSynchronization(
+            object : TransactionSynchronization {
+                override fun afterCommit() {
+                    if (oldObjectKey != null && oldObjectKey != newObjectKey) {
+                        deleteObjectBestEffort(oldObjectKey, "previous avatar after transaction commit")
+                    }
+                }
+
+                override fun afterCompletion(status: Int) {
+                    if (status == TransactionSynchronization.STATUS_ROLLED_BACK) {
+                        deleteObjectBestEffort(newObjectKey, "new avatar after transaction rollback")
+                    }
+                }
+            }
+        )
+
+        // avatar_url is canonical. Keep profile_photo_path intact for legacy compatibility.
         user.avatarUrl = newAvatarUrl
         user.updatedAt = LocalDateTime.now()
         userRepository.save(user)
@@ -211,6 +228,71 @@ class ProfileService(
         )
 
         return newAvatarUrl
+    }
+
+    /**
+     * Extract an avatar object key only from this application's configured
+     * Supabase endpoint, bucket, and the authenticated user's avatar directory.
+     */
+    private fun extractAvatarObjectKey(url: String?, userId: UUID): String? {
+        if (url.isNullOrBlank()) return null
+
+        return try {
+            val configuredBaseUrl = storageEndpoint
+                .substringBefore("/storage/v1/s3")
+                .trimEnd('/')
+            val baseUri = URI(configuredBaseUrl)
+            val avatarUri = URI(url)
+
+            if (
+                avatarUri.scheme != baseUri.scheme ||
+                !avatarUri.host.equals(baseUri.host, ignoreCase = true) ||
+                avatarUri.port != baseUri.port ||
+                avatarUri.rawQuery != null ||
+                avatarUri.rawFragment != null ||
+                avatarUri.rawUserInfo != null
+            ) {
+                return null
+            }
+
+            val basePath = baseUri.path.trimEnd('/')
+            val expectedPathPrefix =
+                "$basePath/storage/v1/object/public/$bucketName/"
+            val avatarPath = avatarUri.path ?: return null
+
+            if (!avatarPath.startsWith(expectedPathPrefix)) return null
+
+            val objectKey = avatarPath.removePrefix(expectedPathPrefix)
+            val expectedUserPrefix = "avatars/$userId/"
+
+            if (
+                !objectKey.startsWith(expectedUserPrefix) ||
+                objectKey.endsWith("/") ||
+                objectKey.contains('\\') ||
+                objectKey.split('/').any { it.isBlank() || it == "." || it == ".." }
+            ) {
+                return null
+            }
+
+            objectKey
+        } catch (exception: Exception) {
+            logger.warn("Unable to parse avatar storage URL for user {}", userId, exception)
+            null
+        }
+    }
+
+    /**
+     * Storage cleanup is best-effort and must never undo a committed profile update.
+     */
+    private fun deleteObjectBestEffort(objectKey: String, reason: String) {
+        try {
+            val result = storageService.deleteFile(objectKey)
+            result.exceptionOrNull()?.let { exception ->
+                logger.warn("Failed to delete {} (object key: {})", reason, objectKey, exception)
+            }
+        } catch (exception: Exception) {
+            logger.warn("Unexpected error while deleting {} (object key: {})", reason, objectKey, exception)
+        }
     }
 
     /**
