@@ -17,6 +17,13 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
 
+enum class ProfileOperation {
+    IDLE,
+    REFRESHING,
+    SAVING,
+    UPLOADING_AVATAR
+}
+
 @Stable
 class ProfileState(
     private val bridge: AnimaRustBridge,
@@ -25,6 +32,7 @@ class ProfileState(
     private val onAvatarUpdated: (avatarUrl: String) -> Unit
 ) {
     var profileLoading by mutableStateOf(false)
+    var profileOperation by mutableStateOf(ProfileOperation.IDLE)
     var profileInfo by mutableStateOf<String?>(null)
     var profileError by mutableStateOf<String?>(null)
     var profileUser by mutableStateOf<AuthUser?>(null)
@@ -42,6 +50,7 @@ class ProfileState(
         activeProfileJob = null
         profileEpoch++
         profileLoading = false
+        profileOperation = ProfileOperation.IDLE
         profileInfo = null
         profileError = null
         profileUser = null
@@ -63,6 +72,7 @@ class ProfileState(
         }
 
         profileLoading = true
+        profileOperation = ProfileOperation.UPLOADING_AVATAR
         clearFeedback()
         val epoch = profileEpoch
 
@@ -72,6 +82,7 @@ class ProfileState(
                 if (epoch != profileEpoch) return@launch
 
                 profileLoading = false
+                profileOperation = ProfileOperation.IDLE
 
                 if (result.success) {
                     val avatar = result.avatarUrl
@@ -84,10 +95,15 @@ class ProfileState(
                     profileError = result.message ?: "Gagal mengunggah avatar."
                 }
             } catch (cancelled: CancellationException) {
+                if (epoch == profileEpoch) {
+                    profileLoading = false
+                    profileOperation = ProfileOperation.IDLE
+                }
                 throw cancelled
             } catch (error: Exception) {
                 if (epoch != profileEpoch) return@launch
                 profileLoading = false
+                profileOperation = ProfileOperation.IDLE
                 profileError = error.message ?: "Terjadi kesalahan saat mengunggah avatar."
             } finally {
                 runCatching { File(localPath).delete() }
@@ -99,6 +115,7 @@ class ProfileState(
         if (profileLoading) return
 
         profileLoading = true
+        profileOperation = ProfileOperation.REFRESHING
         clearFeedback()
         val epoch = profileEpoch
 
@@ -108,6 +125,7 @@ class ProfileState(
                 if (epoch != profileEpoch) return@launch
 
                 profileLoading = false
+                profileOperation = ProfileOperation.IDLE
 
                 if (result.success && result.user != null) {
                     applyProfile(result.user!!)
@@ -116,10 +134,15 @@ class ProfileState(
                     profileError = result.message ?: "Gagal memuat profil."
                 }
             } catch (cancelled: CancellationException) {
+                if (epoch == profileEpoch) {
+                    profileLoading = false
+                    profileOperation = ProfileOperation.IDLE
+                }
                 throw cancelled
             } catch (error: Exception) {
                 if (epoch != profileEpoch) return@launch
                 profileLoading = false
+                profileOperation = ProfileOperation.IDLE
                 profileError = error.message ?: "Terjadi kesalahan saat memuat profil."
             }
         }
@@ -129,6 +152,7 @@ class ProfileState(
         if (profileLoading) return
 
         profileLoading = true
+        profileOperation = ProfileOperation.SAVING
         clearFeedback()
         val epoch = profileEpoch
 
@@ -138,6 +162,7 @@ class ProfileState(
                 if (epoch != profileEpoch) return@launch
 
                 profileLoading = false
+                profileOperation = ProfileOperation.IDLE
 
                 if (result.success && result.user != null) {
                     applyProfile(result.user!!)
@@ -146,10 +171,15 @@ class ProfileState(
                     profileError = result.message ?: "Gagal memperbarui profil."
                 }
             } catch (cancelled: CancellationException) {
+                if (epoch == profileEpoch) {
+                    profileLoading = false
+                    profileOperation = ProfileOperation.IDLE
+                }
                 throw cancelled
             } catch (error: Exception) {
                 if (epoch != profileEpoch) return@launch
                 profileLoading = false
+                profileOperation = ProfileOperation.IDLE
                 profileError = error.message ?: "Terjadi kesalahan saat menyimpan profil."
             }
         }
