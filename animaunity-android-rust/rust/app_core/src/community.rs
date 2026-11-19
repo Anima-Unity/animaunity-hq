@@ -813,6 +813,10 @@ mod tests {
         assert_eq!(pages, 1);
         assert_eq!(posts.len(), 1);
         assert_eq!(posts[0].author.name, "Dita Pramesti");
+        assert_eq!(
+            posts[0].author.avatar_url.as_deref(),
+            Some("https://cdn.example.com/dita.jpg")
+        );
         assert!(posts[0].is_pinned);
         assert!(posts[0].is_upvoted_by_me);
 
@@ -830,6 +834,35 @@ mod tests {
         });
         let reply = parse_reply_item(&reply_json).unwrap();
         assert_eq!(reply.author.name, "drh. Nadya");
+        assert_eq!(reply.author.avatar_url, None);
         assert_eq!(reply.body, "Coba cek suhu tubuh dan hidrasinya dulu ya.");
+    }
+
+    #[test]
+    fn test_parse_community_avatar_snake_case_and_null() {
+        let post_json = json!({
+            "id": "55555555-5555-5555-5555-555555555555",
+            "author": {
+                "id": "66666666-6666-6666-6666-666666666666",
+                "name": "Author Tanpa Avatar",
+                "avatar_url": null
+            }
+        });
+        let post = parse_post_item(&post_json).unwrap();
+        assert_eq!(post.author.avatar_url, None);
+
+        let reply_json = json!({
+            "id": "77777777-7777-7777-7777-777777777777",
+            "author": {
+                "id": "88888888-8888-8888-8888-888888888888",
+                "name": "Author Snake Case",
+                "avatar_url": "https://cdn.example.com/snake-case.jpg"
+            }
+        });
+        let reply = parse_reply_item(&reply_json).unwrap();
+        assert_eq!(
+            reply.author.avatar_url.as_deref(),
+            Some("https://cdn.example.com/snake-case.jpg")
+        );
     }
 }
