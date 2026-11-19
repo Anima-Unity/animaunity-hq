@@ -27,7 +27,8 @@ data class PostUi(
     val views: Int? = null,
     val isPinned: Boolean = false,
     val isUpvotedByMe: Boolean = false,
-    val isBookmarkedByMe: Boolean = false
+    val isBookmarkedByMe: Boolean = false,
+    val avatarUrl: String? = null
 )
 
 // TODO: ganti dengan data dari Rust core (UniFFI). Sementara data contoh supaya UI bisa dinilai.
