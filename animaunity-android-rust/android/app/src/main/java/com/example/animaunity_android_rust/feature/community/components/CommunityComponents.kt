@@ -51,7 +51,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.lerp
 import androidx.compose.ui.unit.sp
 import com.example.animaunity_android_rust.app.shell.components.GlobalHeader
-import com.example.animaunity_android_rust.core.designsystem.components.InitialAvatar
+import com.example.animaunity_android_rust.core.designsystem.components.UserAvatar
 import com.example.animaunity_android_rust.core.designsystem.components.UiSymbol
 import com.example.animaunity_android_rust.core.designsystem.components.VectorSymbol
 import com.example.animaunity_android_rust.core.designsystem.illustrations.drawIntroHeart
@@ -347,7 +347,8 @@ internal fun CommunityFilterRow(
 internal fun CommunityShareComposerBar(
     userName: String,
     onClick: () -> Unit,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    avatarUrl: String? = null
 ) {
     val scheme = MaterialTheme.colorScheme
     val isDark = scheme.background.red < 0.25f
@@ -371,7 +372,7 @@ internal fun CommunityShareComposerBar(
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(10.dp)
         ) {
-            InitialAvatar(name = userName, diameter = 36.dp)
+            UserAvatar(name = userName, avatarUrl = avatarUrl, diameter = 36.dp)
 
             Text(
                 text = "Share something...",
@@ -466,7 +467,7 @@ internal fun CommunityPostCard(
                     horizontalArrangement = Arrangement.spacedBy(10.dp),
                     modifier = Modifier.weight(1f)
                 ) {
-                    InitialAvatar(name = post.author, diameter = 40.dp)
+                    UserAvatar(name = post.author, avatarUrl = post.avatarUrl, diameter = 40.dp)
 
                     Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
                         Row(
