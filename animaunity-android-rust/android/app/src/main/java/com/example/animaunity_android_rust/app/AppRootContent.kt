@@ -19,6 +19,7 @@ import com.example.animaunity_android_rust.app.navigation.AppRoute
 import com.example.animaunity_android_rust.app.state.AnimaAppState
 import com.example.animaunity_android_rust.feature.auth.state.rememberAuthFlowState
 import com.example.animaunity_android_rust.feature.profile.state.rememberProfileState
+import com.example.animaunity_android_rust.feature.profile.state.ProfileOperation
 import com.example.animaunity_android_rust.feature.profile.screens.FavoritePetUi
 import com.example.animaunity_android_rust.feature.pets.mapper.toFormattedAge
 import com.example.animaunity_android_rust.feature.pets.mapper.toLocalizedSpecies
@@ -393,6 +394,7 @@ fun AppRootContent(appState: AnimaAppState) {
                     emptyList()
                 },
                 isUploading = profileState.profileLoading,
+                profileOperation = profileState.profileOperation,
                 infoMessage = profileState.profileInfo,
                 errorMessage = profileState.profileError,
                 onUploadAvatarFile = { localPath ->
