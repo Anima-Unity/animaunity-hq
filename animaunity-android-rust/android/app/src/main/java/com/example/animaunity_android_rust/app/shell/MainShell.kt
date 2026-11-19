@@ -178,6 +178,8 @@ fun MainShell(
                             onToggleUpvote = onTogglePostUpvote,
                             onLoadReplies = onLoadPostReplies,
                             onCreateReply = onCreatePostReply,
+                            userName = displayName,
+                            userAvatarUrl = userAvatarUrl,
                             onDetailVisibilityChange = { hideBottomBarForDetail = it }
                         )
 
