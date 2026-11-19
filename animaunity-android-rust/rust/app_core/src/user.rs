@@ -30,33 +30,30 @@ pub async fn user_get_profile(
     master_key_hex: String,
 ) -> ProfileResult {
     let handle = get_tokio_runtime().spawn(async move {
-        let mut session = match storage::load_session(&storage_dir, &master_key_hex) {
-            Ok(Some(s)) => s,
-            _ => {
-                return ProfileResult {
-                    success: false,
-                    user: None,
-                    message: Some("Sesi tidak ditemukan".to_string()),
-                }
-            }
-        };
-
-        let url = format!("{}/api/v1/users/me/profile", api_base_url.trim_end_matches('/'));
+        let url = format!(
+            "{}/api/v1/users/me/profile",
+            api_base_url.trim_end_matches('/')
+        );
         let client = reqwest::Client::new();
-        let response = client
-            .get(&url)
-            .header("Authorization", format!("Bearer {}", session.access_token))
-            .send()
-            .await;
 
-        let response = match response {
-            Ok(res) => res,
-            Err(err) => {
+        let response = match send_authenticated_json(
+            &client,
+            Method::GET,
+            &url,
+            None,
+            &api_base_url,
+            &storage_dir,
+            &master_key_hex,
+        )
+        .await
+        {
+            Ok(response) => response,
+            Err(error) => {
                 return ProfileResult {
                     success: false,
                     user: None,
-                    message: Some(format!("Koneksi profil gagal: {err}")),
-                }
+                    message: Some(error),
+                };
             }
         };
 
@@ -90,8 +87,39 @@ pub async fn user_get_profile(
                 deleted_at: string_field_alias(user_val, "deleted_at", "deletedAt"),
             };
 
+            // Reload the session because the authenticated helper may have
+            // rotated and persisted its access/refresh tokens.
+            let mut session = match storage::load_session(&storage_dir, &master_key_hex) {
+                Ok(Some(session)) => session,
+                Ok(None) => {
+                    return ProfileResult {
+                        success: false,
+                        user: None,
+                        message: Some("Sesi hilang setelah mengambil profil".to_string()),
+                    };
+                }
+                Err(error) => {
+                    return ProfileResult {
+                        success: false,
+                        user: None,
+                        message: Some(format!("Gagal memuat sesi lokal: {error}")),
+                    };
+                }
+            };
+
             session.user = Some(user.clone());
-            let _ = storage::save_session(&storage_dir, &master_key_hex, &session);
+
+            if let Err(error) =
+                storage::save_session(&storage_dir, &master_key_hex, &session)
+            {
+                return ProfileResult {
+                    success: true,
+                    user: Some(user),
+                    message: Some(format!(
+                        "Profil berhasil diambil, tetapi session lokal gagal disimpan: {error}"
+                    )),
+                };
+            }
 
             ProfileResult {
                 success: true,
