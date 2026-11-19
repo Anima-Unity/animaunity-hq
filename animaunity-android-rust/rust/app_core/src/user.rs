@@ -1,5 +1,5 @@
 use crate::auth::{
-    get_tokio_runtime, send_authenticated_json, string_field,
+    avatar_url_field, get_tokio_runtime, send_authenticated_json, string_field,
 };
 use reqwest::Method;
 use serde_json::{json, Value};
@@ -87,7 +87,7 @@ pub async fn user_get_profile(
                     user_val, "email_verified_at", "emailVerifiedAt"
                 ),
                 created_at: string_field_alias(user_val, "created_at", "createdAt"),
-                avatar_url: string_field_alias(user_val, "avatar_url", "avatarUrl"),
+                avatar_url: avatar_url_field(user_val),
                 bio: string_field(user_val, "bio"),
                 phone: string_field(user_val, "phone"),
                 date_of_birth: string_field_alias(
@@ -307,9 +307,7 @@ pub async fn user_update_profile(
             created_at: string_field_alias(
                 user_value, "created_at", "createdAt"
             ),
-            avatar_url: string_field_alias(
-                user_value, "avatar_url", "avatarUrl"
-            ),
+            avatar_url: avatar_url_field(user_value),
             bio: string_field(user_value, "bio"),
             phone: string_field(user_value, "phone"),
             date_of_birth: string_field_alias(
