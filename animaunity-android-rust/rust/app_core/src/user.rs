@@ -266,12 +266,16 @@ pub async fn user_update_profile(
             data.get("user").unwrap_or(data)
         };
 
-        if user_value.get("id").is_none() {
+        if user_value
+            .get("id")
+            .and_then(Value::as_str)
+            .is_none_or(|id| id.trim().is_empty())
+        {
             return ProfileResult {
                 success: false,
                 user: None,
                 message: Some(
-                    "Respons pembaruan profil tidak memiliki data pengguna."
+                    "Respons pembaruan profil tidak memiliki ID pengguna yang valid."
                         .to_string(),
                 ),
             };
@@ -313,7 +317,7 @@ pub async fn user_update_profile(
             Ok(Some(session)) => session,
             Ok(None) => {
                 return ProfileResult {
-                    success: false,
+                    success: true,
                     user: Some(user),
                     message: Some("Profil berhasil diperbarui, tetapi sesi lokal hilang.".to_string()),
                 };
