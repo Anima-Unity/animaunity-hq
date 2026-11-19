@@ -859,19 +859,49 @@ pub async fn auth_upload_avatar(
                 };
             };
 
-            if let Ok(Some(mut saved)) =
-                storage::load_session(&storage_dir, &master_key_hex)
-            {
-                if let Some(ref mut user) = saved.user {
-                    user.avatar_url = Some(avatar_url.clone());
+            let mut saved = match storage::load_session(&storage_dir, &master_key_hex) {
+                Ok(Some(session)) => session,
+                Ok(None) => {
+                    return AvatarUploadResult {
+                        success: true,
+                        avatar_url: Some(avatar_url),
+                        message: Some(
+                            "Avatar berhasil diunggah, tetapi sesi lokal tidak ditemukan."
+                                .to_string(),
+                        ),
+                    };
                 }
-                let _ = storage::save_session(&storage_dir, &master_key_hex, &saved);
+                Err(error) => {
+                    return AvatarUploadResult {
+                        success: true,
+                        avatar_url: Some(avatar_url),
+                        message: Some(format!(
+                            "Avatar berhasil diunggah, tetapi sesi lokal gagal dimuat: {error}"
+                        )),
+                    };
+                }
+            };
+
+            if let Some(ref mut user) = saved.user {
+                user.avatar_url = Some(avatar_url.clone());
+            }
+
+            if let Err(error) =
+                storage::save_session(&storage_dir, &master_key_hex, &saved)
+            {
+                return AvatarUploadResult {
+                    success: true,
+                    avatar_url: Some(avatar_url),
+                    message: Some(format!(
+                        "Avatar berhasil diunggah, tetapi sesi lokal gagal disimpan: {error}"
+                    )),
+                };
             }
 
             AvatarUploadResult {
                 success: true,
                 avatar_url: Some(avatar_url),
-                message: extract_error_message(&body),
+                message: None,
             }
         } else {
             AvatarUploadResult {
