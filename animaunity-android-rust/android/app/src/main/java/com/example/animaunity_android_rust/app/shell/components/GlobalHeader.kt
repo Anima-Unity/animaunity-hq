@@ -47,6 +47,7 @@ fun GlobalHeader(
     onNotifications: () -> Unit,
     modifier: Modifier = Modifier,
     showNotificationDot: Boolean = true,
+    showNotifications: Boolean = true,
     showProfileAvatar: Boolean = false,
     onSettings: (() -> Unit)? = null,
     onProfileClick: (() -> Unit)? = null,
@@ -67,10 +68,12 @@ fun GlobalHeader(
             horizontalArrangement = Arrangement.spacedBy(6.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
-            NotificationAction(
-                showDot = showNotificationDot,
-                onClick = onNotifications
-            )
+            if (showNotifications) {
+                NotificationAction(
+                    showDot = showNotificationDot,
+                    onClick = onNotifications
+                )
+            }
             trailingAction?.invoke()
         }
     }

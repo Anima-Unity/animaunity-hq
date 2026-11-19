@@ -4,12 +4,14 @@ import com.animaunity.animaunity.dto.*
 import com.animaunity.animaunity.features.user.dto.ChangePasswordRequest
 import com.animaunity.animaunity.features.user.dto.DeactivateAccountDto
 import com.animaunity.animaunity.features.user.service.ProfileService
+import com.animaunity.animaunity.features.user.service.ProfileVersionConflictException
 import io.swagger.v3.oas.annotations.Operation
 import io.swagger.v3.oas.annotations.tags.Tag
 import io.swagger.v3.oas.annotations.responses.ApiResponse
 import io.swagger.v3.oas.annotations.responses.ApiResponses
 import jakarta.validation.Valid
 import org.springframework.http.HttpStatus
+import org.springframework.dao.OptimisticLockingFailureException
 import org.springframework.http.ResponseEntity
 import org.springframework.security.authentication.BadCredentialsException
 import org.springframework.security.core.Authentication
@@ -56,15 +58,16 @@ class ProfileController(
     @ApiResponses(
         value = [
             ApiResponse(responseCode = "200", description = "Profile updated successfully"),
-            ApiResponse(responseCode = "400", description = "Invalid input or version mismatch"),
+            ApiResponse(responseCode = "400", description = "Invalid input"),
             ApiResponse(responseCode = "401", description = "Unauthorized"),
-            ApiResponse(responseCode = "409", description = "Conflict - profile modified by another request")
+            ApiResponse(responseCode = "409", description = "Conflict - profile modified by another request"),
+            ApiResponse(responseCode = "422", description = "Validation failed")
         ]
     )
     @PutMapping("/me/profile")
     fun updateMyProfile(
         authentication: Authentication,
-        @RequestBody request: UpdateProfileRequest,
+        @Valid @RequestBody request: UpdateProfileRequest,
         @RequestHeader("Idempotency-Key", required = false) idempotencyKey: String?
     ): ResponseEntity<Any> {
         val userId = UUID.fromString(authentication.principal.toString())
@@ -79,7 +82,16 @@ class ProfileController(
                     "version" to "1.0"
                 )
             ))
-        } catch (e: IllegalStateException) {
+        } catch (e: OptimisticLockingFailureException) {
+            ResponseEntity.status(HttpStatus.CONFLICT)
+                .body(createErrorResponse(
+                    "https://animaunity.com/errors/profile-conflict",
+                    "Profile Conflict",
+                    409,
+                    "Profil telah berubah. Muat ulang sebelum menyimpan kembali.",
+                    "/api/v1/users/me/profile"
+                ))
+        } catch (e: ProfileVersionConflictException) {
             ResponseEntity.status(HttpStatus.CONFLICT)
                 .body(createErrorResponse(
                     "https://animaunity.com/errors/profile-conflict",
@@ -88,7 +100,7 @@ class ProfileController(
                     e.message ?: "Profile was modified by another request",
                     "/api/v1/users/me/profile"
                 ))
-        } catch (e: Exception) {
+        } catch (e: IllegalArgumentException) {
             ResponseEntity.status(HttpStatus.BAD_REQUEST)
                 .body(createErrorResponse(
                     "https://animaunity.com/errors/profile-update-failed",

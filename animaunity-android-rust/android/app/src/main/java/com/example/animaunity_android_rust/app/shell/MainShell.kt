@@ -60,6 +60,8 @@ fun MainShell(
     userName: String = "",
     userEmail: String = "",
     userAvatarUrl: String? = null,
+    profileBio: String? = null,
+    profileIsVerified: Boolean = false,
     pets: List<PetUi> = SamplePets,
     backendPets: List<PetItem> = emptyList(),
     useBackendPets: Boolean = false,
@@ -199,13 +201,15 @@ fun MainShell(
                             userName = displayName,
                             userEmail = userEmail,
                             userAvatarUrl = userAvatarUrl,
+                            bio = profileBio,
+                            isVerified = profileIsVerified,
                             darkTheme = darkTheme,
                             onDarkThemeChange = onDarkThemeChange,
                             onOpenEditProfile = onOpenEditProfile,
                             onOpenSecurity = onOpenSecurity,
                             onOpenDesignSystem = onOpenDesignSystem,
                             onLogout = onLogout,
-                            petCount = pets.size
+                            petCount = if (useBackendPets) backendPets.size else null
                         )
                     }
                 }

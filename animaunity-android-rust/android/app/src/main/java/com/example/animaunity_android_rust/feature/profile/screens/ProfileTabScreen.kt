@@ -90,8 +90,8 @@ private val GroovyPeach = Color(0xFFFFEBD0)
 private val GroovyBioPill = Color(0xFFFBE6B8)
 private val GroovyVerified = Color(0xFF3B9BEB)
 
-private val HeroExpandedHeight = 290.dp
-private val AvatarOuter = 150.dp
+private val HeroExpandedHeight = 236.dp
+private val AvatarOuter = 116.dp
 
 /**
  * Halaman Profile.
@@ -110,21 +110,19 @@ fun ProfileTabScreen(
     onOpenSecurity: () -> Unit = {},
     onOpenDesignSystem: () -> Unit,
     onLogout: () -> Unit,
-    petCount: Int = SamplePets.size,
-    rescueCount: Int = 12,
-    adoptionCount: Int = 8,
-    donationLabel: String = "Rp 1.4M",
-    notificationCount: Int = 3,
+    petCount: Int? = null,
+    rescueCount: Int? = null,
+    adoptionCount: Int? = null,
+    donationLabel: String? = null,
     username: String? = null,
     bio: String? = null,
     isVerified: Boolean = false,
-    levelLabel: String = "Level 3 • Animal Hero",
-    levelProgress: Float = 0.75f,
+    levelLabel: String? = null,
+    levelProgress: Float? = null,
     heroDecor: Any? = null,
     onOpenPets: () -> Unit = {},
     onOpenActivityHistory: () -> Unit = {},
     onOpenDonations: () -> Unit = {},
-    onOpenNotifications: () -> Unit = {},
     onOpenHelp: () -> Unit = {},
     onOpenAbout: () -> Unit = onOpenDesignSystem,
     onOpenLevel: () -> Unit = {}
@@ -186,10 +184,8 @@ fun ProfileTabScreen(
                 handle = handle,
                 bio = bio,
                 isVerified = isVerified,
-                hasUnread = notificationCount > 0,
                 collapseFraction = collapseFraction,
                 decor = heroDecor,
-                onNotifications = onOpenSecurity,
                 onSettings = onOpenSecurity,
                 onEditProfile = onOpenEditProfile
             )
@@ -202,33 +198,35 @@ fun ProfileTabScreen(
                 contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 96.dp),
                 verticalArrangement = Arrangement.spacedBy(12.dp)
             ) {
-                item {
-                    StatsCard(
-                        rescueCount = rescueCount,
-                        adoptionCount = adoptionCount,
-                        donationLabel = donationLabel
-                    )
+                if (rescueCount != null && adoptionCount != null && donationLabel != null) {
+                    item {
+                        StatsCard(
+                            rescueCount = rescueCount,
+                            adoptionCount = adoptionCount,
+                            donationLabel = donationLabel
+                        )
+                    }
                 }
 
-                item {
-                    LevelCard(
-                        label = levelLabel,
-                        progress = levelProgress,
-                        onClick = onOpenLevel
-                    )
+                if (levelLabel != null && levelProgress != null) {
+                    item {
+                        LevelCard(
+                            label = levelLabel,
+                            progress = levelProgress.coerceIn(0f, 1f),
+                            onClick = onOpenLevel
+                        )
+                    }
                 }
 
                 item {
                     ProfileMenuCard(
                         petCount = petCount,
-                        notificationCount = notificationCount,
                         darkTheme = darkTheme,
                         onDarkThemeChange = onDarkThemeChange,
                         onOpenPets = onOpenPets,
                         onOpenActivityHistory = onOpenActivityHistory,
                         onOpenDonations = onOpenDonations,
                         onOpenSecurity = onOpenSecurity,
-                        onOpenNotifications = onOpenNotifications,
                         onOpenHelp = onOpenHelp,
                         onOpenAbout = onOpenAbout,
                         onLogoutClick = { confirmLogout = true }
@@ -270,10 +268,8 @@ private fun ProfileHeroSection(
     handle: String?,
     bio: String?,
     isVerified: Boolean,
-    hasUnread: Boolean,
     collapseFraction: Float,
     decor: Any?,
-    onNotifications: () -> Unit,
     onSettings: () -> Unit,
     onEditProfile: () -> Unit
 ) {
@@ -308,8 +304,8 @@ private fun ProfileHeroSection(
             GlobalHeader(
                 userName = userName,
                 userAvatarUrl = userAvatarUrl,
-                onNotifications = onNotifications,
-                showNotificationDot = hasUnread,
+                onNotifications = {},
+                showNotifications = false,
                 showProfileAvatar = false,
                 onSettings = onSettings,
                 trailingAction = if (f > 0.45f) {
@@ -627,15 +623,13 @@ private fun LevelCard(
 
 @Composable
 private fun ProfileMenuCard(
-    petCount: Int,
-    notificationCount: Int,
+    petCount: Int?,
     darkTheme: Boolean,
     onDarkThemeChange: (Boolean) -> Unit,
     onOpenPets: () -> Unit,
     onOpenActivityHistory: () -> Unit,
     onOpenDonations: () -> Unit,
     onOpenSecurity: () -> Unit,
-    onOpenNotifications: () -> Unit,
     onOpenHelp: () -> Unit,
     onOpenAbout: () -> Unit,
     onLogoutClick: () -> Unit
@@ -653,55 +647,30 @@ private fun ProfileMenuCard(
         shadowElevation = 2.dp,
         modifier = Modifier.fillMaxWidth()
     ) {
-        Column(modifier = Modifier.fillMaxWidth()) {
-            MenuRow(
-                label = "Hewan Peliharaan Saya",
-                ink = ink,
-                onClick = onOpenPets,
-                icon = { Text("🐱", fontSize = 22.sp) },
-                trailingText = petCount.toString()
-            )
+        Column(Modifier.fillMaxWidth()) {
+            Text("AKTIVITAS", Modifier.padding(start = 18.dp, top = 16.dp, bottom = 4.dp),
+                color = ink.copy(alpha = 0.55f), fontSize = 11.sp,
+                fontWeight = FontWeight.Bold, letterSpacing = 1.sp)
+            MenuRow("Hewan Peliharaan Saya", ink, onOpenPets, { Text("🐱", fontSize = 22.sp) },
+                trailingText = petCount?.toString())
+            MenuDivider(ink)
+            MenuRow("Riwayat Aktivitas", ink, onOpenActivityHistory, { ClockIcon(iconTint) })
+            MenuDivider(ink)
+            MenuRow("Donasi Saya", ink, onOpenDonations, { HeartIcon(iconTint) })
+
+            Text("PENGATURAN", Modifier.padding(start = 18.dp, top = 18.dp, bottom = 4.dp),
+                color = ink.copy(alpha = 0.55f), fontSize = 11.sp,
+                fontWeight = FontWeight.Bold, letterSpacing = 1.sp)
+            MenuRow("Pengaturan Akun", ink, onOpenSecurity, { GearIcon(iconTint) })
             MenuDivider(ink)
             MenuRow(
-                label = "Riwayat Aktivitas",
-                ink = ink,
-                onClick = onOpenActivityHistory,
-                icon = { ClockIcon(iconTint) }
-            )
-            MenuDivider(ink)
-            MenuRow(
-                label = "Donasi Saya",
-                ink = ink,
-                onClick = onOpenDonations,
-                icon = { HeartIcon(iconTint) }
-            )
-            MenuDivider(ink)
-            MenuRow(
-                label = "Pengaturan Akun",
-                ink = ink,
-                onClick = onOpenSecurity,
-                icon = { GearIcon(iconTint) }
-            )
-            MenuDivider(ink)
-            MenuRow(
-                label = "Notifikasi",
-                ink = ink,
-                onClick = onOpenNotifications,
-                icon = { BellIcon(iconTint) },
-                badgeCount = notificationCount
-            )
-            MenuDivider(ink)
-            MenuRow(
-                label = "Mode Gelap",
-                ink = ink,
+                label = "Mode Gelap", ink = ink,
                 onClick = { onDarkThemeChange(!darkTheme) },
-                icon = { MoonIcon(iconTint) },
-                showChevron = false,
-                verticalPadding = 6.dp,
+                icon = { MoonIcon(iconTint) }, showChevron = false, verticalPadding = 6.dp,
                 trailing = {
                     Switch(
                         checked = darkTheme,
-                        onCheckedChange = null,
+                        onCheckedChange = onDarkThemeChange,
                         colors = SwitchDefaults.colors(
                             checkedTrackColor = GroovyOrange,
                             checkedThumbColor = GroovyButter,
@@ -712,28 +681,16 @@ private fun ProfileMenuCard(
                     )
                 }
             )
+
+            Text("DUKUNGAN", Modifier.padding(start = 18.dp, top = 18.dp, bottom = 4.dp),
+                color = ink.copy(alpha = 0.55f), fontSize = 11.sp,
+                fontWeight = FontWeight.Bold, letterSpacing = 1.sp)
+            MenuRow("Bantuan & Dukungan", ink, onOpenHelp, { GlyphCircleIcon("?", iconTint) })
             MenuDivider(ink)
-            MenuRow(
-                label = "Bantuan & Dukungan",
-                ink = ink,
-                onClick = onOpenHelp,
-                icon = { GlyphCircleIcon("?", iconTint) }
-            )
+            MenuRow("Tentang Anima Unity", ink, onOpenAbout, { GlyphCircleIcon("i", iconTint) })
             MenuDivider(ink)
-            MenuRow(
-                label = "Tentang Anima Unity",
-                ink = ink,
-                onClick = onOpenAbout,
-                icon = { GlyphCircleIcon("i", iconTint) }
-            )
-            MenuDivider(ink)
-            MenuRow(
-                label = "Keluar",
-                ink = ink,
-                labelColor = if (isDark) GroovyButter else GroovyOrange,
-                onClick = onLogoutClick,
-                icon = { LogoutIcon(GroovyOrange) }
-            )
+            MenuRow("Keluar", ink, onLogoutClick, { LogoutIcon(GroovyOrange) },
+                labelColor = if (isDark) GroovyButter else GroovyOrange)
         }
     }
 }

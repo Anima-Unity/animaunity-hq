@@ -2,6 +2,7 @@ package com.animaunity.animaunity.dto
 
 import com.fasterxml.jackson.annotation.JsonFormat
 import com.fasterxml.jackson.annotation.JsonProperty
+import jakarta.validation.constraints.NotNull
 
 
 // ============ Request DTOs ============
@@ -16,6 +17,7 @@ data class UpdateProfileRequest(
     var gender: String? = null,
     var city: String? = null,
     var country: String? = null,
+    @field:NotNull(message = "profile_version wajib diisi")
     @JsonProperty("profile_version")
     var profileVersion: Long? = null
 )

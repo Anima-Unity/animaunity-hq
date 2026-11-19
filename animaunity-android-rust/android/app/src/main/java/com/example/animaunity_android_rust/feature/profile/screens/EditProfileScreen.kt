@@ -1,5 +1,6 @@
 package com.example.animaunity_android_rust.feature.profile.screens
 
+import android.app.DatePickerDialog
 import android.content.ContentResolver
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
@@ -69,6 +70,8 @@ import com.example.animaunity_android_rust.core.designsystem.components.VectorSy
 import com.example.animaunity_android_rust.core.designsystem.illustrations.GroovyBackdropStyle
 import com.example.animaunity_android_rust.core.designsystem.illustrations.RetroGroovyCompactBackground
 import java.io.ByteArrayOutputStream
+import java.util.Calendar
+import java.util.Locale
 import java.io.File
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
@@ -87,22 +90,39 @@ private const val BIO_MAX_LENGTH = 150
 private const val MAX_AVATAR_SIZE_BYTES = 5L * 1024L * 1024L
 private val AvatarOuter = 150.dp
 
-enum class FavoritePetStatus { Healthy, Care }
-
-/** Model tampilan kartu "Hewan Kesayangan". [imageUrl] null = placeholder polos + emoji. */
 data class FavoritePetUi(
     val name: String,
     val kind: String,
     val ageLabel: String,
-    val status: FavoritePetStatus = FavoritePetStatus.Healthy,
     val imageUrl: String? = null
 )
 
-// Data contoh sesuai mockup; ganti dengan data asli lewat parameter favoritePets.
-private val DefaultFavoritePets = listOf(
-    FavoritePetUi("Mochi", "Kucing", "2 tahun", FavoritePetStatus.Healthy),
-    FavoritePetUi("Bruno", "Anjing", "4 tahun", FavoritePetStatus.Care)
-)
+private fun isValidIsoDate(value: String): Boolean {
+    val match = Regex("^(\\d{4})-(\\d{2})-(\\d{2})$").matchEntire(value)
+        ?: return false
+
+    return runCatching {
+        val candidate = Calendar.getInstance().apply {
+            isLenient = false
+            set(
+                match.groupValues[1].toInt(),
+                match.groupValues[2].toInt() - 1,
+                match.groupValues[3].toInt(),
+                0, 0, 0
+            )
+            set(Calendar.MILLISECOND, 0)
+        }
+        val selectedTime = candidate.timeInMillis
+
+        val today = Calendar.getInstance().apply {
+            set(Calendar.HOUR_OF_DAY, 0)
+            set(Calendar.MINUTE, 0)
+            set(Calendar.SECOND, 0)
+            set(Calendar.MILLISECOND, 0)
+        }
+        selectedTime <= today.timeInMillis
+    }.getOrDefault(false)
+}
 
 /**
  * Halaman Edit Profile.
@@ -125,11 +145,9 @@ fun EditProfileScreen(
     onSaveProfile: (ProfileUpdateRequest) -> Unit,
     onBack: () -> Unit,
     username: String? = null,
-    favoritePets: List<FavoritePetUi> = DefaultFavoritePets,
+    favoritePets: List<FavoritePetUi> = emptyList(),
     headerDecor: Any? = null,
-    footerDecor: Any? = null,
-    onSeeAllPets: () -> Unit = {},
-    onEditPet: (FavoritePetUi) -> Unit = {}
+    footerDecor: Any? = null
 ) {
     val context = LocalContext.current
     val scheme = MaterialTheme.colorScheme
@@ -147,6 +165,42 @@ fun EditProfileScreen(
     var gender by rememberSaveable { mutableStateOf("") }
     var city by rememberSaveable { mutableStateOf("") }
     var country by rememberSaveable { mutableStateOf("") }
+
+    val openDatePicker: () -> Unit = {
+        val initialDate = Calendar.getInstance()
+        Regex("^(\\d{4})-(\\d{2})-(\\d{2})$")
+            .matchEntire(dateOfBirth)
+            ?.let { match ->
+                val year = match.groupValues[1].toInt()
+                val month = match.groupValues[2].toInt()
+                val day = match.groupValues[3].toInt()
+                val candidate = Calendar.getInstance().apply {
+                    isLenient = false
+                    set(year, month - 1, day, 0, 0, 0)
+                    set(Calendar.MILLISECOND, 0)
+                }
+                runCatching { candidate.timeInMillis }
+                    .onSuccess { initialDate.timeInMillis = it }
+            }
+
+        DatePickerDialog(
+            context,
+            { _, year, month, day ->
+                dateOfBirth = String.format(
+                    Locale.ROOT,
+                    "%04d-%02d-%02d",
+                    year,
+                    month + 1,
+                    day
+                )
+            },
+            initialDate.get(Calendar.YEAR),
+            initialDate.get(Calendar.MONTH),
+            initialDate.get(Calendar.DAY_OF_MONTH)
+        ).apply {
+            datePicker.maxDate = Calendar.getInstance().timeInMillis
+        }.show()
+    }
 
     LaunchedEffect(Unit) {
         if (profileUser == null) onRefreshProfile()
@@ -183,15 +237,14 @@ fun EditProfileScreen(
         }
     }
 
-    // Satu jalur simpan untuk tombol centang (atas) dan "Simpan Perubahan" (bawah).
+    // Satu jalur penyimpanan melalui tombol sticky di bagian bawah.
     val submit: () -> Unit = {
-        val dateValid = dateOfBirth.isBlank() ||
-            Regex("^\\d{4}-\\d{2}-\\d{2}$").matches(dateOfBirth)
+        val dateValid = dateOfBirth.isBlank() || isValidIsoDate(dateOfBirth)
 
         if (name.isBlank()) {
             localError = "Nama tidak boleh kosong."
         } else if (!dateValid) {
-            localError = "Format tanggal lahir harus YYYY-MM-DD."
+            localError = "Tanggal lahir tidak valid. Gunakan tanggal YYYY-MM-DD yang benar dan bukan tanggal mendatang."
         } else {
             localError = null
             onSaveProfile(
@@ -265,12 +318,7 @@ fun EditProfileScreen(
                 .fillMaxSize()
                 .statusBarsPadding()
         ) {
-            EditTopBar(
-                ink = ink,
-                saveEnabled = !isUploading,
-                onBack = onBack,
-                onSave = submit
-            )
+            EditTopBar(ink = ink, onBack = onBack)
 
             LazyColumn(
                 modifier = Modifier
@@ -358,11 +406,25 @@ fun EditProfileScreen(
                         LabeledField(
                             label = "Tanggal lahir (YYYY-MM-DD)",
                             value = dateOfBirth,
-                            onValueChange = { dateOfBirth = it },
+                            onValueChange = {},
                             ink = ink,
                             cardBg = cardBg,
                             enabled = !isUploading,
-                            placeholder = "1998-12-31"
+                            readOnly = true,
+                            onFieldClick = openDatePicker,
+                            trailingIcon = {
+                                Text(
+                                    text = "▦",
+                                    modifier = Modifier.clickable(
+                                        enabled = !isUploading,
+                                        role = Role.Button,
+                                        onClick = openDatePicker
+                                    ),
+                                    color = GroovyOrange,
+                                    fontSize = 22.sp
+                                )
+                            },
+                            placeholder = "Pilih tanggal"
                         )
                         LabeledField(
                             label = "Gender",
@@ -399,9 +461,7 @@ fun EditProfileScreen(
                             FavoritePetsSection(
                                 pets = favoritePets,
                                 ink = ink,
-                                cardBg = cardBg,
-                                onSeeAll = onSeeAllPets,
-                                onEditPet = onEditPet
+                                cardBg = cardBg
                             )
                         }
 
@@ -415,7 +475,7 @@ fun EditProfileScreen(
                             border = BorderStroke(1.2.dp, ink.copy(alpha = 0.35f))
                         ) {
                             Text(
-                                text = "Sinkronkan Profil (/auth/me)",
+                                text = "Muat ulang data profil",
                                 fontSize = 13.5.sp,
                                 fontWeight = FontWeight.Bold,
                                 color = ink
@@ -440,50 +500,21 @@ fun EditProfileScreen(
 // ───────────────────────────── Bar atas & bawah ─────────────────────────────
 
 @Composable
-private fun EditTopBar(
-    ink: Color,
-    saveEnabled: Boolean,
-    onBack: () -> Unit,
-    onSave: () -> Unit
-) {
+private fun EditTopBar(ink: Color, onBack: () -> Unit) {
     Box(
-        modifier = Modifier
-            .fillMaxWidth()
-            .padding(horizontal = 16.dp, vertical = 10.dp)
+        modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 10.dp)
     ) {
         Box(
-            modifier = Modifier
-                .align(Alignment.CenterStart)
-                .size(40.dp)
-                .clip(CircleShape)
-                .clickable(role = Role.Button, onClick = onBack),
+            modifier = Modifier.align(Alignment.CenterStart).size(40.dp)
+                .clip(CircleShape).clickable(role = Role.Button, onClick = onBack),
             contentAlignment = Alignment.Center
         ) {
             BackChevron(ink)
         }
-
         Text(
-            text = "Edit Profile",
-            fontSize = 22.sp,
-            fontWeight = FontWeight.ExtraBold,
-            color = ink,
-            modifier = Modifier.align(Alignment.Center)
+            text = "Edit Profil", fontSize = 20.sp, fontWeight = FontWeight.Bold,
+            color = ink, modifier = Modifier.align(Alignment.Center)
         )
-
-        Surface(
-            onClick = onSave,
-            enabled = saveEnabled,
-            shape = CircleShape,
-            color = if (saveEnabled) GroovyOrange else GroovyOrange.copy(alpha = 0.5f),
-            shadowElevation = 3.dp,
-            modifier = Modifier
-                .align(Alignment.CenterEnd)
-                .size(44.dp)
-        ) {
-            Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                CheckIcon()
-            }
-        }
     }
 }
 
@@ -671,7 +702,10 @@ private fun LabeledField(
     singleLine: Boolean = true,
     minLines: Int = 1,
     maxLines: Int = if (singleLine) 1 else 5,
-    leadingIcon: (@Composable () -> Unit)? = null
+    leadingIcon: (@Composable () -> Unit)? = null,
+    readOnly: Boolean = false,
+    onFieldClick: (() -> Unit)? = null,
+    trailingIcon: (@Composable () -> Unit)? = null
 ) {
     Column(
         modifier = modifier.fillMaxWidth(),
@@ -687,6 +721,7 @@ private fun LabeledField(
             value = value,
             onValueChange = onValueChange,
             enabled = enabled,
+            readOnly = readOnly,
             singleLine = singleLine,
             minLines = minLines,
             maxLines = maxLines,
@@ -694,6 +729,7 @@ private fun LabeledField(
                 { Text(placeholder, color = ink.copy(alpha = 0.40f)) }
             } else null,
             leadingIcon = leadingIcon,
+            trailingIcon = trailingIcon,
             shape = RoundedCornerShape(18.dp),
             colors = OutlinedTextFieldDefaults.colors(
                 focusedTextColor = ink,
@@ -707,7 +743,12 @@ private fun LabeledField(
                 disabledBorderColor = ink.copy(alpha = 0.10f),
                 cursorColor = GroovyOrange
             ),
-            modifier = Modifier.fillMaxWidth()
+            modifier = Modifier
+                .fillMaxWidth()
+                .clickable(
+                    enabled = enabled && onFieldClick != null,
+                    role = Role.Button
+                ) { onFieldClick?.invoke() }
         )
     }
 }
@@ -718,44 +759,15 @@ private fun LabeledField(
 private fun FavoritePetsSection(
     pets: List<FavoritePetUi>,
     ink: Color,
-    cardBg: Color,
-    onSeeAll: () -> Unit,
-    onEditPet: (FavoritePetUi) -> Unit
+    cardBg: Color
 ) {
     Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.SpaceBetween,
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            Text(
-                text = "Hewan Kesayangan",
-                fontSize = 16.sp,
-                fontWeight = FontWeight.ExtraBold,
-                color = ink
-            )
-            Row(
-                modifier = Modifier
-                    .clip(CircleShape)
-                    .clickable(role = Role.Button, onClick = onSeeAll)
-                    .padding(horizontal = 6.dp, vertical = 4.dp),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(4.dp)
-            ) {
-                Text(
-                    text = "Lihat Semua",
-                    fontSize = 12.sp,
-                    fontWeight = FontWeight.SemiBold,
-                    color = GroovyOrange
-                )
-                VectorSymbol(
-                    symbol = UiSymbol.ArrowRight,
-                    tint = GroovyOrange,
-                    size = 12.dp
-                )
-            }
-        }
-
+        Text(
+            text = "Hewan Kesayangan",
+            fontSize = 16.sp,
+            fontWeight = FontWeight.ExtraBold,
+            color = ink
+        )
         Row(
             modifier = Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.spacedBy(12.dp)
@@ -765,7 +777,6 @@ private fun FavoritePetsSection(
                     pet = pet,
                     ink = ink,
                     cardBg = cardBg,
-                    onEdit = { onEditPet(pet) },
                     modifier = Modifier.weight(1f)
                 )
             }
@@ -779,7 +790,6 @@ private fun FavoritePetCard(
     pet: FavoritePetUi,
     ink: Color,
     cardBg: Color,
-    onEdit: () -> Unit,
     modifier: Modifier = Modifier
 ) {
     val kind = pet.kind.lowercase()
@@ -793,7 +803,6 @@ private fun FavoritePetCard(
         "anjing" -> "🐶"
         else -> "🐾"
     }
-    val imageUrl = pet.imageUrl
 
     Surface(
         modifier = modifier,
@@ -812,9 +821,9 @@ private fun FavoritePetCard(
                     .height(92.dp)
                     .clip(RoundedCornerShape(14.dp))
             ) {
-                if (imageUrl != null) {
+                if (pet.imageUrl != null) {
                     coil.compose.SubcomposeAsyncImage(
-                        model = imageUrl,
+                        model = pet.imageUrl,
                         contentDescription = pet.name,
                         contentScale = ContentScale.Crop,
                         modifier = Modifier.fillMaxSize()
@@ -829,40 +838,15 @@ private fun FavoritePetCard(
                         Text(emoji, fontSize = 38.sp)
                     }
                 }
-
-                Surface(
-                    onClick = onEdit,
-                    shape = CircleShape,
-                    color = Color.White.copy(alpha = 0.95f),
-                    shadowElevation = 2.dp,
-                    modifier = Modifier
-                        .align(Alignment.TopEnd)
-                        .padding(6.dp)
-                        .size(28.dp)
-                ) {
-                    Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                        PencilIcon(GroovyInk, 14.dp)
-                    }
-                }
             }
-
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Text(
-                    text = pet.name,
-                    fontSize = 15.sp,
-                    fontWeight = FontWeight.ExtraBold,
-                    color = ink,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                    modifier = Modifier.weight(1f, fill = false)
-                )
-                StatusChip(pet.status)
-            }
-
+            Text(
+                text = pet.name,
+                fontSize = 15.sp,
+                fontWeight = FontWeight.ExtraBold,
+                color = ink,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis
+            )
             Text(
                 text = "${pet.ageLabel} • ${pet.kind}",
                 fontSize = 12.sp,
@@ -871,29 +855,6 @@ private fun FavoritePetCard(
                 overflow = TextOverflow.Ellipsis
             )
         }
-    }
-}
-
-@Composable
-private fun StatusChip(status: FavoritePetStatus) {
-    val (label, color) = when (status) {
-        FavoritePetStatus.Healthy -> "Sehat" to GroovySage
-        FavoritePetStatus.Care -> "Perawatan" to GroovyMarigold
-    }
-    Box(
-        modifier = Modifier
-            .padding(start = 6.dp)
-            .clip(CircleShape)
-            .background(color.copy(alpha = 0.35f))
-            .padding(horizontal = 8.dp, vertical = 3.dp)
-    ) {
-        Text(
-            text = label,
-            fontSize = 11.sp,
-            fontWeight = FontWeight.Bold,
-            color = GroovyInk,
-            maxLines = 1
-        )
     }
 }
 

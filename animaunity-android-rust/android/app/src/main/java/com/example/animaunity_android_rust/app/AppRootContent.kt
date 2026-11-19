@@ -19,6 +19,9 @@ import com.example.animaunity_android_rust.app.navigation.AppRoute
 import com.example.animaunity_android_rust.app.state.AnimaAppState
 import com.example.animaunity_android_rust.feature.auth.state.rememberAuthFlowState
 import com.example.animaunity_android_rust.feature.profile.state.rememberProfileState
+import com.example.animaunity_android_rust.feature.profile.screens.FavoritePetUi
+import com.example.animaunity_android_rust.feature.pets.mapper.toFormattedAge
+import com.example.animaunity_android_rust.feature.pets.mapper.toLocalizedSpecies
 import com.example.animaunity_android_rust.feature.community.state.rememberCommunityState
 import com.example.animaunity_android_rust.feature.pets.state.rememberPetsState
 import com.example.animaunity_android_rust.feature.security.state.rememberSecurityState
@@ -302,6 +305,8 @@ fun AppRootContent(appState: AnimaAppState) {
                 userName = appState.userName,
                 userEmail = appState.userEmail,
                 userAvatarUrl = appState.userAvatarUrl,
+                profileBio = profileState.profileUser?.bio,
+                profileIsVerified = profileState.profileUser?.emailVerifiedAt != null,
                 pets = petsState.petUiList,
                 backendPets = petsState.backendPets,
                 useBackendPets = !petsState.usingFallbackSamples,
@@ -374,6 +379,19 @@ fun AppRootContent(appState: AnimaAppState) {
                 userEmail = appState.userEmail,
                 avatarUrl = appState.userAvatarUrl,
                 profileUser = profileState.profileUser,
+                favoritePets = if (!petsState.usingFallbackSamples) {
+                    petsState.backendPets.take(2).map { pet ->
+                        FavoritePetUi(
+                            name = pet.name,
+                            kind = pet.toLocalizedSpecies(),
+                            ageLabel = pet.toFormattedAge(),
+                            imageUrl = (pet.photoUrls.firstOrNull() ?: pet.photoPath)
+                                ?.takeIf { it.startsWith("https://") || it.startsWith("http://") }
+                        )
+                    }
+                } else {
+                    emptyList()
+                },
                 isUploading = profileState.profileLoading,
                 infoMessage = profileState.profileInfo,
                 errorMessage = profileState.profileError,

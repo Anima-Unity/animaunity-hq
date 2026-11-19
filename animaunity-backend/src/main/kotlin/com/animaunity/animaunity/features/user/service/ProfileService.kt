@@ -132,10 +132,9 @@ class ProfileService(
         val user = userRepository.findById(userId)
             .orElseThrow { IllegalArgumentException("User not found") }
 
-        request.profileVersion?.let { incomingVersion ->
-            if (incomingVersion != user.profileVersion) {
-                throw IllegalStateException("Profile has been modified by another request. Please refresh and try again.")
-            }
+        val incomingVersion = request.profileVersion
+        if (incomingVersion == null || incomingVersion != user.profileVersion) {
+            throw ProfileVersionConflictException()
         }
 
         request.name?.let { user.name = it }
@@ -148,10 +147,9 @@ class ProfileService(
         request.city?.let { user.city = it }
         request.country?.let { user.country = it }
 
-        user.profileVersion = user.profileVersion + 1
         user.updatedAt = LocalDateTime.now()
 
-        val saved = userRepository.save(user)
+        val saved = userRepository.saveAndFlush(user)
 
         auditService.log(
             action = ACTION_PROFILE_UPDATE,
@@ -352,15 +350,11 @@ class ProfileService(
         )
     }
 
-    private fun parseDate(dateStr: String): LocalDateTime? {
+    private fun parseDate(dateStr: String): LocalDateTime {
         return try {
-            LocalDateTime.parse(dateStr, DateTimeFormatter.ISO_DATE_TIME)
+            LocalDate.parse(dateStr, DateTimeFormatter.ISO_DATE).atStartOfDay()
         } catch (e: Exception) {
-            try {
-                LocalDate.parse(dateStr, DateTimeFormatter.ISO_DATE).atStartOfDay()
-            } catch (e2: Exception) {
-                null
-            }
+            throw IllegalArgumentException("date_of_birth harus menggunakan tanggal valid dengan format yyyy-MM-dd")
         }
     }
 

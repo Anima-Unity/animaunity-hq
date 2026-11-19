@@ -144,9 +144,6 @@ class ProfileState(
                     profileInfo = result.message ?: "Profil berhasil diperbarui."
                 } else {
                     profileError = result.message ?: "Gagal memperbarui profil."
-                    if (result.user != null) {
-                        applyProfile(result.user!!)
-                    }
                 }
             } catch (cancelled: CancellationException) {
                 throw cancelled

@@ -54,7 +54,7 @@ pub async fn user_get_profile(
             Err(err) => {
                 return ProfileResult {
                     success: false,
-                    user: session.user,
+                    user: None,
                     message: Some(format!("Koneksi profil gagal: {err}")),
                 }
             }
@@ -101,7 +101,7 @@ pub async fn user_get_profile(
         } else {
             ProfileResult {
                 success: false,
-                user: session.user,
+                user: None,
                 message: Some(format!("Gagal mengambil profil (HTTP {})", status.as_u16())),
             }
         }
@@ -179,7 +179,7 @@ pub async fn user_update_profile(
             Err(error) => {
                 return ProfileResult {
                     success: false,
-                    user: session.user,
+                    user: None,
                     message: Some(error),
                 };
             }
@@ -190,7 +190,7 @@ pub async fn user_update_profile(
         if status.as_u16() == 409 {
             return ProfileResult {
                 success: false,
-                user: session.user,
+                user: None,
                 message: Some(
                     "Profil telah berubah. Muat ulang profil sebelum menyimpan kembali."
                         .to_string(),
@@ -208,7 +208,7 @@ pub async fn user_update_profile(
 
             return ProfileResult {
                 success: false,
-                user: session.user,
+                user: None,
                 message: Some(message),
             };
         }
@@ -223,7 +223,7 @@ pub async fn user_update_profile(
         if user_value.get("id").is_none() {
             return ProfileResult {
                 success: false,
-                user: session.user,
+                user: None,
                 message: Some(
                     "Respons pembaruan profil tidak memiliki data pengguna."
                         .to_string(),
@@ -267,7 +267,7 @@ pub async fn user_update_profile(
             storage::save_session(&storage_dir, &master_key_hex, &session)
         {
             return ProfileResult {
-                success: false,
+                success: true,
                 user: Some(user),
                 message: Some(format!(
                     "Profil berhasil diperbarui, tetapi session lokal gagal disimpan: {error}"
