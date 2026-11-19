@@ -63,6 +63,21 @@ pub async fn user_get_profile(
 
         if status.is_success() {
             let user_val = if data.get("id").is_some() { data } else { data.get("user").unwrap_or(data) };
+
+            if user_val
+                .get("id")
+                .and_then(Value::as_str)
+                .is_none_or(|id| id.trim().is_empty())
+            {
+                return ProfileResult {
+                    success: false,
+                    user: None,
+                    message: Some(
+                        "Respons profil tidak memiliki ID pengguna yang valid.".to_string(),
+                    ),
+                };
+            }
+
             let user = AuthUser {
                 id: string_field(user_val, "id").unwrap_or_default(),
                 name: string_field(user_val, "name").unwrap_or_default(),
