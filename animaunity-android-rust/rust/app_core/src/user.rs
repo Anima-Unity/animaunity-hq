@@ -142,10 +142,18 @@ pub async fn user_get_profile(
                 message: None,
             }
         } else {
+            let message = string_field(&body, "detail")
+                .or_else(|| string_field(&body, "message"))
+                .or_else(|| string_field(&body, "error"))
+                .or_else(|| string_field(&body, "title"))
+                .unwrap_or_else(|| {
+                    format!("Gagal mengambil profil (HTTP {})", status.as_u16())
+                });
+
             ProfileResult {
                 success: false,
                 user: None,
-                message: Some(format!("Gagal mengambil profil (HTTP {})", status.as_u16())),
+                message: Some(message),
             }
         }
     });
