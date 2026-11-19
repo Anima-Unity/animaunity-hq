@@ -64,6 +64,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.animaunity_android_rust.AuthUser
 import com.example.animaunity_android_rust.ProfileUpdateRequest
+import com.example.animaunity_android_rust.feature.profile.state.ProfileOperation
 import com.example.animaunity_android_rust.core.designsystem.components.UiSymbol
 import com.example.animaunity_android_rust.core.designsystem.components.UserAvatar
 import com.example.animaunity_android_rust.core.designsystem.components.VectorSymbol
@@ -138,6 +139,7 @@ fun EditProfileScreen(
     avatarUrl: String?,
     profileUser: AuthUser?,
     isUploading: Boolean,
+    profileOperation: ProfileOperation = if (isUploading) ProfileOperation.SAVING else ProfileOperation.IDLE,
     infoMessage: String?,
     errorMessage: String?,
     onUploadAvatarFile: (localFilePath: String) -> Unit,
@@ -154,6 +156,10 @@ fun EditProfileScreen(
     val isDark = scheme.background.red < 0.25f
     val ink = if (isDark) scheme.onBackground else GroovyInk
     val cardBg = if (isDark) scheme.surface else GroovyCardCream
+    val isBusy = isUploading || profileOperation != ProfileOperation.IDLE
+    val isAvatarUploading = profileOperation == ProfileOperation.UPLOADING_AVATAR
+    val isRefreshing = profileOperation == ProfileOperation.REFRESHING
+    val isSaving = profileOperation == ProfileOperation.SAVING
 
     var localError by rememberSaveable { mutableStateOf<String?>(null) }
     var pendingAvatarFile by remember { mutableStateOf<File?>(null) }
@@ -330,7 +336,8 @@ fun EditProfileScreen(
                     EditAvatarSection(
                         userName = userName,
                         avatarUrl = avatarUrl,
-                        isUploading = isUploading,
+                        isBusy = isBusy,
+                        isUploading = isAvatarUploading,
                         decor = headerDecor,
                         onPickPhoto = pickPhoto
                     )
@@ -349,7 +356,7 @@ fun EditProfileScreen(
                             onValueChange = { name = it },
                             ink = ink,
                             cardBg = cardBg,
-                            enabled = !isUploading,
+                            enabled = !isBusy,
                             leadingIcon = { PersonIcon(ink.copy(alpha = 0.80f)) }
                         )
 
@@ -382,7 +389,7 @@ fun EditProfileScreen(
                                 },
                                 ink = ink,
                                 cardBg = cardBg,
-                                enabled = !isUploading,
+                                enabled = !isBusy,
                                 singleLine = false,
                                 minLines = 3,
                                 maxLines = 5
@@ -401,7 +408,7 @@ fun EditProfileScreen(
                             onValueChange = { phone = it },
                             ink = ink,
                             cardBg = cardBg,
-                            enabled = !isUploading
+                            enabled = !isBusy
                         )
                         LabeledField(
                             label = "Tanggal lahir (YYYY-MM-DD)",
@@ -409,14 +416,14 @@ fun EditProfileScreen(
                             onValueChange = {},
                             ink = ink,
                             cardBg = cardBg,
-                            enabled = !isUploading,
+                            enabled = !isBusy,
                             readOnly = true,
                             onFieldClick = openDatePicker,
                             trailingIcon = {
                                 Text(
                                     text = "▦",
                                     modifier = Modifier.clickable(
-                                        enabled = !isUploading,
+                                        enabled = !isBusy,
                                         role = Role.Button,
                                         onClick = openDatePicker
                                     ),
@@ -432,7 +439,7 @@ fun EditProfileScreen(
                             onValueChange = { gender = it },
                             ink = ink,
                             cardBg = cardBg,
-                            enabled = !isUploading
+                            enabled = !isBusy
                         )
                         LabeledField(
                             label = "Kota",
@@ -440,7 +447,7 @@ fun EditProfileScreen(
                             onValueChange = { city = it },
                             ink = ink,
                             cardBg = cardBg,
-                            enabled = !isUploading
+                            enabled = !isBusy
                         )
                         LabeledField(
                             label = "Negara",
@@ -448,7 +455,7 @@ fun EditProfileScreen(
                             onValueChange = { country = it },
                             ink = ink,
                             cardBg = cardBg,
-                            enabled = !isUploading
+                            enabled = !isBusy
                         )
 
                         Text(
@@ -467,7 +474,7 @@ fun EditProfileScreen(
 
                         OutlinedButton(
                             onClick = onRefreshProfile,
-                            enabled = !isUploading,
+                            enabled = !isBusy,
                             modifier = Modifier
                                 .fillMaxWidth()
                                 .height(46.dp),
@@ -475,7 +482,7 @@ fun EditProfileScreen(
                             border = BorderStroke(1.2.dp, ink.copy(alpha = 0.35f))
                         ) {
                             Text(
-                                text = "Muat ulang data profil",
+                                text = if (isRefreshing) "Memuat profil..." else "Muat ulang data profil",
                                 fontSize = 13.5.sp,
                                 fontWeight = FontWeight.Bold,
                                 color = ink
@@ -488,7 +495,8 @@ fun EditProfileScreen(
             EditBottomBar(
                 errorText = activeError,
                 infoText = infoMessage,
-                isUploading = isUploading,
+                isBusy = isBusy,
+                isSaving = isSaving,
                 ink = ink,
                 decor = footerDecor,
                 onSave = submit
@@ -522,7 +530,8 @@ private fun EditTopBar(ink: Color, onBack: () -> Unit) {
 private fun EditBottomBar(
     errorText: String?,
     infoText: String?,
-    isUploading: Boolean,
+    isBusy: Boolean,
+    isSaving: Boolean,
     ink: Color,
     decor: Any?,
     onSave: () -> Unit
@@ -551,9 +560,9 @@ private fun EditBottomBar(
 
             Surface(
                 onClick = onSave,
-                enabled = !isUploading,
+                enabled = !isBusy,
                 shape = CircleShape,
-                color = if (isUploading) GroovyOrange.copy(alpha = 0.6f) else GroovyOrange,
+                color = if (isSaving) GroovyOrange.copy(alpha = 0.6f) else GroovyOrange,
                 shadowElevation = 4.dp,
                 modifier = Modifier
                     .fillMaxWidth()
@@ -561,7 +570,7 @@ private fun EditBottomBar(
             ) {
                 Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
                     Text(
-                        text = if (isUploading) "Menyimpan..." else "Simpan Perubahan",
+                        text = if (isSaving) "Menyimpan..." else "Simpan Perubahan",
                         fontSize = 16.sp,
                         fontWeight = FontWeight.Bold,
                         color = Color.White
@@ -597,6 +606,7 @@ private fun MessageBanner(text: String, isError: Boolean, ink: Color) {
 private fun EditAvatarSection(
     userName: String,
     avatarUrl: String?,
+    isBusy: Boolean,
     isUploading: Boolean,
     decor: Any?,
     onPickPhoto: () -> Unit
