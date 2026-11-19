@@ -163,8 +163,8 @@ pub async fn user_update_profile(
     request: ProfileUpdateRequest,
 ) -> ProfileResult {
     let handle = get_tokio_runtime().spawn(async move {
-        let mut session = match storage::load_session(&storage_dir, &master_key_hex) {
-            Ok(Some(session)) => session,
+        match storage::load_session(&storage_dir, &master_key_hex) {
+            Ok(Some(_)) => {}
             _ => {
                 return ProfileResult {
                     success: false,
@@ -172,7 +172,7 @@ pub async fn user_update_profile(
                     message: Some("Sesi tidak ditemukan".to_string()),
                 };
             }
-        };
+        }
 
         let url = format!(
             "{}/api/v1/users/me/profile",
@@ -229,7 +229,10 @@ pub async fn user_update_profile(
         let response_body = response.json::<Value>().await.unwrap_or(Value::Null);
 
         if !status.is_success() {
-            let message = string_field(&response_body, "message")
+            let message = string_field(&response_body, "detail")
+                .or_else(|| string_field(&response_body, "message"))
+                .or_else(|| string_field(&response_body, "error"))
+                .or_else(|| string_field(&response_body, "title"))
                 .unwrap_or_else(|| {
                     format!("Gagal memperbarui profil (HTTP {})", status.as_u16())
                 });
@@ -287,6 +290,26 @@ pub async fn user_update_profile(
             deleted_at: string_field_alias(
                 user_value, "deleted_at", "deletedAt"
             ),
+        };
+
+        // Reload the session because the authenticated helper may have
+        // rotated and persisted its access/refresh tokens.
+        let mut session = match storage::load_session(&storage_dir, &master_key_hex) {
+            Ok(Some(session)) => session,
+            Ok(None) => {
+                return ProfileResult {
+                    success: false,
+                    user: Some(user),
+                    message: Some("Profil berhasil diperbarui, tetapi sesi lokal hilang.".to_string()),
+                };
+            }
+            Err(error) => {
+                return ProfileResult {
+                    success: true,
+                    user: Some(user),
+                    message: Some(format!("Profil berhasil diperbarui, tetapi gagal memuat sesi lokal: {error}")),
+                };
+            }
         };
 
         session.user = Some(user.clone());
