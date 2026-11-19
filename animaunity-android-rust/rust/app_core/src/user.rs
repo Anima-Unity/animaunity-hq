@@ -188,11 +188,18 @@ pub async fn user_update_profile(
     let handle = get_tokio_runtime().spawn(async move {
         match storage::load_session(&storage_dir, &master_key_hex) {
             Ok(Some(_)) => {}
-            _ => {
+            Ok(None) => {
                 return ProfileResult {
                     success: false,
                     user: None,
-                    message: Some("Sesi tidak ditemukan".to_string()),
+                    message: Some("Sesi tidak ditemukan. Silakan masuk kembali.".to_string()),
+                };
+            }
+            Err(error) => {
+                return ProfileResult {
+                    success: false,
+                    user: None,
+                    message: Some(format!("Gagal membaca sesi lokal: {error}")),
                 };
             }
         }
