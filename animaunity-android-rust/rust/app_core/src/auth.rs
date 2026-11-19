@@ -93,6 +93,13 @@ pub fn string_field(value: &Value, key: &str) -> Option<String> {
     value.get(key).and_then(Value::as_str).map(str::to_owned)
 }
 
+pub fn avatar_url_field(value: &Value) -> Option<String> {
+    string_field(value, "avatar_url")
+        .or_else(|| string_field(value, "avatarUrl"))
+        .or_else(|| string_field(value, "profile_photo_path"))
+        .or_else(|| string_field(value, "profilePhotoPath"))
+}
+
 fn extract_error_message(body: &Value) -> Option<String> {
     let data = body.get("data").unwrap_or(body);
     string_field(body, "detail")
@@ -112,8 +119,7 @@ fn parse_user_dto(value: &Value) -> Option<AuthUser> {
             .or_else(|| string_field(value, "emailVerifiedAt")),
         created_at: string_field(value, "created_at")
             .or_else(|| string_field(value, "createdAt")),
-        avatar_url: string_field(value, "avatar_url")
-            .or_else(|| string_field(value, "avatarUrl")),
+        avatar_url: avatar_url_field(value),
         bio: string_field(value, "bio"),
         phone: string_field(value, "phone"),
         date_of_birth: string_field(value, "date_of_birth")
@@ -2229,6 +2235,62 @@ pub async fn auth_revoke_all_sessions(
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn test_avatar_url_field_prefers_canonical_snake_case() {
+        let payload = json!({
+            "avatar_url": "https://example.com/canonical.webp",
+            "avatarUrl": "https://example.com/camel.webp",
+            "profile_photo_path": "https://example.com/legacy.webp"
+        });
+
+        assert_eq!(
+            avatar_url_field(&payload).as_deref(),
+            Some("https://example.com/canonical.webp")
+        );
+    }
+
+    #[test]
+    fn test_avatar_url_field_supports_canonical_camel_case() {
+        let payload = json!({
+            "avatarUrl": "https://example.com/canonical.webp",
+            "profile_photo_path": "https://example.com/legacy.webp"
+        });
+
+        assert_eq!(
+            avatar_url_field(&payload).as_deref(),
+            Some("https://example.com/canonical.webp")
+        );
+    }
+
+    #[test]
+    fn test_avatar_url_field_falls_back_to_legacy_snake_case() {
+        let payload = json!({
+            "profile_photo_path": "https://example.com/legacy.webp"
+        });
+
+        assert_eq!(
+            avatar_url_field(&payload).as_deref(),
+            Some("https://example.com/legacy.webp")
+        );
+    }
+
+    #[test]
+    fn test_avatar_url_field_falls_back_to_legacy_camel_case() {
+        let payload = json!({
+            "profilePhotoPath": "https://example.com/legacy.webp"
+        });
+
+        assert_eq!(
+            avatar_url_field(&payload).as_deref(),
+            Some("https://example.com/legacy.webp")
+        );
+    }
+
+    #[test]
+    fn test_avatar_url_field_returns_none_without_avatar() {
+        assert_eq!(avatar_url_field(&json!({})), None);
+    }
 
     #[test]
     fn test_parse_user_dto_profile_fields_and_camel_case() {
