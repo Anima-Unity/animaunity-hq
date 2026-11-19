@@ -57,7 +57,7 @@ import androidx.compose.ui.window.DialogProperties
 import com.example.animaunity_android_rust.CommunityReplyItem
 import com.example.animaunity_android_rust.core.designsystem.components.AnimaCard
 import com.example.animaunity_android_rust.core.designsystem.components.AnimaCardVariant
-import com.example.animaunity_android_rust.core.designsystem.components.InitialAvatar
+import com.example.animaunity_android_rust.core.designsystem.components.UserAvatar
 import com.example.animaunity_android_rust.core.designsystem.components.UiSymbol
 import com.example.animaunity_android_rust.core.designsystem.components.VectorSymbol
 import com.example.animaunity_android_rust.core.designsystem.theme.AnimaTheme
@@ -83,6 +83,7 @@ fun CommunityTabScreen(
     onLoadReplies: (String) -> Unit = {},
     onCreateReply: (postId: String, body: String, onDone: () -> Unit) -> Unit = { _, _, _ -> },
     userName: String = "Sobat Anima",
+    userAvatarUrl: String? = null,
     onDetailVisibilityChange: (Boolean) -> Unit = {}
 ) {
     val scheme = MaterialTheme.colorScheme
@@ -189,6 +190,7 @@ fun CommunityTabScreen(
         item {
             CommunityShareComposerBar(
                 userName = userName,
+                avatarUrl = userAvatarUrl,
                 onClick = {
                     if (onCreatePost != null) {
                         showNewPostModal = true
@@ -302,6 +304,7 @@ fun CommunityTabScreen(
     if (showNewPostModal && onCreatePost != null) {
         CreateDiscussionDialog(
             userName = userName,
+            userAvatarUrl = userAvatarUrl,
             isSubmitting = isSubmitting,
             errorMessage = errorMessage,
             onDismiss = { if (!isSubmitting) showNewPostModal = false },
@@ -338,6 +341,7 @@ fun CommunityTabScreen(
 @Composable
 private fun CreateDiscussionDialog(
     userName: String,
+    userAvatarUrl: String?,
     isSubmitting: Boolean,
     errorMessage: String?,
     onDismiss: () -> Unit,
@@ -479,7 +483,7 @@ private fun CreateDiscussionDialog(
                                 verticalAlignment = Alignment.CenterVertically,
                                 horizontalArrangement = Arrangement.spacedBy(10.dp)
                             ) {
-                                InitialAvatar(name = userName, diameter = 36.dp)
+                                UserAvatar(name = userName, avatarUrl = userAvatarUrl, diameter = 36.dp)
                                 Column(modifier = Modifier.weight(1f)) {
                                     Text(
                                         text = userName,
@@ -675,7 +679,7 @@ private fun ThreadDetailScreen(
                                     horizontalArrangement = Arrangement.spacedBy(8.dp),
                                     modifier = Modifier.weight(1f)
                                 ) {
-                                    InitialAvatar(name = reply.author.name, diameter = 30.dp)
+                                    UserAvatar(name = reply.author.name, avatarUrl = reply.author.avatarUrl, diameter = 30.dp)
                                     Column {
                                         Text(
                                             text = reply.author.name,
