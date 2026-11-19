@@ -391,6 +391,7 @@ fun CommunityPostItem.toPostUi(): PostUi {
     return PostUi(
         id = id,
         author = author.name,
+        avatarUrl = author.avatarUrl,
         time = timeLabel,
         tag = toLocalizedTag(),
         body = cleanBody,
