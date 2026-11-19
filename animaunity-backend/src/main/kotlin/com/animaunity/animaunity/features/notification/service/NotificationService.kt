@@ -67,7 +67,7 @@ class NotificationService(
         return NotificationResponseDto(
             id = notif.id ?: UUID.randomUUID(),
             actorName = notif.actor?.name ?: "Sistem",
-            actorAvatarUrl = notif.actor?.avatarUrl,
+            actorAvatarUrl = notif.actor?.let { it.avatarUrl ?: it.profilePhotoPath },
             postId = notif.post?.id,
             replyId = notif.reply?.id,
             appointmentId = notif.appointment?.id,
