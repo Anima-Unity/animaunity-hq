@@ -119,7 +119,7 @@ class CommunityService(
                 author = PostAuthorDto(
                     id = replyAuthor?.id ?: UUID.randomUUID(),
                     name = replyAuthor?.name ?: "Pengguna",
-                    avatarUrl = replyAuthor?.avatarUrl
+                    avatarUrl = replyAuthor?.let { it.avatarUrl ?: it.profilePhotoPath }
                 ),
                 body = reply.body,
                 createdAt = reply.createdAt,
@@ -203,7 +203,7 @@ class CommunityService(
             val notifDto = NotificationResponseDto(
                 id = savedNotif.id ?: UUID.randomUUID(),
                 actorName = savedNotif.actor?.name ?: userEntity.name,
-                actorAvatarUrl = savedNotif.actor?.avatarUrl,
+                actorAvatarUrl = savedNotif.actor?.let { it.avatarUrl ?: it.profilePhotoPath },
                 postId = savedNotif.post?.id,
                 replyId = savedNotif.reply?.id,
                 type = savedNotif.type,
@@ -219,7 +219,7 @@ class CommunityService(
             author = PostAuthorDto(
                 id = userEntity.id ?: UUID.randomUUID(),
                 name = userEntity.name,
-                avatarUrl = userEntity.avatarUrl
+                avatarUrl = userEntity.avatarUrl ?: userEntity.profilePhotoPath
             ),
             body = savedReply.body,
             createdAt = savedReply.createdAt,
@@ -278,7 +278,7 @@ class CommunityService(
             author = PostAuthorDto(
                 id = authorUser?.id ?: UUID.randomUUID(),
                 name = authorUser?.name ?: "Pengguna",
-                avatarUrl = authorUser?.avatarUrl
+                avatarUrl = authorUser?.let { it.avatarUrl ?: it.profilePhotoPath }
             ),
             title = post.title,
             bodySnippet = snippet,
