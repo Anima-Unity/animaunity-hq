@@ -50,3 +50,6 @@ jobs:
 
       - name: Build Next.js application
         run: pnpm build
+
+      - name: Run TypeScript checks
+        run: pnpm exec tsc --noEmit
