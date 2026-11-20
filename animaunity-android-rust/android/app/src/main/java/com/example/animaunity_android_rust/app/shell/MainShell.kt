@@ -24,6 +24,7 @@ import com.example.animaunity_android_rust.PetItem
 import com.example.animaunity_android_rust.PetMedicalRecordItem
 import com.example.animaunity_android_rust.VetAppointmentItem
 import com.example.animaunity_android_rust.VetClinicItem
+import com.example.animaunity_android_rust.VetDoctorItem
 import com.example.animaunity_android_rust.core.designsystem.components.AnimaIcon
 import com.example.animaunity_android_rust.core.designsystem.illustrations.GroovyBackdropStyle
 import com.example.animaunity_android_rust.core.designsystem.illustrations.RetroGroovyCompactBackground
@@ -80,6 +81,9 @@ fun MainShell(
     onCreatePostReply: (postId: String, body: String, onDone: () -> Unit) -> Unit = { _, _, _ -> },
     vetClinics: List<VetClinicItem> = emptyList(),
     useBackendVetClinics: Boolean = false,
+    doctorsByClinicId: Map<String, List<VetDoctorItem>> = emptyMap(),
+    doctorsLoadingByClinicId: Map<String, Boolean> = emptyMap(),
+    onLoadClinicDoctors: (String) -> Unit = {},
     vetAppointments: List<VetAppointmentItem> = emptyList(),
     vetSubmitting: Boolean = false,
     vetInfo: String? = null,
@@ -188,6 +192,9 @@ fun MainShell(
                             onOpenPets = { onTabSelected(HomeTab.Pets) },
                             backendClinics = vetClinics,
                             useBackendClinics = useBackendVetClinics,
+                            doctorsByClinicId = doctorsByClinicId,
+                            doctorsLoadingByClinicId = doctorsLoadingByClinicId,
+                            onLoadClinicDoctors = onLoadClinicDoctors,
                             appointments = vetAppointments,
                             isSubmitting = vetSubmitting,
                             infoMessage = vetInfo,
