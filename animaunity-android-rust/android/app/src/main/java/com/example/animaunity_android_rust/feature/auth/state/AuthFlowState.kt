@@ -43,6 +43,7 @@ class AuthFlowState(
 
     var mfaPendingEmail by mutableStateOf("")
     var mfaPendingPassword by mutableStateOf("")
+    private var mfaPendingGoogleIdToken: String? = null
     var mfaLoading by mutableStateOf(false)
     var mfaError by mutableStateOf<String?>(null)
     var mfaInfo by mutableStateOf<String?>(null)
@@ -57,7 +58,9 @@ class AuthFlowState(
 
     fun clearMfaChallengeState() {
         authSessionEpoch++
+        mfaPendingEmail = ""
         mfaPendingPassword = ""
+        mfaPendingGoogleIdToken = null
         mfaLoading = false
         mfaError = null
         mfaInfo = null
@@ -82,6 +85,7 @@ class AuthFlowState(
         verifyInfo = null
         mfaPendingEmail = ""
         mfaPendingPassword = ""
+        mfaPendingGoogleIdToken = null
         mfaLoading = false
         mfaError = null
         mfaInfo = null
@@ -154,6 +158,9 @@ class AuthFlowState(
                                 result.user!!.avatarUrl
                             )
                         } else if (result.mfaRequired) {
+                            mfaPendingEmail = result.user?.email.orEmpty()
+                            mfaPendingPassword = ""
+                            mfaPendingGoogleIdToken = outcome.idToken
                             mfaError = null
                             mfaInfo = null
                             mfaEmergencyOtpSent = false
@@ -316,35 +323,69 @@ class AuthFlowState(
         val epoch = authSessionEpoch
         val emailSnapshot = mfaPendingEmail
         val passwordSnapshot = mfaPendingPassword
+        val googleTokenSnapshot = mfaPendingGoogleIdToken
+
         coroutineScope.launch {
-            if (emailSnapshot.isNotBlank() && passwordSnapshot.isNotBlank()) {
-                val res = bridge.authLogin(
-                    email = emailSnapshot,
-                    password = passwordSnapshot,
-                    mfaCode = code
-                )
+            try {
+                when {
+                    emailSnapshot.isNotBlank() && passwordSnapshot.isNotBlank() -> {
+                        val res = bridge.authLogin(
+                            email = emailSnapshot,
+                            password = passwordSnapshot,
+                            mfaCode = code
+                        )
+                        if (epoch != authSessionEpoch) return@launch
+                        mfaLoading = false
+                        if (res.success && res.user != null) {
+                            clearMfaChallengeState()
+                            onAuthenticated(
+                                res.user!!.name,
+                                res.user!!.email,
+                                res.user!!.avatarUrl
+                            )
+                        } else {
+                            mfaError = res.message ?: "Kode MFA tidak valid."
+                        }
+                    }
+                    !googleTokenSnapshot.isNullOrBlank() -> {
+                        val res = bridge.authOauth2(
+                            provider = "google",
+                            idToken = googleTokenSnapshot,
+                            mfaCode = code
+                        )
+                        if (epoch != authSessionEpoch) return@launch
+                        mfaLoading = false
+                        if (res.success && res.user != null) {
+                            clearMfaChallengeState()
+                            onAuthenticated(
+                                res.user!!.name,
+                                res.user!!.email,
+                                res.user!!.avatarUrl
+                            )
+                        } else {
+                            mfaError = res.message ?: "Kode MFA tidak valid."
+                        }
+                    }
+                    emailSnapshot.isNotBlank() -> {
+                        mfaLoading = false
+                        mfaError = "Sesi login telah berakhir. Silakan kembali dan masuk lagi."
+                    }
+                    else -> {
+                        val res = bridge.authMfaVerify(code)
+                        if (epoch != authSessionEpoch) return@launch
+                        mfaLoading = false
+                        if (res.success) {
+                            clearMfaChallengeState()
+                            onAuthenticated("", "", null)
+                        } else {
+                            mfaError = res.message ?: "Verifikasi MFA gagal."
+                        }
+                    }
+                }
+            } catch (e: Exception) {
                 if (epoch != authSessionEpoch) return@launch
                 mfaLoading = false
-                if (res.success && res.user != null) {
-                    clearMfaChallengeState()
-                    onAuthenticated(
-                        res.user!!.name,
-                        res.user!!.email,
-                        res.user!!.avatarUrl
-                    )
-                } else {
-                    mfaError = res.message ?: "Kode MFA tidak valid."
-                }
-            } else {
-                val res = bridge.authMfaVerify(code)
-                if (epoch != authSessionEpoch) return@launch
-                mfaLoading = false
-                if (res.success) {
-                    clearMfaChallengeState()
-                    onAuthenticated("", "", null)
-                } else {
-                    mfaError = res.message ?: "Verifikasi MFA gagal."
-                }
+                mfaError = e.message ?: "Terjadi kesalahan saat verifikasi MFA."
             }
         }
     }
@@ -375,44 +416,86 @@ class AuthFlowState(
         val epoch = authSessionEpoch
         val emailSnapshot = mfaPendingEmail
         val passwordSnapshot = mfaPendingPassword
+        val googleTokenSnapshot = mfaPendingGoogleIdToken
+
         coroutineScope.launch {
-            val resetRes = bridge.authMfaResetVerify(targetEmail, otpCode)
-            if (epoch != authSessionEpoch) return@launch
-            if (resetRes.success) {
+            try {
+                val resetRes = bridge.authMfaResetVerify(targetEmail, otpCode)
+                if (epoch != authSessionEpoch) return@launch
+                if (!resetRes.success) {
+                    mfaLoading = false
+                    mfaError = resetRes.message ?: "Kode OTP reset 2FA tidak valid."
+                    return@launch
+                }
+
                 mfaEmergencyOtpSent = false
                 mfaInfo = null
-                if (emailSnapshot.equals(targetEmail, ignoreCase = true) &&
-                    passwordSnapshot.isNotBlank()
-                ) {
-                    val loginRes = bridge.authLogin(
-                        email = emailSnapshot,
-                        password = passwordSnapshot,
-                        mfaCode = null
-                    )
-                    if (epoch != authSessionEpoch) return@launch
-                    mfaLoading = false
-                    clearMfaChallengeState()
-                    if (loginRes.success && loginRes.user != null) {
-                        onAuthenticated(
-                            loginRes.user!!.name,
-                            loginRes.user!!.email,
-                            loginRes.user!!.avatarUrl
+                when {
+                    emailSnapshot.equals(targetEmail, ignoreCase = true) &&
+                        passwordSnapshot.isNotBlank() -> {
+                        val loginRes = bridge.authLogin(
+                            email = emailSnapshot,
+                            password = passwordSnapshot,
+                            mfaCode = null
                         )
-                    } else {
+                        if (epoch != authSessionEpoch) return@launch
+                        mfaLoading = false
+                        clearMfaChallengeState()
+                        if (loginRes.success && loginRes.user != null) {
+                            onAuthenticated(
+                                loginRes.user!!.name,
+                                loginRes.user!!.email,
+                                loginRes.user!!.avatarUrl
+                            )
+                        } else {
+                            loginPrefilledEmail = targetEmail
+                            loginInfoMessage = "2FA berhasil direset. Silakan masuk kembali."
+                            onNavigateToLogin()
+                        }
+                    }
+                    emailSnapshot.equals(targetEmail, ignoreCase = true) &&
+                        !googleTokenSnapshot.isNullOrBlank() -> {
+                        try {
+                            val oauthRes = bridge.authOauth2(
+                                provider = "google",
+                                idToken = googleTokenSnapshot,
+                                mfaCode = null
+                            )
+                            if (epoch != authSessionEpoch) return@launch
+                            mfaLoading = false
+                            clearMfaChallengeState()
+                            if (oauthRes.success && oauthRes.user != null) {
+                                onAuthenticated(
+                                    oauthRes.user!!.name,
+                                    oauthRes.user!!.email,
+                                    oauthRes.user!!.avatarUrl
+                                )
+                            } else {
+                                loginPrefilledEmail = targetEmail
+                                loginInfoMessage = "2FA berhasil direset. Silakan masuk kembali dengan Google."
+                                onNavigateToLogin()
+                            }
+                        } catch (_: Exception) {
+                            if (epoch != authSessionEpoch) return@launch
+                            mfaLoading = false
+                            clearMfaChallengeState()
+                            loginPrefilledEmail = targetEmail
+                            loginInfoMessage = "2FA berhasil direset. Silakan masuk kembali dengan Google."
+                            onNavigateToLogin()
+                        }
+                    }
+                    else -> {
+                        mfaLoading = false
+                        clearMfaChallengeState()
                         loginPrefilledEmail = targetEmail
-                        loginInfoMessage = "2FA berhasil direset. Silakan masuk kembali."
+                        loginInfoMessage = "2FA berhasil direset. Silakan masuk."
                         onNavigateToLogin()
                     }
-                } else {
-                    mfaLoading = false
-                    clearMfaChallengeState()
-                    loginPrefilledEmail = targetEmail
-                    loginInfoMessage = "2FA berhasil direset. Silakan masuk."
-                    onNavigateToLogin()
                 }
-            } else {
+            } catch (e: Exception) {
+                if (epoch != authSessionEpoch) return@launch
                 mfaLoading = false
-                mfaError = resetRes.message ?: "Kode OTP reset 2FA tidak valid."
+                mfaError = e.message ?: "Terjadi kesalahan saat mereset 2FA."
             }
         }
     }
