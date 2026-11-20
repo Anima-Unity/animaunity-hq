@@ -594,6 +594,7 @@ pub async fn auth_oauth2(
     api_base_url: String,
     provider: String,
     id_token: String,
+    mfa_code: Option<String>,
     storage_dir: String,
     master_key_hex: String,
 ) -> LoginResult {
@@ -617,7 +618,8 @@ pub async fn auth_oauth2(
             .post(&url)
             .json(&json!({
                 "provider": provider,
-                "id_token": id_token
+                "id_token": id_token,
+                "mfa_code": mfa_code
             }))
             .send()
             .await
