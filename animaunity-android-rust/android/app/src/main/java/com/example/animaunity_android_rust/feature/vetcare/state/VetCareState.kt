@@ -51,6 +51,7 @@ class VetCareState(
 
     val doctorsByClinicId = mutableStateMapOf<String, List<VetDoctorItem>>()
     val doctorsLoadingByClinicId = mutableStateMapOf<String, Boolean>()
+    val doctorsErrorByClinicId = mutableStateMapOf<String, String>()
 
     val isClinicDataReady: Boolean
         get() = hasCompletedInitialLoad && !usingFallbackClinics
@@ -158,6 +159,7 @@ class VetCareState(
             myAppointments = emptyList()
             doctorsByClinicId.clear()
             doctorsLoadingByClinicId.clear()
+            doctorsErrorByClinicId.clear()
 
             snapshot
         }
@@ -222,10 +224,14 @@ class VetCareState(
         val canStart = synchronized(lifecycleLock) {
             if (!isClinicDataReady || clinics.none { it.id == clinicId }) {
                 false
-            } else if (doctorsLoadingByClinicId[clinicId] == true) {
+            } else if (
+                doctorsLoadingByClinicId[clinicId] == true ||
+                doctorsByClinicId.containsKey(clinicId)
+            ) {
                 false
             } else {
                 doctorsLoadingByClinicId[clinicId] = true
+                doctorsErrorByClinicId.remove(clinicId)
                 true
             }
         }
@@ -234,13 +240,23 @@ class VetCareState(
         launchTracked(expectedEpoch = null) { capturedEpoch ->
             try {
                 val res = bridge.vetGetClinicDoctors(clinicId)
-                if (res.success) {
-                    updateIfCurrentSession(capturedEpoch) {
+                updateIfCurrentSession(capturedEpoch) {
+                    if (res.success) {
                         doctorsByClinicId[clinicId] = res.doctors
+                        doctorsErrorByClinicId.remove(clinicId)
+                    } else {
+                        doctorsErrorByClinicId[clinicId] =
+                            res.message?.takeIf { it.isNotBlank() }
+                                ?: "Gagal memuat daftar dokter klinik."
                     }
                 }
             } catch (ce: CancellationException) {
                 throw ce
+            } catch (_: Exception) {
+                updateIfCurrentSession(capturedEpoch) {
+                    doctorsErrorByClinicId[clinicId] =
+                        "Terjadi kesalahan saat memuat daftar dokter."
+                }
             } finally {
                 updateIfCurrentSession(capturedEpoch) {
                     doctorsLoadingByClinicId[clinicId] = false
