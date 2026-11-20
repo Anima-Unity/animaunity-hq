@@ -40,17 +40,33 @@ class OAuth2Controller(
                     .body(ErrorResponse("id_token is strictly required for API login"))
             }
 
-            val result = oauth2Service.processOAuth2Login(provider, idToken)
+            val result = oauth2Service.processOAuth2Login(
+                provider = provider,
+                idTokenString = idToken,
+                mfaCode = request.mfaCode
+            )
 
             result.fold(
-                onSuccess = { 
-                    val response = mapOf(
-                        "message" to "OAuth2 login successful",
-                        "token" to it.token,
-                        "refresh_token" to it.refreshToken,
-                        "user" to it.user
-                    )
-                    ResponseEntity.ok(response) 
+                onSuccess = {
+                    if (it.mfaRequired) {
+                        ResponseEntity.ok(
+                            mapOf(
+                                "message" to "MFA verification required",
+                                "mfa_required" to true,
+                                "user" to it.user
+                            )
+                        )
+                    } else {
+                        ResponseEntity.ok(
+                            mapOf(
+                                "message" to "OAuth2 login successful",
+                                "mfa_required" to false,
+                                "token" to requireNotNull(it.token),
+                                "refresh_token" to requireNotNull(it.refreshToken),
+                                "user" to it.user
+                            )
+                        )
+                    }
                 },
                 onFailure = {
                     ResponseEntity.status(401)
