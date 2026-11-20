@@ -5,6 +5,23 @@ use serde_json::{json, Value};
 use std::io::Read;
 use std::path::Path;
 use std::sync::OnceLock;
+
+static TOKEN_REFRESH_LOCK: OnceLock<tokio::sync::Mutex<()>> = OnceLock::new();
+
+fn token_refresh_lock() -> &'static tokio::sync::Mutex<()> {
+    TOKEN_REFRESH_LOCK.get_or_init(|| tokio::sync::Mutex::new(()))
+}
+
+fn same_session_user(left: &SessionTokens, right: &SessionTokens) -> bool {
+    match (&left.user, &right.user) {
+        (Some(left_user), Some(right_user)) => left_user.id == right_user.id,
+        _ => false,
+    }
+}
+
+fn same_session_request(left: &SessionTokens, right: &SessionTokens) -> bool {
+    same_session_user(left, right) && left.access_token == right.access_token
+}
 use tokio::runtime::Runtime;
 
 pub fn get_tokio_runtime() -> &'static Runtime {
@@ -117,8 +134,7 @@ fn parse_user_dto(value: &Value) -> Option<AuthUser> {
         role: string_field(value, "role").unwrap_or_default(),
         email_verified_at: string_field(value, "email_verified_at")
             .or_else(|| string_field(value, "emailVerifiedAt")),
-        created_at: string_field(value, "created_at")
-            .or_else(|| string_field(value, "createdAt")),
+        created_at: string_field(value, "created_at").or_else(|| string_field(value, "createdAt")),
         avatar_url: avatar_url_field(value),
         bio: string_field(value, "bio"),
         phone: string_field(value, "phone"),
@@ -131,8 +147,7 @@ fn parse_user_dto(value: &Value) -> Option<AuthUser> {
             .get("profile_version")
             .or_else(|| value.get("profileVersion"))
             .and_then(Value::as_i64),
-        deleted_at: string_field(value, "deleted_at")
-            .or_else(|| string_field(value, "deletedAt")),
+        deleted_at: string_field(value, "deleted_at").or_else(|| string_field(value, "deletedAt")),
     })
 }
 
@@ -162,13 +177,11 @@ fn parse_auth_session_response(
                 .unwrap_or(false)
         });
 
-    let access_token =
-        string_field(data, "token").or_else(|| string_field(data, "access_token"));
+    let access_token = string_field(data, "token").or_else(|| string_field(data, "access_token"));
     let refresh_token = string_field(data, "refresh_token");
     let user = data.get("user").and_then(parse_user_dto);
 
-    let success =
-        status_ok && access_token.is_some() && refresh_token.is_some() && user.is_some();
+    let success = status_ok && access_token.is_some() && refresh_token.is_some() && user.is_some();
 
     if success {
         if let (Some(access), Some(refresh)) = (access_token, refresh_token) {
@@ -201,13 +214,41 @@ fn parse_auth_session_response(
     }
 }
 
+fn update_session_for_user<F>(
+    storage_dir: &str,
+    master_key_hex: &str,
+    expected_session: &SessionTokens,
+    update: F,
+) -> Result<bool, String>
+where
+    F: FnOnce(&mut SessionTokens),
+{
+    let master_key = hex::decode(master_key_hex)
+        .map_err(|error| format!("Master key lokal tidak valid: {error}"))?;
+
+    let (mut session, expected_epoch) =
+        match storage::load_session_with_epoch(storage_dir, &master_key)? {
+            Some(session) => session,
+            None => return Ok(false),
+        };
+
+    if !same_session_request(&session, expected_session) {
+        return Ok(false);
+    }
+
+    update(&mut session);
+
+    storage::save_session_if_epoch(storage_dir, &master_key, &session, expected_epoch)
+}
+
 fn parse_refresh_response(
     status_ok: bool,
     status_code: u16,
     body: &Value,
     current_session: &SessionTokens,
     storage_dir: &str,
-    master_key_hex: &str,
+    master_key: &[u8],
+    expected_epoch: u64,
 ) -> LoginResult {
     let data = body.get("data").unwrap_or(body);
     let message = extract_error_message(body);
@@ -228,20 +269,38 @@ fn parse_refresh_response(
                 user: updated_user.clone(),
                 mfa_verified: current_session.mfa_verified,
             };
-            if let Err(e) = storage::save_session(storage_dir, master_key_hex, &updated_tokens) {
-                return LoginResult {
-                    success: false,
-                    mfa_required: false,
-                    user: updated_user,
-                    message: Some(format!("Gagal menyimpan token baru: {e}")),
-                };
+
+            match storage::save_session_if_epoch(
+                storage_dir,
+                master_key,
+                &updated_tokens,
+                expected_epoch,
+            ) {
+                Ok(true) => {
+                    return LoginResult {
+                        success: true,
+                        mfa_required: false,
+                        user: updated_user,
+                        message: None,
+                    };
+                }
+                Ok(false) => {
+                    return LoginResult {
+                        success: false,
+                        mfa_required: false,
+                        user: updated_user,
+                        message: Some("Sesi berubah selama pembaruan token".to_string()),
+                    };
+                }
+                Err(error) => {
+                    return LoginResult {
+                        success: false,
+                        mfa_required: false,
+                        user: updated_user,
+                        message: Some(format!("Gagal menyimpan token baru: {error}")),
+                    };
+                }
             }
-            return LoginResult {
-                success: true,
-                mfa_required: false,
-                user: updated_user,
-                message: None,
-            };
         }
     }
 
@@ -259,24 +318,35 @@ async fn perform_token_refresh(
     api_base_url: &str,
     storage_dir: &str,
     master_key_hex: &str,
+    rejected_session: Option<&SessionTokens>,
 ) -> Result<SessionTokens, String> {
-    let session = storage::load_session(storage_dir, master_key_hex)?
+    let _refresh_guard = token_refresh_lock().lock().await;
+    let master_key =
+        hex::decode(master_key_hex).map_err(|error| format!("Master key tidak valid: {error}"))?;
+
+    let (session, epoch) = storage::load_session_with_epoch(storage_dir, &master_key)?
         .ok_or_else(|| "Sesi tidak ditemukan".to_string())?;
+
+    if let Some(rejected) = rejected_session {
+        if session.access_token != rejected.access_token {
+            if same_session_user(&session, rejected) {
+                return Ok(session);
+            }
+            return Err("Sesi berubah. Silakan ulangi tindakan dengan akun aktif.".to_string());
+        }
+    }
 
     if session.refresh_token.trim().is_empty() {
         return Err("Refresh token tidak tersedia".to_string());
     }
 
-    let url = format!(
-        "{}/api/v1/auth/refresh",
-        api_base_url.trim_end_matches('/')
-    );
+    let url = format!("{}/api/v1/auth/refresh", api_base_url.trim_end_matches('/'));
     let response = client
         .post(&url)
         .json(&json!({ "refresh_token": session.refresh_token }))
         .send()
         .await
-        .map_err(|e| format!("Koneksi refresh token gagal: {e}"))?;
+        .map_err(|error| format!("Koneksi refresh token gagal: {error}"))?;
 
     let status = response.status();
     let body = response.json::<Value>().await.unwrap_or(Value::Null);
@@ -286,20 +356,30 @@ async fn perform_token_refresh(
         &body,
         &session,
         storage_dir,
-        master_key_hex,
+        &master_key,
+        epoch,
     );
 
     if parsed.success {
-        storage::load_session(storage_dir, master_key_hex)?
-            .ok_or_else(|| "Sesi hilang setelah pembaruan token".to_string())
-    } else {
-        Err(parsed
-            .message
-            .unwrap_or_else(|| "Sesi berakhir, silakan masuk kembali".to_string()))
+        return storage::load_session(storage_dir, master_key_hex)?
+            .ok_or_else(|| "Sesi hilang setelah pembaruan token".to_string());
     }
+
+    if let Some(rejected) = rejected_session {
+        if let Some((latest, _)) = storage::load_session_with_epoch(storage_dir, &master_key)? {
+            if latest.access_token != rejected.access_token && same_session_user(&latest, rejected)
+            {
+                return Ok(latest);
+            }
+        }
+    }
+
+    Err(parsed
+        .message
+        .unwrap_or_else(|| "Sesi berakhir, silakan masuk kembali".to_string()))
 }
 
-pub(crate) async fn send_authenticated_json(
+pub(crate) async fn send_authenticated_json_with_session(
     client: &reqwest::Client,
     method: Method,
     url: &str,
@@ -307,7 +387,7 @@ pub(crate) async fn send_authenticated_json(
     api_base_url: &str,
     storage_dir: &str,
     master_key_hex: &str,
-) -> Result<Response, String> {
+) -> Result<(Response, SessionTokens), String> {
     let session = storage::load_session(storage_dir, master_key_hex)?
         .ok_or_else(|| "Sesi tidak ditemukan. Silakan masuk terlebih dahulu.".to_string())?;
 
@@ -327,16 +407,44 @@ pub(crate) async fn send_authenticated_json(
         .map_err(|e| format!("Koneksi gagal: {e}"))?;
 
     if response.status() == reqwest::StatusCode::UNAUTHORIZED {
-        let refreshed =
-            perform_token_refresh(client, api_base_url, storage_dir, master_key_hex).await?;
+        let refreshed = perform_token_refresh(
+            client,
+            api_base_url,
+            storage_dir,
+            master_key_hex,
+            Some(&session),
+        )
+        .await?;
         let retry = build_req(&refreshed.access_token)
             .send()
             .await
             .map_err(|e| format!("Koneksi ulang gagal: {e}"))?;
-        Ok(retry)
+        Ok((retry, refreshed))
     } else {
-        Ok(response)
+        Ok((response, session))
     }
+}
+
+pub(crate) async fn send_authenticated_json(
+    client: &reqwest::Client,
+    method: Method,
+    url: &str,
+    json_body: Option<Value>,
+    api_base_url: &str,
+    storage_dir: &str,
+    master_key_hex: &str,
+) -> Result<Response, String> {
+    send_authenticated_json_with_session(
+        client,
+        method,
+        url,
+        json_body,
+        api_base_url,
+        storage_dir,
+        master_key_hex,
+    )
+    .await
+    .map(|(response, _)| response)
 }
 
 // ============================================================================
@@ -344,10 +452,7 @@ pub(crate) async fn send_authenticated_json(
 // ============================================================================
 
 #[uniffi::export]
-pub async fn auth_check_session(
-    storage_dir: String,
-    master_key_hex: String,
-) -> SessionCheckResult {
+pub async fn auth_check_session(storage_dir: String, master_key_hex: String) -> SessionCheckResult {
     let handle = get_tokio_runtime().spawn(async move {
         match storage::load_session(&storage_dir, &master_key_hex) {
             Ok(Some(session)) => SessionCheckResult {
@@ -559,8 +664,7 @@ pub async fn auth_get_me(
     let handle = get_tokio_runtime().spawn(async move {
         let client = reqwest::Client::new();
         let url = format!("{}/api/v1/auth/me", api_base_url.trim_end_matches('/'));
-
-        let response = match send_authenticated_json(
+        let (response, request_session) = match send_authenticated_json_with_session(
             &client,
             Method::GET,
             &url,
@@ -571,7 +675,7 @@ pub async fn auth_get_me(
         )
         .await
         {
-            Ok(res) => res,
+            Ok(result) => result,
             Err(err) => {
                 let cached = storage::load_session(&storage_dir, &master_key_hex)
                     .ok()
@@ -592,15 +696,26 @@ pub async fn auth_get_me(
         if status.is_success() {
             let user_val = data.get("user").unwrap_or(data);
             if let Some(user) = parse_user_dto(user_val) {
-                if let Ok(Some(mut session)) = storage::load_session(&storage_dir, &master_key_hex)
-                {
-                    session.user = Some(user.clone());
-                    let _ = storage::save_session(&storage_dir, &master_key_hex, &session);
-                }
+                let persist_message = match update_session_for_user(
+                    &storage_dir,
+                    &master_key_hex,
+                    &request_session,
+                    |session| session.user = Some(user.clone()),
+                ) {
+                    Ok(true) => None,
+                    Ok(false) => Some(
+                        "Profil berhasil dimuat, tetapi sesi lokal berubah. Profil lokal tidak ditimpa."
+                            .to_string(),
+                    ),
+                    Err(error) => Some(format!(
+                        "Profil berhasil dimuat, tetapi gagal memperbarui sesi lokal: {error}"
+                    )),
+                };
+
                 return ProfileResult {
                     success: true,
                     user: Some(user),
-                    message: None,
+                    message: persist_message,
                 };
             }
         }
@@ -651,11 +766,7 @@ fn validate_avatar_image(bytes: &[u8], mime: &str) -> Result<(), String> {
     let valid = match mime {
         "image/jpeg" => bytes.starts_with(&[0xFF, 0xD8, 0xFF]),
         "image/png" => bytes.starts_with(b"\x89PNG\r\n\x1A\n"),
-        "image/webp" => {
-            bytes.len() >= 12
-                && &bytes[0..4] == b"RIFF"
-                && &bytes[8..12] == b"WEBP"
-        }
+        "image/webp" => bytes.len() >= 12 && &bytes[0..4] == b"RIFF" && &bytes[8..12] == b"WEBP",
         _ => false,
     };
 
@@ -668,10 +779,7 @@ fn validate_avatar_image(bytes: &[u8], mime: &str) -> Result<(), String> {
 
 fn is_valid_avatar_url(value: &str) -> bool {
     reqwest::Url::parse(value)
-        .map(|url| {
-            matches!(url.scheme(), "http" | "https")
-                && url.host_str().is_some()
-        })
+        .map(|url| matches!(url.scheme(), "http" | "https") && url.host_str().is_some())
         .unwrap_or(false)
 }
 
@@ -800,6 +908,7 @@ pub async fn auth_upload_avatar(
             }
         };
 
+        let mut request_session = session.clone();
         let mut response = match send_once(
             session.access_token.clone(),
             bytes.clone(),
@@ -818,11 +927,24 @@ pub async fn auth_upload_avatar(
         };
 
         if response.status() == reqwest::StatusCode::UNAUTHORIZED {
-            match perform_token_refresh(&client, &api_base_url, &storage_dir, &master_key_hex)
-                .await
+            match perform_token_refresh(
+                &client,
+                &api_base_url,
+                &storage_dir,
+                &master_key_hex,
+                Some(&session),
+            )
+            .await
             {
                 Ok(refreshed) => {
-                    response = match send_once(refreshed.access_token, bytes, file_name).await {
+                    request_session = refreshed.clone();
+                    response = match send_once(
+                        refreshed.access_token,
+                        bytes,
+                        file_name,
+                    )
+                    .await
+                    {
                         Ok(response) => response,
                         Err(error) => {
                             return AvatarUploadResult {
@@ -865,14 +987,71 @@ pub async fn auth_upload_avatar(
                 };
             };
 
-            let mut saved = match storage::load_session(&storage_dir, &master_key_hex) {
-                Ok(Some(session)) => session,
-                Ok(None) => {
+            let master_key = match hex::decode(&master_key_hex) {
+                Ok(key) => key,
+                Err(error) => {
+                    return AvatarUploadResult {
+                        success: true,
+                        avatar_url: Some(avatar_url),
+                        message: Some(format!(
+                            "Avatar berhasil diunggah, tetapi master key lokal tidak valid: {error}"
+                        )),
+                    };
+                }
+            };
+
+            let (mut saved, expected_epoch) =
+                match storage::load_session_with_epoch(&storage_dir, &master_key) {
+                    Ok(Some(session)) => session,
+                    Ok(None) => {
+                        return AvatarUploadResult {
+                            success: true,
+                            avatar_url: Some(avatar_url),
+                            message: Some(
+                                "Avatar berhasil diunggah, tetapi sesi lokal tidak ditemukan."
+                                    .to_string(),
+                            ),
+                        };
+                    }
+                    Err(error) => {
+                        return AvatarUploadResult {
+                            success: true,
+                            avatar_url: Some(avatar_url),
+                            message: Some(format!(
+                                "Avatar berhasil diunggah, tetapi sesi lokal gagal dimuat: {error}"
+                            )),
+                        };
+                    }
+                };
+
+            if !same_session_request(&saved, &request_session) {
+                return AvatarUploadResult {
+                    success: true,
+                    avatar_url: Some(avatar_url),
+                    message: Some(
+                        "Avatar berhasil diunggah, tetapi akun aktif berubah. Sesi lokal tidak diperbarui."
+                            .to_string(),
+                    ),
+                };
+            }
+
+            if let Some(ref mut user) = saved.user {
+                user.avatar_url = Some(avatar_url.clone());
+            }
+
+            match storage::save_session_if_epoch(
+                &storage_dir,
+                &master_key,
+                &saved,
+                expected_epoch,
+            ) {
+                Ok(true) => {}
+                Ok(false) => {
                     return AvatarUploadResult {
                         success: true,
                         avatar_url: Some(avatar_url),
                         message: Some(
-                            "Avatar berhasil diunggah, tetapi sesi lokal tidak ditemukan."
+                            "Avatar berhasil diunggah, tetapi sesi berubah saat penyimpanan. Sesi lokal tidak ditimpa."
                                 .to_string(),
                         ),
                     };
@@ -882,26 +1061,10 @@ pub async fn auth_upload_avatar(
                         success: true,
                         avatar_url: Some(avatar_url),
                         message: Some(format!(
-                            "Avatar berhasil diunggah, tetapi sesi lokal gagal dimuat: {error}"
+                            "Avatar berhasil diunggah, tetapi sesi lokal gagal disimpan: {error}"
                         )),
                     };
                 }
-            };
-
-            if let Some(ref mut user) = saved.user {
-                user.avatar_url = Some(avatar_url.clone());
-            }
-
-            if let Err(error) =
-                storage::save_session(&storage_dir, &master_key_hex, &saved)
-            {
-                return AvatarUploadResult {
-                    success: true,
-                    avatar_url: Some(avatar_url),
-                    message: Some(format!(
-                        "Avatar berhasil diunggah, tetapi sesi lokal gagal disimpan: {error}"
-                    )),
-                };
             }
 
             AvatarUploadResult {
@@ -977,7 +1140,9 @@ pub async fn auth_refresh_token(
 ) -> LoginResult {
     let handle = get_tokio_runtime().spawn(async move {
         let client = reqwest::Client::new();
-        match perform_token_refresh(&client, &api_base_url, &storage_dir, &master_key_hex).await {
+        match perform_token_refresh(&client, &api_base_url, &storage_dir, &master_key_hex, None)
+            .await
+        {
             Ok(session) => LoginResult {
                 success: true,
                 mfa_required: false,
@@ -1198,9 +1363,8 @@ pub async fn auth_get_email_status(
         } else {
             AuthGenericResult {
                 success: false,
-                message: msg.or_else(|| {
-                    Some(format!("Cek status email gagal (HTTP {})", status.as_u16()))
-                }),
+                message: msg
+                    .or_else(|| Some(format!("Cek status email gagal (HTTP {})", status.as_u16()))),
             }
         }
     });
@@ -1250,9 +1414,8 @@ pub async fn auth_resend_email_verification(
         } else {
             AuthGenericResult {
                 success: false,
-                message: msg.or_else(|| {
-                    Some(format!("Pengiriman ulang gagal (HTTP {})", status.as_u16()))
-                }),
+                message: msg
+                    .or_else(|| Some(format!("Pengiriman ulang gagal (HTTP {})", status.as_u16()))),
             }
         }
     });
@@ -1299,9 +1462,8 @@ pub async fn auth_verify_email(api_base_url: String, token: String) -> AuthGener
         } else {
             AuthGenericResult {
                 success: false,
-                message: msg.or_else(|| {
-                    Some(format!("Verifikasi email gagal (HTTP {})", status.as_u16()))
-                }),
+                message: msg
+                    .or_else(|| Some(format!("Verifikasi email gagal (HTTP {})", status.as_u16()))),
             }
         }
     });
@@ -1416,7 +1578,6 @@ pub async fn auth_forgot_password(api_base_url: String, email: String) -> AuthGe
     })
 }
 
-
 /// POST /api/v1/auth/password/verify
 #[uniffi::export]
 pub async fn auth_verify_password_reset_token(
@@ -1517,9 +1678,8 @@ pub async fn auth_reset_password(
         } else {
             AuthGenericResult {
                 success: false,
-                message: msg.or_else(|| {
-                    Some(format!("Reset kata sandi gagal (HTTP {})", status.as_u16()))
-                }),
+                message: msg
+                    .or_else(|| Some(format!("Reset kata sandi gagal (HTTP {})", status.as_u16()))),
             }
         }
     });
@@ -1622,8 +1782,7 @@ pub async fn auth_mfa_verify(
             "{}/api/v1/auth/mfa/verify",
             api_base_url.trim_end_matches('/')
         );
-
-        let response = match send_authenticated_json(
+        let (response, request_session) = match send_authenticated_json_with_session(
             &client,
             Method::POST,
             &url,
@@ -1634,7 +1793,7 @@ pub async fn auth_mfa_verify(
         )
         .await
         {
-            Ok(res) => res,
+            Ok(result) => result,
             Err(err) => {
                 return MfaStatusResult {
                     success: false,
@@ -1651,15 +1810,26 @@ pub async fn auth_mfa_verify(
 
         if status.is_success() {
             let enabled = data.get("enabled").and_then(Value::as_bool).unwrap_or(true);
-            if let Ok(Some(mut session)) = storage::load_session(&storage_dir, &master_key_hex) {
-                session.mfa_verified = true;
-                let _ = storage::save_session(&storage_dir, &master_key_hex, &session);
-            }
+            let persist_message = match update_session_for_user(
+                &storage_dir,
+                &master_key_hex,
+                &request_session,
+                |session| session.mfa_verified = true,
+            ) {
+                Ok(true) => "MFA berhasil diaktifkan".to_string(),
+                Ok(false) => (
+                    "MFA berhasil diverifikasi, tetapi sesi lokal berubah. Status lokal tidak ditimpa."
+                ).to_string(),
+                Err(error) => format!(
+                    "MFA berhasil diverifikasi, tetapi gagal memperbarui sesi lokal: {error}"
+                ),
+            };
+
             MfaStatusResult {
                 success: true,
                 enabled,
                 verified: true,
-                message: Some("MFA berhasil diaktifkan".to_string()),
+                message: Some(persist_message),
             }
         } else {
             MfaStatusResult {
@@ -1806,8 +1976,12 @@ pub async fn auth_mfa_disable(
                 success: false,
                 enabled: true,
                 verified: true,
-                message: extract_error_message(&body)
-                    .or_else(|| Some(format!("Gagal menonaktifkan MFA (HTTP {})", status.as_u16()))),
+                message: extract_error_message(&body).or_else(|| {
+                    Some(format!(
+                        "Gagal menonaktifkan MFA (HTTP {})",
+                        status.as_u16()
+                    ))
+                }),
             }
         }
     });
@@ -2032,8 +2206,12 @@ pub async fn auth_get_sessions(
                 sessions: vec![],
                 active_count: 0,
                 max_sessions: 3,
-                message: extract_error_message(&body)
-                    .or_else(|| Some(format!("Gagal mengambil daftar sesi (HTTP {})", status.as_u16()))),
+                message: extract_error_message(&body).or_else(|| {
+                    Some(format!(
+                        "Gagal mengambil daftar sesi (HTTP {})",
+                        status.as_u16()
+                    ))
+                }),
             }
         }
     });
@@ -2322,7 +2500,10 @@ mod tests {
         assert_eq!(user.city.as_deref(), Some("Bekasi"));
         assert_eq!(user.country.as_deref(), Some("Indonesia"));
         assert_eq!(user.profile_version, Some(7));
-        assert_eq!(user.avatar_url.as_deref(), Some("https://example.com/avatar.webp"));
+        assert_eq!(
+            user.avatar_url.as_deref(),
+            Some("https://example.com/avatar.webp")
+        );
         assert!(user.deleted_at.is_none());
     }
 
@@ -2380,7 +2561,9 @@ mod tests {
         let user = result.user.expect("User harus ter-parse");
         assert_eq!(user.email, "animaunityapp@gmail.com");
 
-        let saved = storage::load_session(storage_dir, master_key).unwrap().unwrap();
+        let saved = storage::load_session(storage_dir, master_key)
+            .unwrap()
+            .unwrap();
         assert_eq!(saved.access_token, "jwt_access_token_sample");
         let _ = storage::clear_session(storage_dir);
     }
@@ -2443,16 +2626,24 @@ mod tests {
                 "expires_in": 3600
             }
         });
+        let master_key_bytes = hex::decode(master_key).unwrap();
+        let (_, expected_epoch) = storage::load_session_with_epoch(storage_dir, &master_key_bytes)
+            .unwrap()
+            .unwrap();
+
         let refreshed = parse_refresh_response(
             true,
             200,
             &refresh_body,
             &initial,
             storage_dir,
-            master_key,
+            &master_key_bytes,
+            expected_epoch,
         );
         assert!(refreshed.success);
-        let loaded = storage::load_session(storage_dir, master_key).unwrap().unwrap();
+        let loaded = storage::load_session(storage_dir, master_key)
+            .unwrap()
+            .unwrap();
         assert_eq!(loaded.access_token, "new_access_123");
         assert_eq!(loaded.refresh_token, "new_refresh_456");
 
@@ -2528,5 +2719,4 @@ mod tests {
         assert!(!is_valid_avatar_url("file:///tmp/avatar.jpg"));
         assert!(!is_valid_avatar_url("not-a-url"));
     }
-
 }
