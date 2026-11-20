@@ -31,6 +31,7 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -60,6 +61,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import coil.compose.SubcomposeAsyncImage
 import com.example.animaunity_android_rust.VetAppointmentItem
+import com.example.animaunity_android_rust.VetDoctorItem
 import com.example.animaunity_android_rust.VetClinicItem
 import com.example.animaunity_android_rust.app.shell.components.GlobalHeader
 import com.example.animaunity_android_rust.core.designsystem.components.AnimaIcon
@@ -168,7 +170,10 @@ fun VetCareTabScreen(
     onCancelAppointment: (String) -> Unit = {},
     onOpenSettings: () -> Unit = {},
     userName: String = "Sahabat",
-    userAvatarUrl: String? = null
+    userAvatarUrl: String? = null,
+    doctorsByClinicId: Map<String, List<VetDoctorItem>> = emptyMap(),
+    doctorsLoadingByClinicId: Map<String, Boolean> = emptyMap(),
+    onLoadClinicDoctors: (String) -> Unit = {}
 ) {
     val scheme = MaterialTheme.colorScheme
     val isDark = scheme.background.red < 0.25f
@@ -190,6 +195,13 @@ fun VetCareTabScreen(
     val bannerMessage = infoMessage ?: localBookedNotice
     val inspectedClinic = clinics.firstOrNull { it.id == detailClinicId }
 
+    LaunchedEffect(inspectedClinic?.id, useBackendClinics, backendClinics) {
+        val clinic = inspectedClinic
+        if (clinic != null && useBackendClinics && backendClinics.any { it.id == clinic.id }) {
+            onLoadClinicDoctors(clinic.id)
+        }
+    }
+
     BackHandler(enabled = inspectedClinic != null) {
         detailClinicId = null
     }
@@ -200,6 +212,8 @@ fun VetCareTabScreen(
             ink = ink,
             cardBg = cardBg,
             borderColor = borderColor,
+            doctors = doctorsByClinicId[inspectedClinic.id].orEmpty(),
+            isDoctorsLoading = doctorsLoadingByClinicId[inspectedClinic.id] == true,
             onBack = { detailClinicId = null },
             onBookClick = { bookingClinicId = inspectedClinic.id }
         )
@@ -877,6 +891,8 @@ private fun VetClinicDetailView(
     ink: Color,
     cardBg: Color,
     borderColor: Color,
+    doctors: List<VetDoctorItem>,
+    isDoctorsLoading: Boolean,
     onBack: () -> Unit,
     onBookClick: () -> Unit
 ) {
@@ -1246,6 +1262,123 @@ private fun VetClinicDetailView(
                                                             fontWeight = FontWeight.Bold,
                                                             color = ink
                                                         )
+                                                    }
+                                                }
+                                            }
+                                        }
+                                    }
+                                }
+                                Spacer(modifier = Modifier.height(8.dp))
+
+                                Text(
+                                    text = "Dokter Klinik",
+                                    fontSize = 18.sp,
+                                    fontWeight = FontWeight.ExtraBold,
+                                    color = ink
+                                )
+
+                                when {
+                                    isDoctorsLoading -> {
+                                        Text(
+                                            text = "Memuat daftar dokter...",
+                                            fontSize = 13.sp,
+                                            color = ink.copy(alpha = 0.7f)
+                                        )
+                                    }
+
+                                    doctors.isEmpty() -> {
+                                        Text(
+                                            text = "Belum ada dokter yang tersedia di klinik ini.",
+                                            fontSize = 13.sp,
+                                            color = ink.copy(alpha = 0.7f)
+                                        )
+                                    }
+
+                                    else -> {
+                                        doctors.forEach { doctor ->
+                                            Surface(
+                                                shape = RoundedCornerShape(18.dp),
+                                                color = cardBg,
+                                                border = BorderStroke(1.dp, borderColor),
+                                                modifier = Modifier.fillMaxWidth()
+                                            ) {
+                                                Row(
+                                                    modifier = Modifier
+                                                        .fillMaxWidth()
+                                                        .padding(12.dp),
+                                                    horizontalArrangement = Arrangement.spacedBy(12.dp),
+                                                    verticalAlignment = Alignment.CenterVertically
+                                                ) {
+                                                    val photoUrl = doctor.photoUrl
+                                                        ?.takeIf { it.startsWith("https://") || it.startsWith("http://") }
+
+                                                    if (photoUrl != null) {
+                                                        SubcomposeAsyncImage(
+                                                            model = photoUrl,
+                                                            contentDescription = "Foto ${doctor.fullName}",
+                                                            contentScale = ContentScale.Crop,
+                                                            modifier = Modifier
+                                                                .size(64.dp)
+                                                                .clip(CircleShape)
+                                                        )
+                                                    } else {
+                                                        Box(
+                                                            modifier = Modifier
+                                                                .size(64.dp)
+                                                                .clip(CircleShape)
+                                                                .background(GroovyButter)
+                                                                .border(1.dp, borderColor, CircleShape),
+                                                            contentAlignment = Alignment.Center
+                                                        ) {
+                                                            Text(
+                                                                text = doctor.fullName
+                                                                    .trim()
+                                                                    .split(Regex("\\s+"))
+                                                                    .take(2)
+                                                                    .mapNotNull { it.firstOrNull()?.uppercaseChar() }
+                                                                    .joinToString(""),
+                                                                fontSize = 20.sp,
+                                                                fontWeight = FontWeight.ExtraBold,
+                                                                color = GroovyInk
+                                                            )
+                                                        }
+                                                    }
+
+                                                    Column(
+                                                        modifier = Modifier.weight(1f),
+                                                        verticalArrangement = Arrangement.spacedBy(3.dp)
+                                                    ) {
+                                                        Text(
+                                                            text = doctor.fullName,
+                                                            fontSize = 14.sp,
+                                                            fontWeight = FontWeight.ExtraBold,
+                                                            color = ink
+                                                        )
+
+                                                        doctor.title?.takeIf { it.isNotBlank() }?.let {
+                                                            Text(
+                                                                text = it,
+                                                                fontSize = 12.sp,
+                                                                color = ink.copy(alpha = 0.75f)
+                                                            )
+                                                        }
+
+                                                        doctor.specialization?.takeIf { it.isNotBlank() }?.let {
+                                                            Text(
+                                                                text = it,
+                                                                fontSize = 12.sp,
+                                                                color = GroovyOrange,
+                                                                fontWeight = FontWeight.Bold
+                                                            )
+                                                        }
+
+                                                        doctor.consultationFee?.takeIf { it.isNotBlank() }?.let {
+                                                            Text(
+                                                                text = "Konsultasi: $it",
+                                                                fontSize = 11.sp,
+                                                                color = ink.copy(alpha = 0.75f)
+                                                            )
+                                                        }
                                                     }
                                                 }
                                             }
