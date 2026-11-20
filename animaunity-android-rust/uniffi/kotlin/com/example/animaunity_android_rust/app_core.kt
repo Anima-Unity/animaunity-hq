@@ -838,7 +838,7 @@ internal object UniffiLib {
     ): Long
     external fun uniffi_app_core_fn_func_auth_mfa_verify(`apiBaseUrl`: RustBuffer.ByValue,`code`: RustBuffer.ByValue,`storageDir`: RustBuffer.ByValue,`masterKeyHex`: RustBuffer.ByValue,
     ): Long
-    external fun uniffi_app_core_fn_func_auth_oauth2(`apiBaseUrl`: RustBuffer.ByValue,`provider`: RustBuffer.ByValue,`idToken`: RustBuffer.ByValue,`storageDir`: RustBuffer.ByValue,`masterKeyHex`: RustBuffer.ByValue,
+    external fun uniffi_app_core_fn_func_auth_oauth2(`apiBaseUrl`: RustBuffer.ByValue,`provider`: RustBuffer.ByValue,`idToken`: RustBuffer.ByValue,`mfaCode`: RustBuffer.ByValue,`storageDir`: RustBuffer.ByValue,`masterKeyHex`: RustBuffer.ByValue,
     ): Long
     external fun uniffi_app_core_fn_func_auth_refresh_token(`apiBaseUrl`: RustBuffer.ByValue,`storageDir`: RustBuffer.ByValue,`masterKeyHex`: RustBuffer.ByValue,
     ): Long
@@ -1084,7 +1084,7 @@ private fun uniffiCheckApiChecksums(lib: IntegrityCheckingUniffiLib) {
     if ((lib.uniffi_app_core_checksum_func_auth_mfa_verify() and 0xFFFF) != 25823) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
-    if ((lib.uniffi_app_core_checksum_func_auth_oauth2() and 0xFFFF) != 23878) {
+    if ((lib.uniffi_app_core_checksum_func_auth_oauth2() and 0xFFFF) != 56121) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
     if ((lib.uniffi_app_core_checksum_func_auth_refresh_token() and 0xFFFF) != 47260) {
@@ -4722,12 +4722,13 @@ public object FfiConverterSequenceTypeVetReviewItem: FfiConverterRustBuffer<List
          * 3. POST /api/v1/auth/oauth2/login
          */
     @Suppress("ASSIGNED_BUT_NEVER_ACCESSED_VARIABLE")
-     suspend fun `authOauth2`(`apiBaseUrl`: kotlin.String, `provider`: kotlin.String, `idToken`: kotlin.String, `storageDir`: kotlin.String, `masterKeyHex`: kotlin.String) : LoginResult {
+     suspend fun `authOauth2`(`apiBaseUrl`: kotlin.String, `provider`: kotlin.String, `idToken`: kotlin.String, `mfaCode`: kotlin.String?, `storageDir`: kotlin.String, `masterKeyHex`: kotlin.String) : LoginResult {
         return uniffiRustCallAsync(
         UniffiLib.uniffi_app_core_fn_func_auth_oauth2(
         FfiConverterString.lower(`apiBaseUrl`),
         FfiConverterString.lower(`provider`),
         FfiConverterString.lower(`idToken`),
+        FfiConverterOptionalString.lower(`mfaCode`),
         FfiConverterString.lower(`storageDir`),
         FfiConverterString.lower(`masterKeyHex`),),
         { future, callback, continuation -> UniffiLib.ffi_app_core_rust_future_poll_rust_buffer(future, callback, continuation) },
