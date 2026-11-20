@@ -186,11 +186,16 @@ class AnimaRustBridge(
             masterKeyHex = masterKeyHex
         )
 
-    suspend fun authOauth2(provider: String, idToken: String): LoginResult =
+    suspend fun authOauth2(
+        provider: String,
+        idToken: String,
+        mfaCode: String? = null
+    ): LoginResult =
         uniffiAuthOauth2(
             apiBaseUrl = apiBaseUrl,
             provider = provider,
             idToken = idToken,
+            mfaCode = mfaCode,
             storageDir = storageDir,
             masterKeyHex = masterKeyHex
         )
