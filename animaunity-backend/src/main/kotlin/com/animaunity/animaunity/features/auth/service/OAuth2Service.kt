@@ -3,9 +3,10 @@ package com.animaunity.animaunity.features.auth.service
 import com.animaunity.animaunity.dto.UserDto
 import com.animaunity.animaunity.model.User
 import com.animaunity.animaunity.repository.UserRepository
-import com.animaunity.animaunity.service.JwtService
-import com.animaunity.animaunity.service.RefreshTokenService
 import com.animaunity.animaunity.service.AuditService
+import com.animaunity.animaunity.service.JwtService
+import com.animaunity.animaunity.service.MfaService
+import com.animaunity.animaunity.service.RefreshTokenService
 import com.google.api.client.googleapis.auth.oauth2.GoogleIdTokenVerifier
 import com.google.api.client.http.javanet.NetHttpTransport
 import com.google.api.client.json.gson.GsonFactory
@@ -21,17 +22,24 @@ class OAuth2Service(
     private val userRepository: UserRepository,
     private val jwtService: JwtService,
     private val refreshTokenService: RefreshTokenService,
-    private val auditService: AuditService
+    private val auditService: AuditService,
+    private val mfaService: MfaService
 ) {
 
     @Value("\${google.client.id}")
     private lateinit var googleClientId: String
 
     /**
-     * Process OAuth2 login strictly via ID Token verification (API / Mobile friendly)
+     * Process Google OAuth2 login after verifying the provider ID token.
+     * Accounts with MFA enabled must provide a valid TOTP code before
+     * any application session token is issued.
      */
     @Transactional
-    fun processOAuth2Login(provider: String, idTokenString: String): Result<OAuth2LoginResult> {
+    fun processOAuth2Login(
+        provider: String,
+        idTokenString: String,
+        mfaCode: String? = null
+    ): Result<OAuth2LoginResult> {
         return try {
             if (provider.lowercase() != "google") {
                 return Result.failure(Exception("Currently only Google OAuth2 is supported via API"))
@@ -41,7 +49,10 @@ class OAuth2Service(
                 return Result.failure(Exception("Google Client ID is not configured on the server"))
             }
 
-            val verifier = GoogleIdTokenVerifier.Builder(NetHttpTransport(), GsonFactory.getDefaultInstance())
+            val verifier = GoogleIdTokenVerifier.Builder(
+                NetHttpTransport(),
+                GsonFactory.getDefaultInstance()
+            )
                 .setAudience(Collections.singletonList(googleClientId))
                 .build()
 
@@ -49,13 +60,53 @@ class OAuth2Service(
                 ?: return Result.failure(Exception("Invalid or expired Google ID token"))
 
             val payload = idToken.payload
-            val email = payload.email ?: return Result.failure(Exception("Email not provided by Google"))
+            val email = payload.email
+                ?: return Result.failure(Exception("Email not provided by Google"))
+
+            if (payload.emailVerified != true) {
+                return Result.failure(Exception("Google email is not verified"))
+            }
+
             val name = payload["name"] as String?
-
             val user = userRepository.findByEmail(email) ?: createOAuth2User(provider, email, name)
+            val userId = user.id
+                ?: throw IllegalStateException("User ID wajib tersedia setelah save")
 
-            // Extract ID sekali, dijamin non-null setelah save
-            val userId = user.id ?: throw IllegalStateException("User ID wajib tersedia setelah save")
+            if (user.deletedAt != null) {
+                return Result.failure(Exception("Your account has been deactivated. Please contact support to restore access."))
+            }
+
+            if (user.lockedUntil?.isAfter(LocalDateTime.now()) == true) {
+                return Result.failure(Exception("Account is locked due to too many failed attempts. Try again later."))
+            }
+
+            val mfaEnabled = mfaService.getMfaStatus(userId)
+            if (mfaEnabled) {
+                if (mfaCode.isNullOrBlank()) {
+                    auditService.logFailedLogin(
+                        email = email,
+                        ipAddress = null,
+                        reason = "Google OAuth2 login requires MFA"
+                    )
+                    return Result.success(
+                        OAuth2LoginResult(
+                            token = null,
+                            refreshToken = null,
+                            user = user.toUserDto(userId),
+                            mfaRequired = true
+                        )
+                    )
+                }
+
+                if (!mfaService.verifyMfaCode(userId, mfaCode)) {
+                    auditService.logFailedLogin(
+                        email = email,
+                        ipAddress = null,
+                        reason = "Invalid MFA code during Google OAuth2 login"
+                    )
+                    return Result.failure(Exception("Invalid MFA code"))
+                }
+            }
 
             val token = jwtService.generateToken(userId, user.email, user.role)
             val refreshToken = refreshTokenService.generateRefreshToken(userId)
@@ -66,14 +117,8 @@ class OAuth2Service(
                 OAuth2LoginResult(
                     token = token,
                     refreshToken = refreshToken,
-                    user = UserDto(
-                        id = userId.toString(),
-                        name = user.name,
-                        email = user.email,
-                        role = user.role,
-                        emailVerifiedAt = user.emailVerifiedAt?.toString(),
-                        createdAt = user.createdAt.toString()
-                    )
+                    user = user.toUserDto(userId),
+                    mfaRequired = false
                 )
             )
         } catch (e: Exception) {
@@ -82,7 +127,7 @@ class OAuth2Service(
     }
 
     /**
-     * Create new user from OAuth2 provider
+     * Create new user from OAuth2 provider.
      */
     @Transactional
     private fun createOAuth2User(
@@ -93,16 +138,27 @@ class OAuth2Service(
         val user = User(
             name = name ?: email.substringBefore("@"),
             email = email,
-            password = null, // OAuth user has no password
+            password = null,
             role = "user",
             emailVerifiedAt = LocalDateTime.now()
         )
         return userRepository.save(user)
     }
 
+    private fun User.toUserDto(userId: UUID) = UserDto(
+        id = userId.toString(),
+        name = name,
+        email = email,
+        role = role,
+        emailVerifiedAt = emailVerifiedAt?.toString(),
+        createdAt = createdAt.toString(),
+        avatarUrl = avatarUrl ?: profilePhotoPath
+    )
+
     data class OAuth2LoginResult(
-        val token: String,
-        val refreshToken: String,
-        val user: UserDto
+        val token: String?,
+        val refreshToken: String?,
+        val user: UserDto,
+        val mfaRequired: Boolean
     )
 }
