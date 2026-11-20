@@ -173,6 +173,7 @@ fun VetCareTabScreen(
     userAvatarUrl: String? = null,
     doctorsByClinicId: Map<String, List<VetDoctorItem>> = emptyMap(),
     doctorsLoadingByClinicId: Map<String, Boolean> = emptyMap(),
+    doctorsErrorByClinicId: Map<String, String> = emptyMap(),
     onLoadClinicDoctors: (String) -> Unit = {}
 ) {
     val scheme = MaterialTheme.colorScheme
@@ -195,7 +196,7 @@ fun VetCareTabScreen(
     val bannerMessage = infoMessage ?: localBookedNotice
     val inspectedClinic = clinics.firstOrNull { it.id == detailClinicId }
 
-    LaunchedEffect(inspectedClinic?.id, useBackendClinics, backendClinics) {
+    LaunchedEffect(inspectedClinic?.id, useBackendClinics) {
         val clinic = inspectedClinic
         if (clinic != null && useBackendClinics && backendClinics.any { it.id == clinic.id }) {
             onLoadClinicDoctors(clinic.id)
@@ -214,6 +215,8 @@ fun VetCareTabScreen(
             borderColor = borderColor,
             doctors = doctorsByClinicId[inspectedClinic.id].orEmpty(),
             isDoctorsLoading = doctorsLoadingByClinicId[inspectedClinic.id] == true,
+            doctorsError = doctorsErrorByClinicId[inspectedClinic.id],
+            onRetryDoctors = { onLoadClinicDoctors(inspectedClinic.id) },
             onBack = { detailClinicId = null },
             onBookClick = { bookingClinicId = inspectedClinic.id }
         )
@@ -893,6 +896,8 @@ private fun VetClinicDetailView(
     borderColor: Color,
     doctors: List<VetDoctorItem>,
     isDoctorsLoading: Boolean,
+    doctorsError: String?,
+    onRetryDoctors: () -> Unit,
     onBack: () -> Unit,
     onBookClick: () -> Unit
 ) {
@@ -1284,6 +1289,22 @@ private fun VetClinicDetailView(
                                             fontSize = 13.sp,
                                             color = ink.copy(alpha = 0.7f)
                                         )
+                                    }
+
+                                    doctorsError != null -> {
+                                        Column(
+                                            modifier = Modifier.fillMaxWidth(),
+                                            verticalArrangement = Arrangement.spacedBy(4.dp)
+                                        ) {
+                                            Text(
+                                                text = doctorsError,
+                                                fontSize = 13.sp,
+                                                color = MaterialTheme.colorScheme.error
+                                            )
+                                            TextButton(onClick = onRetryDoctors) {
+                                                Text("Coba lagi")
+                                            }
+                                        }
                                     }
 
                                     doctors.isEmpty() -> {
