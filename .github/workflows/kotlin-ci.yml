@@ -71,11 +71,13 @@ jobs:
         run: chmod +x gradlew
 
       - name: Compile Kotlin
+        id: compile_kotlin
         working-directory: animaunity-backend
         run: ./gradlew compileKotlin
 
       # BUG FIXED: Menghapus '|| true'. Sekarang CI akan gagal jika ada unit/integration test yang gagal.
       - name: Run tests
+        id: run_tests
         working-directory: animaunity-backend
         env:
           SPRING_DATASOURCE_URL: jdbc:postgresql://localhost:5432/anima_unity
@@ -96,6 +98,7 @@ jobs:
       # API Docs Lint
       # ==============================
       - name: Start Spring Boot & export OpenAPI spec
+        id: export_openapi
         working-directory: animaunity-backend
         env:
           SPRING_DATASOURCE_URL: jdbc:postgresql://localhost:5432/anima_unity
@@ -111,17 +114,48 @@ jobs:
           S3_BUCKET: media
           GOOGLE_CLIENT_ID: dummy-google-client-id-ci
         run: |
+          set -Eeuo pipefail
+
           ./gradlew bootRun \
             --args='--spring.profiles.active=development' &
-          echo "Waiting for app to start..."
+          APP_PID=$!
+
+          cleanup() {
+            kill "$APP_PID" 2>/dev/null || true
+            wait "$APP_PID" 2>/dev/null || true
+          }
+          trap cleanup EXIT
+
+          echo "Waiting for Spring Boot readiness..."
+          READY=0
+
           for i in {1..30}; do
-            curl -s http://localhost:8080/health && break
-            echo "Attempt $i — retrying in 3s..."
+            if curl --fail --silent --show-error \
+              http://localhost:8080/health >/dev/null; then
+              READY=1
+              break
+            fi
+
+            if ! kill -0 "$APP_PID" 2>/dev/null; then
+              echo "Spring Boot exited before becoming ready."
+              wait "$APP_PID"
+            fi
+
+            echo "Attempt $i/30 — retrying in 3s..."
             sleep 3
           done
-          curl -f http://localhost:8080/v3/api-docs -o openapi.yaml
-          echo "Spec exported"
-          kill %1
+
+          if [[ "$READY" -ne 1 ]]; then
+            echo "Spring Boot did not become ready within 90 seconds."
+            exit 1
+          fi
+
+          curl --fail --silent --show-error \
+            http://localhost:8080/v3/api-docs \
+            -o openapi.yaml
+
+          test -s openapi.yaml
+          echo "OpenAPI spec exported successfully."
 
       - name: Setup Node.js
         uses: actions/setup-node@v4
@@ -136,10 +170,12 @@ jobs:
         run: redocly lint openapi.yaml --generate-ignore-file || true
 
       - name: Lint OpenAPI Spec
+        id: lint_openapi
         working-directory: animaunity-backend
         run: redocly lint openapi.yaml --format=github-actions
 
       - name: Upload OpenAPI spec artifact
+        id: upload_openapi_spec
         uses: actions/upload-artifact@v4
         with:
           name: openapi-spec-${{ github.sha }}
@@ -150,16 +186,50 @@ jobs:
       # PR Comment
       # ==============================
       - name: Comment on PR
-        if: github.event_name == 'pull_request'
+        if: always() && github.event_name == 'pull_request'
         uses: actions/github-script@v7
+        env:
+          COMPILE_OUTCOME: ${{ steps.compile_kotlin.outcome }}
+          TEST_OUTCOME: ${{ steps.run_tests.outcome }}
+          EXPORT_OUTCOME: ${{ steps.export_openapi.outcome }}
+          LINT_OUTCOME: ${{ steps.lint_openapi.outcome }}
+          SPEC_ARTIFACT_OUTCOME: ${{ steps.upload_openapi_spec.outcome }}
         with:
           script: |
             const prNumber = context.payload.pull_request.number;
-            const status = '${{ job.status }}' === 'success' ? '✅ Passed' : '❌ Failed';
+
+            const getStatus = (outcomes) => {
+              if (outcomes.includes('failure')) return '❌ Failed';
+              if (outcomes.every((outcome) => outcome === 'success')) return '✅ Passed';
+              return '⏭️ Not completed';
+            };
+
+            const buildStatus = getStatus([
+              process.env.COMPILE_OUTCOME,
+              process.env.TEST_OUTCOME
+            ]);
+
+            const apiLintStatus = getStatus([
+              process.env.EXPORT_OUTCOME,
+              process.env.LINT_OUTCOME
+            ]);
+
+            const specStatus =
+              process.env.SPEC_ARTIFACT_OUTCOME === 'success'
+                ? '✅ Uploaded'
+                : '❌ Not uploaded';
 
             await github.rest.issues.createComment({
               owner: context.repo.owner,
               repo: context.repo.repo,
               issue_number: prNumber,
-              body: `## Kotlin CI/CD Build Report\n\n- **Build & Test:** ${status}\n- **API Lint:** ${status}\n- **Spec:** \`openapi.yaml\` tersimpan sebagai artifact\n\n_Scalar docs tersedia di \`/docs\` saat app running._`
+              body: [
+                '## Kotlin CI/CD Build Report',
+                '',
+                `- **Build & Test:** ${buildStatus}`,
+                `- **API Lint:** ${apiLintStatus}`,
+                `- **OpenAPI Artifact:** ${specStatus}`,
+                '',
+                '_Scalar docs tersedia di `/docs` saat app running._'
+              ].join('\n')
             });
