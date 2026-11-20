@@ -354,6 +354,11 @@ fun AppRootContent(appState: AnimaAppState) {
                 },
                 vetClinics = vetCareState.clinics,
                 useBackendVetClinics = !vetCareState.usingFallbackClinics,
+                doctorsByClinicId = vetCareState.doctorsByClinicId,
+                doctorsLoadingByClinicId = vetCareState.doctorsLoadingByClinicId,
+                onLoadClinicDoctors = { clinicId ->
+                    vetCareState.loadClinicDoctors(clinicId)
+                },
                 vetAppointments = vetCareState.myAppointments,
                 vetSubmitting = vetCareState.isSubmitting,
                 vetInfo = vetCareState.infoMessage,
