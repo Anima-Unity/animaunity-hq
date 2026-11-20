@@ -15,7 +15,11 @@ data class OAuth2LoginRequest(
     
     @JsonProperty("access_token")
     @field:Schema(name = "access_token", description = "Access Token otentikasi yang didapatkan dari SDK Apple Client Side", example = "v8b9a...", requiredMode = Schema.RequiredMode.NOT_REQUIRED)
-    val accessToken: String? = null
+    val accessToken: String? = null,
+
+    @JsonProperty("mfa_code")
+    @field:Schema(name = "mfa_code", description = "Kode TOTP dari aplikasi authenticator jika MFA akun aktif", example = "123456", requiredMode = Schema.RequiredMode.NOT_REQUIRED)
+    val mfaCode: String? = null
 )
 
 @Schema(description = "Respons sukses otorisasi akun pihak ketiga")
