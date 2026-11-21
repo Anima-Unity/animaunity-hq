@@ -42,6 +42,10 @@ jobs:
         with:
           targets: aarch64-linux-android
 
+      - name: Run Rust unit tests
+        working-directory: animaunity-android-rust
+        run: cargo test --manifest-path rust/app_core/Cargo.toml
+
       - name: Set up Android SDK
         uses: android-actions/setup-android@v3
         with:
