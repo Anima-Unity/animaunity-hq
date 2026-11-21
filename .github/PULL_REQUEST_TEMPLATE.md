@@ -1,11 +1,51 @@
-## 📝 Deskripsi Perubahan
-Closes #``
+## 📝 Summary
+
+<!-- Describe what changed and why. -->
+
+## 🔗 Related Issue
+
+Closes #ISSUE_NUMBER
+
+## 🧩 Change Type
+
+- [ ] Feature
+- [ ] Bug fix
+- [ ] Refactoring
+- [ ] Documentation
+- [ ] CI/CD or infrastructure
+- [ ] Database migration
+- [ ] Security
+
+## 📦 Affected Areas
+
+- [ ] Backend (Kotlin / Spring Boot)
+- [ ] Android (Kotlin)
+- [ ] Rust / UniFFI
+- [ ] Web (Next.js / TypeScript)
+- [ ] Database (PostgreSQL / Flyway)
+- [ ] Infrastructure / CI/CD
+- [ ] Documentation
+
+## 🧪 Testing
+
+<!-- List commands executed and relevant results. -->
+
+- [ ] Unit tests
+- [ ] Integration tests (if applicable)
+- [ ] Build / type checks (if applicable)
+- [ ] Manual verification (if applicable)
 
 ## ⬜ Solo-Dev Self-Review Checklist
-Sebelum menekan tombol merge, buka tab "Files Changed" di GitHub dan lakukan verifikasi mandiri berikut `,`:
 
-- [ ] **Definition of Done:** Seluruh kriteria sukses pada Issue telah terpenuhi `,`.
-- [ ] **Code Hygiene:** Tidak ada sisa kode debugging (`console.log`, `System.out.println`, atau blok komentar mati) ``.
-- [ ] **Flyway Migrations:** Perubahan database telah mematuhi aturan keamanan *Expand-Migrate-Contract* `$N-1$` kompatibilitas `[2]`.
-- [ ] **Environment Variables:** Variabel `.env` baru sudah didaftarkan di Doppler atau server target ``.
-- [ ] **Pipeline Checks:** Semua uji otomatis (CI) di GitHub Actions lolos tanpa error ``.
+- [ ] **Definition of Done:** All acceptance criteria from the related issue are satisfied.
+- [ ] **Code Hygiene:** No debug statements, dead code, or unintended commented-out code.
+- [ ] **Architecture:** Changes respect established architecture and domain boundaries.
+- [ ] **Security:** No secrets, credentials, or sensitive data are committed or exposed.
+- [ ] **Database:** Flyway migrations follow Expand-Migrate-Contract and maintain N-1 compatibility (if applicable).
+- [ ] **Environment:** New environment variables are documented and configured in the required deployment environment (if applicable).
+- [ ] **Documentation:** Relevant documentation is updated (if applicable).
+- [ ] **Pipeline:** All required GitHub Actions checks pass.
+
+## 📸 Screenshots / Evidence
+
+<!-- Attach screenshots, logs, API examples, or other relevant evidence when applicable. -->
