@@ -75,12 +75,19 @@ jobs:
         working-directory: animaunity-backend
         run: ./gradlew compileKotlin
 
+      - name: Create E2E database
+        env:
+          PGPASSWORD: postgres
+        run: |
+          psql -h localhost -U postgres -d postgres \
+            -v ON_ERROR_STOP=1 \
+            -c "CREATE DATABASE anima_unity_e2e;"
+
       # BUG FIXED: Menghapus '|| true'. Sekarang CI akan gagal jika ada unit/integration test yang gagal.
       - name: Run tests
         id: run_tests
         working-directory: animaunity-backend
         env:
-          SPRING_DATASOURCE_URL: jdbc:postgresql://localhost:5432/anima_unity
           SPRING_DATASOURCE_USERNAME: postgres
           SPRING_DATASOURCE_PASSWORD: postgres
           SPRING_DATA_REDIS_HOST: localhost
