@@ -23,13 +23,13 @@ Types: feat fix chore refactor docs test perf
 
 ## Open-source licensing and contributions
 
-The repository is preparing for an open-source release. Until a root-level `LICENSE` file is published, the project is **not yet open source** and public visibility does not grant reuse, modification, or redistribution rights.
+The repository is licensed under the Apache License, Version 2.0 (`Apache-2.0`). Contributions accepted for inclusion are covered by Section 5 of that license unless a separate written agreement states otherwise. Contributors must have the right to submit the material under these terms.
 
 - Do not submit code, documentation, designs, or other material unless you own it or have permission to contribute it.
 - Do not include third-party material unless its license permits the intended use and all required notices are included.
 - Identify generated or bot-authored contributions and the human who reviewed and authorized them.
 - Maintainers must verify contributor permission and provenance before accepting a contribution.
-- A contribution must not be merged on the assumption that a future license will retroactively grant rights. The project will publish an explicit contribution licensing policy before accepting outside contributions.
+- Do not submit material that is encumbered by incompatible terms or for which you cannot grant the permissions required by Apache-2.0.
 - Do not include secrets, credentials, private data, or production data in issues, commits, tests, or pull requests.
 
 Security vulnerabilities must be reported privately using the process in [SECURITY.md](.github/SECURITY.md), not through public issues.
