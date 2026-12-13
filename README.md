@@ -1,7 +1,7 @@
 # AnimaUnity HQ
 
 [![CI/CD](https://github.com/Anima-Unity/animaunity-hq/actions/workflows/kotlin-ci.yml/badge.svg)](https://github.com/Anima-Unity/animaunity-hq/actions)
-[![License](https://img.shields.io/badge/License-Pending-yellow)](#license)
+[![License](https://img.shields.io/badge/License-Apache--2.0-blue)](#license)
 [![Contributors](https://github.com/Anima-Unity/animaunity-hq/graphs/contributors)](https://github.com/Anima-Unity/animaunity-hq/graphs/contributors)
 
 Platform adopsi dan kesejahteraan hewan berbasis komunitas.
@@ -319,7 +319,7 @@ Silakan baca [CONTRIBUTING.md](CONTRIBUTING.md) sebelum berkontribusi.
 
 ## 📄 License
 
-**Open-source licensing is being prepared; no license has been granted yet.** A license will be selected and added only after contributor permissions, third-party dependency obligations, and asset provenance have been reviewed. Until a `LICENSE` file is published, all rights remain reserved by the respective rights holders. Do not assume that public repository access grants permission to reuse, modify, or redistribute the code.
+This repository is licensed under the **Apache License, Version 2.0**. See the [`LICENSE`](LICENSE) file for the complete terms. The license applies only to material Anima Unity is authorized to license; third-party components, assets, and trademarks may remain subject to separate rights and notices. The Apache License does not grant permission to use Anima Unity names or trademarks except as allowed by its terms.
 
 ---
 
