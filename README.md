@@ -1,7 +1,7 @@
 # AnimaUnity HQ
 
 [![CI/CD](https://github.com/Anima-Unity/animaunity-hq/actions/workflows/kotlin-ci.yml/badge.svg)](https://github.com/Anima-Unity/animaunity-hq/actions)
-[![License](https://img.shields.io/badge/License-Proprietary-red)](#license)
+[![License](https://img.shields.io/badge/License-Pending-yellow)](#license)
 [![Contributors](https://github.com/Anima-Unity/animaunity-hq/graphs/contributors)](https://github.com/Anima-Unity/animaunity-hq/graphs/contributors)
 
 Platform adopsi dan kesejahteraan hewan berbasis komunitas.
@@ -303,7 +303,7 @@ Never commit sensitive data. Lihat `.env.example` untuk daftar variabel yang dib
 
 ### Security Policy
 
-Jika menemukan vulnerability, jangan buat issue publik. Contact langsung maintainer.
+Jika menemukan kerentanan keamanan, jangan membuat issue publik atau mengungkapkannya di diskusi publik. Ikuti prosedur pelaporan pada [SECURITY.md](.github/SECURITY.md).
 
 ## 🤝 Contributing
 
@@ -319,7 +319,7 @@ Silakan baca [CONTRIBUTING.md](CONTRIBUTING.md) sebelum berkontribusi.
 
 ## 📄 License
 
-Proprietary - All rights reserved
+**Open-source licensing is being prepared; no license has been granted yet.** A license will be selected and added only after contributor permissions, third-party dependency obligations, and asset provenance have been reviewed. Until a `LICENSE` file is published, all rights remain reserved by the respective rights holders. Do not assume that public repository access grants permission to reuse, modify, or redistribute the code.
 
 ---
 
