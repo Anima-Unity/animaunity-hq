@@ -387,6 +387,8 @@ The following variables are referenced by the current application and infrastruc
 
 Do not assume every variable is mandatory for every environment. Consult the active Spring configuration and deployment environment before provisioning secrets.
 
+For local Docker Compose, copy the root `.env.example` to `.env` and set a non-empty, unique `DB_PASSWORD` before running `make infra-up` or invoking Compose. Compose intentionally fails when `DB_USER` or `DB_PASSWORD` is missing instead of silently starting PostgreSQL with a predictable default. Keep `.env` out of version control. This change affects container creation configuration only; it does not rotate credentials in an existing PostgreSQL data volume. For an existing database, rotate the database role password through a controlled database operation and update dependent application configuration before restarting services.
+
 ---
 
 ## 8. Development Workflow
