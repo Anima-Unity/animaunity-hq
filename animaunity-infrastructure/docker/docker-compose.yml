@@ -5,8 +5,8 @@ services:
     container_name: anima-postgres
     restart: unless-stopped
     environment:
-      POSTGRES_USER: ${DB_USER:-postgres}
-      POSTGRES_PASSWORD: ${DB_PASSWORD:-postgres}
+      POSTGRES_USER: ${DB_USER:?Set DB_USER in the repository root .env file}
+      POSTGRES_PASSWORD: ${DB_PASSWORD:?Set a unique DB_PASSWORD in the repository root .env file}
       POSTGRES_DB: ${DB_NAME:-anima_unity}
       POSTGRES_HOST_AUTH_METHOD: scram-sha-256
     ports:
@@ -14,7 +14,7 @@ services:
     volumes:
       - postgres_data:/var/lib/postgresql/data
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U ${DB_USER:-postgres} -d ${DB_NAME:-anima_unity}"]
+      test: ["CMD-SHELL", "pg_isready -U ${DB_USER:?Set DB_USER in the repository root .env file} -d ${DB_NAME:-anima_unity}"]
       interval: 5s
       timeout: 5s
       retries: 5
